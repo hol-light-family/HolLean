@@ -1814,12 +1814,25 @@ def ABBREV_TAC (B : BoolThms) (tm : term) : tactic := fun g => ExceptT.run do
                        asl (frees w)
   if mem v avoids then throw "ABBREV_TAC: variable already used"
   else
+    -- `RULE_ASSUM_TAC(PURE_ONCE_REWRITE_RULE[th]) THEN
+    --  PURE_ONCE_REWRITE_TAC[th] THEN ASSUME_TAC th`: OCaml builds each
+    -- rewrite net once, when the tactic is built, the THEN operands right
+    -- to left (the tactic's net, then the rule's).  Building a net can draw
+    -- genvars (nets.ml label_to_store, when the abbreviated variable is
+    -- also the bound variable of the abbreviated term).
     (Tactics.CHOOSE_THEN B
-       (fun th => Tactics.THEN B
-                    (Tactics.RULE_ASSUM_TAC B (fun a => PURE_ONCE_REWRITE_RULE B [th] a))
-                    (Tactics.THEN B
-                      (PURE_ONCE_REWRITE_TAC B [th])
-                      (Tactics.ASSUME_TAC B th)))
+       (fun th g' => do
+          match ← (PURE_ONCE_REWRITE_CONV B [th] : IO (Except String ioconv)) with
+          | .error e => return .error e
+          | .ok tacConv =>
+          match ← (PURE_ONCE_REWRITE_CONV B [th] : IO (Except String ioconv)) with
+          | .error e => return .error e
+          | .ok ruleConv =>
+          (Tactics.THEN B
+             (Tactics.RULE_ASSUM_TAC B (fun a => convRuleIO ruleConv a))
+             (Tactics.THEN B
+               (Tactics.CONV_TAC B tacConv)
+               (Tactics.ASSUME_TAC B th)) g' : IO (Except String goalstate)))
        th3 g
       : IO (Except String goalstate))
 
