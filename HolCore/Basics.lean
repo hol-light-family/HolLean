@@ -81,7 +81,12 @@ def list_mk_abs (vs : List term) (bod : term) : Except String term :=
   itlist (fun v acc => acc.bind (fun b => mk_abs v b)) vs (.ok bod)
 
 /-- Split a term into its head operator and argument list. -/
-def strip_comb : term → term × List term := rev_splitlist dest_comb
+def strip_comb (tm : term) : term × List term :=
+  -- `rev_splitlist dest_comb`, without its `Except` and pair per level.
+  let rec go : term → List term → term × List term
+    | .Comb f x, acc => go f (x :: acc)
+    | t, acc => (t, acc)
+  go tm []
 /-- Split off the leading abstractions of a term. -/
 def strip_abs : term → List term × term := splitlist dest_abs
 

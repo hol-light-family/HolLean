@@ -199,27 +199,33 @@ def tyvars : hol_type → List hol_type
    NB: non-variables in subst list are just ignored (a check would be
    repeated many times), as are repetitions (first possibility is taken). -/
 mutual
-/-- `type_subst i ty`, and whether it changed.  fusion.ml 189-193 returns `ty`
-    itself when `qmap` returned the argument list itself (`args' == args`,
-    physical); the flag says that in O(1), so unchanged types keep their
-    sharing, which the same-object shortcuts in `decEq` and `orda` use. -/
-def type_subst' (i : List (hol_type × hol_type)) : hol_type → hol_type × Bool
-  | ty@(.Tyapp tycon args) =>
-      let (args', changed) := type_subst_list' i args
-      if changed then (.Tyapp tycon args', true) else (ty, false)
+/-- `type_subst i ty`, or `none` when it is unchanged.  fusion.ml 189-193
+    returns `ty` itself when `qmap` returned the argument list itself
+    (`args' == args`, physical); `none` says that in O(1), so unchanged
+    types keep their sharing, which the same-object shortcuts in `decEq` and
+    `orda` use.  An unchanged subtype allocates nothing (`none` is not a
+    heap object; a pair was). -/
+def type_subst' (i : List (hol_type × hol_type)) : hol_type → Option hol_type
+  | .Tyapp tycon args =>
+      match type_subst_list' i args with
+      | some args' => some (.Tyapp tycon args')
+      | none => none
   | ty =>
       let ty' := rev_assocd ty i ty
-      (ty', !(ty' == ty))
-/-- `qmap (type_subst i)` on argument lists, with the changed flag. -/
-def type_subst_list' (i : List (hol_type × hol_type)) : List hol_type → List hol_type × Bool
-  | l@(h :: t) =>
-      let (h', ch) := type_subst' i h
-      let (t', ct) := type_subst_list' i t
-      if ch || ct then (h' :: t', true) else (l, false)
-  | [] => ([], false)
+      if ty' == ty then none else some ty'
+/-- `qmap (type_subst i)` on argument lists, `none` when unchanged. -/
+def type_subst_list' (i : List (hol_type × hol_type)) : List hol_type → Option (List hol_type)
+  | h :: t =>
+      match type_subst' i h, type_subst_list' i t with
+      | none, none => none
+      | some h', none => some (h' :: t)
+      | none, some t' => some (h :: t')
+      | some h', some t' => some (h' :: t')
+  | [] => none
 end
 /-- Type substitution (fusion.ml 189). -/
-def type_subst (i : List (hol_type × hol_type)) (ty : hol_type) : hol_type := (type_subst' i ty).1
+def type_subst (i : List (hol_type × hol_type)) (ty : hol_type) : hol_type :=
+  (type_subst' i ty).getD ty
 
 /-- The boolean type. -/
 def bool_ty := hol_type.Tyapp "bool" []
@@ -392,88 +398,124 @@ partial def variant (avoid : List term) (v : term) : Except String term :=
 
 /-- Substitution primitive (substitution for variables only!). -/
 partial def vsubst (theta : List (term × term)) : Except String (term → term) :=
-  -- The result, and whether it changed: OCaml's `s' == s` (physical) tests
-  -- whether the recursive call returned its argument; the flag says so in O(1).
-  let rec vsubst' (ilist : List (term × term)) (tm : term) : term × Bool :=
+  -- The result, or `none` when unchanged: OCaml's `s' == s` (physical) tests
+  -- whether the recursive call returned its argument; `none` says so in O(1),
+  -- and an unchanged subterm allocates nothing.
+  let rec vsubst' (ilist : List (term × term)) (tm : term) : Option term :=
     match tm with
-    | .Var _ _ => let tm' := rev_assocd tm ilist tm; (tm', !(tm' == tm))
-    | .Const _ _ => (tm, false)
+    | .Var _ _ => let tm' := rev_assocd tm ilist tm; if tm' == tm then none else some tm'
+    | .Const _ _ => none
     | .Comb s t =>
-        let (s', cs) := vsubst' ilist s
-        let (t', ct) := vsubst' ilist t
-        if !cs && !ct then (tm, false) else (.Comb s' t', true)
+        match vsubst' ilist s, vsubst' ilist t with
+        | none, none => none
+        | some s', none => some (.Comb s' t)
+        | none, some t' => some (.Comb s t')
+        | some s', some t' => some (.Comb s' t')
     | .Abs v s =>
         let ilist' := filter (fun (_, x) => x != v) ilist
-        if ilist' == [] then (tm, false)
+        if ilist' == [] then none
         else
-          let (s', cs) := vsubst' ilist' s
-          let captures := exists' (fun (t, x) => vfree_in v t && vfree_in x s) ilist'
-          if !cs then (tm, false)
-          else if !captures then (.Abs v s', true)
-          else match variant [s'] v with
-                | .ok v' => (.Abs v' (vsubst' ((v', v) :: ilist') s).1, true)
-                | .error _ => (.Abs v s', true) -- unreachable
+          match vsubst' ilist' s with
+          | none => none
+          | some s' =>
+            let captures := exists' (fun (t, x) => vfree_in v t && vfree_in x s) ilist'
+            if !captures then some (.Abs v s')
+            else match variant [s'] v with
+                  | .ok v' => some (.Abs v' ((vsubst' ((v', v) :: ilist') s).getD s))
+                  | .error _ => some (.Abs v s') -- unreachable
   let wellTyped : term × term → Bool
     | (t, .Var _ y) => type_of t == y
     | _             => false
   if theta == [] then .ok id
-  else if forall' wellTyped theta then .ok (fun tm => (vsubst' theta tm).1)
+  else if forall' wellTyped theta then .ok (fun tm => (vsubst' theta tm).getD tm)
   else failwith "vsubst: Bad substitution list"
 
-/-- Result of type instantiation: either a value, a hard failure, or a variable
-    capture clash to be resolved by renaming. -/
-inductive InstErr where
+/-- Result of `inst'` on a subterm: unchanged (`same`, which is not a heap
+    object, so an unchanged subterm allocates nothing), a new term, a hard
+    failure, or a variable capture clash to be resolved by renaming
+    (OCaml's `Clash` exception). -/
+inductive InstRes where
+  | same
+  | new   (tm : term)
   | fail  (msg : String)
   | clash (tm : term)
-abbrev InstResult (α : Type) := Except InstErr α
+  deriving Inhabited
 
 /-- Type instantiation primitive. -/
 partial def inst (tyin : List (hol_type × hol_type)) (tm : term) : term :=
-  -- The result, and whether it changed (OCaml's physical `==` tests, as in
-  -- `vsubst` above).
-  let rec inst' (env : List (term × term)) (tm : term) : InstResult (term × Bool) :=
+  -- OCaml's physical `==` tests of the recursive results (as in `vsubst`
+  -- above) are the `same` results.
+  let rec inst' (env : List (term × term)) (tm : term) : InstRes :=
     match tm with
     | .Var n ty =>
-        let (ty', cty) := type_subst' tyin ty
-        let tm' := if !cty then tm else .Var n ty'
-        if rev_assocd tm' env tm == tm then .ok (tm', cty)
-        else .error (.clash tm')
+        match type_subst' tyin ty with
+        | none => if rev_assocd tm env tm == tm then .same else .clash tm
+        | some ty' =>
+          let tm' := term.Var n ty'
+          if rev_assocd tm' env tm == tm then .new tm' else .clash tm'
     | .Const c ty =>
-        let (ty', cty) := type_subst' tyin ty
-        .ok (if !cty then (tm, false) else (.Const c ty', true))
-    | .Comb f x => do
-        let (f', cf) ← inst' env f
-        let (x', cx) ← inst' env x
-        if !cf && !cx then .ok (tm, false) else .ok (.Comb f' x', true)
-    | .Abs y t => do
-        let (y', cy) ← inst' [] y
-        let env' := (y, y') :: env
-        match inst' env' t with
-        | .ok (t', ct) => .ok (if !cy && !ct then (tm, false) else (.Abs y' t', true))
-        | .error (.fail msg) => .error (.fail msg)
-        | .error (.clash w') =>
-            if w' != y' then .error (.clash w')
+        match type_subst' tyin ty with
+        | none => .same
+        | some ty' => .new (.Const c ty')
+    | .Comb f x =>
+        match inst' env f with
+        | .fail m => .fail m
+        | .clash w => .clash w
+        | rf =>
+          match inst' env x with
+          | .fail m => .fail m
+          | .clash w => .clash w
+          | rx =>
+            match rf, rx with
+            | .new f', .new x' => .new (.Comb f' x')
+            | .new f', _ => .new (.Comb f' x)
+            | _, .new x' => .new (.Comb f x')
+            | _, _ => .same
+    | .Abs y t =>
+        match inst' [] y with
+        | .fail m => .fail m
+        | .clash w => .clash w
+        | ry =>
+          let y' := match ry with | .new y' => y' | _ => y
+          let env' := (y, y') :: env
+          match inst' env' t with
+          | .fail m => .fail m
+          | .same => match ry with | .new _ => .new (.Abs y' t) | _ => .same
+          | .new t' => .new (.Abs y' t')
+          | .clash w' =>
+            if w' != y' then .clash w'
             else
-              match (frees t).mapM (fun v => do pure (← inst' [] v).1) with
-              | .error e => .error e
+              let ifreesR : Except InstRes (List term) := (frees t).mapM (fun v =>
+                match inst' [] v with
+                | .same => Except.ok v
+                | .new v' => Except.ok v'
+                | .fail m => Except.error (InstRes.fail m)
+                | .clash w => Except.error (InstRes.clash w))
+              match ifreesR with
+              | .error e => e
               | .ok ifrees =>
                 match variant ifrees y' with
-                | .error _ => .error (.fail "inst: variant failed")
+                | .error _ => .fail "inst: variant failed"
                 | .ok y'' =>
                   match dest_var y'', dest_var y with
                   | .ok (nm, _), .ok (_, ty0) =>
                       let z := term.Var nm ty0
                       match vsubst [(z, y)] with
                       -- a new term: never the original (OCaml's `==` is false)
-                      | .ok sub => do pure ((← inst' env (.Abs z (sub t))).1, true)
-                      | .error _ => .error (.fail "inst: vsubst failed")
-                  | _, _ => .error (.fail "inst: dest_var failed")
+                      | .ok sub =>
+                        let t1 := term.Abs z (sub t)
+                        match inst' env t1 with
+                        | .same => .new t1
+                        | r => r
+                      | .error _ => .fail "inst: vsubst failed"
+                  | _, _ => .fail "inst: dest_var failed"
   if tyin == [] then tm
   else
     match inst' [] tm with
-    | .ok (t, _)         => t
-    | .error (.fail msg) => panic! s!"inst: {msg}"
-    | .error (.clash _)  => panic! "inst: unexpected clash"
+    | .same      => tm
+    | .new t     => t
+    | .fail msg  => panic! s!"inst: {msg}"
+    | .clash _   => panic! "inst: unexpected clash"
 
 /- ---------------------------------------------------------------------- -/
 /- A few bits of general derived syntax.                                  -/

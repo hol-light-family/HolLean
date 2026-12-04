@@ -5,9 +5,11 @@ open Lake DSL
    HolLibrary, the session libraries SessionCore, SessionMath, Session and
    HolToplevel, and the `hollean` executable).
 
-   By default HolCore, HolMath and the executable are compiled at -O3 (Lake's
-   own level: their code is where proof search spends its time), and
-   HolLibrary and the session libraries at -O0.  Their C is mostly one-off
+   By default HolCore, HolMath, SessionCore, SessionMath, Session and the
+   executable are compiled at -O3 (Lake's own level: their code is where
+   proof search spends its time; the Session libraries hold Lean's
+   specialisations of HolMath's conversions, such as NUM_MUL_RULE, at their
+   wiring sites), and HolLibrary and the other session libraries at -O0.  Their C is mostly one-off
    theorem set-up in very large functions (HolLibrary.RingTheory's C is
    117 MB), on which clang's optimiser is very slow: RingTheory takes about 1
    hour at -O1 and about 2.5 minutes at -O0.
@@ -85,25 +87,25 @@ lean_lib HolMath where
    per HolCore file with load-time state) and SessionMath (one per HolMath
    file) builds its file's layers by `initialize`, so evaluating its
    constants at load is how it is meant to run, in import (= hol_lib.ml)
-   order.  -O0, as HolLibrary: its C is mostly one-off set-up code. -/
+   order.  -O3, as HolCore: besides the set-up code, Lean specialises
+   HolMath's functions with `[HolBase]` arguments (the numeral conversions,
+   for example) at the wiring sites here, so their copies run from these
+   libraries; at -O0 they took about 5% of an s2n-bignum simulation proof. -/
 lean_lib SessionCore where
   roots := #[`SessionCore]
   globs := #[.one `SessionCore, .andSubmodules `SessionCore]
   precompileModules := true
-  moreLeancArgs := if optLevel?.isNone then #["-O0"] else #[]
 
 lean_lib SessionMath where
   roots := #[`SessionMath]
   globs := #[.one `SessionMath, .andSubmodules `SessionMath]
   precompileModules := true
-  moreLeancArgs := if optLevel?.isNone then #["-O0"] else #[]
 
 /- `Session.lean` imports the last modules of SessionCore and SessionMath,
    so `import Session` loads the whole library. -/
 lean_lib Session where
   roots := #[`Session]
   precompileModules := true
-  moreLeancArgs := if optLevel?.isNone then #["-O0"] else #[]
 
 /- Helpers for writing a HOL Light toplevel session as a Lean file
    (HolToplevel.lean), for the translations' Common.lean files.  Not part of

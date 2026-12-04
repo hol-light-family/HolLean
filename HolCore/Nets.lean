@@ -22,21 +22,36 @@ namespace HolCore.Nets
 /- the head is a variable then then whole term is treated as a variable.  -/
 /- ---------------------------------------------------------------------- -/
 
+/-- The key of a (local) constant edge: the name and arity, with the name's
+    hash.  Keys are ordered by hash first, so that finding a key among a
+    node's edges mostly compares integers rather than names; the order of
+    the edges is not observable (lookup follows one edge per label, and
+    merging unions them). -/
+structure Sikey where
+  h : UInt64
+  name : String
+  arity : Int
+  deriving BEq, Repr, Inhabited
+
+/-- The key of name `s` with `n` arguments. -/
+@[inline] def Sikey.mk' (s : String) (n : Int) : Sikey := ⟨hash s, s, n⟩
+
+instance : Ord Sikey where
+  compare a b := (compare a.h b.h).then ((compare a.name b.name).then (compare a.arity b.arity))
+
 inductive term_label where
   | Vnet                          -- variable (instantiable)
-  | Lcnet (nk : String × Int)     -- local constant
-  | Cnet  (nk : String × Int)     -- constant
+  | Lcnet (nk : Sikey)            -- local constant
+  | Cnet  (nk : Sikey)            -- constant
   | Lnet  (n : Int)               -- lambda term (abstraction)
   deriving BEq, Repr, Inhabited
 
 /- ---------------------------------------------------------------------- -/
 /- Edges out of a net node are split by label kind. The Vnet edge is      -/
 /- unique (a direct Option field); the others are association lists kept  -/
-/- sorted by (string * int) or int key.                                   -/
+/- sorted by Sikey (name hash, name, arity) or int key.                   -/
 /- ---------------------------------------------------------------------- -/
 
-@[reducible] def Sikey := String × Int
-instance : Ord Sikey := lexOrd
 @[reducible] def Intkey := Int
 instance : Ord Intkey := (inferInstance : Ord Int)
 mutual
@@ -89,11 +104,9 @@ private def label_to_store (lconsts : List term) (tm : term) :
     ExceptT String IO (term_label × List term) := do
   let (op, args) := strip_comb tm
   let n : Int := length args
-  if is_const op then
-    let (nm, _) ← liftExcept (dest_const op)
-    return (.Cnet (nm, n), args)
-  else if is_abs op then
-    let (bv, bod) ← liftExcept (dest_abs op)
+  match op with
+  | .Const nm _ => return (.Cnet (Sikey.mk' nm n), args)
+  | .Abs bv bod =>
     let bod' ←
       if mem bv lconsts then do
         let g ← genvar (type_of bv)
@@ -101,11 +114,10 @@ private def label_to_store (lconsts : List term) (tm : term) :
         pure (sub bod)
       else pure bod
     return (.Lnet n, bod' :: args)
-  else if mem op lconsts then
-    let (nm, _) ← liftExcept (dest_var op)
-    return (.Lcnet (nm, n), args)
-  else
-    return (.Vnet, [])
+  | .Var nm _ =>
+    if mem op lconsts then return (.Lcnet (Sikey.mk' nm n), args)
+    else return (.Vnet, [])
+  | .Comb _ _ => return (.Vnet, [])  -- unreachable: `op` heads a strip_comb
 
 /-- `enter` with nets.ml's `canon_eq`/`canon_lt` passed in.  OCaml uses
     polymorphic `compare`, catching `Invalid_argument` (raised on functional
@@ -164,12 +176,11 @@ def enter' (lconsts : List term) (tmelem : term × α) (nt : net α) :
 private def label_for_lookup (tm : term) : term_label × List term :=
   let (op, args) := strip_comb tm
   let n : Int := length args
-  if is_const op then
-    (.Cnet ((dest_const op).toOption.map (·.1) |>.getD "", n), args)
-  else if is_abs op then
-    (.Lnet n, ((body op).toOption.getD op) :: args)
-  else
-    (.Lcnet ((dest_var op).toOption.map (·.1) |>.getD "", n), args)
+  match op with
+  | .Const nm _ => (.Cnet (Sikey.mk' nm n), args)
+  | .Abs _ bod => (.Lnet n, bod :: args)
+  | .Var nm _ => (.Lcnet (Sikey.mk' nm n), args)
+  | .Comb _ _ => (.Lcnet (Sikey.mk' "" n), args)  -- unreachable: `op` heads a strip_comb
 
 partial def lookup (tm : term) (nt : net α) : List α :=
   let rec follow (tms : List term) (nt : net α) : List α :=
