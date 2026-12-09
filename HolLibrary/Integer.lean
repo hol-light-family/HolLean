@@ -286,7 +286,7 @@ def setupDivides [HolBase] (D : IntegerDeps) :
 
   let INT_DIVIDES_ANTISYM_ABS ← prove
    r"!x y. x divides y /\ y divides x <=> abs(x) = abs(y)"
-   (REWRITE_TAC [INT_DIVIDES_ANTISYM] THEN INT_ARITH_TAC)
+   (SMT_TAC [INT_DIVIDES_ANTISYM])
 
   let INT_DIVIDES_ANTISYM_POS ← prove
    r"!x y. &0 <= x /\ &0 <= y ==> (x divides y /\ y divides x <=> x = y)"
@@ -389,10 +389,7 @@ def setupGcd [HolBase] (D : IntegerDeps) (BDivides : Divides) :
   let INT_GCD_UNIQUE ← prove
    r"!a b d. gcd(a,b) = d <=> &0 <= d /\ d divides a /\ d divides b /\
                               !e. e divides a /\ e divides b ==> e divides d"
-   (REPEAT GEN_TAC THEN EQ_TAC THENL
-     [MESON_TAC [INT_GCD, INT_GCD_POS], ALL_TAC] THEN
-    ASM_SIMP_TAC [INT_GCD_POS, ← GSYM INT_DIVIDES_ANTISYM_POS, INT_DIVIDES_GCD] THEN
-    REPEAT STRIP_TAC THEN FIRST_X_ASSUM MATCH_MP_TAC THEN INTEGER_TAC)
+   (SMT_TAC [INT_DIVIDES_ANTISYM_POS, INT_GCD, INT_GCD_POS])
 
   let INT_GCD_UNIQUE_ABS ← prove
    r"!a b d. gcd(a,b) = abs(d) <=>
@@ -1006,10 +1003,10 @@ def setupCong [HolBase] (D : IntegerDeps) (BDivides : Divides) (BGcd : Gcd) (BCo
     ExceptT String IO Cong := do
   -- @@SCOPE BEGIN
   let { ARITH_RULE, ASM_INT_ARITH_TAC, ASM_MESON_TAC, INDUCT_TAC, INTEGER_RULE,
-        INTEGER_TAC, INT_ARITH, INT_ARITH_TAC, MESON_TAC, METIS_TAC, .. } := D
+        INTEGER_TAC, INT_ARITH, INT_ARITH_TAC, MESON_TAC, .. } := D
   let { CONTRAPOS_THM, DE_MORGAN_THM, INT_ABS_MUL, INT_CONG_DIV2, INT_CONG_RREM,
         INT_DIVIDES_LABS, INT_DIVIDES_RABS, INT_DIV_MUL, INT_ENTIRE, INT_LE_LMUL,
-        INT_LE_MUL, INT_LT_LE, INT_MUL_LID, INT_POW, INT_POW_ONE, INT_SUB_0, .. } := D.core1
+        INT_LE_MUL, INT_MUL_LID, INT_POW, INT_POW_ONE, INT_SUB_0, .. } := D.core1
   let { int_congruent, .. } := D.core2
   let { INT_DIVIDES_ONE, .. } := BDivides
   let { INT_GCD_POS, INT_GCD_UNIQUE, .. } := BGcd
@@ -1247,7 +1244,7 @@ def setupCong [HolBase] (D : IntegerDeps) (BDivides : Divides) (BGcd : Gcd) (BCo
   let INT_CONG_DIV ← prove
    r"!m n a b.
           ~(m = &0) /\ (a == m * b) (mod (m * n)) ==> (a div m == b) (mod n)"
-   (METIS_TAC [INT_CONG_DIV2, INT_DIV_MUL, INT_LT_LE])
+   (SMT_TAC [INT_CONG_DIV2, INT_DIV_MUL])
 
   let INT_CONG_DIV_COPRIME ← prove
    r"!m n a b:int.
@@ -1374,7 +1371,7 @@ def setupIntPrime [HolBase] (D : IntegerDeps) (BDivides : Divides) (BCrt : Crt) 
     ExceptT String IO IntPrime := do
   -- @@SCOPE BEGIN
   let { ASM_INT_ARITH_TAC, ASM_MESON_TAC, INTEGER_TAC, INT_ARITH, INT_ARITH_TAC,
-        INT_REDUCE_CONV, new_definition, .. } := D
+        new_definition, .. } := D
   let { DE_MORGAN_THM, INT_ABS, INT_ABS_MUL, INT_ABS_NEG, INT_ABS_POS, INT_ENTIRE,
         INT_LT_MUL, INT_MUL_RZERO, .. } := D.core1
   let { MONO_EXISTS, NOT_FORALL_THM, NOT_IMP, WF_INT_MEASURE, int_divides, .. } := D.core2
@@ -1397,7 +1394,7 @@ def setupIntPrime [HolBase] (D : IntegerDeps) (BDivides : Divides) (BCrt : Crt) 
 
   let INT_PRIME_GE_2 ← prove
    r"!p. int_prime p ==> &2 <= abs(p)"
-   (REWRITE_TAC [int_prime] THEN INT_ARITH_TAC)
+   (SMT_TAC [int_prime])
 
   let INT_PRIME_0 ← prove
    r"~(int_prime(&0))"
@@ -1409,11 +1406,7 @@ def setupIntPrime [HolBase] (D : IntegerDeps) (BDivides : Divides) (BCrt : Crt) 
 
   let INT_PRIME_2 ← prove
    r"int_prime(&2)"
-   (REWRITE_TAC [int_prime] THEN CONV_TAC INT_REDUCE_CONV THEN
-    X_GEN_TAC (← q "x:int") THEN
-    ASM_CASES_TAC (← q r"x = &0") THEN ASM_REWRITE_TAC [INT_DIVIDES_ZERO] THEN
-    CONV_TAC INT_REDUCE_CONV THEN
-    DISCH_THEN (MP_TAC o MATCH_MP INT_DIVIDES_LE) THEN ASM_INT_ARITH_TAC)
+   (SMT_TAC [INT_DIVIDES_LE, INT_DIVIDES_ZERO, int_prime])
 
   let INT_PRIME_FACTOR ← prove
    r"!x. ~(abs x = &1) ==> ?p. int_prime p /\ p divides x"
@@ -1524,7 +1517,7 @@ structure IntPrime2 where
 def setupIntPrime2 [HolBase] (D : IntegerDeps) (BDivides : Divides) (BGcd : Gcd) (BCoprime : Coprime) (BCrt : Crt) (BIntPrime : IntPrime) :
     ExceptT String IO IntPrime2 := do
   -- @@SCOPE BEGIN
-  let { ARITH_TAC, ASM_INT_ARITH_TAC, ASM_MESON_TAC, INDUCT_TAC, INTEGER_RULE,
+  let { ARITH_TAC, ASM_MESON_TAC, INDUCT_TAC, INTEGER_RULE,
         INTEGER_TAC, INT_ARITH, INT_ARITH_TAC, INT_RING, MESON_TAC, .. } := D
   let { CONTRAPOS_THM, EQ_ADD_RCANCEL_0, FACT, FACT_NZ, FINITE_IMAGE_INJ, INFINITE,
         INT_ABS, INT_ABS_ABS, INT_ABS_MUL, INT_ABS_MUL_1, INT_ABS_NEG, INT_ABS_NUM,
@@ -1624,15 +1617,7 @@ def setupIntPrime2 [HolBase] (D : IntegerDeps) (BDivides : Divides) (BGcd : Gcd)
 
   let INT_PRIME_COPRIME ← prove
    r"!x p. int_prime(p) ==> p divides x \/ coprime(p,x)"
-   (← do
-    let t1 ← TAUT (← q r"(~b ==> a) ==> a \/ b")
-    pure (REPEAT STRIP_TAC THEN REWRITE_TAC [INT_COPRIME] THEN
-    MATCH_MP_TAC t1 THEN
-    REWRITE_TAC [NOT_FORALL_THM, NOT_IMP, INT_DIVIDES_ONE_ABS] THEN
-    DISCH_THEN (X_CHOOSE_THEN (← q "d:int") STRIP_ASSUME_TAC) THEN
-    FIRST_X_ASSUM (MP_TAC o GEN_REWRITE_RULE I [int_prime]) THEN
-    DISCH_THEN (MP_TAC o SPEC (← q "d:int") o CONJUNCT2) THEN ASM_REWRITE_TAC [] THEN
-    ASM_MESON_TAC [INT_DIVIDES_TRANS, INT_DIVIDES_LABS, INT_DIVIDES_RABS]))
+   (SMT_TAC [INT_COPRIME, INT_DIVIDES_LABS, INT_DIVIDES_ONE_ABS, int_prime])
 
   let INT_PRIME_COPRIME_EQ ← prove
    r"!p n. int_prime p ==> (coprime(p,n) <=> ~(p divides n))"
@@ -1675,9 +1660,7 @@ def setupIntPrime2 [HolBase] (D : IntegerDeps) (BDivides : Divides) (BGcd : Gcd)
 
   let INT_PRIME_DIVPOW ← prove
    r"!n p x. int_prime(p) /\ p divides (x pow n) ==> p divides x"
-   (REPEAT GEN_TAC THEN DISCH_THEN (CONJUNCTS_THEN2 ASSUME_TAC MP_TAC) THEN
-    ONCE_REWRITE_TAC [← GSYM CONTRAPOS_THM] THEN
-    ASM_SIMP_TAC [← GSYM INT_PRIME_COPRIME_EQ, INT_COPRIME_POW])
+   (SMT_TAC [INT_COPRIME_POW, INT_PRIME_COPRIME_EQ])
 
   let INT_PRIME_DIVPOW_N ← prove
    r"!n p x. int_prime p /\ p divides (x pow n) ==> (p pow n) divides (x pow n)"
@@ -1699,9 +1682,7 @@ def setupIntPrime2 [HolBase] (D : IntegerDeps) (BDivides : Divides) (BGcd : Gcd)
 
   let INT_PRIME_COPRIME_LT ← prove
    r"!x p. int_prime p /\ &0 < abs x /\ abs x < abs p ==> coprime(x,p)"
-   (ONCE_REWRITE_TAC [INT_COPRIME_SYM] THEN SIMP_TAC [INT_PRIME_COPRIME_EQ] THEN
-    REPEAT GEN_TAC THEN STRIP_TAC THEN
-    DISCH_THEN (MP_TAC o MATCH_MP INT_DIVIDES_LE) THEN ASM_INT_ARITH_TAC)
+   (SMT_TAC [INT_COPRIME_SYM, INT_DIVIDES_LE, INT_PRIME_COPRIME_EQ])
 
   let INT_DIVIDES_PRIME_PRIME ← prove
    r"!p q. int_prime p /\ int_prime q  ==> (p divides q <=> abs p = abs q)"
@@ -1803,7 +1784,7 @@ def setupIntPrime2 [HolBase] (D : IntegerDeps) (BDivides : Divides) (BGcd : Gcd)
     ASM_REWRITE_TAC [INT_ABS] THEN
     REWRITE_TAC [RIGHT_EXISTS_AND_THM, LEFT_EXISTS_AND_THM] THEN
     MATCH_MP_TAC MONO_AND THEN REWRITE_TAC [INT_ABS] THEN
-    ASM_MESON_TAC [INT_POW_NEG, INT_NEG_NEG, NOT_ODD])
+    ASM_SMT_TAC [INT_POW_NEG, INT_NEG_NEG, NOT_ODD])
 
   let INT_DIVIDES_PRIME_POW_LE ← prove
    r"!p q m n. int_prime p /\ int_prime q

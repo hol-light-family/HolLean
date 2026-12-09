@@ -971,7 +971,7 @@ structure CXD where
 def setupCXD [HolBase] (D : ComplexAlgebraDeps) (BCXA : CXA) (BCXB : CXB) (BCXC : CXC) :
     ExceptT String IO CXD := do
   -- @@SCOPE BEGIN
-  let { MESON_TAC, REAL_ARITH_TAC, REAL_RAT_REDUCE_CONV, .. } := D.cvx
+  let { REAL_ARITH_TAC, REAL_RAT_REDUCE_CONV, .. } := D.cvx
   let { REAL_RAT_ADD_CONV, REAL_RAT_EQ_CONV, REAL_RAT_INV_CONV, REAL_RAT_MUL_CONV,
         SEMIRING_NORMALIZERS_CONV, RING_AND_IDEAL_CONV, .. } := D
   let { CX_DEF, ii, complex_mul, complex_div, complex_pow, RE, IM, complex_add,
@@ -1090,8 +1090,8 @@ def setupCXD [HolBase] (D : ComplexAlgebraDeps) (BCXA : CXA) (BCXB : CXB) (BCXC 
      r"!x y:complex. ~(x = y) <=> ?z. (x - y) * z = Cx(&1)"
      (REPEAT GEN_TAC THEN
       GEN_REWRITE_TAC (fun c => LAND_CONV (RAND_CONV c)) [← GSYM COMPLEX_SUB_0] THEN
-      MESON_TAC [COMPLEX_MUL_RINV, COMPLEX_MUL_LZERO,
-                 ← SIMPLE_COMPLEX_ARITH (← q r"~(Cx(&1) = Cx(&0))")])
+      SMT_TAC [COMPLEX_MUL_RINV, COMPLEX_MUL_LZERO,
+               ← SIMPLE_COMPLEX_ARITH (← q r"~(Cx(&1) = Cx(&0))")])
     let COMPLEX_IIII ← prove
      r"ii * ii + Cx(&1) = Cx(&0)"
      (REWRITE_TAC [ii, CX_DEF, complex_mul, complex_add, RE, IM] THEN
@@ -1332,7 +1332,7 @@ structure CXF where
 def setupCXF [HolBase] (D : ComplexAlgebraDeps) (BCXA : CXA) (BCXB : CXB) (BCXC : CXC)
     (BCXE : CXE) : ExceptT String IO CXF := do
   -- @@SCOPE BEGIN
-  let { ASM_ARITH_TAC, ASM_MESON_TAC, INDUCT_TAC, MESON, MESON_TAC, REAL_ARITH,
+  let { ASM_ARITH_TAC, INDUCT_TAC, MESON_TAC, REAL_ARITH,
         REAL_ARITH_TAC, .. } := D.cvx
   let { REAL_ABS_NUM, .. } := D.cvx.core3
   let { REAL_INV_0, REAL_LE_ADD, REAL_LE_INV_EQ, REAL_LE_MUL, .. } := D.cvx.core4
@@ -1341,7 +1341,7 @@ def setupCXF [HolBase] (D : ComplexAlgebraDeps) (BCXA : CXA) (BCXB : CXB) (BCXC 
   let { real_div, real_pow, .. } := D.cvx.core6
   let { NORM_EQ_0, .. } := D.cvx.vec2
   let { NORM_NEG, NORM_POS_LT, NORM_TRIANGLE, REAL_ABS_NORM, .. } := D.cvx.vec3
-  let { REAL_LE_SQUARE, REAL_LE_SUB_RADD, REAL_MUL_RINV_UNIQ, REAL_POW_EQ_1, SUB_ADD,
+  let { REAL_LE_SQUARE, REAL_MUL_RINV_UNIQ, REAL_POW_EQ_1,
         .. } := D.cpx
   let { complex_mul, complex_inv, complex_div, complex_pow, RE, IM, complex_sub,
         complex_norm, .. } := BCXA
@@ -1402,13 +1402,7 @@ def setupCXF [HolBase] (D : ComplexAlgebraDeps) (BCXA : CXA) (BCXB : CXB) (BCXC 
    r"!x:complex n k:num.
         ~(x= Cx(&0)) /\ k <= n /\ ~(k = 0)
         ==> x pow (n - k) = x pow n / x pow k"
-   (REPEAT STRIP_TAC THEN SUBGOAL_THEN (← q r"x:complex pow (n - k) * x pow k =
-    x pow n / x pow k * x pow k") (fun th => ASM_MESON_TAC
-    [th, COMPLEX_POW_EQ_0, COMPLEX_EQ_MUL_RCANCEL])
-    THEN ASM_SIMP_TAC [← GSYM COMPLEX_POW_ADD, SUB_ADD] THEN
-    MP_TAC (← MESON [COMPLEX_POW_EQ_0, ← ASSUME (← q r"~(k = 0)"),
-                     ← ASSUME (← q r"~(x = Cx(&0))")]
-    (← q r"~(x pow k = Cx(&0))")) THEN ASM_SIMP_TAC [COMPLEX_DIV_RMUL])
+   (SMT_TAC [COMPLEX_DIV_RMUL, COMPLEX_EQ_MUL_RCANCEL, COMPLEX_POW_ADD, COMPLEX_POW_EQ_0])
 
   let COMPLEX_DIV_POW2 ← prove
    r"!z m n. ~(z = Cx(&0))
@@ -1472,23 +1466,16 @@ def setupCXF [HolBase] (D : ComplexAlgebraDeps) (BCXA : CXA) (BCXB : CXB) (BCXC 
 
   let COMPLEX_NORM_TRIANGLE_SUB ← prove
    r"!w z. norm(w) <= norm(w + z) + norm(z)"
-   (MESON_TAC [NORM_TRIANGLE, NORM_NEG, COMPLEX_ADD_ASSOC,
+   (SMT_TAC [NORM_TRIANGLE, NORM_NEG, COMPLEX_ADD_ASSOC,
                COMPLEX_ADD_RINV, COMPLEX_ADD_RID])
 
   let COMPLEX_NORM_ABS_NORM ← prove
    r"!w z. abs(norm w - norm z) <= norm(w - z)"
-   (REPEAT GEN_TAC THEN
-    MATCH_MP_TAC (← REAL_ARITH
-     (← q r"a - b <= x /\ b - a <= x ==> abs(a - b) <= x:real")) THEN
-    MESON_TAC [COMPLEX_NEG_SUB, NORM_NEG, REAL_LE_SUB_RADD, complex_sub,
-               COMPLEX_NORM_TRIANGLE_SUB])
+   (SMT_TAC [COMPLEX_NEG_SUB, COMPLEX_NORM_TRIANGLE_SUB, NORM_NEG, complex_sub])
 
   let COMPLEX_POW_EQ_1 ← prove
    r"!z n. z pow n = Cx(&1) ==> norm(z) = &1 \/ n = 0"
-   (REPEAT GEN_TAC THEN
-    DISCH_THEN (MP_TAC o AP_TERM (← q r"norm:complex->real")) THEN
-    SIMP_TAC [COMPLEX_NORM_POW, COMPLEX_NORM_CX, REAL_POW_EQ_1, REAL_ABS_NUM] THEN
-    SIMP_TAC [REAL_ABS_NORM] THEN CONV_TAC (fun t => TAUT t))
+   (SMT_TAC [COMPLEX_NORM_CX, COMPLEX_NORM_POW, REAL_ABS_NORM, REAL_POW_EQ_1])
 
   return { COMPLEX_DIV_1, COMPLEX_DIV_LMUL, COMPLEX_DIV_RMUL, COMPLEX_INV_II,
            COMPLEX_INV_EQ_0, COMPLEX_INV_NEG, COMPLEX_NEG_INV, COMPLEX_INV_EQ_1,
@@ -1708,9 +1695,7 @@ def setupCXG [HolBase] (D : ComplexAlgebraDeps) (BCXA : CXA) (BCXB : CXB) (BCXC 
 
   let COMPLEX_DIV_CNJ ← prove
    r"!a b. a / b = (a * cnj b) / Cx(norm b) pow 2"
-   (REPEAT GEN_TAC THEN REWRITE_TAC [complex_div, ← GSYM COMPLEX_MUL_ASSOC] THEN
-    AP_TERM_TAC THEN GEN_REWRITE_TAC LAND_CONV [COMPLEX_INV_CNJ] THEN
-    REWRITE_TAC [complex_div])
+   (SMT_TAC [COMPLEX_INV_CNJ, COMPLEX_MUL_ASSOC, complex_div])
 
   let RE_COMPLEX_DIV_EQ_0 ← prove
    r"!a b. Re(a / b) = &0 <=> Re(a * cnj b) = &0"
@@ -2413,9 +2398,7 @@ def setupCXJ [HolBase] (D : ComplexAlgebraDeps) (BCXA : CXA) (BCXB : CXB) (BCXC 
   let COMPLEX_NORM_VSUM_SUM_RE ← prove
    r"!f s. FINITE s /\ (!x. x IN s ==> real(f x) /\ &0 <= Re(f x))
            ==> norm(vsum s f) = sum s (\x. Re(f x))"
-   (SIMP_TAC [← GSYM RE_VSUM] THEN REPEAT STRIP_TAC THEN
-    MATCH_MP_TAC REAL_NORM_POS THEN
-    ASM_SIMP_TAC [REAL_VSUM, RE_VSUM, SUM_POS_LE])
+   (SMT_TAC [REAL_NORM_POS, REAL_VSUM, RE_VSUM, SUM_POS_LE])
 
   let COMPLEX_NORM_VSUM_BOUND ← prove
    r"!s f:A->complex g:A->complex.
@@ -2446,7 +2429,7 @@ def setupCXJ [HolBase] (D : ComplexAlgebraDeps) (BCXA : CXA) (BCXB : CXB) (BCXC 
     THENL
      [CONJ_TAC THEN MATCH_MP_TAC COMPLEX_NORM_VSUM_SUM_RE,
       MATCH_MP_TAC SUM_SUBSET THEN REWRITE_TAC [IN_DIFF]] THEN
-    ASM_MESON_TAC [REAL_LE_TRANS, NORM_POS_LE, FINITE_SUBSET, SUBSET])
+    ASM_SMT_TAC [REAL_LE_TRANS, NORM_POS_LE, FINITE_SUBSET, SUBSET])
 
   -- Geometric progression.
 
@@ -2720,7 +2703,7 @@ def setupCXK [HolBase] (D : ComplexAlgebraDeps) (BCXA : CXA) (BCXB : CXB) (BCXC 
         NUMSEG_OFFSET_IMAGE, REAL_ABS_NUM, .. } := D.cvx.core3
   let { REAL_OF_NUM_EQ, RIGHT_FORALL_IMP_THM, .. } := D.cvx.core5
   let { SWAP_FORALL_THM, o_DEF, .. } := D.cvx.core6
-  let { EQ_ADD_RCANCEL, ITERATE_CLAUSES, ITERATE_EQ, ITERATE_EQ_NEUTRAL, ITERATE_IMAGE,
+  let { ITERATE_CLAUSES, ITERATE_EQ, ITERATE_EQ_NEUTRAL, ITERATE_IMAGE,
         ITERATE_PAIR, ITERATE_REFLECT, ITERATE_SUPERSET, ITERATE_UNION, NUMSEG_LREC,
         PRODUCT_CLAUSES, SELECT_UNIQUE, SUC_SUB1, monoidal, neutral, .. } := D.cpx
   let { complex_pow, SIMPLE_COMPLEX_ARITH_TAC, .. } := BCXA
@@ -2828,9 +2811,7 @@ def setupCXK [HolBase] (D : ComplexAlgebraDeps) (BCXA : CXA) (BCXB : CXB) (BCXC 
 
   let CPRODUCT_OFFSET ← prove
    r"!f m p. cproduct(m+p..n+p) f = cproduct(m..n) (\i. f(i + p))"
-   (SIMP_TAC [NUMSEG_OFFSET_IMAGE, CPRODUCT_IMAGE,
-              EQ_ADD_RCANCEL, FINITE_NUMSEG] THEN
-    REWRITE_TAC [o_DEF])
+   (SMT_TAC [CPRODUCT_IMAGE, NUMSEG_OFFSET_IMAGE, o_DEF])
 
   let CPRODUCT_CONST ← prove
    r"!c s. FINITE s ==> cproduct s (\x. c) = c pow (CARD s)"

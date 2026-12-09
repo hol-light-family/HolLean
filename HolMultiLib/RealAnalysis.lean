@@ -361,7 +361,7 @@ def setupRZA [HolBase] (D : RealAnalysisDeps) : ExceptT String IO RZA := do
   let { IN_IMAGE, IN_UNIV, LEFT_IMP_EXISTS_THM, MONO_FORALL, REAL_ADD_LID,
         .. } := D.ts.cn.cx.cvx.core3
   let { REAL_LET_TRANS, REAL_LT_IMP_LE, .. } := D.ts.cn.cx.cvx.core4
-  let { REAL_MUL_ASSOC, REAL_MUL_LID, REAL_MUL_LINV, REAL_MUL_LZERO, REAL_MUL_RZERO,
+  let { REAL_MUL_ASSOC, REAL_MUL_LID, REAL_MUL_LINV,
         REAL_MUL_SYM, REAL_SUB_RZERO, RIGHT_AND_FORALL_THM, SUBSET, SUBSET_TRANS,
         .. } := D.ts.cn.cx.cvx.core5
   let { o_DEF, o_THM, real_div, real_pow, .. } := D.ts.cn.cx.cvx.core6
@@ -539,11 +539,7 @@ def setupRZA [HolBase] (D : RealAnalysisDeps) : ExceptT String IO RZA := do
 
   let REALLIM_ABS ← prove
    r"!net f l. (f ---> l) net ==> ((\x. abs(f x)) ---> abs l) net"
-   (REPEAT GEN_TAC THEN REWRITE_TAC [tendsto_real] THEN
-    MATCH_MP_TAC MONO_FORALL THEN X_GEN_TAC (← q r"e:real") THEN
-    DISCH_THEN (fun th => DISCH_TAC THEN MP_TAC th) THEN ASM_REWRITE_TAC [] THEN
-    MATCH_MP_TAC (← REWRITE_RULE [IMP_CONJ] EVENTUALLY_MONO) THEN
-    REWRITE_TAC [] THEN REAL_ARITH_TAC)
+   (SMT_TAC [EVENTUALLY_MONO, tendsto_real])
 
   let REALLIM_POW ← prove
    r"!net f l n. (f ---> l) net ==> ((\x. f x pow n) ---> l pow n) net"
@@ -578,15 +574,11 @@ def setupRZA [HolBase] (D : RealAnalysisDeps) : ExceptT String IO RZA := do
 
   let REALLIM_NULL_LMUL ← prove
    r"!net f c. (f ---> &0) net ==> ((\x. c * f x) ---> &0) net"
-   (REPEAT GEN_TAC THEN
-    DISCH_THEN (MP_TAC o SPEC (← q r"c:real") o MATCH_MP REALLIM_LMUL) THEN
-    REWRITE_TAC [REAL_MUL_RZERO])
+   (SMT_TAC [REALLIM_LMUL])
 
   let REALLIM_NULL_RMUL ← prove
    r"!net f c. (f ---> &0) net ==> ((\x. f x * c) ---> &0) net"
-   (REPEAT GEN_TAC THEN
-    DISCH_THEN (MP_TAC o SPEC (← q r"c:real") o MATCH_MP REALLIM_RMUL) THEN
-    REWRITE_TAC [REAL_MUL_LZERO])
+   (SMT_TAC [REALLIM_RMUL])
 
   let REALLIM_NULL_POW ← prove
    r"!net f n. (f ---> &0) net /\ ~(n = 0) ==> ((\x. f x pow n) ---> &0) net"
@@ -597,12 +589,12 @@ def setupRZA [HolBase] (D : RealAnalysisDeps) : ExceptT String IO RZA := do
   let REALLIM_NULL_LMUL_EQ ← prove
    r"!net f c.
         ~(c = &0) ==> (((\x. c * f x) ---> &0) net <=> (f ---> &0) net)"
-   (MESON_TAC [REALLIM_LMUL_EQ, REAL_MUL_RZERO])
+   (SMT_TAC [REALLIM_LMUL_EQ])
 
   let REALLIM_NULL_RMUL_EQ ← prove
    r"!net f c.
         ~(c = &0) ==> (((\x. f x * c) ---> &0) net <=> (f ---> &0) net)"
-   (MESON_TAC [REALLIM_RMUL_EQ, REAL_MUL_LZERO])
+   (SMT_TAC [REALLIM_RMUL_EQ])
 
   let REALLIM_NULL_NEG ← prove
    r"!net f. ((\x. --(f x)) ---> &0) net <=> (f ---> &0) net"
@@ -736,7 +728,7 @@ def setupRZB [HolBase] (D : RealAnalysisDeps) (BRZA : RZA) : ExceptT String IO R
   let { num_INFINITE_EQ, .. } := D.qsession
   let { LIM_AT_INFINITY_COMPLEX_0, .. } := D.ts.knp
   let { CONVERGENT_BOUNDED_MONOTONE_1, .. } := D.ts.cn.ms.qtopology1
-  let { ASM_MESON_TAC, ASM_REAL_ARITH_TAC, INTRO_TAC, MESON_TAC, REAL_ARITH,
+  let { ASM_REAL_ARITH_TAC, INTRO_TAC, MESON_TAC,
         .. } := D.ts.cn.cx.cvx
   let { EVENTUALLY_AT_INFINITY, INFINITE, .. } := D.ts.cn.cx.cpx
   let { HYP_TAC, .. } := D.ts.cn.ms.ig.dv
@@ -797,10 +789,7 @@ def setupRZB [HolBase] (D : RealAnalysisDeps) (BRZA : RZA) : ExceptT String IO R
 
   let REALLIM_EVENTUALLY ← prove
    r"!net f l. eventually (\x. f x = l) net ==> (f ---> l) net"
-   (SIMP_TAC [tendsto_real] THEN REPEAT STRIP_TAC THEN
-    FIRST_X_ASSUM (MATCH_MP_TAC o MATCH_MP (← REWRITE_RULE [IMP_CONJ_ALT]
-          EVENTUALLY_MONO)) THEN
-    ASM_MESON_TAC [← REAL_ARITH (← q r"abs(x - x) = &0")])
+   (SMT_TAC [EVENTUALLY_MONO, tendsto_real])
 
   let LIM_COMPONENTWISE ← prove
    r"!net f:A->real^N.
@@ -1099,10 +1088,7 @@ def setupRZC [HolBase] (D : RealAnalysisDeps) (BRZA : RZA) (BRZB : RZB) : Except
 
   let REAL_INFSUM_COMPLEX ← prove
    r"!f s. real_summable s f ==> real_infsum s f = Re(infsum s (Cx o f))"
-   (REPEAT GEN_TAC THEN
-    REWRITE_TAC [← GSYM REAL_SUMS_INFSUM, REAL_SUMS_COMPLEX] THEN
-    DISCH_THEN (MP_TAC o MATCH_MP INFSUM_UNIQUE) THEN
-    MESON_TAC [RE_CX])
+   (SMT_TAC [INFSUM_UNIQUE, REAL_SUMS_COMPLEX, REAL_SUMS_INFSUM, RE_CX])
 
   let REAL_SERIES_FROM ← prove
    r"!f l k. (f real_sums l) (from k) = ((\n. sum(k..n) f) ---> l) sequentially"
@@ -1306,7 +1292,7 @@ def setupRZC [HolBase] (D : RealAnalysisDeps) (BRZA : RZA) (BRZB : RZB) : Except
              sum s f = l ==> (f real_sums l) k"
    (REPEAT STRIP_TAC THEN EXPAND_TAC "l" THEN
     SUBGOAL_THEN (← q r"s INTER k = s:num->bool") ASSUME_TAC THENL
-     [ASM SET_TAC [], ASM_MESON_TAC [REAL_SERIES_FINITE_SUPPORT]])
+     [ASM SET_TAC [], ASM_SMT_TAC [REAL_SERIES_FINITE_SUPPORT]])
 
   let REAL_SUMS_REINDEX ← prove
    r"!k a l n.
@@ -2608,7 +2594,7 @@ def setupRZG [HolBase] (D : RealAnalysisDeps) (BRZA : RZA) (BRZB : RZB) (BRZC : 
    (REWRITE_TAC [LIM_WITHINREAL, LIM_WITHIN] THEN
     REWRITE_TAC [← SET_RULE (← q r"x IN real INTER s <=> real x /\ x IN s")] THEN
     REWRITE_TAC [IMP_CONJ, FORALL_REAL,
-      ← MESON [IN_IMAGE, CX_INJ] (← q r"Cx x IN IMAGE Cx s <=> x IN s")] THEN
+      ← SMT [IN_IMAGE, CX_INJ] (← q r"Cx x IN IMAGE Cx s <=> x IN s")] THEN
     REWRITE_TAC [dist, ← GSYM CX_SUB, o_THM, RE_CX, COMPLEX_NORM_CX])
 
   let LIM_ATREAL_ATCOMPLEX ← prove
@@ -2880,9 +2866,7 @@ def setupRZH [HolBase] (D : RealAnalysisDeps) (BRZA : RZA) (BRZB : RZB) (BRZF : 
    r"!f x:real^N s.
         f real_continuous (at x within s) <=>
                 (f ---> f(x)) (at x within s)"
-   (REPEAT GEN_TAC THEN REWRITE_TAC [real_continuous] THEN
-    ASM_CASES_TAC (← q r"trivial_limit(at(x:real^N) within s)") THEN
-    ASM_SIMP_TAC [REALLIM_TRIVIAL, NETLIMIT_WITHIN])
+   (SMT_TAC [NETLIMIT_WITHIN, real_continuous])
 
   let REAL_CONTINUOUS_AT ← prove
    r"!f x. f real_continuous (at x) <=> (f ---> f(x)) (at x)"
@@ -2892,9 +2876,7 @@ def setupRZH [HolBase] (D : RealAnalysisDeps) (BRZA : RZA) (BRZB : RZB) (BRZF : 
   let REAL_CONTINUOUS_WITHINREAL ← prove
    r"!f x s. f real_continuous (atreal x within s) <=>
                 (f ---> f(x)) (atreal x within s)"
-   (REPEAT GEN_TAC THEN REWRITE_TAC [real_continuous] THEN
-    ASM_CASES_TAC (← q r"trivial_limit(atreal x within s)") THEN
-    ASM_SIMP_TAC [REALLIM_TRIVIAL, NETLIMIT_WITHINREAL])
+   (SMT_TAC [NETLIMIT_WITHINREAL, real_continuous])
 
   let REAL_CONTINUOUS_ATREAL ← prove
    r"!f x. f real_continuous (atreal x) <=> (f ---> f(x)) (atreal x)"
@@ -2904,9 +2886,7 @@ def setupRZH [HolBase] (D : RealAnalysisDeps) (BRZA : RZA) (BRZB : RZB) (BRZF : 
   let CONTINUOUS_WITHINREAL ← prove
    r"!f x s. f continuous (atreal x within s) <=>
                  (f --> f(x)) (atreal x within s)"
-   (REPEAT GEN_TAC THEN REWRITE_TAC [continuous] THEN
-    ASM_CASES_TAC (← q r"trivial_limit(atreal x within s)") THEN
-    ASM_SIMP_TAC [REALLIM_TRIVIAL, NETLIMIT_WITHINREAL])
+   (SMT_TAC [NETLIMIT_WITHINREAL, continuous])
 
   let CONTINUOUS_ATREAL ← prove
    r"!f x. f continuous (atreal x) <=> (f --> f(x)) (atreal x)"
@@ -3028,7 +3008,7 @@ def setupRZH [HolBase] (D : RealAnalysisDeps) (BRZA : RZA) (BRZB : RZB) (BRZF : 
     FIRST_X_ASSUM (MP_TAC o SPEC (← q r"k:real")) THEN ASM_REWRITE_TAC [] THEN
     DISCH_THEN (X_CHOOSE_THEN (← q r"e:real") STRIP_ASSUME_TAC) THEN
     EXISTS_TAC (← q r"min d e:real") THEN  ASM_REWRITE_TAC [REAL_LT_MIN] THEN
-    ASM_MESON_TAC [DIST_REFL])
+    ASM_SMT_TAC [DIST_REFL])
 
   let REAL_CONTINUOUS_TRANSFORM_WITHINREAL ← prove
    r"!f g s x d.
@@ -3042,7 +3022,7 @@ def setupRZH [HolBase] (D : RealAnalysisDeps) (BRZA : RZA) (BRZB : RZB) (BRZF : 
     FIRST_X_ASSUM (MP_TAC o SPEC (← q r"k:real")) THEN ASM_REWRITE_TAC [] THEN
     DISCH_THEN (X_CHOOSE_THEN (← q r"e:real") STRIP_ASSUME_TAC) THEN
     EXISTS_TAC (← q r"min d e:real") THEN  ASM_REWRITE_TAC [REAL_LT_MIN] THEN
-    ASM_MESON_TAC [← REAL_ARITH (← q r"abs(x - x) = &0")])
+    ASM_SMT_TAC [← REAL_ARITH (← q r"abs(x - x) = &0")])
 
   let REAL_CONTINUOUS_TRANSFORM_AT ← prove
    r"!f g x:real^N d.
@@ -3050,10 +3030,7 @@ def setupRZH [HolBase] (D : RealAnalysisDeps) (BRZA : RZA) (BRZB : RZB) (BRZF : 
            (!x'. dist(x',x) < d ==> f x' = g x') /\
            f real_continuous at x
            ==> g real_continuous at x"
-   (MP_TAC REAL_CONTINUOUS_TRANSFORM_WITHIN THEN
-    REPLICATE_TAC 2 (MATCH_MP_TAC MONO_FORALL THEN GEN_TAC) THEN
-    DISCH_THEN (MP_TAC o SPEC (← q r"(:real^N)")) THEN
-    REWRITE_TAC [IN_UNIV, WITHIN_UNIV])
+   (SMT_TAC [REAL_CONTINUOUS_TRANSFORM_WITHIN, WITHIN_UNIV])
 
   let REAL_CONTINUOUS_TRANSFORM_ATREAL ← prove
    r"!f g x d.
@@ -3061,10 +3038,7 @@ def setupRZH [HolBase] (D : RealAnalysisDeps) (BRZA : RZA) (BRZB : RZB) (BRZF : 
         (!x'. abs(x' - x) < d ==> f x' = g x') /\
         f real_continuous (atreal x)
         ==> g real_continuous (atreal x)"
-   (MP_TAC REAL_CONTINUOUS_TRANSFORM_WITHINREAL THEN
-    REPLICATE_TAC 2 (MATCH_MP_TAC MONO_FORALL THEN GEN_TAC) THEN
-    DISCH_THEN (MP_TAC o SPEC (← q r"(:real)")) THEN
-    REWRITE_TAC [IN_UNIV, WITHINREAL_UNIV])
+   (SMT_TAC [REAL_CONTINUOUS_TRANSFORM_WITHINREAL, WITHINREAL_UNIV])
 
   let REAL_CONTINUOUS_CONST ← prove
    r"!net c. (\x. c) real_continuous net"
@@ -3237,9 +3211,7 @@ def setupRZI [HolBase] (D : RealAnalysisDeps) (BRZF : RZF) (BRZH : RZH) : Except
   let { WITHINREAL_UNIV, .. } := BRZF
   let { continuous_withinreal, real_continuous_atreal, real_continuous_within,
         real_continuous_withinreal, .. } := BRZH
-  let { WITHIN_WITHIN, .. } := D.qmetric
   let { ASM_MESON_TAC, .. } := D.ts.cn.cx.cvx
-  let { INTER_UNIV, .. } := D.ts.cn.cx.cvx.core2
   let { IN_IMAGE, MONO_FORALL, .. } := D.ts.cn.cx.cvx.core3
   let { o_THM, .. } := D.ts.cn.cx.cvx.core6
   let { continuous_within, .. } := D.ts.cn.cx.cvx.top5
@@ -3297,10 +3269,7 @@ def setupRZI [HolBase] (D : RealAnalysisDeps) (BRZF : RZF) (BRZH : RZH) : Except
    r"!f g x. f continuous (at x) /\
            g real_continuous (at (f x) within IMAGE f (:real^N))
            ==> (g o f) real_continuous (at x)"
-   (REPEAT GEN_TAC THEN
-    ONCE_REWRITE_TAC [← GSYM WITHIN_UNIV] THEN
-    REWRITE_TAC [WITHIN_WITHIN, INTER_UNIV] THEN
-    REWRITE_TAC [REAL_CONTINUOUS_CONTINUOUS_WITHIN_COMPOSE])
+   (SMT_TAC [REAL_CONTINUOUS_CONTINUOUS_WITHIN_COMPOSE, WITHIN_UNIV])
 
   let REAL_CONTINUOUS_CONTINUOUS_WITHINREAL_COMPOSE ← prove
    r"!f g x s. f continuous (atreal x within s) /\
@@ -3317,9 +3286,7 @@ def setupRZI [HolBase] (D : RealAnalysisDeps) (BRZF : RZF) (BRZH : RZH) : Except
    r"!f g x. f continuous (atreal x) /\
            g real_continuous (at (f x) within IMAGE f (:real))
            ==> (g o f) real_continuous (atreal x)"
-   (REPEAT GEN_TAC THEN
-    ONCE_REWRITE_TAC [← GSYM WITHINREAL_UNIV] THEN
-    REWRITE_TAC [REAL_CONTINUOUS_CONTINUOUS_WITHINREAL_COMPOSE])
+   (SMT_TAC [REAL_CONTINUOUS_CONTINUOUS_WITHINREAL_COMPOSE, WITHINREAL_UNIV])
 
   let CONTINUOUS_REAL_CONTINUOUS_WITHINREAL_COMPOSE ← prove
    r"!f g x s. f real_continuous (atreal x within s) /\
@@ -3336,10 +3303,7 @@ def setupRZI [HolBase] (D : RealAnalysisDeps) (BRZF : RZF) (BRZH : RZH) : Except
    r"!f g x. f real_continuous (atreal x) /\
            g continuous (atreal (f x) within IMAGE f (:real))
            ==> (g o f) continuous (atreal x)"
-   (REPEAT GEN_TAC THEN
-    ONCE_REWRITE_TAC [← GSYM WITHINREAL_UNIV] THEN
-    REWRITE_TAC [WITHIN_WITHIN, INTER_UNIV] THEN
-    REWRITE_TAC [CONTINUOUS_REAL_CONTINUOUS_WITHINREAL_COMPOSE])
+   (SMT_TAC [CONTINUOUS_REAL_CONTINUOUS_WITHINREAL_COMPOSE, WITHINREAL_UNIV])
 
   let CONTINUOUS_WITHINREAL_COMPOSE ← prove
    r"!f g x s. f continuous (atreal x within s) /\
@@ -3355,10 +3319,7 @@ def setupRZI [HolBase] (D : RealAnalysisDeps) (BRZF : RZF) (BRZH : RZH) : Except
    r"!f g x. f continuous (atreal x) /\
            g continuous (at (f x) within IMAGE f (:real))
            ==> (g o f) continuous (atreal x)"
-   (REPEAT GEN_TAC THEN
-    ONCE_REWRITE_TAC [← GSYM WITHINREAL_UNIV] THEN
-    REWRITE_TAC [WITHIN_WITHIN, INTER_UNIV] THEN
-    REWRITE_TAC [CONTINUOUS_WITHINREAL_COMPOSE])
+   (SMT_TAC [CONTINUOUS_WITHINREAL_COMPOSE, WITHINREAL_UNIV])
 
   let CONTINUOUS_REAL_CONTINUOUS_WITHIN_COMPOSE ← prove
    r"!f g x s. f real_continuous (at x within s) /\
@@ -3375,10 +3336,7 @@ def setupRZI [HolBase] (D : RealAnalysisDeps) (BRZF : RZF) (BRZH : RZH) : Except
    r"!f g x. f real_continuous (at x) /\
            g continuous (atreal (f x) within IMAGE f (:real^M))
            ==> (g o f) continuous (at x)"
-   (REPEAT GEN_TAC THEN
-    ONCE_REWRITE_TAC [← GSYM WITHIN_UNIV] THEN
-    REWRITE_TAC [WITHIN_WITHIN, INTER_UNIV] THEN
-    REWRITE_TAC [CONTINUOUS_REAL_CONTINUOUS_WITHIN_COMPOSE])
+   (SMT_TAC [CONTINUOUS_REAL_CONTINUOUS_WITHIN_COMPOSE, WITHIN_UNIV ])
 
   pure { REAL_CONTINUOUS_WITHINREAL_COMPOSE, REAL_CONTINUOUS_ATREAL_COMPOSE,
          REAL_CONTINUOUS_WITHIN_COMPOSE, REAL_CONTINUOUS_AT_COMPOSE,
@@ -3450,7 +3408,7 @@ def setupRZJ [HolBase] (D : RealAnalysisDeps) (BRZA : RZA) (BRZG : RZG) (BRZH : 
   let { eventually, .. } := D.qmetric
   let { CONTINUOUS_AGREE_ON_CLOSURE, CONTINUOUS_ON_UNION, CONTINUOUS_ON_UNION_OPEN,
         IMAGE_DROP_INTERVAL, IMAGE_LIFT_REAL_INTERVAL, .. } := D.qtopology
-  let { ASM_MESON_TAC, MESON_TAC, new_definition, parse_as_infix, REAL_ARITH,
+  let { MESON_TAC, new_definition, parse_as_infix, REAL_ARITH,
         .. } := D.ts.cn.cx.cvx
   let { PRODUCT_CLAUSES, .. } := D.ts.cn.cx.cpx
   let { ETA_AX, EXISTS_IN_IMAGE, FINITE_INDUCT_STRONG, .. } := D.ts.cn.cx.cvx.core1
@@ -3608,10 +3566,7 @@ def setupRZJ [HolBase] (D : RealAnalysisDeps) (BRZA : RZA) (BRZG : RZG) (BRZH : 
         f real_continuous_on s /\ g real_continuous_on t /\
         (!x. x IN s /\ ~P x \/ x IN t /\ P x ==> f x = g x)
         ==> (\x. if P x then f x else g x) real_continuous_on (s UNION t)"
-   (REPEAT STRIP_TAC THEN MATCH_MP_TAC REAL_CONTINUOUS_ON_UNION THEN
-    ASM_REWRITE_TAC [] THEN CONJ_TAC THEN MATCH_MP_TAC REAL_CONTINUOUS_ON_EQ THENL
-     [EXISTS_TAC (← q r"f:real->real"), EXISTS_TAC (← q r"g:real->real")] THEN
-    ASM_REWRITE_TAC [] THEN ASM_MESON_TAC [])
+   (SMT_TAC [REAL_CONTINUOUS_ON_EQ, REAL_CONTINUOUS_ON_UNION])
 
   let REAL_CONTINUOUS_ON_CASES_OPEN ← prove
    r"!P f g s t.
@@ -3619,10 +3574,7 @@ def setupRZJ [HolBase] (D : RealAnalysisDeps) (BRZA : RZA) (BRZG : RZG) (BRZH : 
         f real_continuous_on s /\ g real_continuous_on t /\
         (!x. x IN s /\ ~P x \/ x IN t /\ P x ==> f x = g x)
         ==> (\x. if P x then f x else g x) real_continuous_on (s UNION t)"
-   (REPEAT STRIP_TAC THEN MATCH_MP_TAC REAL_CONTINUOUS_ON_UNION_OPEN THEN
-    ASM_REWRITE_TAC [] THEN CONJ_TAC THEN MATCH_MP_TAC REAL_CONTINUOUS_ON_EQ THENL
-     [EXISTS_TAC (← q r"f:real->real"), EXISTS_TAC (← q r"g:real->real")] THEN
-    ASM_REWRITE_TAC [] THEN ASM_MESON_TAC [])
+   (SMT_TAC [REAL_CONTINUOUS_ON_EQ, REAL_CONTINUOUS_ON_UNION_OPEN])
 
   let REAL_CONTINUOUS_SUM ← prove
    r"!net f s.
@@ -4521,7 +4473,7 @@ def setupRZM [HolBase] (D : RealAnalysisDeps) (BRZG : RZG) : ExceptT String IO R
     REWRITE_TAC [FORALL_DROP, LIFT_DROP, ← GSYM DROP_CMUL, ← GSYM DROP_ADD] THEN
     REPEAT GEN_TAC THEN ONCE_REWRITE_TAC [← GSYM o_DEF] THEN
     REWRITE_TAC [IMAGE_o, IMAGE_AFFINITY_INTERVAL] THEN
-    MESON_TAC [IMAGE_CLAUSES])
+    SMT_TAC [IMAGE_CLAUSES])
 
   let IMAGE_STRETCH_REAL_INTERVAL ← prove
    r"!a b m.
@@ -4634,7 +4586,7 @@ def setupRZN [HolBase] (D : RealAnalysisDeps) (BRZA : RZA) (BRZF : RZF) (BRZG : 
   let { ARITH_EQ, EQ_IMP, EXTENSION, .. } := D.ts.cn.cx.cvx.core1
   let { FORALL_IN_IMAGE, FUN_EQ_THM, IMP_CONJ, IMP_CONJ_ALT, IN,
         .. } := D.ts.cn.cx.cvx.core2
-  let { IN_ELIM_THM, IN_IMAGE, IN_INTER, IN_UNIV, .. } := D.ts.cn.cx.cvx.core3
+  let { IN_ELIM_THM, IN_IMAGE, IN_INTER, .. } := D.ts.cn.cx.cvx.core3
   let { REAL_MUL_SYM, SUBSET, .. } := D.ts.cn.cx.cvx.core5
   let { o_ASSOC, o_DEF, o_THM, SUBSET_UNIV, .. } := D.ts.cn.cx.cvx.core6
   let { LIFT_DROP, .. } := D.ts.cn.cx.cvx.vec2
@@ -4858,8 +4810,7 @@ def setupRZN [HolBase] (D : RealAnalysisDeps) (BRZA : RZA) (BRZF : RZF) (BRZG : 
        &0 < d /\ (!x'. abs(x' - x) < d ==> f x' = g x') /\
        (f has_real_derivative f') (atreal x)
        ==> (g has_real_derivative f') (atreal x)"
-   (ONCE_REWRITE_TAC [← GSYM WITHINREAL_UNIV] THEN
-    MESON_TAC [HAS_REAL_DERIVATIVE_TRANSFORM_WITHIN, IN_UNIV])
+   (SMT_TAC [HAS_REAL_DERIVATIVE_TRANSFORM_WITHIN, WITHINREAL_UNIV])
 
   let HAS_REAL_DERIVATIVE_ZERO_CONSTANT ← prove
    r"!f s.
@@ -4878,7 +4829,7 @@ def setupRZN [HolBase] (D : RealAnalysisDeps) (BRZA : RZA) (BRZF : RZF) (BRZG : 
         is_realinterval s /\ a IN s /\ f a = c /\
         (!x. x IN s ==> (f has_real_derivative (&0)) (atreal x within s))
         ==> !x. x IN s ==> f(x) = c"
-   (MESON_TAC [HAS_REAL_DERIVATIVE_ZERO_CONSTANT])
+   (SMT_TAC [HAS_REAL_DERIVATIVE_ZERO_CONSTANT])
 
   let REAL_DIFF_CHAIN_WITHIN ← prove
    r"!f g f' g' x s.
@@ -5260,8 +5211,7 @@ def setupRZO [HolBase] (D : RealAnalysisDeps) (BRZA : RZA) (BRZF : RZF) (BRZK : 
    r"!f net.
         f real_differentiable net
         ==> (\z. --(f z)) real_differentiable net"
-   (REWRITE_TAC [real_differentiable] THEN
-    MESON_TAC [HAS_REAL_DERIVATIVE_NEG])
+   (SMT_TAC [HAS_REAL_DERIVATIVE_NEG, real_differentiable])
 
   let REAL_DIFFERENTIABLE_ADD ← prove
    r"!f g net.
@@ -5585,9 +5535,8 @@ def setupRZP [HolBase] (D : RealAnalysisDeps) (BRZF : RZF) (BRZH : RZH) (BRZJ : 
   let { CX_ADD, CX_INJ, CX_INV, CX_MUL, CX_NEG, CX_POW, IM_CX, RE_CX, .. } := D.ts.cn.cxc
   let { CX_SQRT, .. } := D.ts.cn.cxh
   let { ASM_REAL_ARITH_TAC, MESON_TAC, .. } := D.ts.cn.cx.cvx
-  let { EQ_IMP, .. } := D.ts.cn.cx.cvx.core1
   let { FORALL_IN_IMAGE, .. } := D.ts.cn.cx.cvx.core2
-  let { IN_UNIV, REAL_ABS_NUM, .. } := D.ts.cn.cx.cvx.core3
+  let { REAL_ABS_NUM, .. } := D.ts.cn.cx.cvx.core3
   let { REAL_LT_01, REAL_LT_IMP_LE, .. } := D.ts.cn.cx.cvx.core4
   let { REAL_SUB_LT, .. } := D.ts.cn.cx.cvx.core5
   let { o_DEF, .. } := D.ts.cn.cx.cvx.core6
@@ -5814,10 +5763,7 @@ def setupRZP [HolBase] (D : RealAnalysisDeps) (BRZF : RZF) (BRZH : RZH) (BRZJ : 
   let CONTINUOUS_ATREAL_SQRT_COMPOSE ← prove
    r"!f a. (\x. lift(f x)) continuous (atreal a)
          ==> (\x. lift(sqrt(f x))) continuous (atreal a)"
-   (REPEAT GEN_TAC THEN
-    MP_TAC (← ISPECL [← q r"f:real->real", ← q r"(:real)", ← q r"a:real"]
-          CONTINUOUS_WITHINREAL_SQRT_COMPOSE) THEN
-    REWRITE_TAC [WITHINREAL_UNIV, IN_UNIV])
+   (SMT_TAC [CONTINUOUS_WITHINREAL_SQRT_COMPOSE, WITHINREAL_UNIV])
 
   let REAL_CONTINUOUS_WITHINREAL_SQRT_COMPOSE ← prove
    r"!f s a. f real_continuous (atreal a within s)
@@ -5882,10 +5828,7 @@ def setupRZP [HolBase] (D : RealAnalysisDeps) (BRZF : RZF) (BRZH : RZH) (BRZJ : 
   let HAS_REAL_DERIVATIVE_ASN ← prove
    r"!x. abs(x) < &1
        ==> (asn has_real_derivative inv(sqrt(&1 - x pow 2))) (atreal x)"
-   (REPEAT STRIP_TAC THEN
-    FIRST_ASSUM (MP_TAC o MATCH_MP HAS_REAL_DERIVATIVE_ASN_COS) THEN
-    MATCH_MP_TAC EQ_IMP THEN AP_THM_TAC THEN AP_TERM_TAC THEN
-    AP_TERM_TAC THEN MATCH_MP_TAC COS_ASN THEN ASM_REAL_ARITH_TAC)
+   (SMT_TAC [COS_ASN, HAS_REAL_DERIVATIVE_ASN_COS])
 
   let REAL_DIFFERENTIABLE_AT_ASN ← prove
    r"!x. abs(x) < &1 ==> asn real_differentiable (atreal x)"
@@ -5921,11 +5864,7 @@ def setupRZP [HolBase] (D : RealAnalysisDeps) (BRZF : RZF) (BRZH : RZH) (BRZJ : 
   let HAS_REAL_DERIVATIVE_ACS ← prove
    r"!x. abs(x) < &1
        ==> (acs has_real_derivative --inv(sqrt(&1 - x pow 2))) (atreal x)"
-   (REPEAT STRIP_TAC THEN
-    FIRST_ASSUM (MP_TAC o MATCH_MP HAS_REAL_DERIVATIVE_ACS_SIN) THEN
-    MATCH_MP_TAC EQ_IMP THEN AP_THM_TAC THEN AP_TERM_TAC THEN
-    AP_TERM_TAC THEN AP_TERM_TAC THEN
-    MATCH_MP_TAC SIN_ACS THEN ASM_REAL_ARITH_TAC)
+   (SMT_TAC [HAS_REAL_DERIVATIVE_ACS_SIN, SIN_ACS])
 
   let REAL_DIFFERENTIABLE_AT_ACS ← prove
    r"!x. abs(x) < &1 ==> acs real_differentiable (atreal x)"
@@ -6064,7 +6003,7 @@ def setupRZQ [HolBase] (D : RealAnalysisDeps) (BRZH : RZH) (BRZJ : RZJ) (BRZK : 
   let { CX_INJ, RE_CX, .. } := D.ts.cn.cxc
   let { FORALL_REAL, IMAGE_CX, REAL_CX, .. } := D.ts.cn.cxi
   let { REAL_NORM, .. } := D.ts.cn.cxj
-  let { ASM_MESON_TAC, MESON, MESON_TAC, SET_RULE, .. } := D.ts.cn.cx.cvx
+  let { MESON, MESON_TAC, SET_RULE, .. } := D.ts.cn.cx.cvx
   let { vector_norm, .. } := D.ts.cn.cx.cpx
   let { CONTINUOUS_TRANSFORM_WITHIN, .. } := D.ts.cn.ms.ig.qtopology
   let { ETA_AX, EXTENSION, FORALL_AND_THM, .. } := D.ts.cn.cx.cvx.core1
@@ -6094,10 +6033,7 @@ def setupRZQ [HolBase] (D : RealAnalysisDeps) (BRZH : RZH) (BRZJ : RZJ) (BRZK : 
 
   let DIFFERENTIABLE_ON_NORM ← prove
    r"!s:real^N->bool. ~(vec 0 IN s) ==> (\x. lift(norm x)) differentiable_on s"
-   (REPEAT STRIP_TAC THEN
-    MATCH_MP_TAC DIFFERENTIABLE_AT_IMP_DIFFERENTIABLE_ON THEN
-    REPEAT STRIP_TAC THEN MATCH_MP_TAC DIFFERENTIABLE_NORM_AT THEN
-    ASM_MESON_TAC [])
+   (SMT_TAC [DIFFERENTIABLE_AT_IMP_DIFFERENTIABLE_ON, DIFFERENTIABLE_NORM_AT])
 
   let REAL_CONTINUOUS_WITHIN_ASN_STRONG ← prove
    r"!x. asn real_continuous (atreal x within {t | abs(t) <= &1})"
@@ -7632,10 +7568,7 @@ def setupRZW [HolBase] (D : RealAnalysisDeps) (BRZA : RZA) (BRZB : RZB) : Except
                (f has_limsup l) net /\
                ~trivial_limit net
                ==> l <= b"
-   (INTRO_TAC "!net f b l; ub lim ntriv" THEN MATCH_MP_TAC HAS_LIMSUP_LE THEN
-    MAP_EVERY EXISTS_TAC [← q r"net:A net", ← q r"f:A->real", ← q r"\x:A. b:real"] THEN
-    ASM_REWRITE_TAC [] THEN MATCH_MP_TAC REALLIM_IMP_HAS_LIMSUP THEN
-    ASM_REWRITE_TAC [REALLIM_CONST])
+   (SMT_TAC [HAS_LIMSUP_LE, REALLIM_CONST, REALLIM_IMP_HAS_LIMSUP])
 
   let HAS_LIMSUP_SEQUENTIALLY ← prove
    r"!a l. (a has_limsup l) sequentially <=>
@@ -7790,7 +7723,7 @@ def setupRZX [HolBase] (D : RealAnalysisDeps) (BRZA : RZA) (BRZB : RZB) (BRZH : 
    (REPEAT GEN_TAC THEN REWRITE_TAC [HAS_LIMSUP, TRIVIAL_LIMIT_AT] THEN
     REWRITE_TAC [EVENTUALLY_AT, NOT_FORALL_THM, NOT_EXISTS_THM,
                  DE_MORGAN_THM, NOT_IMP, REAL_NOT_LE] THEN
-    MESON_TAC [])
+    SMT_TAC [])
 
   let HAS_LIMSUP_AT_REALLIM_SUP ← prove
    r"!f l a:real^N.
@@ -8245,11 +8178,7 @@ def setupRZY [HolBase] (D : RealAnalysisDeps) (BRZA : RZA) (BRZB : RZB) (BRZW : 
                (f has_liminf l) net /\
                ~trivial_limit net
                ==> b <= l"
-   (INTRO_TAC "!net f b l; lb lim ntriv" THEN MATCH_MP_TAC HAS_LIMINF_LE THEN
-    MAP_EVERY EXISTS_TAC [← q r"net:A net", ← q r"\x:A. b:real", ← q r"f:A->real"] THEN
-    ASM_REWRITE_TAC [] THEN
-    MATCH_MP_TAC REALLIM_IMP_HAS_LIMINF THEN
-    ASM_REWRITE_TAC [REALLIM_CONST])
+   (SMT_TAC [HAS_LIMINF_LE, REALLIM_CONST, REALLIM_IMP_HAS_LIMINF])
 
   let HAS_LIMINF_SEQUENTIALLY ← prove
    r"!a l. (a has_liminf l) sequentially <=>
@@ -8342,7 +8271,7 @@ def setupRZY [HolBase] (D : RealAnalysisDeps) (BRZA : RZA) (BRZB : RZB) (BRZW : 
    (REPEAT GEN_TAC THEN REWRITE_TAC [HAS_LIMINF, TRIVIAL_LIMIT_AT] THEN
     REWRITE_TAC [EVENTUALLY_AT, NOT_FORALL_THM, NOT_EXISTS_THM,
                  DE_MORGAN_THM, NOT_IMP, REAL_NOT_LE] THEN
-    MESON_TAC [])
+    SMT_TAC [])
 
   pure { HAS_LIMINF_TRANSFORM, HAS_LIMINF_EVENTUALLY_LBOUND, REALLIM_IMP_HAS_LIMINF,
          HAS_LIMINF_IMP_LBOUND_LE, HAS_LIMINF_NOT_LBOUND, HAS_LIMINF, LIMINF_EXISTS,
@@ -9860,8 +9789,7 @@ def setupRZAD [HolBase] (D : RealAnalysisDeps) (BRZJ : RZJ) (BRZM : RZM) (BRZS :
   let IS_REALINTERVAL_CONTAINS_SEGMENT_EQ ← prove
    r"!s. is_realinterval s <=>
        !a b. real_segment [a,b] SUBSET s <=> a IN s /\ b IN s"
-   (MESON_TAC [IS_REAL_INTERVAL_CONTAINS_SEGMENT,
-               SUBSET, ENDS_IN_REAL_SEGMENT])
+   (SMT_TAC [ENDS_IN_REAL_SEGMENT, IS_REAL_INTERVAL_CONTAINS_SEGMENT])
 
   let IS_REALINTERVAL_CONTAINS_SEGMENT_IMP ← prove
    r"!s a b. is_realinterval s
@@ -10465,7 +10393,7 @@ def setupRZAF [HolBase] (D : RealAnalysisDeps) (BRZB : RZB) (BRZF : RZF) (BRZJ :
            ==> ((!x. x IN s ==> &0 <= f'(x)) <=>
                 (!x y. x IN s /\ y IN s /\ x <= y ==> f(x) <= f(y)))"
    (REWRITE_TAC [NOT_EXISTS_THM] THEN REPEAT STRIP_TAC THEN EQ_TAC THENL
-     [ASM_MESON_TAC [HAS_REAL_DERIVATIVE_INCREASING_IMP], ALL_TAC] THEN
+     [ASM_SMT_TAC [HAS_REAL_DERIVATIVE_INCREASING_IMP], ALL_TAC] THEN
     DISCH_TAC THEN X_GEN_TAC (← q r"x:real") THEN DISCH_TAC THEN
     MATCH_MP_TAC (← ISPEC (← q r"atreal x within s") REALLIM_LBOUND) THEN
     EXISTS_TAC (← q r"\y:real. (f y - f x) / (y - x)") THEN
@@ -10942,13 +10870,12 @@ def setupRZAH [HolBase] (D : RealAnalysisDeps) (BRZQ : RZQ) (BRZAF : RZAF) : Exc
   let { IN_ELIM_THM, IN_UNIV, MONO_FORALL, REAL_DIV_EQ_0, REAL_DIV_REFL,
         .. } := D.ts.cn.cx.cvx.core3
   let { REAL_ENTIRE, REAL_INV_EQ_0, REAL_LE_DIV, REAL_LE_LDIV_EQ, REAL_LE_LT, REAL_LE_MUL,
-        REAL_LE_POW_2, REAL_LE_REFL, REAL_LE_TRANS, REAL_LT_01, REAL_LT_DIV2_EQ,
+        REAL_LE_POW_2, REAL_LE_REFL, REAL_LT_01, REAL_LT_DIV2_EQ,
         REAL_LT_IMP_LE, REAL_LT_IMP_NZ, REAL_LT_LCANCEL_IMP, REAL_LT_LDIV_EQ, REAL_LT_MUL,
         .. } := D.ts.cn.cx.cvx.core4
   let { REAL_MUL_LINV, REAL_MUL_LZERO, REAL_MUL_RZERO, REAL_POW_LT, REAL_SUB_LE,
         REAL_SUB_LT, REAL_SUB_REFL, REAL_SUB_RZERO, .. } := D.ts.cn.cx.cvx.core5
   let { real_div, real_pow, .. } := D.ts.cn.cx.cvx.core6
-  let { REAL_INV_INV, .. } := D.ts.cn.ms.ig.dv.qsession
   let { REAL_LT_POW_2, .. } := D.ts.cn.ms.ig.dv.dg.qsession
   -- @@SCOPE END
 
@@ -10988,12 +10915,7 @@ def setupRZAH [HolBase] (D : RealAnalysisDeps) (BRZQ : RZQ) (BRZAF : RZAF) : Exc
   let RPOW_MINUS1_QUOTIENT_LE ← prove
    r"!a x y. &0 < a /\ &0 < x /\ x <= y
            ==> (a rpow x - &1) / x <= (a rpow y - &1) / y"
-   (REPEAT GEN_TAC THEN ASM_CASES_TAC (← q r"x:real = y") THEN
-    ASM_REWRITE_TAC [REAL_LE_REFL] THEN
-    ASM_CASES_TAC (← q r"a = &1") THEN
-    ASM_REWRITE_TAC [real_div, RPOW_ONE, REAL_SUB_REFL, REAL_MUL_LZERO,
-                     REAL_LE_REFL] THEN
-    ASM_SIMP_TAC [REAL_LE_LT, ← GSYM real_div, RPOW_MINUS1_QUOTIENT_LT])
+   (SMT_TAC [REAL_LE_LT, RPOW_MINUS1_QUOTIENT_LT, RPOW_ONE])
 
   let REAL_EXP_LIMIT_RPOW_LT ← prove
    r"!x r s. &0 < r /\ r < s /\ ~(x = &0) /\ x < r
@@ -11076,16 +10998,7 @@ def setupRZAH [HolBase] (D : RealAnalysisDeps) (BRZQ : RZQ) (BRZAF : RZAF) : Exc
 
   let REAL_LE_ABS_SINH ← prove
    r"!x. abs x <= abs((exp x - inv(exp x)) / &2)"
-   (GEN_TAC THEN ASM_CASES_TAC (← q r"&0 <= x") THENL
-     [MATCH_MP_TAC (← REAL_ARITH (← q r"&0 <= x /\ x <= y ==> abs x <= abs y")) THEN
-      ASM_SIMP_TAC [REAL_LE_X_SINH],
-      MATCH_MP_TAC (← REAL_ARITH
-        (← q r"~(&0 <= x) /\ --x <= --y ==> abs x <= abs y")) THEN
-      ASM_REWRITE_TAC [← REAL_ARITH (← q r"--((a - b) / &2) = (b - a) / &2")] THEN
-      MATCH_MP_TAC REAL_LE_TRANS THEN
-      EXISTS_TAC (← q r"(exp(--x) - inv(exp(--x))) / &2") THEN
-      ASM_SIMP_TAC [REAL_LE_X_SINH, ← REAL_ARITH (← q r"~(&0 <= x) ==> &0 <= --x")] THEN
-      REWRITE_TAC [REAL_EXP_NEG, REAL_INV_INV] THEN REAL_ARITH_TAC])
+   (SMT_TAC [REAL_EXP_NEG, REAL_LE_X_SINH])
 
   pure { RPOW_MINUS1_QUOTIENT_LT, RPOW_MINUS1_QUOTIENT_LE, REAL_EXP_LIMIT_RPOW_LT,
          REAL_EXP_LIMIT_RPOW_LE, REAL_LE_X_SINH, REAL_LE_ABS_SINH }
@@ -11121,19 +11034,18 @@ def setupRZAI [HolBase] (D : RealAnalysisDeps) (BRZJ : RZJ) (BRZP : RZP) (BRZAG 
   let { AGM_2, HOELDER, .. } := BRZAG
   let { REAL_EXP_ADD, REAL_EXP_MONO_LE, REAL_EXP_N, .. } := D.tsb
   let { EXP_LOG, .. } := D.tsd
-  let { rpow, RPOW_ADD, RPOW_ADD_ALT, RPOW_MUL, RPOW_POW, .. } := D.tsab
-  let { IMP_REWRITE_TAC, .. } := D.ts.cn.ms.ig
+  let { rpow, RPOW_ADD_ALT, RPOW_MUL, RPOW_POW, .. } := D.tsab
   let { MIDPOINT_IN_CONVEX, .. } := D.ts.cn.ms.qconvex
   let { PRODUCT_CLAUSES_NUMSEG, .. } := D.ts.cn.ms.qproducts
   let { ASM_MESON_TAC, MESON_TAC, new_definition, parse_as_infix, REAL_ARITH,
-        REAL_ARITH_TAC, REAL_RAT_REDUCE_CONV, SET_TAC, .. } := D.ts.cn.cx.cvx
-  let { convex, PRODUCT_CLAUSES, REAL_POW_1, .. } := D.ts.cn.cx.cpx
+        SET_TAC, .. } := D.ts.cn.cx.cvx
+  let { convex, PRODUCT_CLAUSES, .. } := D.ts.cn.cx.cpx
   let { CONTINUOUS_MIDPOINT_CONVEX, .. } := D.ts.cn.ms.ig.qconvex
   let { ARITH, FINITE_INDUCT_STRONG, FINITE_NUMSEG, .. } := D.ts.cn.cx.cvx.core1
-  let { FORALL_IN_IMAGE, FORALL_IN_INSERT, IMAGE_o, IMP_CONJ, IMP_CONJ_ALT,
+  let { FORALL_IN_IMAGE, FORALL_IN_INSERT, IMAGE_o, IMP_CONJ,
         .. } := D.ts.cn.cx.cvx.core2
   let { IN_SING, NOT_IN_EMPTY, .. } := D.ts.cn.cx.cvx.core3
-  let { REAL_LE_ADD, REAL_LE_ADD2, REAL_LE_MUL, REAL_LE_MUL2, REAL_LE_REFL, REAL_LE_TRANS,
+  let { REAL_LE_ADD, REAL_LE_ADD2, REAL_LE_MUL, REAL_LE_MUL2, REAL_LE_TRANS,
         REAL_LT_IMP_LE, .. } := D.ts.cn.cx.cvx.core4
   let { REAL_POS, .. } := D.ts.cn.cx.cvx.core5
   let { o_DEF, SUM_CLAUSES_NUMSEG, .. } := D.ts.cn.cx.cvx.core6
@@ -11169,10 +11081,7 @@ def setupRZAI [HolBase] (D : RealAnalysisDeps) (BRZJ : RZJ) (BRZP : RZP) (BRZAG 
   let LOG_CONVEX_IMP_POS ← prove
    r"!f s x:real^N.
         f log_convex_on s /\ x IN s ==> &0 <= f x"
-   (REWRITE_TAC [log_convex_on] THEN REPEAT STRIP_TAC THEN
-    FIRST_X_ASSUM (MP_TAC o SPECL [← q r"x:real^N", ← q r"x:real^N", ← q r"&0", ← q r"&1"]) THEN
-    REWRITE_TAC [VECTOR_MUL_LZERO, VECTOR_MUL_LID, VECTOR_ADD_LID] THEN
-    CONV_TAC REAL_RAT_REDUCE_CONV THEN ASM_MESON_TAC [])
+   (SMT_TAC [VECTOR_ADD_LID, VECTOR_MUL_LID, VECTOR_MUL_LZERO, log_convex_on])
 
   let LOG_CONVEX_ON_CONVEX ← prove
    r"!f s:real^N->bool.
@@ -11181,10 +11090,7 @@ def setupRZAI [HolBase] (D : RealAnalysisDeps) (BRZJ : RZJ) (BRZP : RZP) (BRZAG 
              (!x. x IN s ==> &0 <= f x) /\
              !x y u v. x IN s /\ y IN s /\ &0 <= u /\ &0 <= v /\ u + v = &1
                        ==> f(u % x + v % y) <= f(x) rpow u * f(y) rpow v)"
-   (REWRITE_TAC [convex] THEN REPEAT (STRIP_TAC ORELSE EQ_TAC) THENL
-     [ASM_MESON_TAC [LOG_CONVEX_IMP_POS],
-      ASM_MESON_TAC [log_convex_on],
-      ASM_SIMP_TAC [log_convex_on] THEN ASM_MESON_TAC []])
+   (SMT_TAC [LOG_CONVEX_IMP_POS, convex, log_convex_on])
 
   let LOG_CONVEX_ON ← prove
    r"!f s:real^N->bool.
@@ -11198,16 +11104,7 @@ def setupRZAI [HolBase] (D : RealAnalysisDeps) (BRZJ : RZJ) (BRZP : RZP) (BRZAG 
 
   let LOG_CONVEX_IMP_CONVEX ← prove
    r"!f s:real^N->bool. f log_convex_on s ==> f convex_on s"
-   (REPEAT STRIP_TAC THEN
-    FIRST_ASSUM (ASSUME_TAC o MATCH_MP (← REWRITE_RULE [IMP_CONJ]
-      LOG_CONVEX_IMP_POS)) THEN
-    RULE_ASSUM_TAC (REWRITE_RULE [log_convex_on]) THEN REWRITE_TAC [convex_on] THEN
-    MAP_EVERY X_GEN_TAC [← q r"x:real^N", ← q r"y:real^N", ← q r"u:real", ← q r"v:real"] THEN
-    STRIP_TAC THEN FIRST_X_ASSUM
-     (MP_TAC o SPECL [← q r"x:real^N", ← q r"y:real^N", ← q r"u:real", ← q r"v:real"]) THEN
-    ASM_SIMP_TAC [] THEN DISCH_THEN (MP_TAC o CONJUNCT2) THEN
-    MATCH_MP_TAC (← REWRITE_RULE [IMP_CONJ_ALT] REAL_LE_TRANS) THEN
-    MATCH_MP_TAC AGM_2 THEN ASM_SIMP_TAC [])
+   (SMT_TAC [AGM_2, LOG_CONVEX_IMP_POS, convex_on, log_convex_on])
 
   let LOG_CONVEX_ADD ← prove
    r"!f g s:real^N->bool.
@@ -11228,7 +11125,7 @@ def setupRZAI [HolBase] (D : RealAnalysisDeps) (BRZJ : RZJ) (BRZP : RZP) (BRZAG 
      [← q r"\i. if i = 0 then u:real else v",
       ← q r"\i. if i = 0 then (f:real^N->real) x else f y",
       ← q r"\i. if i = 0 then (g:real^N->real) x else g y"]) THEN
-    REWRITE_TAC [ARITH] THEN ANTS_TAC THENL [ASM_MESON_TAC [], ALL_TAC] THEN
+    REWRITE_TAC [ARITH] THEN ANTS_TAC THENL [ASM_SMT_TAC [], ALL_TAC] THEN
     MATCH_MP_TAC (← REWRITE_RULE [IMP_CONJ] REAL_LE_TRANS) THEN
     MATCH_MP_TAC REAL_LE_ADD2 THEN ASM_MESON_TAC [])
 
@@ -11265,9 +11162,7 @@ def setupRZAI [HolBase] (D : RealAnalysisDeps) (BRZJ : RZJ) (BRZP : RZP) (BRZAG 
 
   let LOG_CONVEX_CONST ← prove
    r"!s a. &0 <= a ==> (\x. a) log_convex_on s"
-   (SIMP_TAC [log_convex_on, ← GSYM RPOW_ADD] THEN
-    IMP_REWRITE_TAC [← GSYM RPOW_ADD_ALT] THEN
-    REWRITE_TAC [RPOW_POW, REAL_POW_1, REAL_LE_REFL] THEN REAL_ARITH_TAC)
+   (SMT_TAC [RPOW_ADD_ALT, RPOW_POW, log_convex_on])
 
   let LOG_CONVEX_ON_SING ← prove
    r"!f a:real^N. f log_convex_on {a} <=> &0 <= f a"
@@ -11334,18 +11229,17 @@ def setupRZAJ [HolBase] (D : RealAnalysisDeps) (BRZA : RZA) (BRZB : RZB) (BRZJ :
   let { EXP_LOG, .. } := D.tsd
   let { rpow, RPOW_ADD, RPOW_ADD_ALT, RPOW_MUL, RPOW_POS_LE, RPOW_POW, RPOW_RPOW,
         .. } := D.tsab
-  let { IMP_REWRITE_TAC, .. } := D.ts.cn.ms.ig
   let { PRODUCT_CLAUSES_NUMSEG, .. } := D.ts.cn.ms.qproducts
-  let { ASM_MESON_TAC, new_definition, parse_as_infix, REAL_ARITH, REAL_ARITH_TAC, SET_TAC,
+  let { ASM_MESON_TAC, new_definition, parse_as_infix, REAL_ARITH, SET_TAC,
         .. } := D.ts.cn.cx.cvx
-  let { PRODUCT_CLAUSES, REAL_POW_1, .. } := D.ts.cn.cx.cpx
+  let { PRODUCT_CLAUSES, .. } := D.ts.cn.cx.cpx
   let { ARITH, CONJ_ASSOC, FINITE_INDUCT_STRONG, FINITE_NUMSEG, .. } := D.ts.cn.cx.cvx.core1
   let { FORALL_IN_IMAGE, FORALL_IN_INSERT, IMAGE_CLAUSES, IMP_CONJ, IMP_CONJ_ALT,
         .. } := D.ts.cn.cx.cvx.core2
   let { NOT_IN_EMPTY, REAL_ADD_RID, .. } := D.ts.cn.cx.cvx.core3
-  let { REAL_LE_ADD, REAL_LE_ADD2, REAL_LE_MUL, REAL_LE_MUL2, REAL_LE_REFL, REAL_LE_TRANS,
+  let { REAL_LE_ADD, REAL_LE_ADD2, REAL_LE_MUL, REAL_LE_MUL2, REAL_LE_TRANS,
         REAL_LT_IMP_LE, .. } := D.ts.cn.cx.cvx.core4
-  let { REAL_MUL_AC, REAL_MUL_LID, REAL_MUL_LZERO, REAL_POS, REAL_SUB_LE,
+  let { REAL_MUL_LID, REAL_MUL_LZERO, REAL_POS, REAL_SUB_LE,
         RIGHT_FORALL_IMP_THM, .. } := D.ts.cn.cx.cvx.core5
   let { o_DEF, o_THM, SUM_CLAUSES_NUMSEG, .. } := D.ts.cn.cx.cvx.core6
   let { DROP_ADD, DROP_CMUL, LIFT_DROP, .. } := D.ts.cn.cx.cvx.vec2
@@ -11406,10 +11300,7 @@ def setupRZAJ [HolBase] (D : RealAnalysisDeps) (BRZA : RZA) (BRZB : RZB) (BRZJ :
              (!x. x IN s ==> &0 <= f x) /\
              !x y u v. x IN s /\ y IN s /\ &0 <= u /\ &0 <= v /\ u + v = &1
                        ==> f(u * x + v * y) <= f(x) rpow u * f(y) rpow v)"
-   (REWRITE_TAC [REAL_CONVEX] THEN REPEAT (STRIP_TAC ORELSE EQ_TAC) THENL
-     [ASM_MESON_TAC [REAL_LOG_CONVEX_IMP_POS],
-      ASM_MESON_TAC [real_log_convex_on],
-      ASM_SIMP_TAC [real_log_convex_on] THEN ASM_MESON_TAC []])
+   (SMT_TAC [REAL_CONVEX, REAL_LOG_CONVEX_IMP_POS, real_log_convex_on])
 
   let REAL_LOG_CONVEX_ON ← prove
    r"!f s:real->bool.
@@ -11457,7 +11348,7 @@ def setupRZAJ [HolBase] (D : RealAnalysisDeps) (BRZA : RZA) (BRZB : RZB) (BRZJ :
      [← q r"\i. if i = 0 then u:real else v",
       ← q r"\i. if i = 0 then (f:real->real) x else f y",
       ← q r"\i. if i = 0 then (g:real->real) x else g y"]) THEN
-    REWRITE_TAC [ARITH] THEN ANTS_TAC THENL [ASM_MESON_TAC [], ALL_TAC] THEN
+    REWRITE_TAC [ARITH] THEN ANTS_TAC THENL [ASM_SMT_TAC [], ALL_TAC] THEN
     MATCH_MP_TAC (← REWRITE_RULE [IMP_CONJ] REAL_LE_TRANS) THEN
     MATCH_MP_TAC REAL_LE_ADD2 THEN ASM_MESON_TAC [])
 
@@ -11490,9 +11381,7 @@ def setupRZAJ [HolBase] (D : RealAnalysisDeps) (BRZA : RZA) (BRZB : RZB) (BRZJ :
 
   let REAL_LOG_CONVEX_CONST ← prove
    r"!s a. &0 <= a ==> (\x. a) real_log_convex_on s"
-   (SIMP_TAC [real_log_convex_on, ← GSYM RPOW_ADD] THEN
-    IMP_REWRITE_TAC [← GSYM RPOW_ADD_ALT] THEN
-    REWRITE_TAC [RPOW_POW, REAL_POW_1, REAL_LE_REFL] THEN REAL_ARITH_TAC)
+   (SMT_TAC [RPOW_ADD_ALT, RPOW_POW, real_log_convex_on])
 
   let REAL_LOG_CONVEX_PRODUCT ← prove
    r"!f s k. FINITE k /\ (!i. i IN k ==> (\x. f x i) real_log_convex_on s)
@@ -11504,9 +11393,7 @@ def setupRZAJ [HolBase] (D : RealAnalysisDeps) (BRZA : RZA) (BRZB : RZB) (BRZJ :
 
   let REAL_LOG_CONVEX_RPOW_RIGHT ← prove
    r"!s a. &0 < a ==> (\x. a rpow x) real_log_convex_on s"
-   (SIMP_TAC [real_log_convex_on, RPOW_POS_LE, REAL_LT_IMP_LE] THEN
-    SIMP_TAC [DROP_ADD, DROP_CMUL, RPOW_ADD, RPOW_RPOW, REAL_LT_IMP_LE] THEN
-    REWRITE_TAC [REAL_MUL_AC, REAL_LE_REFL])
+   (SMT_TAC [RPOW_ADD, RPOW_POS_LE, RPOW_RPOW, real_log_convex_on])
 
   let REAL_LOG_CONVEX_LIM ← prove
    r"!net:A net f g s.
@@ -11651,9 +11538,7 @@ def setupRZAK [HolBase] (D : RealAnalysisDeps) : ExceptT String IO RZAK := do
   let HAS_REAL_INTEGRAL_UNIQUE ← prove
    r"!f i k1 k2.
         (f has_real_integral k1) i /\ (f has_real_integral k2) i ==> k1 = k2"
-   (REPEAT GEN_TAC THEN REWRITE_TAC [has_real_integral] THEN
-    DISCH_THEN (MP_TAC o MATCH_MP HAS_INTEGRAL_UNIQUE) THEN
-    REWRITE_TAC [LIFT_EQ])
+   (SMT_TAC [HAS_INTEGRAL_UNIQUE, LIFT_EQ, has_real_integral])
 
   let REAL_INTEGRAL_UNIQUE ← prove
    r"!f y k.
@@ -12107,7 +11992,7 @@ def setupRZAL [HolBase] (D : RealAnalysisDeps) (BRZAK : RZAK) : ExceptT String I
 
   let REAL_INTEGRAL_REFL ← prove
    r"!f a. real_integral (real_interval[a,a]) f = &0"
-   (MESON_TAC [REAL_INTEGRAL_UNIQUE, HAS_REAL_INTEGRAL_REFL])
+   (SMT_TAC [HAS_REAL_INTEGRAL_REFL, REAL_INTEGRAL_UNIQUE])
 
   let HAS_REAL_INTEGRAL_CONST ← prove
    r"!a b c.
@@ -12207,7 +12092,7 @@ def setupRZAM [HolBase] (D : RealAnalysisDeps) (BRZA : RZA) (BRZAK : RZAK) (BRZA
   let { DIMINDEX_1, FINITE_INDUCT_STRONG, .. } := D.ts.cn.cx.cvx.core1
   let { FORALL_IN_IMAGE, IMAGE_CLAUSES, IMAGE_EQ_EMPTY, IMAGE_SUBSET, IMAGE_UNION,
         IMP_CONJ, IN_DIFF, INTER_SUBSET, .. } := D.ts.cn.cx.cvx.core2
-  let { IN_INSERT, LE_REFL, MONO_EXISTS, REAL_ABS_SUB, .. } := D.ts.cn.cx.cvx.core3
+  let { IN_INSERT, LE_REFL, MONO_EXISTS, .. } := D.ts.cn.cx.cvx.core3
   let { SUBSET_DIFF, SUBSET_UNION, .. } := D.ts.cn.cx.cvx.core5
   let { o_THM, UNIONS_0, UNIONS_INSERT, .. } := D.ts.cn.cx.cvx.core6
   let { EXISTS_LIFT, LIFT_DROP, LIFT_NUM, LIFT_SUB, .. } := D.ts.cn.cx.cvx.vec2
@@ -12285,13 +12170,7 @@ def setupRZAM [HolBase] (D : RealAnalysisDeps) (BRZA : RZA) (BRZAK : RZAK) (BRZA
         (f has_real_integral i) (real_interval[a,b]) /\
         (!x. x IN real_interval[a,b] ==> B <= f(x))
         ==> B * (b - a) <= i"
-   (REPEAT STRIP_TAC THEN
-    MP_TAC (← ISPECL [← q r"(\x. B):real->real", ← q r"f:real->real",
-                      ← q r"real_interval[a,b]",
-                      ← q r"B * (b - a):real",
-                      ← q r"i:real"]
-                  HAS_REAL_INTEGRAL_LE) THEN
-    ASM_SIMP_TAC [HAS_REAL_INTEGRAL_CONST])
+   (SMT_TAC [HAS_REAL_INTEGRAL_CONST, HAS_REAL_INTEGRAL_LE])
 
   let HAS_REAL_INTEGRAL_UBOUND ← prove
    r"!f:real->real a b i.
@@ -12299,12 +12178,7 @@ def setupRZAM [HolBase] (D : RealAnalysisDeps) (BRZA : RZA) (BRZAK : RZAK) (BRZA
         (f has_real_integral i) (real_interval[a,b]) /\
         (!x. x IN real_interval[a,b] ==> f(x) <= B)
         ==> i <= B * (b - a)"
-   (REPEAT STRIP_TAC THEN
-    MP_TAC (← ISPECL [← q r"f:real->real", ← q r"(\x. B):real->real",
-                      ← q r"real_interval[a,b]", ← q r"i:real",
-                      ← q r"B * (b - a):real"]
-                  HAS_REAL_INTEGRAL_LE) THEN
-    ASM_SIMP_TAC [HAS_REAL_INTEGRAL_CONST])
+   (SMT_TAC [HAS_REAL_INTEGRAL_CONST, HAS_REAL_INTEGRAL_LE])
 
   let REAL_INTEGRAL_LBOUND ← prove
    r"!f:real->real a b.
@@ -12312,9 +12186,7 @@ def setupRZAM [HolBase] (D : RealAnalysisDeps) (BRZA : RZA) (BRZAK : RZAK) (BRZA
         f real_integrable_on real_interval[a,b] /\
         (!x. x IN real_interval[a,b] ==> B <= f(x))
         ==> B * (b - a) <= real_integral(real_interval[a,b]) f"
-   (REPEAT STRIP_TAC THEN MATCH_MP_TAC HAS_REAL_INTEGRAL_LBOUND THEN
-    EXISTS_TAC (← q r"f:real->real") THEN
-    ASM_REWRITE_TAC [← GSYM HAS_REAL_INTEGRAL_INTEGRAL])
+   (SMT_TAC [HAS_REAL_INTEGRAL_INTEGRAL, HAS_REAL_INTEGRAL_LBOUND])
 
   let REAL_INTEGRAL_UBOUND ← prove
    r"!f:real->real a b.
@@ -12322,9 +12194,7 @@ def setupRZAM [HolBase] (D : RealAnalysisDeps) (BRZA : RZA) (BRZAK : RZAK) (BRZA
         f real_integrable_on real_interval[a,b] /\
         (!x. x IN real_interval[a,b] ==> f(x) <= B)
         ==> real_integral(real_interval[a,b]) f <= B * (b - a)"
-   (REPEAT STRIP_TAC THEN MATCH_MP_TAC HAS_REAL_INTEGRAL_UBOUND THEN
-    EXISTS_TAC (← q r"f:real->real") THEN
-    ASM_REWRITE_TAC [← GSYM HAS_REAL_INTEGRAL_INTEGRAL])
+   (SMT_TAC [HAS_REAL_INTEGRAL_INTEGRAL, HAS_REAL_INTEGRAL_UBOUND])
 
   let REAL_INTEGRABLE_UNIFORM_LIMIT ← prove
    r"!f a b. (!e. &0 < e
@@ -12367,11 +12237,7 @@ def setupRZAM [HolBase] (D : RealAnalysisDeps) (BRZA : RZA) (BRZAK : RZAK) (BRZA
    r"!f g s t y.
         real_negligible s /\ (!x. x IN (t DIFF s) ==> g x = f x)
         ==> ((f has_real_integral y) t <=> (g has_real_integral y) t)"
-   (REPEAT STRIP_TAC THEN EQ_TAC THEN DISCH_TAC THEN
-    MATCH_MP_TAC HAS_REAL_INTEGRAL_SPIKE THENL
-     [EXISTS_TAC (← q r"f:real->real"), EXISTS_TAC (← q r"g:real->real")] THEN
-    EXISTS_TAC (← q r"s:real->bool") THEN ASM_REWRITE_TAC [] THEN
-    ASM_MESON_TAC [REAL_ABS_SUB])
+   (SMT_TAC [HAS_REAL_INTEGRAL_SPIKE])
 
   let REAL_INTEGRABLE_SPIKE ← prove
    r"!f g s t.
@@ -12461,7 +12327,7 @@ def setupRZAM [HolBase] (D : RealAnalysisDeps) (BRZA : RZA) (BRZAK : RZAK) (BRZA
    r"!f:real->real g s y.
         FINITE s /\ (!x. x IN (t DIFF s) ==> g x = f x)
         ==> ((f has_real_integral y) t <=> (g has_real_integral y) t)"
-   (MESON_TAC [HAS_REAL_INTEGRAL_SPIKE_FINITE])
+   (SMT_TAC [HAS_REAL_INTEGRAL_SPIKE_FINITE])
 
   let REAL_INTEGRABLE_SPIKE_FINITE ← prove
    r"!f:real->real g s.
@@ -12547,13 +12413,13 @@ def setupRZAN [HolBase] (D : RealAnalysisDeps) (BRZJ : RZJ) (BRZL : RZL) (BRZN :
   let { integrable_on, INTEGRAL_HAS_VECTOR_DERIVATIVE_POINTWISE,
         .. } := D.ts.cn.ms.qintegration3
   let { IN_IMAGE_LIFT_DROP, .. } := D.ts.cn.ms.qvec
-  let { ASM_MESON_TAC, MESON_TAC, REAL_ARITH_TAC, SET_RULE, SET_TAC, VECTOR_ARITH_TAC,
+  let { ASM_MESON_TAC, MESON_TAC, REAL_ARITH_TAC, SET_RULE, VECTOR_ARITH_TAC,
         .. } := D.ts.cn.cx.cvx
   let { REAL_POW_1, .. } := D.ts.cn.cx.cpx
   let { NORM_REAL, .. } := D.ts.cn.ms.ig.qvec
-  let { DIFF, DIMINDEX_1, EQ_IMP, EQ_TRANS, ETA_AX, FINITE_RULES,
+  let { DIFF, DIMINDEX_1, EQ_IMP, ETA_AX, FINITE_RULES,
         .. } := D.ts.cn.cx.cvx.core1
-  let { FORALL_IN_IMAGE, FUN_EQ_THM, FUN_IN_IMAGE, IMAGE_o, IMAGE_SUBSET, IMP_CONJ,
+  let { FORALL_IN_IMAGE, FUN_EQ_THM, FUN_IN_IMAGE, IMAGE_o, IMAGE_SUBSET,
         IN_DIFF, .. } := D.ts.cn.cx.cvx.core2
   let { IN_ELIM_THM, IN_INSERT, MONO_EXISTS, MONO_FORALL, NOT_IN_EMPTY, REAL_ABS_SUB,
         REAL_ADD_RID, .. } := D.ts.cn.cx.cvx.core3
@@ -12581,27 +12447,21 @@ def setupRZAN [HolBase] (D : RealAnalysisDeps) (BRZJ : RZJ) (BRZL : RZL) (BRZN :
         (!x. x IN real_interval(a,b) ==> g x = f x) /\
         (f has_real_integral y) (real_interval[a,b])
         ==> (g has_real_integral y) (real_interval[a,b])"
-   (REPEAT GEN_TAC THEN REWRITE_TAC [IMP_CONJ] THEN DISCH_TAC THEN
-    MATCH_MP_TAC (← REWRITE_RULE [← TAUT (← q r"a /\ b /\ c ==> d <=> a /\ b ==> c ==> d")]
-                             HAS_REAL_INTEGRAL_SPIKE) THEN
-    EXISTS_TAC (← q r"real_interval[a:real,b] DIFF real_interval(a,b)") THEN
-    REWRITE_TAC [REAL_NEGLIGIBLE_FRONTIER_INTERVAL] THEN ASM SET_TAC [])
+   (SMT_TAC [HAS_REAL_INTEGRAL_SPIKE, REAL_NEGLIGIBLE_FRONTIER_INTERVAL])
 
   let HAS_REAL_INTEGRAL_SPIKE_INTERIOR_EQ ← prove
    r"!f:real->real g a b y.
         (!x. x IN real_interval(a,b) ==> g x = f x)
         ==> ((f has_real_integral y) (real_interval[a,b]) <=>
              (g has_real_integral y) (real_interval[a,b]))"
-   (MESON_TAC [HAS_REAL_INTEGRAL_SPIKE_INTERIOR])
+   (SMT_TAC [HAS_REAL_INTEGRAL_SPIKE_INTERIOR])
 
   let REAL_INTEGRABLE_SPIKE_INTERIOR ← prove
    r"!f:real->real g a b.
         (!x. x IN real_interval(a,b) ==> g x = f x)
         ==> f real_integrable_on (real_interval[a,b])
             ==> g real_integrable_on  (real_interval[a,b])"
-   (REPEAT GEN_TAC THEN DISCH_TAC THEN REWRITE_TAC [real_integrable_on] THEN
-    MATCH_MP_TAC MONO_EXISTS THEN GEN_TAC THEN
-    MP_TAC (← SPEC_ALL HAS_REAL_INTEGRAL_SPIKE_INTERIOR) THEN ASM_REWRITE_TAC [])
+   (SMT_TAC [HAS_REAL_INTEGRAL_SPIKE_INTERIOR, real_integrable_on])
 
   let REAL_INTEGRAL_EQ ← prove
    r"!f g s.
@@ -12612,11 +12472,7 @@ def setupRZAN [HolBase] (D : RealAnalysisDeps) (BRZJ : RZJ) (BRZL : RZL) (BRZN :
 
   let REAL_INTEGRAL_EQ_0 ← prove
    r"!f s. (!x. x IN s ==> f x = &0) ==> real_integral s f = &0"
-   (REPEAT STRIP_TAC THEN MATCH_MP_TAC EQ_TRANS THEN
-    EXISTS_TAC (← q r"real_integral s (\x. &0)") THEN
-    CONJ_TAC THENL
-     [MATCH_MP_TAC REAL_INTEGRAL_EQ THEN ASM_REWRITE_TAC [],
-      REWRITE_TAC [REAL_INTEGRAL_0]])
+   (SMT_TAC [REAL_INTEGRAL_0, REAL_INTEGRAL_EQ])
 
   let REAL_INTEGRABLE_CONTINUOUS ← prove
    r"!f a b.
@@ -12658,9 +12514,7 @@ def setupRZAN [HolBase] (D : RealAnalysisDeps) (BRZJ : RZJ) (BRZL : RZL) (BRZN :
         (f has_real_integral i) (real_interval[a,c]) /\
         (f has_real_integral j) (real_interval[c,b])
         ==> (f has_real_integral (i + j)) (real_interval[a,b])"
-   (REPEAT GEN_TAC THEN REWRITE_TAC [HAS_REAL_INTEGRAL, LIFT_ADD] THEN
-    REPEAT STRIP_TAC THEN MATCH_MP_TAC HAS_INTEGRAL_COMBINE THEN
-    EXISTS_TAC (← q r"lift c") THEN ASM_REWRITE_TAC [LIFT_DROP])
+   (SMT_TAC [HAS_INTEGRAL_COMBINE, HAS_REAL_INTEGRAL, LIFT_ADD, LIFT_DROP])
 
   let REAL_INTEGRAL_COMBINE ← prove
    r"!f a b c.
@@ -13260,9 +13114,9 @@ def setupRZAP [HolBase] (D : RealAnalysisDeps) (BRZAK : RZAK) (BRZAL : RZAL) (BR
   let { EQ_IMP, FINITE_IMAGE, .. } := D.ts.cn.cx.cvx.core1
   let { FORALL_IN_IMAGE, FUN_EQ_THM, FUN_IN_IMAGE, IMAGE_o, IMAGE_SUBSET, IMAGE_UNION,
         IMP_CONJ, IMP_IMP, .. } := D.ts.cn.cx.cvx.core2
-  let { IN_INTER, IN_UNIV, LEFT_IMP_EXISTS_THM, MONO_AND, MONO_EXISTS, REAL_ABS_NUM,
+  let { IN_INTER, LEFT_IMP_EXISTS_THM, MONO_AND, MONO_EXISTS, REAL_ABS_NUM,
         .. } := D.ts.cn.cx.cvx.core3
-  let { REAL_LE_ANTISYM, REAL_LE_REFL, .. } := D.ts.cn.cx.cvx.core4
+  let { REAL_LE_ANTISYM, .. } := D.ts.cn.cx.cvx.core4
   let { REAL_SUB_REFL, RIGHT_FORALL_IMP_THM, RIGHT_IMP_FORALL_THM, SUBSET,
         .. } := D.ts.cn.cx.cvx.core5
   let { o_DEF, o_THM, .. } := D.ts.cn.cx.cvx.core6
@@ -13358,14 +13212,7 @@ def setupRZAP [HolBase] (D : RealAnalysisDeps) (BRZAK : RZAK) (BRZAL : RZAL) (BR
         s SUBSET t /\ (f has_real_integral i) s /\ (f has_real_integral j) t /\
         (!x. x IN t ==> &0 <= f x)
         ==> i <= j"
-   (REPEAT STRIP_TAC THEN MATCH_MP_TAC HAS_REAL_INTEGRAL_LE THEN
-    MAP_EVERY EXISTS_TAC
-     [← q r"\x:real. if x IN s then f(x) else &0",
-      ← q r"\x:real. if x IN t then f(x) else &0", ← q r"(:real)"] THEN
-    ASM_REWRITE_TAC [HAS_REAL_INTEGRAL_RESTRICT_UNIV, IN_UNIV] THEN
-    X_GEN_TAC (← q r"x:real") THEN
-    REPEAT (COND_CASES_TAC THEN ASM_SIMP_TAC [REAL_LE_REFL]) THEN
-    ASM SET_TAC [])
+   (SMT_TAC [HAS_REAL_INTEGRAL_LE, HAS_REAL_INTEGRAL_RESTRICT_UNIV])
 
   let REAL_INTEGRAL_SUBSET_LE ← prove
    r"!f:real->real s t.
@@ -13834,7 +13681,7 @@ def setupRZAR [HolBase] (D : RealAnalysisDeps) (BRZA : RZA) (BRZJ : RZJ) (BRZAK 
   let { ABSOLUTELY_INTEGRABLE_INTEGRABLE_BOUND, ABSOLUTELY_INTEGRABLE_LINEAR,
         .. } := D.qintegration
   let { ABSOLUTELY_INTEGRABLE_ABSOLUTELY_INTEGRABLE_COMPONENT_LBOUND,
-        ABSOLUTELY_INTEGRABLE_ABSOLUTELY_INTEGRABLE_COMPONENT_UBOUND,
+
         ABSOLUTELY_INTEGRABLE_ADD, ABSOLUTELY_INTEGRABLE_CONTINUOUS,
         ABSOLUTELY_INTEGRABLE_SUB, DOMINATED_CONVERGENCE, .. } := D.ts.cn.ms.qintegration1
   let { integrable_on, INTEGRAL_NORM_BOUND_INTEGRAL, .. } := D.ts.cn.ms.qintegration3
@@ -13846,7 +13693,6 @@ def setupRZAR [HolBase] (D : RealAnalysisDeps) (BRZA : RZA) (BRZJ : RZJ) (BRZAK 
         .. } := D.ts.cn.cx.cvx.core2
   let { IN_INSERT, IN_SING, LEFT_FORALL_IMP_THM, REAL_ABS_MUL, REAL_ABS_NEG, REAL_ABS_NUM,
         .. } := D.ts.cn.cx.cvx.core3
-  let { REAL_LE_REFL, .. } := D.ts.cn.cx.cvx.core4
   let { RIGHT_FORALL_IMP_THM, .. } := D.ts.cn.cx.cvx.core5
   let { o_DEF, o_THM, real_abs, SUM_CLAUSES, .. } := D.ts.cn.cx.cvx.core6
   let { DROP_EQ, EXISTS_LIFT, FORALL_1, LIFT_ADD, LIFT_DROP, LIFT_SUB, NORM_1,
@@ -13870,9 +13716,7 @@ def setupRZAR [HolBase] (D : RealAnalysisDeps) (BRZA : RZA) (BRZJ : RZJ) (BRZAK 
    r"!f:real->real s.
         f absolutely_real_integrable_on s
         ==> abs(real_integral s f) <= real_integral s (\x. abs(f x))"
-   (SIMP_TAC [absolutely_real_integrable_on] THEN
-    REPEAT STRIP_TAC THEN MATCH_MP_TAC REAL_INTEGRAL_ABS_BOUND_INTEGRAL THEN
-    ASM_REWRITE_TAC [REAL_LE_REFL])
+   (SMT_TAC [REAL_INTEGRAL_ABS_BOUND_INTEGRAL, absolutely_real_integrable_on])
 
   let ABSOLUTELY_REAL_INTEGRABLE_ON_EMPTY ← prove
    r"!f. f absolutely_real_integrable_on {}"
@@ -14028,13 +13872,7 @@ def setupRZAR [HolBase] (D : RealAnalysisDeps) (BRZA : RZA) (BRZJ : RZJ) (BRZAK 
         (!x. x IN s ==> f x <= g x) /\
         f real_integrable_on s /\ g absolutely_real_integrable_on s
         ==> g absolutely_real_integrable_on s"
-   (REWRITE_TAC [ABSOLUTELY_REAL_INTEGRABLE_ON, REAL_INTEGRABLE_ON] THEN
-    REPEAT STRIP_TAC THEN MATCH_MP_TAC
-     ABSOLUTELY_INTEGRABLE_ABSOLUTELY_INTEGRABLE_COMPONENT_UBOUND THEN
-    EXISTS_TAC (← q r"lift o g o drop") THEN ASM_REWRITE_TAC [] THEN
-    REWRITE_TAC [IMP_CONJ, RIGHT_FORALL_IMP_THM, FORALL_IN_IMAGE] THEN
-    ASM_REWRITE_TAC [IMP_IMP, DIMINDEX_1, FORALL_1, o_THM, LIFT_DROP,
-                     ← GSYM drop])
+   (SMT_TAC [])
 
   let ABSOLUTELY_REAL_INTEGRABLE_ABSOLUTELY_REAL_INTEGRABLE_LBOUND ← prove
    r"!f:real->real g:real->real s.
@@ -14188,9 +14026,8 @@ def setupRZAS [HolBase] (D : RealAnalysisDeps) (BRZAD : RZAD) (BRZAK : RZAK) (BR
   let { PRODUCT_1, .. } := D.ts.cn.ms.qdet
   let { CONTENT_CLOSED_INTERVAL_CASES, .. } := D.ts.cn.ms.qintegration1
   let { ASM_REAL_ARITH_TAC, MESON_TAC, REAL_ARITH_TAC, SET_TAC, .. } := D.ts.cn.cx.cvx
-  let { DIMINDEX_1, EQ_IMP, EQ_SYM_EQ, .. } := D.ts.cn.cx.cvx.core1
+  let { DIMINDEX_1, EQ_IMP, .. } := D.ts.cn.cx.cvx.core1
   let { IMAGE_UNION, .. } := D.ts.cn.cx.cvx.core2
-  let { REAL_LT_LE, .. } := D.ts.cn.cx.cvx.core4
   let { o_DEF, .. } := D.ts.cn.cx.cvx.core6
   let { DROP_EQ, EXISTS_DROP, FORALL_1, LIFT_DROP, LIFT_NUM, .. } := D.ts.cn.cx.cvx.vec2
   let { drop, .. } := D.ts.cn.cx.cvx.vec4
@@ -14247,17 +14084,13 @@ def setupRZAS [HolBase] (D : RealAnalysisDeps) (BRZAD : RZAD) (BRZAK : RZAK) (BR
 
   let REAL_MEASURE_REAL_INTEGRAL ← prove
    r"!s. real_measurable s ==> real_measure s = real_integral s (\x. &1)"
-   (REPEAT STRIP_TAC THEN CONV_TAC SYM_CONV THEN
-    MATCH_MP_TAC REAL_INTEGRAL_UNIQUE THEN
-    ASM_REWRITE_TAC [← GSYM has_real_measure, ← GSYM HAS_REAL_MEASURE_MEASURE])
+   (SMT_TAC [HAS_REAL_MEASURE_MEASURE, REAL_INTEGRAL_UNIQUE, has_real_measure])
 
   let REAL_MEASURE_REAL_INTEGRAL_UNIV ← prove
    r"!s. real_measurable s
        ==> real_measure s =
            real_integral UNIV (\x. if x IN s then &1 else &0)"
-   (REPEAT STRIP_TAC THEN CONV_TAC SYM_CONV THEN
-    MATCH_MP_TAC REAL_INTEGRAL_UNIQUE THEN
-    ASM_REWRITE_TAC [← GSYM HAS_REAL_MEASURE, ← GSYM HAS_REAL_MEASURE_MEASURE])
+   (SMT_TAC [HAS_REAL_MEASURE, HAS_REAL_MEASURE_MEASURE, REAL_INTEGRAL_UNIQUE])
 
   let REAL_INTEGRAL_REAL_MEASURE ← prove
    r"!s. real_measurable s ==> real_integral s (\x. &1) = real_measure s"
@@ -14384,9 +14217,7 @@ def setupRZAS [HolBase] (D : RealAnalysisDeps) (BRZAD : RZAD) (BRZAK : RZAK) (BR
 
   let REAL_MEASURABLE_REAL_MEASURE_POS_LT ← prove
    r"!s. real_measurable s ==> (&0 < real_measure s <=> ~real_negligible s)"
-   (SIMP_TAC [REAL_LT_LE, REAL_MEASURE_POS_LE,
-              ← GSYM REAL_MEASURABLE_REAL_MEASURE_EQ_0] THEN
-    REWRITE_TAC [EQ_SYM_EQ])
+   (SMT_TAC [REAL_MEASURABLE_REAL_MEASURE_EQ_0, REAL_MEASURE_POS_LE])
 
   pure { HAS_REAL_MEASURE_HAS_MEASURE, REAL_MEASURABLE_MEASURABLE, REAL_MEASURE_MEASURE,
          HAS_REAL_MEASURE_MEASURE, HAS_REAL_MEASURE_UNIQUE, REAL_MEASURE_UNIQUE,
@@ -14838,9 +14669,7 @@ def setupRZAU [HolBase] (D : RealAnalysisDeps) (BRZAK : RZAK) (BRZAM : RZAM) (BR
   let REAL_MEASURE_UNION_LE ← prove
    r"!s t. real_measurable s /\ real_measurable t
          ==> real_measure(s UNION t) <= real_measure s + real_measure t"
-   (REPEAT STRIP_TAC THEN ASM_SIMP_TAC [REAL_MEASURE_UNION] THEN
-    REWRITE_TAC [← REAL_ARITH (← q r"a + b - c <= a + b <=> &0 <= c")] THEN
-    MATCH_MP_TAC REAL_MEASURE_POS_LE THEN ASM_SIMP_TAC [REAL_MEASURABLE_INTER])
+   (SMT_TAC [REAL_MEASURABLE_INTER, REAL_MEASURE_POS_LE, REAL_MEASURE_UNION])
 
   let REAL_MEASURE_UNIONS_LE ← prove
    r"!f. FINITE f /\ (!s. s IN f ==> real_measurable s)
@@ -15128,9 +14957,7 @@ def setupRZAV [HolBase] (D : RealAnalysisDeps) (BRZA : RZA) (BRZAK : RZAK) (BRZA
          (!n. real_measure(s n) <= B) /\
          (!n. s(n) SUBSET s(SUC n))
          ==> real_measurable(UNIONS { s(n) | n IN (:num) })"
-   (REPEAT GEN_TAC THEN
-    DISCH_THEN (MP_TAC o MATCH_MP HAS_REAL_MEASURE_NESTED_UNIONS) THEN
-    SIMP_TAC [])
+   (SMT_TAC [HAS_REAL_MEASURE_NESTED_UNIONS])
 
   pure { HAS_REAL_MEASURE_AFFINITY, HAS_REAL_MEASURE_SCALING,
          HAS_REAL_MEASURE_TRANSLATION, REAL_NEGLIGIBLE_TRANSLATION,
@@ -16023,9 +15850,7 @@ def setupRZAZ [HolBase] (D : RealAnalysisDeps) : ExceptT String IO RZAZ := do
    r"!s:real^N->bool y:real^M.
         dimindex(:M) + 1 = dimindex(:N) /\ 1 <= k /\ k <= dimindex(:N)
         ==> (y IN slice k t s <=> pushin k t y IN s)"
-   (SIMP_TAC [slice, IN_IMAGE_DROPOUT, IN_INTER, IN_ELIM_THM] THEN
-    REPEAT STRIP_TAC THEN REWRITE_TAC [pushin] THEN
-    ASM_SIMP_TAC [LAMBDA_BETA, LT_REFL] THEN MESON_TAC [])
+   (SMT_TAC [IN_IMAGE_DROPOUT, LAMBDA_BETA, pushin, slice])
 
   let INTERVAL_INTER_HYPERPLANE ← prove
    r"!k t a b:real^N.
@@ -16481,7 +16306,7 @@ def setupRZBA [HolBase] (D : RealAnalysisDeps) (BRZAL : RZAL) (BRZAM : RZAM) (BR
       (DISCH_TAC THEN
        SUBGOAL_THEN (← q r"negligible(interior((f:num->real^N->bool) i) INTER
                                 interior(f j))")
-       MP_TAC THENL [ASM_MESON_TAC [NEGLIGIBLE_EMPTY], ALL_TAC] THEN
+       MP_TAC THENL [ASM_SMT_TAC [NEGLIGIBLE_EMPTY], ALL_TAC] THEN
        REWRITE_TAC [← GSYM INTERIOR_INTER] THEN
        REWRITE_TAC [← GSYM HAS_MEASURE_0] THEN
        MATCH_MP_TAC (← REWRITE_RULE [IMP_CONJ_ALT]
@@ -16492,7 +16317,7 @@ def setupRZBA [HolBase] (D : RealAnalysisDeps) (BRZAL : RZAL) (BRZAM : RZAM) (BR
                s DIFF interior s")] THEN
        SUBGOAL_THEN (← q r"(?c d. (f:num->real^N->bool) i = interval[c,d]) /\
                      (?c d. (f:num->real^N->bool) j = interval[c,d])")
-       STRIP_ASSUME_TAC THENL [ASM_MESON_TAC [], ALL_TAC] THEN
+       STRIP_ASSUME_TAC THENL [ASM_SMT_TAC [], ALL_TAC] THEN
        ASM_REWRITE_TAC [INTER_INTERVAL, NEGLIGIBLE_FRONTIER_INTERVAL,
                         INTERIOR_CLOSED_INTERVAL])))
 
@@ -16813,7 +16638,7 @@ def setupRZBB [HolBase] (D : RealAnalysisDeps) (BRZA : RZA) (BRZC : RZC) (BRZAK 
        [REWRITE_TAC [FINITE_NUMSEG] THEN X_GEN_TAC (← q r"j:num") THEN DISCH_TAC THEN
         SUBGOAL_THEN (← q r"?u v. u$k <= v$k /\
                             (d:num->real^N->bool) j = interval[u,v]")
-        STRIP_ASSUME_TAC THENL [ASM_MESON_TAC [], ALL_TAC] THEN
+        STRIP_ASSUME_TAC THENL [ASM_SMT_TAC [], ALL_TAC] THEN
         ASM_REWRITE_TAC [] THEN REWRITE_TAC [real_integrable_on] THEN
         EXISTS_TAC (← q r"measure(interval[u:real^N,v])") THEN
         MATCH_MP_TAC FUBINI_CLOSED_INTERVAL THEN ASM_REWRITE_TAC [],
@@ -16823,7 +16648,7 @@ def setupRZBB [HolBase] (D : RealAnalysisDeps) (BRZA : RZA) (BRZC : RZC) (BRZAK 
       CONV_TAC SYM_CONV THEN MATCH_MP_TAC REAL_INTEGRAL_UNIQUE THEN
       SUBGOAL_THEN (← q r"?u v. u$k <= v$k /\
                             (d:num->real^N->bool) j = interval[u,v]")
-      STRIP_ASSUME_TAC THENL [ASM_MESON_TAC [], ALL_TAC] THEN
+      STRIP_ASSUME_TAC THENL [ASM_SMT_TAC [], ALL_TAC] THEN
       ASM_REWRITE_TAC [] THEN
       MATCH_MP_TAC FUBINI_CLOSED_INTERVAL THEN ASM_REWRITE_TAC []])
 
@@ -16868,7 +16693,7 @@ def setupRZBC [HolBase] (D : RealAnalysisDeps) (BRZA : RZA) (BRZAK : RZAK) (BRZA
   let { ASM_ARITH_TAC, ASM_MESON_TAC, ASM_REAL_ARITH_TAC, MESON, MESON_TAC, REAL_ARITH,
         SET_TAC, .. } := D.ts.cn.cx.cvx
   let { BOUNDED_SUBSET_CLOSED_INTERVAL, .. } := D.ts.cn.ms.ig.qtopology
-  let { CONJ_ASSOC, CONJ_SYM, DIMINDEX_1, EQ_TRANS, EXISTS_IN_IMAGE,
+  let { CONJ_ASSOC, CONJ_SYM, DIMINDEX_1, EXISTS_IN_IMAGE,
         .. } := D.ts.cn.cx.cvx.core1
   let { IMAGE_EQ_EMPTY, .. } := D.ts.cn.cx.cvx.core2
   let { IN_ELIM_THM, LEFT_IMP_EXISTS_THM, MEMBER_NOT_EMPTY, NOT_IMP,
@@ -16953,13 +16778,7 @@ def setupRZBC [HolBase] (D : RealAnalysisDeps) (BRZA : RZA) (BRZAK : RZAK) (BRZA
         (!t. measurable(slice k t s :real^M->bool)) /\
         ((\t. measure (slice k t s :real^M->bool)) has_real_integral B) (:real)
         ==> measure s = B"
-   (REPEAT STRIP_TAC THEN MATCH_MP_TAC EQ_TRANS THEN EXISTS_TAC
-     (← q r"real_integral (:real)
-                   (\t. measure (slice k t (s:real^N->bool) :real^M->bool))") THEN
-    CONJ_TAC THENL
-     [MATCH_MP_TAC FUBINI_SIMPLE THEN ASM_REWRITE_TAC [] THEN
-      ASM_MESON_TAC [real_integrable_on],
-      MATCH_MP_TAC REAL_INTEGRAL_UNIQUE THEN ASM_REWRITE_TAC []])
+   (SMT_TAC [FUBINI_SIMPLE, REAL_INTEGRAL_UNIQUE, real_integrable_on])
 
   let FUBINI_SIMPLE_COMPACT_STRONG ← prove
    r"!k s:real^N->bool.
@@ -17543,11 +17362,11 @@ def setupRZBF [HolBase] (D : RealAnalysisDeps) (BRZK : RZK) (BRZN : RZN) (BRZO :
   let { NEGLIGIBLE_COUNTABLE, .. } := D.ts.cn.ms.qintegration3
   let { SUM_EQ_NUMSEG, SUM_SING_NUMSEG, .. } := D.ts.cn.ms.qsession
   let { IN_IMAGE_LIFT_DROP, .. } := D.ts.cn.ms.qvec
-  let { ARITH_RULE, ASM_ARITH_TAC, ASM_MESON_TAC, ASM_REAL_ARITH_TAC, new_definition,
+  let { ARITH_RULE, ASM_ARITH_TAC, ASM_REAL_ARITH_TAC, new_definition,
         REAL_ARITH, REAL_FIELD, REAL_RING, SET_RULE, .. } := D.ts.cn.cx.cvx
   let { REAL_LE_LCANCEL_IMP, REAL_LE_SQUARE, REAL_POW_ADD, SUB_REFL, .. } := D.ts.cn.cx.cpx
   let { REAL_SUB_ADD2, .. } := D.ts.cn.ms.ig.qsession
-  let { ARITH, CONTRAPOS_THM, FINITE_NUMSEG, .. } := D.ts.cn.cx.cvx.core1
+  let { ARITH, FINITE_NUMSEG, .. } := D.ts.cn.cx.cvx.core1
   let { FORALL_IN_IMAGE, IMP_CONJ, IMP_IMP, .. } := D.ts.cn.cx.cvx.core2
   let { LE_1, LEFT_IMP_EXISTS_THM, MONO_EXISTS, MULT_CLAUSES, REAL_ABS_MUL,
         REAL_ADD_RDISTRIB, REAL_ARCH_INV, .. } := D.ts.cn.cx.cvx.core3
@@ -17557,7 +17376,7 @@ def setupRZBF [HolBase] (D : RealAnalysisDeps) (BRZK : RZK) (BRZN : RZN) (BRZO :
         REAL_LT_IMP_LE, REAL_LT_INV_EQ, REAL_LT_LDIV_EQ, REAL_LT_MUL, REAL_LT_RDIV_EQ,
         .. } := D.ts.cn.cx.cvx.core4
   let { REAL_MUL_AC, REAL_MUL_ASSOC, REAL_MUL_LID, REAL_MUL_LZERO, REAL_MUL_RID,
-        REAL_NOT_LT, REAL_OF_NUM_LE, REAL_OF_NUM_LT, REAL_OF_NUM_MUL, REAL_OF_NUM_SUB,
+        REAL_OF_NUM_LE, REAL_OF_NUM_LT, REAL_OF_NUM_MUL, REAL_OF_NUM_SUB,
         REAL_POS, REAL_POW_2, REAL_POW_LE, REAL_POW_LT, REAL_POW_MUL, REAL_POW_ONE,
         REAL_SUB_RDISTRIB, REAL_SUB_REFL, SUBSET, .. } := D.ts.cn.cx.cvx.core5
   let { real_div, real_pow, SUM_ADD_NUMSEG, SUM_LE_NUMSEG, SUM_LMUL, SUM_RMUL,
@@ -17573,11 +17392,7 @@ def setupRZBF [HolBase] (D : RealAnalysisDeps) (BRZK : RZK) (BRZN : RZN) (BRZO :
   let STEINHAUS_TRIVIAL ← prove
    r"!s e. ~(negligible s) /\ &0 < e
          ==> ?x y:real^N. x IN s /\ y IN s /\ ~(x = y) /\ norm(x - y) < e"
-   (REPEAT GEN_TAC THEN DISCH_THEN (CONJUNCTS_THEN2 MP_TAC ASSUME_TAC) THEN
-    ONCE_REWRITE_TAC [← GSYM CONTRAPOS_THM] THEN REWRITE_TAC [] THEN DISCH_TAC THEN
-    MATCH_MP_TAC NEGLIGIBLE_COUNTABLE THEN
-    MATCH_MP_TAC DISCRETE_IMP_COUNTABLE THEN
-    ASM_MESON_TAC [REAL_NOT_LT])
+   (SMT_TAC [DISCRETE_IMP_COUNTABLE, NEGLIGIBLE_COUNTABLE])
 
   let REAL_STEINHAUS ← prove
    r"!s. real_measurable s /\ &0 < real_measure s
@@ -17612,10 +17427,7 @@ def setupRZBF [HolBase] (D : RealAnalysisDeps) (BRZK : RZK) (BRZN : RZN) (BRZO :
 
   let BERNSTEIN_POS ← prove
    r"!n k x. &0 <= x /\ x <= &1 ==> &0 <= bernstein n k x"
-   (REPEAT STRIP_TAC THEN REWRITE_TAC [bernstein] THEN
-    MATCH_MP_TAC REAL_LE_MUL THEN REWRITE_TAC [REAL_POS] THEN
-    MATCH_MP_TAC REAL_LE_MUL THEN CONJ_TAC THEN
-    MATCH_MP_TAC REAL_POW_LE THEN ASM_REAL_ARITH_TAC)
+   (SMT_TAC [REAL_LE_MUL, REAL_POW_LE, bernstein])
 
   let SUM_BERNSTEIN ← prove
    r"!n. sum (0..n) (\k. bernstein n k x) = &1"
@@ -17962,7 +17774,7 @@ def setupRZBG [HolBase] (D : RealAnalysisDeps) (BRZA : RZA) (BRZH : RZH) (BRZI :
       FIRST_X_ASSUM (MP_TAC o SPECL [← q r"x:real^N", ← q r"y:real^N"]) THEN
       ASM_REWRITE_TAC [] THEN MATCH_MP_TAC MONO_EXISTS THEN
       MAP_EVERY EXPAND_TAC ["A", "C"] THEN
-      ASM_MESON_TAC [REAL_SUB_REFL, REAL_ABS_0],
+      ASM_SMT_TAC [REAL_SUB_REFL, REAL_ABS_0],
       ALL_TAC] THEN
     SUBGOAL_THEN (← q r"!f. A(f) ==> A(\x:real^N. abs(f x))") (LABEL_TAC "abs") THENL
      [SUBGOAL_THEN (← q r"!f. A(f) /\ (!x. x IN s ==> abs(f x) <= &1 / &4)
@@ -18089,7 +17901,7 @@ def setupRZBG [HolBase] (D : RealAnalysisDeps) (BRZA : RZA) (BRZH : RZH) (BRZI :
       DISCH_THEN (CONJUNCTS_THEN2 MP_TAC ASSUME_TAC) THEN
       DISCH_THEN (MP_TAC o SPEC (← q r"e / &2") o CONJUNCT2) THEN
       ASM_REWRITE_TAC [REAL_HALF] THEN MATCH_MP_TAC MONO_EXISTS THEN
-      ASM_MESON_TAC [← REAL_ARITH
+      ASM_SMT_TAC [← REAL_ARITH
        (← q r"abs(f - h) < e / &2 /\ abs(h - g) < e / &2 ==> abs(f - g) < e")]] THEN
     MAP_EVERY X_GEN_TAC [← q r"f:real^N->real", ← q r"e:real"] THEN EXPAND_TAC "C" THEN
     STRIP_TAC THEN
@@ -18100,7 +17912,7 @@ def setupRZBG [HolBase] (D : RealAnalysisDeps) (BRZA : RZA) (BRZH : RZH) (BRZI :
      [REPEAT STRIP_TAC THEN ASM_CASES_TAC (← q r"y:real^N = x") THENL
        [EXISTS_TAC (← q r"\z:real^N. (f:real^N->real) x") THEN ASM_SIMP_TAC [],
         SUBGOAL_THEN (← q r"?h:real^N->real. A(h) /\ ~(h x = h y)")
-        STRIP_ASSUME_TAC THENL [ASM_MESON_TAC [], ALL_TAC] THEN
+        STRIP_ASSUME_TAC THENL [ASM_SMT_TAC [], ALL_TAC] THEN
         EXISTS_TAC (← q r"\z. (f y - f x) / (h y - h x) * (h:real^N->real)(z) +
                         (f x - (f y - f x) / (h y - h x) * h(x))") THEN
         ASM_SIMP_TAC [] THEN
@@ -18126,7 +17938,7 @@ def setupRZBG [HolBase] (D : RealAnalysisDeps) (BRZA : RZA) (BRZH : RZH) (BRZI :
        (← q r"{(G:real^N->real^N->real^N->bool) x y | y IN s}")) THEN
       REWRITE_TAC [SIMPLE_IMAGE, UNIONS_IMAGE, FORALL_IN_IMAGE, ETA_AX] THEN
       ANTS_TAC THENL
-       [CONJ_TAC THENL [ALL_TAC, ASM SET_TAC []] THEN
+       [CONJ_TAC THENL [ALL_TAC, ASM_SMT_TAC []] THEN
         EXPAND_TAC "G" THEN REWRITE_TAC [] THEN X_GEN_TAC (← q r"w:real^N") THEN
         DISCH_TAC THEN
         MP_TAC (← ISPECL [← q r"lift o (\z:real^N. f2 (x:real^N) (w:real^N) z - f z)",
@@ -18140,7 +17952,7 @@ def setupRZBG [HolBase] (D : RealAnalysisDeps) (BRZA : RZA) (BRZH : RZH) (BRZI :
         ONCE_REWRITE_TAC [← GSYM o_DEF] THEN
         REWRITE_TAC [CONTINUOUS_ON_EQ_CONTINUOUS_WITHIN] THEN
         REWRITE_TAC [← GSYM REAL_CONTINUOUS_CONTINUOUS1, ETA_AX] THEN
-        ASM_MESON_TAC [],
+        ASM_SMT_TAC [],
         ALL_TAC] THEN
       ONCE_REWRITE_TAC [← TAUT (← q r"a /\ b /\ c <=> b /\ a /\ c")] THEN
       REWRITE_TAC [EXISTS_FINITE_SUBSET_IMAGE, UNIONS_IMAGE] THEN
@@ -18153,10 +17965,10 @@ def setupRZBG [HolBase] (D : RealAnalysisDeps) (BRZA : RZA) (BRZH : RZH) (BRZI :
          (← q r"IMAGE (\y z. (f2:real^N->real^N->real^N->real) x y z) t")) THEN
         ASM_SIMP_TAC [FINITE_IMAGE, FORALL_IN_IMAGE] THEN
         REWRITE_TAC [SIMPLE_IMAGE, ETA_AX] THEN
-        ANTS_TAC THENL [ASM SET_TAC [], ALL_TAC] THEN
+        ANTS_TAC THENL [ASM_SMT_TAC [], ALL_TAC] THEN
         REWRITE_TAC [← GSYM IMAGE_o, o_DEF],
         SUBGOAL_THEN (← q r"~(t:real^N->bool = {})") ASSUME_TAC THENL
-         [ASM SET_TAC [], ALL_TAC] THEN
+         [ASM_SMT_TAC [], ALL_TAC] THEN
         ASM_SIMP_TAC [REAL_INF_LT_FINITE, SIMPLE_IMAGE,
                       FINITE_IMAGE, IMAGE_EQ_EMPTY] THEN
         REWRITE_TAC [EXISTS_IN_IMAGE] THEN
@@ -18181,7 +17993,7 @@ def setupRZBG [HolBase] (D : RealAnalysisDeps) (BRZA : RZA) (BRZH : RZH) (BRZI :
      (← q r"{(H:real^N->real^N->bool) x | x IN s}")) THEN
     REWRITE_TAC [SIMPLE_IMAGE, UNIONS_IMAGE, FORALL_IN_IMAGE, ETA_AX] THEN
     ANTS_TAC THENL
-     [CONJ_TAC THENL [ALL_TAC, ASM SET_TAC []] THEN EXPAND_TAC "H" THEN
+     [CONJ_TAC THENL [ALL_TAC, ASM_SMT_TAC []] THEN EXPAND_TAC "H" THEN
       REWRITE_TAC [] THEN X_GEN_TAC (← q r"x:real^N") THEN DISCH_TAC THEN
       MP_TAC (← ISPECL [← q r"lift o (\z:real^N. f z - f1 (x:real^N) z)",
                         ← q r"s:real^N->bool",
@@ -18197,7 +18009,7 @@ def setupRZBG [HolBase] (D : RealAnalysisDeps) (BRZA : RZA) (BRZH : RZH) (BRZI :
       ONCE_REWRITE_TAC [← GSYM o_DEF] THEN
       REWRITE_TAC [CONTINUOUS_ON_EQ_CONTINUOUS_WITHIN] THEN
       REWRITE_TAC [← GSYM REAL_CONTINUOUS_CONTINUOUS1, ETA_AX] THEN
-      ASM_MESON_TAC [],
+      ASM_SMT_TAC [],
       ALL_TAC] THEN
     ONCE_REWRITE_TAC [← TAUT (← q r"a /\ b /\ c <=> b /\ a /\ c")] THEN
     REWRITE_TAC [EXISTS_FINITE_SUBSET_IMAGE, UNIONS_IMAGE] THEN
@@ -18207,18 +18019,18 @@ def setupRZBG [HolBase] (D : RealAnalysisDeps) (BRZA : RZA) (BRZH : RZH) (BRZI :
      [REMOVE_THEN "sup" (MP_TAC o SPEC (← q r"IMAGE (f1:real^N->real^N->real) t")) THEN
       ASM_SIMP_TAC [FINITE_IMAGE, FORALL_IN_IMAGE] THEN
       REWRITE_TAC [SIMPLE_IMAGE, ETA_AX] THEN
-      ANTS_TAC THENL [ASM SET_TAC [], ALL_TAC] THEN
+      ANTS_TAC THENL [ASM_SMT_TAC [], ALL_TAC] THEN
       REWRITE_TAC [← GSYM IMAGE_o, o_DEF],
       ALL_TAC] THEN
     X_GEN_TAC (← q r"x:real^N") THEN DISCH_TAC THEN
     SUBGOAL_THEN (← q r"~(t:real^N->bool = {})") ASSUME_TAC THENL
-     [ASM SET_TAC [], ALL_TAC] THEN
+     [ASM_SMT_TAC [], ALL_TAC] THEN
     REWRITE_TAC [SIMPLE_IMAGE, ← REAL_ARITH
      (← q r"abs(f - s) < e <=> f - e < s /\ s < f + e")] THEN
     ASM_SIMP_TAC [REAL_SUP_LT_FINITE, REAL_LT_SUP_FINITE,
                   FINITE_IMAGE, IMAGE_EQ_EMPTY] THEN
     REWRITE_TAC [EXISTS_IN_IMAGE, FORALL_IN_IMAGE] THEN
-    CONJ_TAC THENL [ALL_TAC, ASM SET_TAC []] THEN
+    CONJ_TAC THENL [ALL_TAC, ASM_SMT_TAC []] THEN
     UNDISCH_TAC (← q r"s SUBSET {y:real^N | ?x:real^N. x IN t /\ y IN H x}") THEN
     REWRITE_TAC [SUBSET, IN_ELIM_THM] THEN
     DISCH_THEN (MP_TAC o SPEC (← q r"x:real^N")) THEN ASM_REWRITE_TAC [] THEN
@@ -18396,7 +18208,7 @@ def setupRZBH [HolBase] (D : RealAnalysisDeps) (BRZA : RZA) (BRZH : RZH) (BRZI :
         MATCH_MP_TAC REAL_CONTINUOUS_CONTINUOUS_WITHIN_COMPOSE THEN
         SIMP_TAC [REAL_CONTINUOUS_COMPLEX_COMPONENTS_AT,
                   REAL_CONTINUOUS_AT_WITHIN] THEN
-        ASM_MESON_TAC [CONTINUOUS_ON_EQ_CONTINUOUS_WITHIN]],
+        ASM_SMT_TAC [CONTINUOUS_ON_EQ_CONTINUOUS_WITHIN]],
       DISCH_THEN (LABEL_TAC "*") THEN X_GEN_TAC (← q r"f:real^N->complex") THEN
       DISCH_TAC THEN X_GEN_TAC (← q r"e:real") THEN DISCH_TAC THEN
       REMOVE_THEN "*"
@@ -18410,7 +18222,7 @@ def setupRZBH [HolBase] (D : RealAnalysisDeps) (BRZA : RZA) (BRZH : RZH) (BRZI :
         MATCH_MP_TAC REAL_CONTINUOUS_CONTINUOUS_WITHIN_COMPOSE THEN
         SIMP_TAC [REAL_CONTINUOUS_COMPLEX_COMPONENTS_AT,
                   REAL_CONTINUOUS_AT_WITHIN] THEN
-        ASM_MESON_TAC [CONTINUOUS_ON_EQ_CONTINUOUS_WITHIN],
+        ASM_SMT_TAC [CONTINUOUS_ON_EQ_CONTINUOUS_WITHIN],
         ALL_TAC] THEN
       REWRITE_TAC [AND_FORALL_THM] THEN
       DISCH_THEN (MP_TAC o SPEC (← q r"e / &2")) THEN
@@ -19653,8 +19465,8 @@ def setupRZBM [HolBase] (D : RealAnalysisDeps) (BRZBI : RZBI) (BRZBJ : RZBJ) : E
   let { NEGLIGIBLE_EMPTY, NEGLIGIBLE_FINITE, NEGLIGIBLE_SUBSET,
         .. } := D.ts.cn.ms.qintegration3
   let { PRODUCT_CLAUSES_NUMSEG, .. } := D.ts.cn.ms.qproducts
-  let { ARITH_RULE, ASM_ARITH_TAC, ASM_MESON_TAC, INDUCT_TAC, MESON, MESON_TAC, SET_RULE,
-        SET_TAC, .. } := D.ts.cn.cx.cvx
+  let { ARITH_RULE, ASM_ARITH_TAC, ASM_MESON_TAC, INDUCT_TAC, MESON, SET_RULE,
+        .. } := D.ts.cn.cx.cvx
   let { INFINITE, LE_0, .. } := D.ts.cn.cx.cpx
   let { UPPER_BOUND_FINITE_SET, .. } := D.ts.cn.ms.ig.qmisc
   let { SUM_GROUP, .. } := D.ts.cn.ms.ig.qsession
@@ -19755,7 +19567,7 @@ def setupRZBM [HolBase] (D : RealAnalysisDeps) (BRZBI : RZBI) (BRZBJ : RZBJ) : E
        (← q r"!k:num. {x | !i:num. i <= m ==> P i x} SUBSET {x | P k x} /\
                 negligible {x | P k x}
                ==> negligible {x:real^N | !i:num. i <= m ==> P i x}")) THEN
-      EXISTS_TAC (← q r"j:num") THEN CONJ_TAC THENL [ASM SET_TAC [], ALL_TAC] THEN
+      EXISTS_TAC (← q r"j:num") THEN CONJ_TAC THENL [ASM_SMT_TAC [], ALL_TAC] THEN
       FIRST_X_ASSUM MATCH_MP_TAC THEN ASM_SIMP_TAC [FINITE_RESTRICT] THEN
       CONJ_TAC THENL [ASM_ARITH_TAC, ASM_MESON_TAC []])
     let lemma2 ← prove
@@ -19788,8 +19600,7 @@ def setupRZBM [HolBase] (D : RealAnalysisDeps) (BRZBI : RZBI) (BRZBJ : RZBJ) : E
   let NOWHERE_DENSE_ALGEBRAIC_VARIETY ← prove
    r"!f c. real_polynomial_function f /\ ~(!x. f x = c)
          ==> interior(closure {x:real^N | f(x) = c}) = {}"
-   (MESON_TAC [EMPTY_INTERIOR_ALGEBRAIC_VARIETY, CLOSURE_EQ,
-               CLOSED_ALGEBRAIC_VARIETY])
+   (SMT_TAC [CLOSED_ALGEBRAIC_VARIETY, CLOSURE_EQ, EMPTY_INTERIOR_ALGEBRAIC_VARIETY])
 
   pure { CLOSED_ALGEBRAIC_VARIETY, NEGLIGIBLE_ALGEBRAIC_VARIETY,
          EMPTY_INTERIOR_ALGEBRAIC_VARIETY, NOWHERE_DENSE_ALGEBRAIC_VARIETY }
@@ -19859,7 +19670,7 @@ def setupRZBN [HolBase] (D : RealAnalysisDeps) (BRZK : RZK) (BRZL : RZL) (BRZN :
         .. } := D.qbinomial
   let { define, .. } := D.ts.cn.cx
   let { REAL_POW_ZERO, SUC_SUB1, .. } := D.ts.cn.ms.qsession
-  let { ARITH_RULE, ASM_ARITH_TAC, INDUCT_TAC, MESON, MESON_TAC, NUM_REDUCE_CONV,
+  let { ARITH_RULE, INDUCT_TAC, MESON, MESON_TAC, NUM_REDUCE_CONV,
         REAL_ARITH, REAL_ARITH_TAC, REAL_FIELD, .. } := D.ts.cn.cx.cvx
   let { ADD_CLAUSES, LE_0, NOT_SUC, num_WF, REAL_ADD_SUB, REAL_POW_ADD, SUB_REFL,
         .. } := D.ts.cn.cx.cpx
@@ -19869,7 +19680,7 @@ def setupRZBN [HolBase] (D : RealAnalysisDeps) (BRZK : RZK) (BRZL : RZL) (BRZN :
         .. } := D.ts.cn.cx.cvx.core3
   let { REAL_MUL_LID, REAL_MUL_LZERO, REAL_MUL_RID, REAL_MUL_RZERO, REAL_OF_NUM_ADD,
         REAL_OF_NUM_LE, REAL_OF_NUM_SUB, REAL_OF_NUM_SUC, REAL_POS, REAL_POW_ONE,
-        REAL_SUB_0, REAL_SUB_LDISTRIB, REAL_SUB_RDISTRIB, REAL_SUB_REFL,
+        REAL_SUB_LDISTRIB, REAL_SUB_RDISTRIB, REAL_SUB_REFL,
         .. } := D.ts.cn.cx.cvx.core5
   let { num_INDUCTION, real_pow, SUM_CLAUSES_NUMSEG, SUM_DELTA, SUM_LMUL, SUM_SUB_NUMSEG,
         .. } := D.ts.cn.cx.cvx.core6
@@ -19994,15 +19805,7 @@ def setupRZBN [HolBase] (D : RealAnalysisDeps) (BRZK : RZK) (BRZL : RZL) (BRZN :
   let BERNOULLI_1 ← prove
    r"!n. bernoulli n (&1) =
        if n = 1 then bernoulli n (&0) + &1 else bernoulli n (&0)"
-   (GEN_TAC THEN
-    GEN_REWRITE_TAC (LAND_CONV o RAND_CONV) [← GSYM REAL_ADD_LID] THEN
-    COND_CASES_TAC THENL
-     [REWRITE_TAC [← REAL_ARITH (← q r"x = y + &1 <=> x - y = &1")],
-      ONCE_REWRITE_TAC [← GSYM REAL_SUB_0]] THEN
-    REWRITE_TAC [BERNOULLI_SUB_ADD1, REAL_POW_ZERO] THEN
-    ASM_REWRITE_TAC [SUB_REFL, REAL_MUL_RID] THEN
-    ASM_CASES_TAC (← q r"n = 0") THEN ASM_REWRITE_TAC [REAL_MUL_LZERO] THEN
-    COND_CASES_TAC THEN REWRITE_TAC [] THEN ASM_ARITH_TAC)
+   (SMT_TAC [BERNOULLI_SUB_ADD1, REAL_POW_ZERO])
 
   let SUM_OF_POWERS ← prove
    r"!m n. sum(0..n) (\k. &k pow m) =
@@ -20154,7 +19957,7 @@ def setupRZBO [HolBase] (D : RealAnalysisDeps) (BRZM : RZM) (BRZS : RZS) (BRZAK 
                 SUBSET, FORALL_IN_IMAGE, IN_UNIV, IN_ELIM_THM] THEN
       CONV_TAC (BINDER_CONV SYM_CONV) THEN INDUCT_TAC THEN
       ASM_REWRITE_TAC [← GSYM REAL_OF_NUM_SUC] THEN
-      ASM_MESON_TAC [BERNOULLI_SUB_ADD1, ← REAL_ARITH
+      ASM_SMT_TAC [BERNOULLI_SUB_ADD1, ← REAL_ARITH
        (← q r"p - b:real = p' - b' <=> p' - p = b' - b")],
       DISCH_TAC THEN X_GEN_TAC (← q r"x:real") THEN ONCE_ASM_REWRITE_TAC [] THEN
       MATCH_MP_TAC HAS_REAL_INTEGRAL_UNIQUE THEN
@@ -20230,12 +20033,7 @@ def setupRZBO [HolBase] (D : RealAnalysisDeps) (BRZM : RZM) (BRZS : RZS) (BRZAK 
 
   let BERNOULLI_HALF ← prove
    r"!n. bernoulli n (&1 / &2) = (&2 / &2 pow n - &1) * bernoulli n (&0)"
-   (GEN_TAC THEN
-    MP_TAC (← ISPECL [← q r"n:num", ← q r"&1"] BERNOULLI_RAABE_2) THEN
-    CONV_TAC REAL_RAT_REDUCE_CONV THEN
-    REWRITE_TAC [← REAL_ARITH (← q r"a + b:real = c * a <=> b = (c - &1) * a")] THEN
-    DISCH_THEN SUBST1_TAC THEN REWRITE_TAC [BERNOULLI_1] THEN
-    COND_CASES_TAC THEN ASM_REWRITE_TAC [] THEN REAL_ARITH_TAC)
+   (SMT_TAC [BERNOULLI_RAABE_2])
 
   let BERNOULLI_REFLECT ← prove
    r"!n x. bernoulli n (&1 - x) = --(&1) pow n * bernoulli n x"
@@ -20287,9 +20085,7 @@ def setupRZBO [HolBase] (D : RealAnalysisDeps) (BRZM : RZM) (BRZS : RZS) (BRZAK 
 
   let BERNOULLI_1_0 ← prove
    r"!n. bernoulli n (&1) = --(&1) pow n * bernoulli n (&0)"
-   (GEN_TAC THEN SUBST1_TAC (← REAL_ARITH (← q r"&0 = &1 - &1")) THEN
-    REWRITE_TAC [BERNOULLI_REFLECT, REAL_MUL_ASSOC, ← GSYM REAL_POW_MUL] THEN
-    CONV_TAC REAL_RAT_REDUCE_CONV THEN REWRITE_TAC [REAL_POW_ONE, REAL_MUL_LID])
+   (SMT_TAC [BERNOULLI_REFLECT])
 
   let BERNOULLI_NUMBER_ZERO ← prove
    r"!n. ODD n /\ ~(n = 1) ==> bernoulli n (&0) = &0"
@@ -20642,7 +20438,7 @@ def setupRZBQ [HolBase] (D : RealAnalysisDeps) (BRZJ : RZJ) (BRZK : RZK) (BRZL :
         .. } := D.ts.cn.ms.qsession
   let { IMAGE_LIFT_UNIV, .. } := D.ts.cn.ms.qvec
   let { ARITH_RULE, ARITH_TAC, ASM_ARITH_TAC, ASM_MESON_TAC, ASM_REAL_ARITH_TAC,
-        INDUCT_TAC, MESON, MESON_TAC, NUM_REDUCE_CONV, REAL_ARITH, REAL_ARITH_TAC,
+        INDUCT_TAC, MESON_TAC, NUM_REDUCE_CONV, REAL_ARITH, REAL_ARITH_TAC,
         REAL_FIELD, SET_RULE, .. } := D.ts.cn.cx.cvx
   let { LE_0, NOT_SUC, REAL_ADD_SUB, .. } := D.ts.cn.cx.cpx
   let { INTEGER_CLOSED, .. } := D.ts.cn.ms.ig.qfloor
@@ -20732,7 +20528,7 @@ def setupRZBQ [HolBase] (D : RealAnalysisDeps) (BRZJ : RZJ) (BRZK : RZK) (BRZL :
           REWRITE_TAC [SUBSET_REAL_INTERVAL] THEN
           ASM_REWRITE_TAC [REAL_OF_NUM_LE, ← REAL_ARITH (← q r"x <= x + &1"), LE_REFL],
           ALL_TAC]] THEN
-      MATCH_MP_TAC (← MESON [REAL_INTEGRAL_SPIKE, HAS_REAL_INTEGRAL_INTEGRAL,
+      MATCH_MP_TAC (← SMT [REAL_INTEGRAL_SPIKE, HAS_REAL_INTEGRAL_INTEGRAL,
                              REAL_INTEGRABLE_SPIKE]
        (← q r"!t. g real_integrable_on s /\ real_negligible t /\
             (!x. x IN s DIFF t ==> f x = g x)
@@ -21190,7 +20986,7 @@ def setupRZBS [HolBase] (D : RealAnalysisDeps) : ExceptT String IO RZBS := do
         GEN_TAC THEN DISCH_TAC THEN MATCH_MP_TAC CONTINUOUS_AT_WITHIN THEN
         MATCH_MP_TAC CONTINUOUS_COMPLEX_INV_AT THEN CONJ_TAC THENL
          [REWRITE_TAC [ETA_AX] THEN
-          ASM_MESON_TAC [CONTINUOUS_ON_EQ_CONTINUOUS_AT, OPEN_UNIV, IN_UNIV],
+          ASM_SMT_TAC [CONTINUOUS_ON_EQ_CONTINUOUS_AT, OPEN_UNIV, IN_UNIV],
           RULE_ASSUM_TAC (REWRITE_RULE [IN_ELIM_THM, IN_UNIV, IN_DIFF]) THEN
           FIRST_X_ASSUM (MP_TAC o GEN_REWRITE_RULE RAND_CONV [IN_BALL]) THEN
           SIMP_TAC [CONTRAPOS_THM, DIST_REFL, REAL_LT_INV_EQ] THEN
@@ -22828,7 +22624,7 @@ def setupRZBZ [HolBase] (D : RealAnalysisDeps) (BRZAR : RZAR) (BRZBT : RZBT) (BR
     EXISTS_TAC (← q r"(:real)") THEN
     REWRITE_TAC [SUBSET_UNIV, REAL_LEBESGUE_MEASURABLE_INTERVAL] THEN
     MATCH_MP_TAC REAL_MEASURABLE_ON_INCREASING_UNIV THEN EXPAND_TAC "g" THEN
-    ASM_MESON_TAC [REAL_LT_LE, REAL_LE_TRANS, REAL_LE_TOTAL, REAL_LE_ANTISYM,
+    ASM_SMT_TAC [REAL_LT_LE, REAL_LE_TRANS, REAL_LE_TOTAL, REAL_LE_ANTISYM,
                    REAL_NOT_LT, REAL_LT_IMP_LE, REAL_LE_REFL])
 
   let REAL_MEASURABLE_ON_DECREASING_UNIV ← prove
@@ -23693,10 +23489,10 @@ def setupRZCD [HolBase] (D : RealAnalysisDeps) (BRZF : RZF) (BRZH : RZH) (BRZL :
   let { ASM_REAL_ARITH_TAC, MESON_TAC, REAL_ARITH, SET_TAC, .. } := D.ts.cn.cx.cvx
   let { COUNTABLE_SUBSET, .. } := D.ts.cn.ms.ig.qcard
   let { COND_RAND, CONJ_ASSOC, EXISTS_IN_IMAGE, .. } := D.ts.cn.cx.cvx.core1
-  let { FORALL_IN_IMAGE, IMP_CONJ, IMP_CONJ_ALT, IN_DIFF, .. } := D.ts.cn.cx.cvx.core2
+  let { FORALL_IN_IMAGE, IMP_CONJ, IMP_CONJ_ALT, .. } := D.ts.cn.cx.cvx.core2
   let { IN_ELIM_THM, IN_IMAGE, MONO_EXISTS, .. } := D.ts.cn.cx.cvx.core3
   let { REAL_LE_ADD2, .. } := D.ts.cn.cx.cvx.core4
-  let { RIGHT_FORALL_IMP_THM, SUBSET, SUBSET_RESTRICT, .. } := D.ts.cn.cx.cvx.core5
+  let { RIGHT_FORALL_IMP_THM, SUBSET, .. } := D.ts.cn.cx.cvx.core5
   let { o_DEF, o_THM, UNWIND_THM1, .. } := D.ts.cn.cx.cvx.core6
   let { COUNTABLE_IMAGE, .. } := D.ts.cn.cx.cvx.lib
   let { DIST_1, .. } := D.ts.cn.cx.cvx.vec1
@@ -23831,10 +23627,7 @@ def setupRZCD [HolBase] (D : RealAnalysisDeps) (BRZF : RZF) (BRZH : RZH) (BRZL :
    r"!f s. is_realinterval s /\ f has_bounded_real_variation_on s
          ==> ?t. t SUBSET s /\ real_negligible t /\
                  !x. x IN s DIFF t ==> f real_differentiable atreal x"
-   (REPEAT STRIP_TAC THEN
-    EXISTS_TAC (← q r"{x | x IN s /\ ~(f real_differentiable atreal x)}") THEN
-    ASM_SIMP_TAC [REAL_LEBESGUE_DIFFERENTIATION_THEOREM, SUBSET_RESTRICT] THEN
-    REWRITE_TAC [IN_DIFF, IN_ELIM_THM] THEN CONV_TAC (fun t => TAUT t))
+   (SMT_TAC [REAL_LEBESGUE_DIFFERENTIATION_THEOREM])
 
   let REAL_LEBESGUE_DIFFERENTIATION_THEOREM_INCREASING ← prove
    r"!f s. is_realinterval s /\

@@ -250,7 +250,7 @@ def setupBasics [HolBase] (D : CardDeps) :
    (!x. x IN s ==> f(x) IN t) /\
    (!x y. x IN s /\ y IN s /\ (f(x) = f(y)) ==> (x = y)) /\
    (!y. y IN t ==> ?x. x IN s /\ (f x = y))"
-   (MESON_TAC [])
+   (SMT_TAC [])
 
   let BIJECTIVE_INVERSES ← prove
    r"(!x. x IN s ==> f(x) IN t) /\
@@ -331,20 +331,12 @@ def setupBasics [HolBase] (D : CardDeps) :
   let CARD_LET_TRANS ← prove
    r"!s:A->bool t:B->bool u:C->bool.
        s <=_c t /\ t <_c u ==> s <_c u"
-   (← do
-    pure (REPEAT GEN_TAC THEN REWRITE_TAC [lt_c] THEN
-      MATCH_MP_TAC (← TAUT (← q r"(a /\ b ==> c) /\ (c' /\ a ==> b')
-                     ==> a /\ b /\ ~b' ==> c /\ ~c'")) THEN
-      REWRITE_TAC [CARD_LE_TRANS]))
+   (SMT_TAC [CARD_LE_TRANS, lt_c])
 
   let CARD_LTE_TRANS ← prove
    r"!s:A->bool t:B->bool u:C->bool.
        s <_c t /\ t <=_c u ==> s <_c u"
-   (← do
-    pure (REPEAT GEN_TAC THEN REWRITE_TAC [lt_c] THEN
-      MATCH_MP_TAC (← TAUT (← q r"(a /\ b ==> c) /\ (b /\ c' ==> a')
-                     ==> (a /\ ~a') /\ b ==> c /\ ~c'")) THEN
-      REWRITE_TAC [CARD_LE_TRANS]))
+   (SMT_TAC [CARD_LE_TRANS, lt_c])
 
   let CARD_LT_TRANS ← prove
    r"!s:A->bool t:B->bool u:C->bool.
@@ -381,16 +373,14 @@ def setupBasics [HolBase] (D : CardDeps) :
         ==> {y | ?x. x IN s /\ R x y} <=_c s"
    (REPEAT STRIP_TAC THEN REWRITE_TAC [le_c] THEN
     EXISTS_TAC (← q r"\y:B. @x:A. x IN s /\ R x y") THEN
-    REWRITE_TAC [IN_ELIM_THM] THEN ASM_MESON_TAC [])
+    REWRITE_TAC [IN_ELIM_THM] THEN ASM_SMT_TAC [])
 
   let CARD_LE_RELATIONAL_FULL ← prove
    r"!R:A->B->bool s t.
         (!y. y IN t ==> ?x. x IN s /\ R x y) /\
         (!x y y'. x IN s /\ y IN t /\ y' IN t /\ R x y /\ R x y' ==> y = y')
         ==> t <=_c s"
-   (REPEAT STRIP_TAC THEN REWRITE_TAC [le_c] THEN
-    EXISTS_TAC (← q r"\y:B. @x:A. x IN s /\ R x y") THEN
-    REWRITE_TAC [IN_ELIM_THM] THEN ASM_MESON_TAC [])
+   (SMT_TAC [le_c])
 
   let CARD_LE_EMPTY ← prove
    r"!s. s <=_c {} <=> s = {}"
@@ -485,7 +475,7 @@ def setupOrder [HolBase] (D : CardDeps) (BBasics : Basics) (ADefs : HolLibrary.W
         SUBSET_UNIV, UNIONS, WF_MEASURE_GEN, WF_SUBSET, eq_c, le_c, lt_c, .. } := D.core3
   let { CARD_EMPTY_LE, CARD_EQ_IMP_LE, CARD_EQ_REFL, CARD_EQ_SYM, CARD_LET_TRANS,
         CARD_LE_EMPTY, CARD_LE_TRANS, CARD_LTE_TRANS, CARD_LT_IMP_LE, EQ_C, TARSKI_SET,
-        TRANS_CHAIN_TAC, .. } := BBasics
+        .. } := BBasics
   let { woset, .. } := ADefs
   let { properly, .. } := AOrders
   let { INSEG_REFL, inseg, ordinal, .. } := ASegs
@@ -526,7 +516,7 @@ def setupOrder [HolBase] (D : CardDeps) (BBasics : Basics) (ADefs : HolLibrary.W
     MP_TAC (← ISPEC (← q r"P:((A#B)->bool)->bool") ZL_SUBSETS_UNIONS) THEN ANTS_TAC THENL
      [GEN_TAC THEN EXPAND_TAC "P" THEN
       REWRITE_TAC [UNIONS, IN_ELIM_THM] THEN
-      REWRITE_TAC [SUBSET, IN] THEN MESON_TAC [],
+      REWRITE_TAC [SUBSET, IN] THEN SMT_TAC [],
       ALL_TAC] THEN
     FIRST_X_ASSUM (SUBST1_TAC o SYM) THEN REWRITE_TAC [] THEN
     DISCH_THEN (X_CHOOSE_THEN (← q r"R:A#B->bool") STRIP_ASSUME_TAC) THEN
@@ -535,7 +525,7 @@ def setupOrder [HolBase] (D : CardDeps) (BBasics : Basics) (ADefs : HolLibrary.W
     THENL
      [FIRST_X_ASSUM ((fun (_ : thm) => ALL_TAC) o SPEC (← q r"\(x:A,y:B). T")) THEN
       FIRST_X_ASSUM (DISJ_CASES_THEN MP_TAC) THEN
-      REWRITE_TAC [RIGHT_IMP_EXISTS_THM, SKOLEM_THM, le_c] THEN ASM_MESON_TAC [],
+      REWRITE_TAC [RIGHT_IMP_EXISTS_THM, SKOLEM_THM, le_c] THEN ASM_SMT_TAC [],
       FIRST_X_ASSUM (MP_TAC o GEN_REWRITE_RULE id [DE_MORGAN_THM]) THEN
       REWRITE_TAC [NOT_FORALL_THM, NOT_IMP] THEN
       DISCH_THEN (CONJUNCTS_THEN2 (X_CHOOSE_TAC (← q "a:A")) (X_CHOOSE_TAC (← q "b:B"))) THEN
@@ -573,45 +563,28 @@ def setupOrder [HolBase] (D : CardDeps) (BBasics : Basics) (ADefs : HolLibrary.W
 
   let CARD_LE_LT ← prove
    r"!s t. s <=_c t <=> s <_c t \/ s =_c t"
-   (REPEAT GEN_TAC THEN REWRITE_TAC [← GSYM CARD_NOT_LT] THEN
-    GEN_REWRITE_TAC (LAND_CONV o RAND_CONV) [CARD_LT_LE] THEN
-    REWRITE_TAC [DE_MORGAN_THM, CARD_NOT_LE, CARD_EQ_SYM])
+   (SMT_TAC [CARD_EQ_SYM, CARD_LT_LE, CARD_NOT_LT])
 
   let CARD_LE_CONG ← prove
    r"!s:A->bool s':B->bool t:C->bool t':D->bool.
       s =_c s' /\ t =_c t' ==> (s <=_c t <=> s' <=_c t')"
-   (← do
-    pure (REPEAT GEN_TAC THEN REWRITE_TAC [← GSYM CARD_LE_ANTISYM] THEN
-      MATCH_MP_TAC (← TAUT
-     (← q r"!x y. (b /\ e ==> x) /\ (x /\ c ==> f) /\ (a /\ f ==> y) /\ (y /\ d ==> e)
-            ==> (a /\ b) /\ (c /\ d) ==> (e <=> f)")) THEN
-      MAP_EVERY EXISTS_TAC
-       [← q r"(s':B->bool) <=_c (t:C->bool)",
-        ← q r"(s:A->bool) <=_c (t':D->bool)"] THEN
-      REWRITE_TAC [CARD_LE_TRANS]))
+   (SMT_TAC [CARD_LE_ANTISYM, CARD_LE_TRANS])
 
   let CARD_LT_CONG ← prove
    r"!s:A->bool s':B->bool t:C->bool t':D->bool.
       s =_c s' /\ t =_c t' ==> (s <_c t <=> s' <_c t')"
-   (REPEAT STRIP_TAC THEN REWRITE_TAC [← GSYM CARD_NOT_LE] THEN
-    AP_TERM_TAC THEN MATCH_MP_TAC CARD_LE_CONG THEN
-    ASM_REWRITE_TAC [])
+   (SMT_TAC [CARD_LE_CONG, CARD_NOT_LE])
 
   let CARD_EQ_TRANS ← prove
    r"!s:A->bool t:B->bool u:C->bool.
        s =_c t /\ t =_c u ==> s =_c u"
    (REPEAT GEN_TAC THEN REWRITE_TAC [← GSYM CARD_LE_ANTISYM] THEN
-    REPEAT STRIP_TAC THEN ASM_MESON_TAC [CARD_LE_TRANS])
+    REPEAT STRIP_TAC THEN ASM_SMT_TAC [CARD_LE_TRANS])
 
   let CARD_EQ_CONG ← prove
    r"!s:A->bool s':B->bool t:C->bool t':D->bool.
       s =_c s' /\ t =_c t' ==> (s =_c t <=> s' =_c t')"
-   (REPEAT STRIP_TAC THEN EQ_TAC THEN DISCH_TAC THENL
-     [TRANS_CHAIN_TAC CARD_EQ_TRANS [← q r"t:C->bool", ← q r"s:A->bool"],
-      TRANS_CHAIN_TAC CARD_EQ_TRANS [← q r"s':B->bool", ← q r"t':D->bool"]] THEN
-    ASM_MESON_TAC [CARD_EQ_SYM])
-
-  -- Finiteness and infiniteness in terms of cardinality of N.
+   (SMT_TAC [CARD_EQ_SYM, CARD_EQ_TRANS])
 
   let INFINITE_CARD_LE ← prove
    r"!s:A->bool. INFINITE s <=> (UNIV:num->bool) <=_c s"
@@ -687,9 +660,7 @@ def setupOrder [HolBase] (D : CardDeps) (BBasics : Basics) (ADefs : HolLibrary.W
   let CARD_LE_FINITE_INFINITE ← prove
    r"!s:A->bool t:B->bool.
         FINITE s /\ INFINITE t ==> s <=_c t"
-   (REPEAT STRIP_TAC THEN
-    MATCH_MP_TAC CARD_LT_IMP_LE THEN
-    ASM_SIMP_TAC [CARD_LT_FINITE_INFINITE])
+   (SMT_TAC [CARD_LT_FINITE_INFINITE, CARD_LT_IMP_LE])
 
   let CARD_LE_CARD_IMP ← prove
    r"!s:A->bool t:B->bool. FINITE t /\ s <=_c t ==> CARD s <= CARD t"
@@ -704,7 +675,7 @@ def setupOrder [HolBase] (D : CardDeps) (BBasics : Basics) (ADefs : HolLibrary.W
        [MATCH_MP_TAC (← ARITH_RULE (← q r"(m = n:num) ==> n <= m")) THEN
         MATCH_MP_TAC CARD_IMAGE_INJ THEN ASM_REWRITE_TAC [],
         MATCH_MP_TAC CARD_SUBSET THEN ASM_REWRITE_TAC [] THEN
-        ASM_MESON_TAC [SUBSET, IN_IMAGE]]))
+        ASM_SMT_TAC [SUBSET, IN_IMAGE]]))
 
   let CARD_EQ_CARD_IMP ← prove
    r"!s:A->bool t:B->bool. FINITE t /\ s =_c t ==> (CARD s = CARD t)"
@@ -729,7 +700,7 @@ def setupOrder [HolBase] (D : CardDeps) (BBasics : Basics) (ADefs : HolLibrary.W
   let CARD_EQ_CARD ← prove
    r"!s:A->bool t:B->bool.
         FINITE s /\ FINITE t ==> (s =_c t <=> (CARD s = CARD t))"
-   (MESON_TAC [CARD_FINITE_CONG, LE_ANTISYM, CARD_LE_ANTISYM, CARD_LE_CARD])
+   (SMT_TAC [CARD_LE_ANTISYM, CARD_LE_CARD])
 
   let CARD_LT_CARD ← prove
    r"!s:A->bool t:B->bool.
@@ -738,8 +709,7 @@ def setupOrder [HolBase] (D : CardDeps) (BBasics : Basics) (ADefs : HolLibrary.W
 
   let CARD_HAS_SIZE_CONG ← prove
    r"!(s:A->bool) (t:B->bool) n. s =_c t ==> (s HAS_SIZE n <=> t HAS_SIZE n)"
-   (REWRITE_TAC [HAS_SIZE] THEN
-    MESON_TAC [CARD_EQ_CARD, CARD_FINITE_CONG])
+   (SMT_TAC [CARD_EQ_CARD, CARD_FINITE_CONG, HAS_SIZE])
 
   let NUMSEG_CARD_LE ← prove
    r"!(s:A->bool). (1..n) <=_c s <=> (FINITE s ==> n <= CARD s)"
@@ -997,7 +967,7 @@ def setupArith [HolBase] (D : CardDeps) (BBasics : Basics) (BOrder : Order) :
              ASM_REWRITE_TAC []) THEN
       ASM_REWRITE_TAC [sum_DISTINCT,
                       sum_INJECTIVE] THEN
-      ASM_MESON_TAC []))
+      ASM_SMT_TAC []))
 
   let CARD_LE_MUL ← prove
    r"!s:A->bool s':B->bool t:C->bool t':D->bool.
@@ -1144,7 +1114,7 @@ def setupArith [HolBase] (D : CardDeps) (BBasics : Basics) (BOrder : Order) :
       MATCH_MP_TAC MONO_EXISTS THEN GEN_TAC THEN STRIP_TAC THEN
       REWRITE_TAC [EXISTS_UNIQUE_THM, FORALL_PAIR_THM, EXISTS_PAIR_THM] THEN
       ASM_REWRITE_TAC [FORALL_PAIR_THM, IN_CARD_MUL, PAIR_EQ] THEN
-      MESON_TAC []))
+      SMT_TAC []))
 
   let CARD_LDISTRIB ← prove
    r"!s:A->bool t:B->bool u:C->bool.
@@ -1160,19 +1130,12 @@ def setupArith [HolBase] (D : CardDeps) (BBasics : Basics) (BOrder : Order) :
       ASM_REWRITE_TAC [EXISTS_UNIQUE_THM, FORALL_PAIR_THM, EXISTS_PAIR_THM,
                       FORALL_SUM_THM, EXISTS_SUM_THM, PAIR_EQ, IN_CARD_MUL,
                       sum_DISTINCT, sum_INJECTIVE, IN_CARD_ADD] THEN
-      MESON_TAC []))
+      SMT_TAC []))
 
   let CARD_RDISTRIB ← prove
    r"!s:A->bool t:B->bool u:C->bool.
         (s +_c t) *_c u =_c (s *_c u) +_c (t *_c u)"
-   (REPEAT GEN_TAC THEN
-    TRANS_TAC CARD_EQ_TRANS
-     (← q r"(u:C->bool) *_c ((s:A->bool) +_c (t:B->bool))") THEN
-    REWRITE_TAC [CARD_MUL_SYM] THEN
-    TRANS_TAC CARD_EQ_TRANS
-     (← q r"(u:C->bool) *_c (s:A->bool) +_c (u:C->bool) *_c (t:B->bool)") THEN
-    REWRITE_TAC [CARD_LDISTRIB] THEN
-    MATCH_MP_TAC CARD_ADD_CONG THEN REWRITE_TAC [CARD_MUL_SYM])
+   (SMT_TAC [CARD_ADD_CONG, CARD_EQ_TRANS, CARD_LDISTRIB, CARD_MUL_SYM])
 
   let CARD_LE_ADDR ← prove
    r"!s:A->bool t:B->bool. s <=_c s +_c t"
@@ -1317,7 +1280,7 @@ def setupSquare [HolBase] (D : CardDeps) (BBasics : Basics) (BOrder : Order) (BA
   let { CONTRAPOS_THM, CROSS, DE_MORGAN_THM, EXISTS_PAIR_THM, EXISTS_UNIQUE_THM,
         EXTENSION, FINITE_CROSS_EQ, FINITE_IMAGE, FINITE_PRODUCT, FINITE_RULES,
         FINITE_SUBSET, FINITE_UNION, FORALL_AND_THM, FORALL_PAIR_THM, FUN_EQ_THM,
-        IMP_CONJ_ALT, IN, .. } := D.core1
+        IN, .. } := D.core1
   let { INFINITE, IN_DIFF, IN_ELIM_THM, IN_INTER, IN_UNION, MEMBER_NOT_EMPTY,
         MONO_EXISTS, NOT_FORALL_THM, NOT_IMP, NOT_IN_EMPTY, PAIR_EQ, .. } := D.core2
   let { RIGHT_EXISTS_AND_THM, SIMPLE_IMAGE, SUBSET, SUBSET_DIFF, SUBSET_UNION,
@@ -1483,7 +1446,7 @@ def setupSquare [HolBase] (D : CardDeps) (BBasics : Basics) (BOrder : Order) (BA
         SUBGOAL_THEN (← q r"~(d:A->bool = {})") MP_TAC THENL
          [DISCH_THEN (MP_TAC o AP_TERM (← q r"FINITE:(A->bool)->bool")) THEN
           REWRITE_TAC [FINITE_RULES, ← GSYM INFINITE] THEN
-          ASM_MESON_TAC [CARD_INFINITE_CONG],
+          ASM_SMT_TAC [CARD_INFINITE_CONG],
           ALL_TAC] THEN
         REWRITE_TAC [← GSYM MEMBER_NOT_EMPTY] THEN DISCH_THEN (X_CHOOSE_TAC (← q "a:A")) THEN
         FIRST_ASSUM ((fun (aad : thm) => MP_TAC o (fun a => MATCH_MP a aad) o
@@ -1512,15 +1475,15 @@ def setupSquare [HolBase] (D : CardDeps) (BBasics : Basics) (BOrder : Order) (BA
       REWRITE_TAC [SUBSET, EXTENSION, NOT_IN_EMPTY, IN_INTER, IN_DIFF] THEN
       POP_ASSUM_LIST (fun _ => ALL_TAC) THEN
       REPEAT DISCH_TAC THEN REPEAT CONJ_TAC THENL
-       [ASM_MESON_TAC [], ASM_MESON_TAC [], ALL_TAC] THEN
+       [ASM_SMT_TAC [], ASM_SMT_TAC [], ALL_TAC] THEN
       GEN_TAC THEN DISCH_THEN (DISJ_CASES_THEN MP_TAC) THENL
-       [ASM_MESON_TAC [], ALL_TAC] THEN
+       [ASM_SMT_TAC [], ALL_TAC] THEN
       DISCH_THEN (fun th => CONJ_TAC THEN MP_TAC th) THENL
-       [ALL_TAC, ASM_MESON_TAC []] THEN
+       [ALL_TAC, ASM_SMT_TAC []] THEN
       DISCH_THEN (fun th =>
        FIRST_ASSUM (MP_TAC o (fun a => MATCH_MP a th) o
          (fun (th : thm) => lastThm (CONJUNCTS th)))) THEN
-      MESON_TAC []))
+      SMT_TAC []))
 
   -- Preservation of finiteness.
 
@@ -1530,10 +1493,7 @@ def setupSquare [HolBase] (D : CardDeps) (BBasics : Basics) (BOrder : Order) (BA
 
   let CARD_ADD_FINITE_EQ ← prove
    r"!s:A->bool t:B->bool. FINITE(s +_c t) <=> FINITE s /\ FINITE t"
-   (REPEAT GEN_TAC THEN EQ_TAC THEN REWRITE_TAC [CARD_ADD_FINITE] THEN
-    DISCH_THEN (fun th => CONJ_TAC THEN MP_TAC th) THEN
-    MATCH_MP_TAC (← REWRITE_RULE [IMP_CONJ_ALT] CARD_LE_FINITE) THEN
-    REWRITE_TAC [CARD_LE_ADDL, CARD_LE_ADDR])
+   (SMT_TAC [CARD_ADD_FINITE, CARD_LE_ADDL, CARD_LE_ADDR, CARD_LE_FINITE])
 
   let CARD_MUL_FINITE ← prove
    r"!s t. FINITE s /\ FINITE t ==> FINITE(s *_c t)"
@@ -1565,7 +1525,7 @@ def setupSquare [HolBase] (D : CardDeps) (BBasics : Basics) (BOrder : Order) (BA
    r"!(s:A->bool) (t:B->bool) (u:C->bool).
         (INFINITE s \/ INFINITE t) /\ s <=_c u /\ t <=_c u
         ==> s *_c t <=_c u"
-   (MESON_TAC [CARD_LE_INFINITE, CARD_MUL2_ABSORB_LE])
+   (SMT_TAC [CARD_LE_INFINITE, CARD_MUL2_ABSORB_LE])
 
   let CARD_ADD_ABSORB_LE ← prove
    r"!s:A->bool t:B->bool. INFINITE(t) /\ s <=_c t ==> s +_c t <=_c t"
@@ -1598,9 +1558,7 @@ def setupSquare [HolBase] (D : CardDeps) (BBasics : Basics) (BOrder : Order) (BA
 
   let CARD_ADD_ABSORB_RIGHT ← prove
    r"!s:A->bool t:B->bool. INFINITE(s) /\ t <=_c s ==> s +_c t =_c s"
-   (REPEAT STRIP_TAC THEN
-    TRANS_TAC CARD_EQ_TRANS (← q r"(t:B->bool) +_c (s:A->bool)") THEN
-    ASM_SIMP_TAC [CARD_ADD_ABSORB_LEFT, CARD_ADD_SYM])
+   (SMT_TAC [CARD_ADD_ABSORB_LEFT, CARD_ADD_SYM, CARD_EQ_TRANS])
 
   let CARD_UNION_ABSORB_LEFT ← prove
    r"!s t:A->bool. INFINITE(t) /\ s <=_c t ==> s UNION t =_c t"
@@ -1689,12 +1647,12 @@ def setupCancel [HolBase] (D : CardDeps) (BBasics : Basics) (BOrder : Order) (BA
     ExceptT String IO Cancel := do
   -- @@SCOPE BEGIN
   let { ARITH_TAC, ASM_MESON_TAC, MESON_TAC, SET_RULE, SET_TAC, .. } := D
-  let { CARD_DIFF, CARD_EQ_0, CONJ_ASSOC, CONTRAPOS_THM, DIV_MULT, EQ_IMP,
+  let { CARD_DIFF, CARD_EQ_0, CONJ_ASSOC, DIV_MULT, EQ_IMP,
         EXISTS_IN_IMAGE, EXISTS_PAIR_THM, EXISTS_UNIQUE_THM, FINITE_DIFF, FINITE_IMAGE,
         FINITE_RESTRICT, FINITE_SUBSET, FORALL_IN_IMAGE, FORALL_PAIR_THM, HAS_SIZE,
         IMAGE_EQ_EMPTY, IMP_CONJ, IMP_CONJ_ALT, .. } := D.core1
   let { INFINITE, IN_ELIM_PAIR_THM, IN_ELIM_THM, IN_IMAGE, IN_UNIONS,
-        LEFT_AND_EXISTS_THM, LEFT_IMP_EXISTS_THM, LE_ADD_LCANCEL, MONO_AND,
+        LEFT_AND_EXISTS_THM, LEFT_IMP_EXISTS_THM, LE_ADD_LCANCEL,
         MONO_EXISTS, PAIR_EQ, .. } := D.core2
   let { RIGHT_AND_EXISTS_THM, RIGHT_EXISTS_AND_THM, RIGHT_FORALL_IMP_THM,
         RIGHT_IMP_EXISTS_THM, SKOLEM_THM, SUBSET, SURJECTIVE_ON_RIGHT_INVERSE, eq_c,
@@ -1757,7 +1715,7 @@ def setupCancel [HolBase] (D : CardDeps) (BBasics : Basics) (BOrder : Order) (BA
       ASM_CASES_TAC (← q r"(s:A->bool) <=_c (u:C->bool)") THENL
        [ASM_REWRITE_TAC [], ASM_MESON_TAC [CARD_LE_FINITE_INFINITE, INFINITE]] THEN
       ASM_CASES_TAC (← q r"(s:A->bool) <=_c (t:B->bool)") THENL
-       [ALL_TAC, ASM_MESON_TAC [CARD_NOT_LE, CARD_LT_IMP_LE, CARD_LE_TRANS]] THEN
+       [ALL_TAC, ASM_SMT_TAC [CARD_NOT_LE, CARD_LT_IMP_LE, CARD_LE_TRANS]] THEN
       MATCH_MP_TAC EQ_IMP THEN MATCH_MP_TAC CARD_LE_CONG THEN
       CONJ_TAC THEN MATCH_MP_TAC CARD_ADD_ABSORB_LEFT THEN
       ASM_REWRITE_TAC [INFINITE]))
@@ -1766,10 +1724,7 @@ def setupCancel [HolBase] (D : CardDeps) (BBasics : Basics) (BOrder : Order) (BA
    r"!(s:A->bool) (t:B->bool) (u:C->bool).
         (FINITE s \/ s <=_c u)
         ==> (s +_c t <=_c s +_c u <=> t <=_c u)"
-   (REPEAT GEN_TAC THEN DISCH_TAC THEN EQ_TAC THEN
-    ASM_SIMP_TAC [CARD_LE_ADD, CARD_LE_REFL] THEN
-    MATCH_MP_TAC (← REWRITE_RULE [IMP_CONJ] CARD_LE_ADD_LCANCEL) THEN
-    ASM_REWRITE_TAC [])
+   (SMT_TAC [CARD_LE_ADD, CARD_LE_ADD_LCANCEL, CARD_LE_REFL])
 
   let CARD_LE_ADD_RCANCEL ← prove
    r"!(s:A->bool) (t:B->bool) (u:C->bool).
@@ -1786,46 +1741,33 @@ def setupCancel [HolBase] (D : CardDeps) (BBasics : Basics) (BOrder : Order) (BA
    r"!(s:A->bool) (t:B->bool) (u:C->bool).
         (FINITE u \/ u <=_c t)
         ==> (s +_c u <=_c t +_c u <=> s <=_c t)"
-   (REPEAT GEN_TAC THEN DISCH_TAC THEN EQ_TAC THEN
-    ASM_SIMP_TAC [CARD_LE_ADD, CARD_LE_REFL] THEN
-    MATCH_MP_TAC (← REWRITE_RULE [IMP_CONJ] CARD_LE_ADD_RCANCEL) THEN
-    ASM_REWRITE_TAC [])
+   (SMT_TAC [CARD_LE_ADD, CARD_LE_ADD_RCANCEL, CARD_LE_REFL])
 
   let CARD_EQ_ADD_LCANCEL ← prove
    r"!(s:A->bool) (t:B->bool) (u:C->bool).
         (FINITE s \/ s <=_c t /\ s <=_c u) /\
         s +_c t =_c s +_c u
         ==> t =_c u"
-   (REPEAT GEN_TAC THEN DISCH_THEN (CONJUNCTS_THEN2 ASSUME_TAC MP_TAC) THEN
-    REWRITE_TAC [← GSYM CARD_LE_ANTISYM] THEN MATCH_MP_TAC MONO_AND THEN
-    CONJ_TAC THEN MATCH_MP_TAC (← REWRITE_RULE [IMP_CONJ] CARD_LE_ADD_LCANCEL) THEN
-    ASM_MESON_TAC [])
+   (SMT_TAC [CARD_LE_ADD_LCANCEL, CARD_LE_ANTISYM])
 
   let CARD_EQ_ADD_LCANCEL_EQ ← prove
    r"!(s:A->bool) (t:B->bool) (u:C->bool).
         (FINITE s \/ s <=_c t /\ s <=_c u)
         ==> (s +_c t =_c s +_c u <=> t =_c u)"
-   (REPEAT GEN_TAC THEN DISCH_TAC THEN
-    REWRITE_TAC [← GSYM CARD_LE_ANTISYM] THEN BINOP_TAC THEN
-    MATCH_MP_TAC CARD_LE_ADD_LCANCEL_EQ THEN ASM_MESON_TAC [])
+   (SMT_TAC [CARD_LE_ADD_LCANCEL_EQ, CARD_LE_ANTISYM])
 
   let CARD_EQ_ADD_RCANCEL ← prove
    r"!(s:A->bool) (t:B->bool) (u:C->bool).
         (FINITE u \/ u <=_c s /\ u <=_c t) /\
         s +_c u =_c t +_c u
         ==> s =_c t"
-   (REPEAT GEN_TAC THEN DISCH_THEN (CONJUNCTS_THEN2 ASSUME_TAC MP_TAC) THEN
-    REWRITE_TAC [← GSYM CARD_LE_ANTISYM] THEN MATCH_MP_TAC MONO_AND THEN
-    CONJ_TAC THEN MATCH_MP_TAC (← REWRITE_RULE [IMP_CONJ] CARD_LE_ADD_RCANCEL) THEN
-    ASM_MESON_TAC [])
+   (SMT_TAC [CARD_LE_ADD_RCANCEL, CARD_LE_ANTISYM])
 
   let CARD_EQ_ADD_RCANCEL_EQ ← prove
    r"!(s:A->bool) (t:B->bool) (u:C->bool).
         (FINITE u \/ u <=_c s /\ u <=_c t)
         ==> (s +_c u =_c t +_c u <=> s =_c t)"
-   (REPEAT GEN_TAC THEN DISCH_TAC THEN
-    REWRITE_TAC [← GSYM CARD_LE_ANTISYM] THEN BINOP_TAC THEN
-    MATCH_MP_TAC CARD_LE_ADD_RCANCEL_EQ THEN ASM_MESON_TAC [])
+   (SMT_TAC [CARD_LE_ADD_RCANCEL_EQ, CARD_LE_ANTISYM])
 
   let CARD_LE_UNIONS2 ← prove
    r"!u:((A->bool)->bool) k:B->bool l:C->bool.
@@ -1866,7 +1808,7 @@ def setupCancel [HolBase] (D : CardDeps) (BBasics : Basics) (BOrder : Order) (BA
       X_GEN_TAC (← q r"f:(A->bool)->B->A") THEN DISCH_TAC THEN
       EXISTS_TAC (← q r"\(u,y). (f:(A->bool)->B->A) u y") THEN
       REWRITE_TAC [FORALL_PAIR_THM, IN_CARD_MUL, IN_UNIONS, PAIR_EQ] THEN
-      ASM_MESON_TAC []))
+      ASM_SMT_TAC []))
 
   let CARD_EQ_DISJOINT_UNIONS ← prove
    r"!(s:(A->bool)->bool) (t:B->bool).
@@ -1957,7 +1899,7 @@ def setupCancel [HolBase] (D : CardDeps) (BBasics : Basics) (BOrder : Order) (BA
      [REWRITE_TAC [LEFT_AND_EXISTS_THM] THEN
       REWRITE_TAC [RIGHT_AND_EXISTS_THM, LEFT_IMP_EXISTS_THM],
       DISCH_THEN (fun th => CONJ_TAC THEN MP_TAC th) THEN
-      REPEAT (MATCH_MP_TAC MONO_EXISTS THEN GEN_TAC) THEN MESON_TAC []] THEN
+      REPEAT (MATCH_MP_TAC MONO_EXISTS THEN GEN_TAC) THEN SMT_TAC []] THEN
     MAP_EVERY X_GEN_TAC [← q r"f:A->B", ← q r"g:B->A", ← q r"f':A->B", ← q r"g':B->A"] THEN
     STRIP_TAC THEN
     EXISTS_TAC (← q r"\x. if x IN s then (f:A->B) x else f' x") THEN
@@ -2008,7 +1950,7 @@ def setupCancel [HolBase] (D : CardDeps) (BBasics : Basics) (BOrder : Order) (BA
     STRIP_TAC THEN
     EXISTS_TAC (← q r"\x. if x IN s then (f:A->B) x else f' x") THEN
     EXISTS_TAC (← q r"\y. if y IN t then (g:B->A) y else g' y") THEN
-    ASM SET_TAC [])
+    ASM_SMT_TAC [])
 
   let EQ_C_INVOLUTION ← prove
    r"!f s t:A->bool.
@@ -2022,22 +1964,11 @@ def setupCancel [HolBase] (D : CardDeps) (BBasics : Basics) (BOrder : Order) (BA
 
   let CARD_MUL_LT_LEMMA ← prove
    r"!s t:B->bool u. s <=_c t /\ t <_c u /\ INFINITE u ==> s *_c t <_c u"
-   (REPEAT GEN_TAC THEN ASM_CASES_TAC (← q r"FINITE(t:B->bool)") THENL
-     [REPEAT (DISCH_THEN (CONJUNCTS_THEN2 ASSUME_TAC MP_TAC)) THEN
-      ONCE_REWRITE_TAC [← GSYM CONTRAPOS_THM] THEN
-      REWRITE_TAC [CARD_NOT_LT, INFINITE] THEN
-      ASM_MESON_TAC [CARD_LE_FINITE, CARD_MUL_FINITE],
-      ASM_MESON_TAC [INFINITE, CARD_MUL_ABSORB_LE, CARD_LET_TRANS]])
+   (SMT_TAC [CARD_LET_TRANS, CARD_LE_FINITE, CARD_MUL_ABSORB_LE, CARD_MUL_FINITE, CARD_NOT_LT, INFINITE])
 
   let CARD_MUL_LT_INFINITE ← prove
    r"!s:A->bool t:B->bool u. s <_c u /\ t <_c u /\ INFINITE u ==> s *_c t <_c u"
-   (REPEAT GEN_TAC THEN
-    DISJ_CASES_TAC (← ISPECL [← q r"s:A->bool", ← q r"t:B->bool"] CARD_LE_TOTAL) THENL
-     [ASM_MESON_TAC [CARD_MUL_SYM, CARD_MUL_LT_LEMMA],
-      STRIP_TAC THEN TRANS_TAC CARD_LET_TRANS (← q r"t:B->bool *_c s:A->bool") THEN
-      ASM_MESON_TAC [CARD_EQ_IMP_LE, CARD_MUL_SYM, CARD_MUL_LT_LEMMA]])
-
-  -- @@RETURN BEGIN
+   (SMT_TAC [CARD_EQ_IMP_LE, CARD_LET_TRANS, CARD_LE_TOTAL, CARD_MUL_LT_LEMMA, CARD_MUL_SYM])
   return { CARD_LT_ADD, CARD_LE_ADD_LCANCEL, CARD_LE_ADD_LCANCEL_EQ, CARD_LE_ADD_RCANCEL,
            CARD_LE_ADD_RCANCEL_EQ, CARD_EQ_ADD_LCANCEL, CARD_EQ_ADD_LCANCEL_EQ,
            CARD_EQ_ADD_RCANCEL, CARD_EQ_ADD_RCANCEL_EQ, CARD_LE_UNIONS2, CARD_LE_UNIONS,
@@ -2106,7 +2037,7 @@ structure Countable where
 def setupCountable [HolBase] (D : CardDeps) (BBasics : Basics) (BOrder : Order) (BArith : Arith) (BSquare : Square) (BCancel : Cancel) :
     ExceptT String IO Countable := do
   -- @@SCOPE BEGIN
-  let { ASM_MESON_TAC, MESON_TAC, SET_RULE, SET_TAC, .. } := D
+  let { MESON_TAC, SET_RULE, SET_TAC, .. } := D
   let { AND_FORALL_THM, CONJ_SYM, COUNTABLE, CROSS, DIFF_EMPTY, EMPTY_GSPEC, EQ_IMP,
         EQ_TRANS, EXISTS_PAIR_THM, EXTENSION, FINITE_INDEX_NUMBERS,
         FINITE_INDUCT_STRONG, FINITE_RULES, FINITE_SING, FORALL_INT_CASES,
@@ -2172,9 +2103,7 @@ def setupCountable [HolBase] (D : CardDeps) (BBasics : Basics) (BOrder : Order) 
 
   let COUNTABLE_SUBSET ← prove
    r"!s t:A->bool. COUNTABLE t /\ s SUBSET t ==> COUNTABLE s"
-   (REWRITE_TAC [COUNTABLE, ge_c] THEN REPEAT STRIP_TAC THEN
-    TRANS_TAC CARD_LE_TRANS (← q r"t:A->bool") THEN
-    ASM_SIMP_TAC [CARD_LE_SUBSET])
+   (SMT_TAC [CARD_LE_SUBSET, CARD_LE_TRANS, COUNTABLE, ge_c])
 
   let COUNTABLE_RESTRICT ← prove
    r"!s P. COUNTABLE s ==> COUNTABLE {x | x IN s /\ P x}"
@@ -2201,9 +2130,7 @@ def setupCountable [HolBase] (D : CardDeps) (BBasics : Basics) (BOrder : Order) 
 
   let COUNTABLE_IMAGE ← prove
    r"!f:A->B s. COUNTABLE s ==> COUNTABLE (IMAGE f s)"
-   (REWRITE_TAC [COUNTABLE, ge_c] THEN REPEAT STRIP_TAC THEN
-    TRANS_TAC CARD_LE_TRANS (← q r"s:A->bool") THEN
-    ASM_SIMP_TAC [CARD_LE_IMAGE])
+   (SMT_TAC [CARD_LE_IMAGE, CARD_LE_TRANS, COUNTABLE, ge_c])
 
   let COUNTABLE_IMAGE_INJ_GENERAL ← prove
    r"!(f:A->B) A s.
@@ -2335,8 +2262,8 @@ def setupCountable [HolBase] (D : CardDeps) (BBasics : Basics) (BOrder : Order) 
        [MESON_TAC [],
         SIMP_TAC [LEFT_IMP_EXISTS_THM, COUNTABLE_IMAGE, COUNTABLE_SUBSET_NUM],
         DISCH_TAC THEN ASM_CASES_TAC (← q r"FINITE(s:A->bool)") THENL
-         [ASM_MESON_TAC [FINITE_INDEX_NUMBERS],
-          ASM_MESON_TAC [COUNTABLE_AS_INJECTIVE_IMAGE, INFINITE]]])))
+         [ASM_SMT_TAC [FINITE_INDEX_NUMBERS],
+          ASM_SMT_TAC [COUNTABLE_AS_INJECTIVE_IMAGE, INFINITE]]])))
 
   let COUNTABLE_UNIONS ← prove
    r"!A:(A->bool)->bool.
@@ -2380,10 +2307,7 @@ def setupCountable [HolBase] (D : CardDeps) (BBasics : Basics) (BOrder : Order) 
 
   let COUNTABLE_CARD_ADD_EQ ← prove
    r"!s:A->bool t:B->bool. COUNTABLE(s +_c t) <=> COUNTABLE s /\ COUNTABLE t"
-   (REPEAT GEN_TAC THEN EQ_TAC THEN REWRITE_TAC [COUNTABLE_CARD_ADD] THEN
-    DISCH_THEN (fun th => CONJ_TAC THEN MP_TAC th) THEN
-    MATCH_MP_TAC (← REWRITE_RULE [IMP_CONJ_ALT] CARD_LE_COUNTABLE) THEN
-    REWRITE_TAC [CARD_LE_ADDL, CARD_LE_ADDR])
+   (SMT_TAC [CARD_LE_ADDL, CARD_LE_ADDR, CARD_LE_COUNTABLE, COUNTABLE_CARD_ADD])
 
   let COUNTABLE_CARD_MUL ← prove
    r"!s:A->bool t:B->bool. COUNTABLE s /\ COUNTABLE t ==> COUNTABLE(s *_c t)"
@@ -2505,7 +2429,7 @@ structure UnionOf where
 def setupUnionOf [HolBase] (D : CardDeps) (BCountable : Countable) (ADefs : HolLibrary.Wo.Defs) :
     ExceptT String IO UnionOf := do
   -- @@SCOPE BEGIN
-  let { ARITH_RULE, ASM_MESON_TAC, ASM_METIS_TAC, INDUCT_TAC, MESON, MESON_TAC,
+  let { ARITH_RULE, ASM_MESON_TAC, INDUCT_TAC, MESON, MESON_TAC,
         SET_RULE, SET_TAC, .. } := D
   let { CART_EQ, COMPL_COMPL, CONJ_ASSOC, CROSS, EMPTY_GSPEC, ETA_AX, EXISTS_IN_GSPEC,
         EXISTS_PAIR_THM, EXISTS_SUBSET_IMAGE_INJ, EXTENSION, FINITE_INDUCT_STRONG,
@@ -2563,7 +2487,7 @@ def setupUnionOf [HolBase] (D : CardDeps) (BCountable : Countable) (ADefs : HolL
       STRIP_TAC THEN EXISTS_TAC (← q r"(v:A^N)$(SUC n)") THEN
       EXISTS_TAC (← q r"(lambda i. if i = SUC n then @x. F else (v:A^N)$i):A^N") THEN
       SIMP_TAC [CART_EQ, LAMBDA_BETA, (← ARITH_RULE (← q r"i <= n ==> ~(i = SUC n)"))] THEN
-      ASM_MESON_TAC [LE, (← ARITH_RULE (← q r"1 <= SUC n")), (← ARITH_RULE (← q r"n < i /\ ~(i = SUC n) ==> SUC n < i"))]))
+      ASM_SMT_TAC [LE, (← ARITH_RULE (← q r"1 <= SUC n")), (← ARITH_RULE (← q r"n < i /\ ~(i = SUC n) ==> SUC n < i"))]))
 
   let EXISTS_COUNTABLE_SUBSET_IMAGE_INJ ← prove
    r"!P f s.
@@ -2574,7 +2498,7 @@ def setupUnionOf [HolBase] (D : CardDeps) (BCountable : Countable) (ADefs : HolL
    (← do
     pure (ONCE_REWRITE_TAC [(← TAUT (← q r"p /\ q /\ r <=> q /\ p /\ r"))] THEN
       REPEAT GEN_TAC THEN REWRITE_TAC [EXISTS_SUBSET_IMAGE_INJ] THEN
-      AP_TERM_TAC THEN ABS_TAC THEN MESON_TAC [COUNTABLE_IMAGE_INJ_EQ]))
+      AP_TERM_TAC THEN ABS_TAC THEN SMT_TAC [COUNTABLE_IMAGE_INJ_EQ]))
 
   let FORALL_COUNTABLE_SUBSET_IMAGE_INJ ← prove
    r"!P f s. (!t. COUNTABLE t /\ t SUBSET IMAGE f s ==> P t) <=>
@@ -2623,7 +2547,7 @@ def setupUnionOf [HolBase] (D : CardDeps) (BCountable : Countable) (ADefs : HolL
     MP_TAC (← ISPECL [← q r"f:A->B", ← q r"IMAGE (f:A->B) s", ← q r"s:A->bool"]
           SUBSET_IMAGE_INJ) THEN
     REWRITE_TAC [SUBSET_REFL] THEN MATCH_MP_TAC MONO_EXISTS THEN
-    ASM_METIS_TAC [COUNTABLE_IMAGE_INJ_EQ])
+    ASM_SMT_TAC [COUNTABLE_IMAGE_INJ_EQ])
 
   let COUNTABLE_FLD ← prove
    r"!l:A->A->bool. COUNTABLE(fld l) <=> COUNTABLE {(x,y) | l x y}"
@@ -2856,14 +2780,7 @@ def setupUnionOf [HolBase] (D : CardDeps) (BCountable : Countable) (ADefs : HolL
         FINITE u /\
         (!s. s IN u ==> (COUNTABLE INTERSECTION_OF P) s)
         ==> (COUNTABLE INTERSECTION_OF P) (UNIONS u)"
-   (REPEAT GEN_TAC THEN
-    DISCH_THEN (CONJUNCTS_THEN2 ASSUME_TAC MP_TAC) THEN
-    ASM_CASES_TAC (← q r"u:(A->bool)->bool = {}") THEN
-    ASM_REWRITE_TAC [UNIONS_0] THEN STRIP_TAC THEN
-    MATCH_MP_TAC COUNTABLE_INTERSECTION_OF_UNIONS_NONEMPTY THEN
-    ASM_REWRITE_TAC [])
-
-  -- @@RETURN BEGIN
+   (SMT_TAC [COUNTABLE_INTERSECTION_OF_UNIONS_NONEMPTY, UNIONS_0])
   return { COUNTABLE_CART, EXISTS_COUNTABLE_SUBSET_IMAGE_INJ,
            FORALL_COUNTABLE_SUBSET_IMAGE_INJ, EXISTS_COUNTABLE_SUBSET_IMAGE,
            FORALL_COUNTABLE_SUBSET_IMAGE, COUNTABLE_SUBSET_IMAGE, COUNTABLE_IMAGE_EQ,
@@ -2970,12 +2887,7 @@ def setupReals [HolBase] (D : CardDeps) (BBasics : Basics) (BOrder : Order) (BAr
         FINITE u /\
         (!s. s IN u ==> (COUNTABLE UNION_OF P) s)
         ==> (COUNTABLE UNION_OF P) (INTERS u)"
-   (REPEAT GEN_TAC THEN
-    DISCH_THEN (CONJUNCTS_THEN2 ASSUME_TAC MP_TAC) THEN
-    ASM_CASES_TAC (← q r"u:(A->bool)->bool = {}") THEN
-    ASM_REWRITE_TAC [INTERS_0] THEN STRIP_TAC THEN
-    MATCH_MP_TAC COUNTABLE_UNION_OF_INTERS_NONEMPTY THEN
-    ASM_REWRITE_TAC [])
+   (SMT_TAC [COUNTABLE_UNION_OF_INTERS_NONEMPTY, INTERS_0])
 
   let COUNTABLE_DISJOINT_UNION_OF_IDEMPOT ← prove
    r"!P:(A->bool)->bool.
@@ -3098,7 +3010,7 @@ def setupReals [HolBase] (D : CardDeps) (BBasics : Basics) (BOrder : Order) (BAr
     LIST_INDUCT_TAC THEN REWRITE_TAC [LENGTH, NOT_SUC] THEN
     REWRITE_TAC [ITLIST, SUC_INJ, MEM, CONS_11] THEN
     REPEAT STRIP_TAC THENL [ALL_TAC, FIRST_X_ASSUM MATCH_MP_TAC] THEN
-    ASM_MESON_TAC [])
+    ASM_SMT_TAC [])
 
   let CARD_EQ_LIST ← prove
    r"INFINITE(:A) ==> (:A list) =_c (:A)"
@@ -3262,10 +3174,7 @@ def setupReals [HolBase] (D : CardDeps) (BBasics : Basics) (BOrder : Order) (BAr
 
   let CARD_EQ_REAL_IMP_UNCOUNTABLE ← prove
    r"!s. s =_c (:real) ==> ~COUNTABLE s"
-   (← do
-    pure (GEN_TAC THEN STRIP_TAC THEN
-      DISCH_THEN (MP_TAC o ISPEC (← q r"(:real)") o MATCH_MP (← REWRITE_RULE [IMP_CONJ] CARD_EQ_COUNTABLE)) THEN
-      REWRITE_TAC [UNCOUNTABLE_REAL] THEN ASM_MESON_TAC [CARD_EQ_SYM]))
+   (SMT_TAC [CARD_EQ_COUNTABLE, CARD_EQ_SYM, UNCOUNTABLE_REAL])
 
   let COUNTABLE_IMP_CARD_LT_REAL ← prove
    r"!s:A->bool. COUNTABLE s ==> s <_c (:real)"
@@ -3436,12 +3345,12 @@ def setupExp [HolBase] (D : CardDeps) (BBasics : Basics) (BOrder : Order) (BArit
       REWRITE_TAC [IN_ELIM_THM, IN_UNION] THEN
       REWRITE_TAC [← injectivity "sum", ← distinctness "sum", PAIR_EQ] THEN
       REWRITE_TAC [(← ONCE_REWRITE_RULE [CONJ_SYM] UNWIND_THM1), CONJ_ASSOC] THEN
-      REWRITE_TAC [FUN_EQ_THM] THEN CONJ_TAC THENL [SIMP_TAC [], MESON_TAC []] THEN
+      REWRITE_TAC [FUN_EQ_THM] THEN CONJ_TAC THENL [SIMP_TAC [], SMT_TAC []] THEN
       GEN_TAC THEN STRIP_TAC THEN MATCH_MP_TAC sum_INDUCT THEN
       REWRITE_TAC [← injectivity "sum", ← distinctness "sum", PAIR_EQ] THEN
       REPEAT STRIP_TAC THEN COND_CASES_TAC THEN ASM_REWRITE_TAC [] THEN
       CONV_TAC SYM_CONV THEN TRY (FIRST_X_ASSUM MATCH_MP_TAC) THEN
-      ASM_MESON_TAC [← injectivity "sum", ← distinctness "sum"]))
+      ASM_SMT_TAC [← injectivity "sum", ← distinctness "sum"]))
 
   let CARD_EXP_MUL ← prove
    r"!s:A->bool t:B->bool u:C->bool.
@@ -3452,7 +3361,7 @@ def setupExp [HolBase] (D : CardDeps) (BBasics : Basics) (BOrder : Order) (BArit
       ← q r"\f:C->B->A (x,y). if x IN t /\ y IN u then f y x else @x. F"] THEN
     REWRITE_TAC [FORALL_IN_GSPEC, FORALL_PAIR_THM, IN_ELIM_PAIR_THM] THEN
     REWRITE_TAC [FUN_EQ_THM, IN_ELIM_THM, FORALL_PAIR_THM, DE_MORGAN_THM] THEN
-    REPEAT STRIP_TAC THEN ASM_SIMP_TAC [] THEN ASM_MESON_TAC [])
+    REPEAT STRIP_TAC THEN ASM_SIMP_TAC [] THEN ASM_SMT_TAC [])
 
   let CARD_MUL_EXP ← prove
    r"!s:A->bool t:B->bool u:C->bool.
@@ -3481,7 +3390,7 @@ def setupExp [HolBase] (D : CardDeps) (BBasics : Basics) (BOrder : Order) (BArit
    (REPEAT GEN_TAC THEN REWRITE_TAC [le_c, exp_c] THEN
     DISCH_THEN (X_CHOOSE_TAC (← q r"f:A->B")) THEN
     EXISTS_TAC (← q r"\(g:C->A) z:C. if z IN t then f(g z):B else @x. F") THEN
-    SIMP_TAC [IN_ELIM_THM, FUN_EQ_THM] THEN ASM_MESON_TAC [])
+    SIMP_TAC [IN_ELIM_THM, FUN_EQ_THM] THEN ASM_SMT_TAC [])
 
   let CARD_LE_EXP_RIGHT ← prove
    r"!s:A->bool t:B->bool t':C->bool.
@@ -3497,7 +3406,7 @@ def setupExp [HolBase] (D : CardDeps) (BBasics : Basics) (BOrder : Order) (BArit
     MAP_EVERY X_GEN_TAC [← q r"k:B->A", ← q r"l:B->A"] THEN
     REWRITE_TAC [FUN_EQ_THM] THEN STRIP_TAC THEN X_GEN_TAC (← q "b:B") THEN
     ASM_CASES_TAC (← q r"(b:B) IN t") THEN ASM_SIMP_TAC [] THEN
-    FIRST_X_ASSUM (MP_TAC o SPEC (← q r"(f:B->C) b")) THEN ASM_MESON_TAC [])
+    FIRST_X_ASSUM (MP_TAC o SPEC (← q r"(f:B->C) b")) THEN ASM_SMT_TAC [])
 
   let CARD_LE_EXP ← prove
    r"!s:A->bool s':B->bool t:C->bool t':D->bool.
@@ -3878,7 +3787,7 @@ def setupPowerset [HolBase] (D : CardDeps) (BBasics : Basics) (BOrder : Order) (
       ONCE_REWRITE_TAC [SWAP_FORALL_THM] THEN
       LIST_INDUCT_TAC THEN SIMP_TAC [MAP_EQ_NIL, MAP] THEN
       LIST_INDUCT_TAC THEN REWRITE_TAC [MAP, NOT_CONS_NIL, MEM, CONS_11] THEN
-      ASM_MESON_TAC []))
+      ASM_SMT_TAC []))
 
   let CARD_LE_SUBPOWERSET ← prove
    r"!s:A->bool t:B->bool.
@@ -4233,7 +4142,7 @@ def setupCartesian [HolBase] (D : CardDeps) (BBasics : Basics) (BOrder : Order) 
           SIMP_TAC [IN_DIFF, IN_ELIM_THM, IMP_CONJ] THEN DISCH_TAC THEN
           FIRST_X_ASSUM (MP_TAC o GEN_REWRITE_RULE RAND_CONV
            [CARTESIAN_PRODUCT_EQ_EMPTY]) THEN
-          ASM SET_TAC [],
+          ASM_SMT_TAC [],
           MATCH_MP_TAC FINITE_SUBSET THEN
           EXISTS_TAC
            (← q r"{f | IMAGE f l SUBSET UNIONS {(s:K->A->bool) i | i IN l} /\
@@ -4304,7 +4213,7 @@ def setupCartesian [HolBase] (D : CardDeps) (BBasics : Basics) (BOrder : Order) 
           SIMP_TAC [IN_DIFF, IN_ELIM_THM, IMP_CONJ] THEN DISCH_TAC THEN
           FIRST_X_ASSUM (MP_TAC o GEN_REWRITE_RULE RAND_CONV
            [CARTESIAN_PRODUCT_EQ_EMPTY]) THEN
-          ASM SET_TAC [],
+          ASM_SMT_TAC [],
           MATCH_MP_TAC COUNTABLE_SUBSET THEN
           EXISTS_TAC
            (← q r"{f | IMAGE f l SUBSET UNIONS {(s:K->A->bool) i | i IN l} /\

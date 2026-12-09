@@ -475,8 +475,9 @@ def satisfy_apply (B : BoolThms) (lfacts : Option LazyFacts) : ioconv :=
     match ← LazyFacts.force lfacts with
     | .error e => return .error e
     | .ok facts =>
-      -- `map (genvar o type_of) vs` (lib.ml's map: left to right)
-      let gvs ← vs.mapM (fun v => genvar (type_of v))
+      -- The vs are renamed apart from the term and the facts, so that the
+      -- matching cannot confuse them with variables of the facts.
+      let gvs := genvars (tm :: facts.map concl) (vs.map type_of)
       match (do return (← vsubst (List.zip gvs vs)) bod : Except String term) with
       | .error e => return .error e
       | .ok gbod =>
@@ -730,7 +731,9 @@ def AUGMENT_SIMPSET (B : BoolThms) (cth : thm) (ss : simpset) :
 /- simp.ml 367-385: abandoning a pass that is going to be redone.  The body
    of an abstraction `\v. b` is simplified with `v` as it is and, if the
    result has a hypothesis in which `v` is free (so that ABS fails), again
-   with a genvar for `v`; under n such binders that took up to 2^n passes.
+   with a variable `_vk` for `v`, numbered apart from the variables of `b`
+   and of the hypotheses at hand (as in ABS_CONV); under n such binders that
+   took up to 2^n passes.
    The first pass is abandoned as soon as a step that is sure to be part of
    its result has such a hypothesis.  The passes under way are a stack of
    frames `(vs, cxts, stop)`; `commit th` raises `Simp_abandon f` for the
@@ -975,23 +978,38 @@ def GEN_SUB_CONV (B : BoolThms) (strat : strategy) (ss : simpset)
       match dest_abs tm with
       | .error e => return .error e
       | .ok (v, bod) => do
-        let via_genvar : IO (Except String thm) := do
-          let gv ← genvar (type_of v)
+        -- via_fresh avoid (simp.ml a4e3638 484-498)
+        let attempt (avoid : List term) : IO (Except String (term × thm)) := do
+          let gv := mk_genvar (genvar_index avoid) (type_of v)
           match (vsubst [(gv, v)]) with
           | .error e => return .error e
           | .ok gsub =>
             match ← (strat ss lev (gsub bod) : IO (Except String thm)) with
             | .error e => return .error e
-            | .ok gthBody =>
+            | .ok gth => return .ok (gv, gth)
+        let via_fresh (avoid : List term) : IO (Except String thm) := do
+          match ← attempt avoid with
+          | .error e => return .error e
+          | .ok (gv, gth0) =>
+            let gthE ← (match ABS gv gth0 with
+              | .ok r => pure (.ok r)
+              | .error _ => do
+                match ← attempt (avoid ++ hyp gth0) with
+                | .error e => pure (.error e)
+                | .ok (gv', gth') => pure (ABS gv' gth') : IO (Except String thm))
+            match gthE with
+            | .error e => return .error e
+            | .ok gth =>
               return (do
-                let gth ← ABS gv gthBody
                 let gtm := concl gth
                 let (l, r) ← dest_eq gtm
                 let v' ← variant (frees gtm) v
                 let l' ← alpha v' l
                 let r' ← alpha v' r
                 EQ_MP (← ALPHA gtm (safe_mk_eq l' r')) gth)
-        let f ← mkSimpFrame [v] [] true
+        -- simp.ml a4e3638 (773ffb3): the frame of an abstraction no longer stops
+        -- the scan.
+        let f ← mkSimpFrame [v] [] false
         -- `match (try Some(within f (strat ss lev) bod) with Simp_abandon f'
         -- when f' == f -> None)`; a Failure of `strat` fails GEN_SUB_CONV
         let first : Option (Except String thm) ← do
@@ -1005,8 +1023,8 @@ def GEN_SUB_CONV (B : BoolThms) (strat : strategy) (ss : simpset)
           | some (.ok th) =>
             match ABS v th with
             | .ok r => pure (.ok r)
-            | .error _ => via_genvar
-          | none => via_genvar
+            | .error _ => via_fresh (bod :: hyp th)
+          | none => via_fresh [bod]
         match res with
         | .ok th => do simpCommit th; return .ok th
         | .error e => return .error e
@@ -1147,6 +1165,13 @@ initialize theConvs : IO.Ref (List (String × (term × ioconv))) ← IO.mkRef []
 initialize theConvNet : IO.Ref (net gconv) ← IO.mkRef empty_net
 /-- The current basic congruence theorems. -/
 initialize theCongs : IO.Ref (List thm) ← IO.mkRef []
+/-- Bumped whenever `theConvNet` or `theCongs` is set: stands for OCaml's
+    physical-equality test `congs0 == congs && net0 == net` in basic_ss's
+    `cong_net` memo (a stale test only recomputes the same net). -/
+initialize theBasicGen : IO.Ref Nat ← IO.mkRef 0
+/-- basic_ss's `cong_net` memo (simp.ml a4e3638 705-714): the generation
+    it was made at and the basic net with the basic congruences. -/
+initialize theCongNetMemo : IO.Ref (Option (Nat × net gconv)) ← IO.mkRef none
 
 /-- Recompute `theConvNet` from `theRewrites` and `theConvs`. -/
 def rehash_convnet (B : BoolThms) : IO (Except String Unit) := do
@@ -1172,7 +1197,7 @@ def rehash_convnet (B : BoolThms) : IO (Except String Unit) := do
           | .ok n' => (net_of_thm B true t n' : IO (Except String (net gconv)))
     match ← (addThms rewrites net0 : IO (Except String (net gconv))) with
     | .error e => return .error e
-    | .ok net' => do theConvNet.set net'; return .ok ()
+    | .ok net' => do theConvNet.set net'; theBasicGen.modify (· + 1); return .ok ()
 
 /-- Canonicalize a list of theorems via `mk_rewrites false`. -/
 private def canonRewrites (B : BoolThms) (thl : List thm) :
@@ -1222,11 +1247,12 @@ def basic_net : IO (net gconv) := theConvNet.get
 /- ---------------------------------------------------------------------- -/
 
 /-- Replace the basic congruences. -/
-def set_basic_congs (thl : List thm) : IO Unit := theCongs.set thl
+def set_basic_congs (thl : List thm) : IO Unit := do
+  theCongs.set thl; theBasicGen.modify (· + 1)
 
 /-- Extend the basic congruences. -/
 def extend_basic_congs (thl : List thm) : IO Unit :=
-  theCongs.modify (fun cs => union' equals_thm thl cs)
+  do theCongs.modify (fun cs => union' equals_thm thl cs); theBasicGen.modify (· + 1)
 
 /-- The current basic congruences. -/
 def basic_congs : IO (List thm) := theCongs.get
@@ -1290,82 +1316,158 @@ def combQconvIO (c : ioconv) : ioconv := fun tm => do
           | .error e => return .error e
   | _ => return .error "COMB_QCONV: Not a combination"
 
-/-- `ABS_CONV` (IO). -/
-def absConvIO (c : ioconv) : ioconv := fun tm => do
-  match dest_abs tm with
-  | .error e => return .error e
-  | .ok (v, bod) =>
-    match ← (c bod : IO (Except String thm)) with
-    | .error e => return .error e
-    | .ok th =>
-      match ABS v th with
-      | .ok res => return .ok res
-      | .error _ =>
-        -- `try ABS v th with Failure _ -> let gv = genvar(type_of v) in ...`
-        let gv ← genvar (type_of v)
-        match (do
-          let gbod := (← vsubst [(gv, v)]) bod
-          pure (gv, gbod) : Except String (term × term)) with
-        | .error e => return .error e
-        | .ok (gv, gbod) =>
-          match ← (c gbod : IO (Except String thm)) with
-          | .error e => return .error e
-          | .ok gth' =>
-            return (do
-              let gth ← ABS gv gth'
-              let gtm := concl gth
-              let (l, r) ← dest_eq gtm
-              let v' ← variant (frees gtm) v
-              let eqth ← ALPHA gtm (safe_mk_eq (← alpha v' l) (← alpha v' r))
-              EQ_MP eqth gth)
+/-- `ABS_CONV` over IO, with failures of any type `ε` (equal.ml 155-183;
+    see `HolCore.Equal.absConvG`). -/
+def absConvGIO {ε : Type} (fail : String → ε) (c : term → IO (Except ε thm)) (tm : term) :
+    IO (Except ε thm) := ExceptT.run do
+  let lift {α : Type} (x : Except String α) : ExceptT ε IO α := liftExcept (x.mapError fail)
+  let (v, bod) ← lift (dest_abs tm)
+  let th ← ExceptT.mk (c bod)
+  match ABS v th with
+  | .ok res => pure res
+  | .error _ =>
+      let renamed (avoid : List term) : ExceptT ε IO (term × thm) := do
+        let gv := mk_genvar (genvar_index avoid) (type_of v)
+        let sub ← lift (vsubst [(gv, v)])
+        pure (gv, ← ExceptT.mk (c (sub bod)))
+      let avoid := bod :: hyp th
+      let (gv, gth0) ← renamed avoid
+      let gth ← match ABS gv gth0 with
+        | .ok r => pure r
+        | .error _ => do
+            let (gv', gth') ← renamed (avoid ++ hyp gth0)
+            lift (ABS gv' gth')
+      let gtm := concl gth
+      let (l, r) ← lift (dest_eq gtm)
+      let v' ← lift (variant (frees gtm) v)
+      let eqth ← lift (do ALPHA gtm (safe_mk_eq (← alpha v' l) (← alpha v' r)))
+      lift (EQ_MP eqth gth)
 
-/-- `SUB_QCONV` (IO). -/
+/-- `ABS_CONV` (IO). -/
+def absConvIO (c : ioconv) : ioconv := absConvGIO id c
+
+/-- `SUB_QCONV` without the depth conversions' bound-variable check. -/
 def subQconvIO (c : ioconv) : ioconv := fun tm =>
   match tm with
   | .Abs _ _ => absConvIO c tm
   | _ => combQconvIO c tm
 
-/-- `REPEATQC` (IO, equal.ml 218): like `REPEATC`, but fails if the first
-    application fails, so the depth conversions below see "no change" as a
-    failure, as in OCaml. -/
+/-- `REPEATQC` (IO, equal.ml 236). -/
 partial def repeatqcIO (c : ioconv) : ioconv := fun tm =>
   thencqcIO c (repeatqcIO c) tm
 
-/-- `ONCE_DEPTH_QCONV` (IO, may fail on no-change). -/
-partial def onceDepthQconvIO (c : ioconv) : ioconv := fun tm =>
-  orelsecIO c (subQconvIO (onceDepthQconvIO c)) tm
+/- The depth conversions (equal.ml 212-287), in IO: failures are
+   `HolCore.Equal.DepthErr` (`Failure`, or `Abs_abandon`, which no
+   `Failure` handler catches). -/
 
-/-- `ONCE_DEPTH_CONV` (IO): total (TRY-wrapped). -/
-def onceDepthConvIO (c : ioconv) : ioconv := orelsecIO (onceDepthQconvIO c) allConvIO
+private abbrev dioconv := term → IO (Except HolCore.Equal.DepthErr thm)
 
-/-- `TOP_DEPTH_QCONV` (IO, may fail on no-change). -/
-partial def topDepthQconvIO (c : ioconv) : ioconv := fun tm =>
-  thenqcIO (repeatqcIO c)
-    (thencqcIO (subQconvIO (topDepthQconvIO c)) (thencqcIO c (topDepthQconvIO c))) tm
+@[inline] private def dorelseIO {α : Type} (a : IO (Except HolCore.Equal.DepthErr α))
+    (b : Unit → IO (Except HolCore.Equal.DepthErr α)) : IO (Except HolCore.Equal.DepthErr α) := do
+  match ← a with
+  | .error (.fail _) => b ()
+  | r => return r
 
-/-- `TOP_DEPTH_CONV` (IO): total (TRY-wrapped). -/
-def topDepthConvIO (c : ioconv) : ioconv := orelsecIO (topDepthQconvIO c) allConvIO
+private def dliftIO {α : Type} (x : Except String α) : IO (Except HolCore.Equal.DepthErr α) :=
+  return x.mapError .fail
 
-/-- `DEPTH_QCONV` (IO, bottom-up, may fail on no-change). -/
-partial def depthQconvIO (c : ioconv) : ioconv := fun tm =>
-  thenqcIO (subQconvIO (depthQconvIO c)) (repeatqcIO c) tm
+private def dThenqc (c1 c2 : dioconv) : dioconv := fun tm => do
+  match ← c1 tm with
+  | .error (.fail _) => c2 tm
+  | .error e => return .error e
+  | .ok th1 =>
+    dorelseIO (ExceptT.run do
+        let r ← ExceptT.mk (dliftIO (rand (concl th1)))
+        let th2 ← ExceptT.mk (c2 r)
+        ExceptT.mk (dliftIO (TRANS th1 th2)))
+      (fun _ => return .ok th1)
+private def dThencqc (c1 c2 : dioconv) : dioconv := fun tm => do
+  match ← c1 tm with
+  | .error e => return .error e
+  | .ok th1 =>
+    dorelseIO (ExceptT.run do
+        let r ← ExceptT.mk (dliftIO (rand (concl th1)))
+        let th2 ← ExceptT.mk (c2 r)
+        ExceptT.mk (dliftIO (TRANS th1 th2)))
+      (fun _ => return .ok th1)
+private def dOrelsec (c1 c2 : dioconv) : dioconv := fun tm =>
+  dorelseIO (c1 tm) (fun _ => c2 tm)
+private def dCombQconv (c : dioconv) : dioconv := fun tm =>
+  match tm with
+  | .Comb l r =>
+      -- equal.ml 229-235 (see combQconvIO for the nesting of the handlers)
+      dorelseIO
+        (do match ← c l with
+            | .error e => return .error e
+            | .ok th1 =>
+              dorelseIO
+                (do match ← c r with
+                    | .error e => return .error e
+                    | .ok th2 => dliftIO (MK_COMB th1 th2))
+                (fun _ => dliftIO (AP_THM th1 r)))
+        (fun _ => do
+          match ← c r with
+          | .error e => return .error e
+          | .ok th2 => dliftIO (AP_TERM l th2))
+  | _ => return .error (.fail "COMB_QCONV: Not a combination")
+private partial def dRepeatqc (c : dioconv) : dioconv := fun tm =>
+  dThencqc c (dRepeatqc c) tm
+/-- `CHECKQC bvs conv` (equal.ml 243). -/
+private def dCheckqc (bvs : List term) (c : ioconv) : dioconv := fun tm => do
+  match ← (c tm : IO (Except String thm)) with
+  | .error e => return .error (.fail e)
+  | .ok th =>
+    if (hyp th).isEmpty then return .ok th
+    else match bvs.filter (fun v => (hyp th).any (vfree_in v)) with
+      | [] => return .ok th
+      | v :: _ => return .error (.abandon v (hyp th))
+/-- `SUB_QCONV bvs conv` (equal.ml 249-266). -/
+private def dSubQconv (rec : List term → dioconv) (bvs : List term) : dioconv := fun tm =>
+  match tm with
+  | .Abs v bod => do
+      match ← absConvGIO HolCore.Equal.DepthErr.fail (rec (v :: bvs)) tm with
+      | .error (.abandon v' hyps) =>
+          if v' == v then ExceptT.run do
+            let gv := mk_genvar (genvar_index (bod :: hyps)) (type_of v)
+            let sub ← ExceptT.mk (dliftIO (vsubst [(gv, v)]))
+            let gth ← ExceptT.mk (absConvGIO HolCore.Equal.DepthErr.fail (rec bvs) (.Abs gv (sub bod)))
+            let gtm := concl gth
+            ExceptT.mk (dliftIO (do
+              let v' ← variant (frees gtm) v
+              let l' ← alpha v' (← lhand gtm)
+              let r' ← alpha v' (← rand gtm)
+              EQ_MP (← ALPHA gtm (safe_mk_eq l' r')) gth))
+          else return .error (.abandon v' hyps)
+      | r => return r
+  | _ => dCombQconv (rec bvs) tm
+private partial def dOnceDepth (c : ioconv) (bvs : List term) : dioconv := fun tm =>
+  dOrelsec (dCheckqc bvs c) (dSubQconv (dOnceDepth c) bvs) tm
+private partial def dTopDepth (c : ioconv) (bvs : List term) : dioconv := fun tm =>
+  dThenqc (dRepeatqc (dCheckqc bvs c))
+    (dThencqc (dSubQconv (dTopDepth c) bvs) (dThencqc (dCheckqc bvs c) (dTopDepth c bvs))) tm
+private partial def dDepth (c : ioconv) (bvs : List term) : dioconv := fun tm =>
+  dThenqc (dSubQconv (dDepth c) bvs) (dRepeatqc (dCheckqc bvs c)) tm
+private partial def dRedepth (c : ioconv) (bvs : List term) : dioconv := fun tm =>
+  dThenqc (dSubQconv (dRedepth c) bvs) (dThencqc (dCheckqc bvs c) (dRedepth c bvs)) tm
+private partial def dTopSweep (c : ioconv) (bvs : List term) : dioconv := fun tm =>
+  dThenqc (dRepeatqc (dCheckqc bvs c)) (dSubQconv (dTopSweep c) bvs) tm
+/-- `DEPTH qconv conv` (equal.ml 284). -/
+private def dRun (q : ioconv → List term → dioconv) (c : ioconv) : ioconv := fun tm => do
+  match ← q c [] tm with
+  | .ok th => return .ok th
+  | .error (.fail _) => return .ok (REFL tm)
+  | .error (.abandon _ _) => return .error "Abs_abandon"
 
-/-- `DEPTH_CONV` (IO): total (TRY-wrapped). -/
-def depthConvIO (c : ioconv) : ioconv := orelsecIO (depthQconvIO c) allConvIO
-
-/-- `REDEPTH_QCONV` (IO, bottom-up repeatedly, may fail on no-change). -/
-partial def redepthQconvIO (c : ioconv) : ioconv := fun tm =>
-  thenqcIO (subQconvIO (redepthQconvIO c)) (thencqcIO c (redepthQconvIO c)) tm
-
-/-- `REDEPTH_CONV` (IO): total (TRY-wrapped). -/
-def redepthConvIO (c : ioconv) : ioconv := orelsecIO (redepthQconvIO c) allConvIO
-
-/-- `TOP_SWEEP_QCONV` (IO, may fail on no-change). -/
-partial def topSweepQconvIO (c : ioconv) : ioconv := fun tm =>
-  thenqcIO (repeatqcIO c) (subQconvIO (topSweepQconvIO c)) tm
-
-/-- `TOP_SWEEP_CONV` (IO): total (TRY-wrapped). -/
-def topSweepConvIO (c : ioconv) : ioconv := orelsecIO (topSweepQconvIO c) allConvIO
+/-- `ONCE_DEPTH_CONV` (IO). -/
+def onceDepthConvIO (c : ioconv) : ioconv := dRun dOnceDepth c
+/-- `TOP_DEPTH_CONV` (IO). -/
+def topDepthConvIO (c : ioconv) : ioconv := dRun dTopDepth c
+/-- `DEPTH_CONV` (IO). -/
+def depthConvIO (c : ioconv) : ioconv := dRun dDepth c
+/-- `REDEPTH_CONV` (IO). -/
+def redepthConvIO (c : ioconv) : ioconv := dRun dRedepth c
+/-- `TOP_SWEEP_CONV` (IO). -/
+def topSweepConvIO (c : ioconv) : ioconv := dRun dTopSweep c
 
 /-- `TRY_CONV` (IO): apply `c`, or `REFL` on failure. -/
 def tryConvIO (c : ioconv) : ioconv := orelsecIO c allConvIO
@@ -1664,28 +1766,40 @@ def basic_ss (B : BoolThms) (thl : List thm) : IO (Except String simpset) := do
   match ← (mkAll thl [] : IO (Except String (List thm))) with
   | .error e => return .error e
   | .ok cthms =>
-    let bnet ← basic_net
-    -- net' = itlist (net_of_thm true) cthms bnet
+    -- The basic net with the basic congruences, made again only when one of
+    -- them has changed, instead of entering the congruences at every call.
+    let cong_net : IO (Except String (net gconv)) := do
+      let congs ← basic_congs
+      let bnet ← basic_net
+      let gen ← theBasicGen.get
+      match ← theCongNetMemo.get with
+      | some (g, cnet0) => if g == gen then return .ok cnet0 else build congs bnet gen
+      | none => build congs bnet gen
+    match ← cong_net with
+    | .error e => return .error e
+    | .ok cnet =>
+    -- net' = itlist (net_of_thm true) cthms (cong_net())
     let rec addThms : List thm → net gconv → IO (Except String (net gconv))
       | [], n => return .ok n
       | t :: ts, n => do
           match ← (addThms ts n : IO (Except String (net gconv))) with
           | .error e => return .error e
           | .ok n' => (net_of_thm B true t n' : IO (Except String (net gconv)))
-    match ← (addThms cthms bnet : IO (Except String (net gconv))) with
+    match ← (addThms cthms cnet : IO (Except String (net gconv))) with
     | .error e => return .error e
-    | .ok net' =>
-      let congs ← basic_congs
-      -- net'' = itlist net_of_cong congs net'
-      let rec addCongs : List thm → net gconv → IO (Except String (net gconv))
-        | [], n => return .ok n
-        | t :: ts, n => do
-            match ← (addCongs ts n : IO (Except String (net gconv))) with
-            | .error e => return .error e
-            | .ok n' => (net_of_cong B t n' : IO (Except String (net gconv)))
-      match ← (addCongs congs net' : IO (Except String (net gconv))) with
-      | .error e => return .error e
-      | .ok net'' => return .ok (.Simpset net'' [satisfy_prover B] rewmaker)
+    | .ok net' => return .ok (.Simpset net' [satisfy_prover B] rewmaker)
+where
+  /-- `itlist net_of_cong congs net`, memoised. -/
+  build (congs : List thm) (bnet : net gconv) (gen : Nat) : IO (Except String (net gconv)) := do
+    let rec addCongs : List thm → net gconv → IO (Except String (net gconv))
+      | [], n => return .ok n
+      | t :: ts, n => do
+          match ← (addCongs ts n : IO (Except String (net gconv))) with
+          | .error e => return .error e
+          | .ok n' => (net_of_cong B t n' : IO (Except String (net gconv)))
+    match ← addCongs congs bnet with
+    | .error e => return .error e
+    | .ok cnet => do theCongNetMemo.set (some (gen, cnet)); return .ok cnet
 
 /-- Simplify with the basic simpset and extra rewrites `thl`. -/
 def SIMP_CONV (B : BoolThms) (thl : List thm) : IO (Except String ioconv) := do

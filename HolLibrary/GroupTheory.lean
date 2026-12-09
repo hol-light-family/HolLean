@@ -646,9 +646,7 @@ def setupDerived [HolBase] (D : GroupTheoryDeps) (BBasics : Basics) :
    r"!G x y z:A.
         x IN group_carrier G /\ y IN group_carrier G /\ z IN group_carrier G
         ==> (group_mul G x y = group_mul G x z <=> y = z)"
-   (REPEAT STRIP_TAC THEN EQ_TAC THEN DISCH_TAC THEN ASM_REWRITE_TAC [] THEN
-    FIRST_X_ASSUM (MP_TAC o AP_TERM (← q r"group_mul G (group_inv G x):A->A")) THEN
-    ASM_SIMP_TAC [GROUP_MUL_ASSOC, GROUP_INV, GROUP_MUL_LINV, GROUP_MUL_LID])
+   (SMT_TAC [GROUP_INV, GROUP_MUL_ASSOC, GROUP_MUL_LID, GROUP_MUL_LINV])
 
   let GROUP_MUL_LCANCEL_IMP ← prove
    r"!G x y z:A.
@@ -675,13 +673,13 @@ def setupDerived [HolBase] (D : GroupTheoryDeps) (BBasics : Basics) :
    r"!G x y:A.
         x IN group_carrier G /\ y IN group_carrier G /\ group_mul G x y = y
         ==> x = group_id G"
-   (MESON_TAC [GROUP_MUL_RCANCEL, GROUP_MUL_LID, GROUP_MUL, GROUP_ID])
+   (SMT_TAC [GROUP_ID, GROUP_MUL_LID, GROUP_MUL_RCANCEL])
 
   let GROUP_RID_UNIQUE ← prove
    r"!G x y:A.
         x IN group_carrier G /\ y IN group_carrier G /\ group_mul G x y = x
         ==> y = group_id G"
-   (MESON_TAC [GROUP_MUL_LCANCEL, GROUP_MUL_RID, GROUP_MUL, GROUP_ID])
+   (SMT_TAC [GROUP_ID, GROUP_MUL_LCANCEL, GROUP_MUL_RID])
 
   let GROUP_LID_EQ ← prove
    r"!G x y:A.
@@ -769,10 +767,7 @@ def setupDerived [HolBase] (D : GroupTheoryDeps) (BBasics : Basics) :
    r"!G x y:A.
         x IN group_carrier G /\ y IN group_carrier G
         ==> (group_div G x y = group_id G <=> x = y)"
-   (REPEAT STRIP_TAC THEN
-    SUBGOAL_THEN (← q r"group_id G:A = group_div G y y") SUBST1_TAC THENL
-     [ASM_SIMP_TAC [GROUP_DIV_REFL],
-      ASM_SIMP_TAC [group_div, GROUP_MUL_RCANCEL, GROUP_INV]])
+   (SMT_TAC [GROUP_DIV_REFL, GROUP_INV, GROUP_MUL_RCANCEL, group_div])
 
   let GROUP_COMMUTES_INV ← prove
    r"!G x y:A.
@@ -790,7 +785,7 @@ def setupDerived [HolBase] (D : GroupTheoryDeps) (BBasics : Basics) :
         x IN group_carrier G /\ y IN group_carrier G
         ==> (group_mul G (group_inv G x) y = group_mul G y (group_inv G x) <=>
              group_mul G x y = group_mul G y x)"
-   (MESON_TAC [GROUP_COMMUTES_INV, GROUP_INV_INV, GROUP_INV])
+   (SMT_TAC [GROUP_COMMUTES_INV, GROUP_INV_INV, GROUP_INV])
 
   let GROUP_COMMUTES_MUL ← prove
    r"!G x y z:A.
@@ -800,7 +795,7 @@ def setupDerived [HolBase] (D : GroupTheoryDeps) (BBasics : Basics) :
         group_mul G x z = group_mul G z x /\
         group_mul G y z = group_mul G z y
         ==> group_mul G (group_mul G x y) z = group_mul G z (group_mul G x y)"
-   (MESON_TAC [GROUP_MUL, GROUP_MUL_ASSOC])
+   (SMT_TAC [GROUP_MUL, GROUP_MUL_ASSOC])
 
   let FORALL_IN_GROUP_CARRIER_INV ← prove
    r"!(P:A->bool) G.
@@ -972,7 +967,7 @@ def setupPow [HolBase] (D : GroupTheoryDeps) (BBasics : Basics) (BDerived : Deri
    (REWRITE_TAC [RIGHT_FORALL_IMP_THM] THEN
     REPEAT GEN_TAC THEN STRIP_TAC THEN INDUCT_TAC THEN
     ASM_SIMP_TAC [group_pow, GROUP_MUL_LID, GROUP_MUL_RID] THEN
-    ASM_MESON_TAC [GROUP_MUL_ASSOC, GROUP_POW])
+    ASM_SMT_TAC [GROUP_MUL_ASSOC, GROUP_POW])
 
   let GROUP_MUL_POW ← prove
    r"!G (x:A) (y:A) n.
@@ -1235,7 +1230,7 @@ def setupAbelian [HolBase] (D : GroupTheoryDeps) (BBasics : Basics) (BDerived : 
         abelian_group G /\ x IN group_carrier G /\ y IN group_carrier G
         ==> group_zpow G (group_div G x y) n =
             group_div G (group_zpow G x n) (group_zpow G y n)"
-   (MESON_TAC [group_div, GROUP_INV_ZPOW, ABELIAN_GROUP_MUL_ZPOW, GROUP_INV])
+   (SMT_TAC [group_div, GROUP_INV_ZPOW, ABELIAN_GROUP_MUL_ZPOW, GROUP_INV])
 
   let ABELIAN_GROUP_MUL_AC ← prove
    r"!G:A group.
@@ -1250,7 +1245,7 @@ def setupAbelian [HolBase] (D : GroupTheoryDeps) (BBasics : Basics) (BDerived : 
                  z IN group_carrier G
                  ==> group_mul G x (group_mul G y z) =
                      group_mul G y (group_mul G x z))"
-   (REWRITE_TAC [abelian_group] THEN MESON_TAC [GROUP_MUL_ASSOC])
+   (REWRITE_TAC [abelian_group] THEN SMT_TAC [GROUP_MUL_ASSOC])
 
   let ABELIAN_GROUP_MUL_CANCEL_LEMMA ← prove
    r"!G a b m:A.
@@ -1304,10 +1299,7 @@ def setupAbelian [HolBase] (D : GroupTheoryDeps) (BBasics : Basics) (BDerived : 
         b IN group_carrier G
         ==> group_div G (group_mul G x a) (group_mul G x b) =
             group_div G a b"
-   (REPEAT STRIP_TAC THEN ASM_SIMP_TAC [ABELIAN_GROUP_DIV_EQ_DIV, GROUP_MUL] THEN
-    FIRST_ASSUM (STRIP_ASSUME_TAC o GEN_REWRITE_RULE I [ABELIAN_GROUP_MUL_AC])
-      THEN
-    ASM_MESON_TAC [])
+   (SMT_TAC [ABELIAN_GROUP_DIV_EQ_DIV, ABELIAN_GROUP_MUL_AC, GROUP_MUL])
 
   let ABELIAN_GROUP_MUL_SOLVE ← prove
    r"!G a b c d:A.
@@ -1463,25 +1455,12 @@ def setupTotalized [HolBase] (D : GroupTheoryDeps) (BBasics : Basics) (BDerived 
   let GROUP_ADD_ASSOC ← prove
    r"!G x y z:A.
         group_add G x (group_add G y z) = group_add G (group_add G x y) z"
-   (REPEAT GEN_TAC THEN REWRITE_TAC [group_add] THEN
-    MAP_EVERY ASM_CASES_TAC
-     [← q r"(x:A) IN group_carrier G",
-      ← q r"(y:A) IN group_carrier G",
-      ← q r"(z:A) IN group_carrier G"] THEN
-    ASM_REWRITE_TAC [] THEN
-    ASM_SIMP_TAC [GROUP_MUL, GROUP_MUL_ASSOC, COND_ID] THEN
-    ASM_MESON_TAC [])
+   (SMT_TAC [GROUP_MUL, GROUP_MUL_ASSOC, group_add])
 
   let GROUP_NEG_ADD ← prove
    r"!G x y:A. group_neg G (group_add G x y) =
                group_add G (group_neg G y) (group_neg G x)"
-   (REPEAT GEN_TAC THEN REWRITE_TAC [group_add, group_neg] THEN
-    MAP_EVERY ASM_CASES_TAC
-     [← q r"(x:A) IN group_carrier G",
-      ← q r"(y:A) IN group_carrier G"] THEN
-    ASM_REWRITE_TAC [] THEN
-    ASM_SIMP_TAC [GROUP_MUL, GROUP_INV_MUL, GROUP_INV, COND_ID] THEN
-    ASM_MESON_TAC [])
+   (SMT_TAC [GROUP_INV, GROUP_INV_MUL, GROUP_MUL, group_add, group_neg])
 
   let GROUP_NEG_NEG ← prove
    r"!G x:A. group_neg G (group_neg G x) = x"
@@ -1499,7 +1478,7 @@ def setupTotalized [HolBase] (D : GroupTheoryDeps) (BBasics : Basics) (BDerived 
 
   let GROUP_NEG_EQ_ID ← prove
    r"!G x:A. group_neg G x = group_id G <=> x = group_id G"
-   (MESON_TAC [GROUP_ID, GROUP_NEG, GROUP_INV_EQ_ID, GROUP_NEG_EQ_INV])
+   (SMT_TAC [GROUP_ID, GROUP_NEG, GROUP_INV_EQ_ID, GROUP_NEG_EQ_INV])
 
   let GROUP_NMUL_EQ_POW ← prove
    r"!G (x:A) n. x IN group_carrier G ==> group_nmul G n x = group_pow G x n"
@@ -1539,7 +1518,7 @@ def setupTotalized [HolBase] (D : GroupTheoryDeps) (BBasics : Basics) (BDerived 
 
   let GROUP_ADD_SYM ← prove
    r"!G x y:A. abelian_group G ==> group_add G x y = group_add G y x"
-   (SIMP_TAC [group_add, abelian_group] THEN MESON_TAC [])
+   (SMT_TAC [abelian_group, group_add])
 
   let GROUP_ADD_SYM_EQ ← prove
    r"!G:A group. (!x y. group_add G x y = group_add G y x) <=> abelian_group G"
@@ -2244,7 +2223,7 @@ def setupGroupProductClauses [HolBase] (D : GroupTheoryDeps) (BBasics : Basics) 
     ExceptT String IO GroupProductClauses := do
   -- @@SCOPE BEGIN
   let { ARITH_RULE, ARITH_TAC, ASM_ARITH_TAC, ASM_MESON_TAC, MESON, MESON_TAC,
-        SELECT_CONV, SET_RULE, SET_TAC, TAUT, .. } := D
+        SELECT_CONV, SET_RULE, TAUT, .. } := D
   let { CARD_DELETE, CARD_EQ_0, CONJ_ASSOC, .. } := D.core1
   let { EMPTY_NUMSEG, .. } := D.core2
   let { FINITE_DELETE, FINITE_INSERT, FINITE_NUMSEG, FINITE_RESTRICT, FINITE_SING,
@@ -2291,12 +2270,12 @@ def setupGroupProductClauses [HolBase] (D : GroupTheoryDeps) (BBasics : Basics) 
            ==> f i IN group_carrier G /\ ~(f i = group_id G)) /\
       (!i. i IN {i | i IN t /\ (f:K->A) i IN group_carrier G DIFF {group_id G}}
            ==> f i IN group_carrier G /\ ~(f i = group_id G))")
-    MP_TAC THENL [ASM SET_TAC [], ALL_TAC] THEN
+    MP_TAC THENL [ASM_SMT_TAC [], ALL_TAC] THEN
     SUBGOAL_THEN
      (← q r"!x y. x IN {i | i IN s /\ f i IN group_carrier G DIFF {group_id G}} /\
             y IN {i | i IN t /\ (f:K->A) i IN group_carrier G DIFF {group_id G}}
             ==> x <<= y /\ ~(x = y)")
-    MP_TAC THENL [ASM SET_TAC [], ALL_TAC] THEN
+    MP_TAC THENL [ASM_SMT_TAC [], ALL_TAC] THEN
     FIRST_X_ASSUM (MP_TAC o MATCH_MP t2) THEN
     ANTS_TAC THENL [ASM_REWRITE_TAC [], ALL_TAC] THEN
     MAP_EVERY UNDISCH_TAC [← q r"fld(<<=) = (:K)", ← q r"woset((<<=):K->K->bool)"] THEN
@@ -2329,7 +2308,7 @@ def setupGroupProductClauses [HolBase] (D : GroupTheoryDeps) (BBasics : Basics) 
       IN_DELETE, IN_UNION, s5, s6] THEN
     FIRST_X_ASSUM (MP_TAC o GEN_REWRITE_RULE I [woset]) THEN
     ASM_REWRITE_TAC [IN_UNIV] THEN STRIP_TAC THEN
-    ANTS_TAC THENL [ASM_MESON_TAC [], DISCH_THEN SUBST1_TAC] THEN
+    ANTS_TAC THENL [ASM_SMT_TAC [], DISCH_THEN SUBST1_TAC] THEN
     ANTS_TAC THENL [ASM_MESON_TAC [], DISCH_THEN SUBST1_TAC] THEN
     COND_CASES_TAC THENL [ASM_MESON_TAC [], ALL_TAC] THEN
     FIRST_X_ASSUM (MP_TAC o SPEC (← q "n - 1")) THEN
@@ -2425,9 +2404,9 @@ def setupGroupProductClauses [HolBase] (D : GroupTheoryDeps) (BBasics : Basics) 
        [REWRITE_TAC [CONJ_ASSOC] THEN CONJ_TAC THENL
          [MATCH_MP_TAC t1 THEN CONJ_TAC THEN
           FIRST_X_ASSUM (fun th => tactic_of do pure (MATCH_MP_TAC (← MATCH_MP m1 th))) THEN
-          EXISTS_TAC qiK THEN SET_TAC [],
+          EXISTS_TAC qiK THEN SMT_TAC [],
           FIRST_X_ASSUM (MP_TAC o GEN_REWRITE_RULE I [woset]) THEN
-          ASM_REWRITE_TAC [IN_UNIV] THEN ASM SET_TAC []],
+          ASM_REWRITE_TAC [IN_UNIV] THEN ASM_SMT_TAC []],
         DISCH_THEN SUBST1_TAC])
     -- OCaml order: tac (rand o rand), tac (lhand o lhand), the second
     -- SET_RULE, tac lhand, the first SET_RULE.
@@ -2439,14 +2418,14 @@ def setupGroupProductClauses [HolBase] (D : GroupTheoryDeps) (BBasics : Basics) 
     pure (REPEAT STRIP_TAC THEN COND_CASES_TAC THENL
      [ONCE_REWRITE_TAC [← GSYM GROUP_PRODUCT_RESTRICT] THEN
       ONCE_REWRITE_TAC [← GSYM GROUP_PRODUCT_SUPPORT] THEN
-      AP_THM_TAC THEN AP_TERM_TAC THEN ASM SET_TAC [],
+      AP_THM_TAC THEN AP_TERM_TAC THEN ASM_SMT_TAC [],
       FIRST_X_ASSUM (STRIP_ASSUME_TAC o GEN_REWRITE_RULE I [NOT_IMP])] THEN
     SUBGOAL_THEN
      (← q r"k = {j:K | j IN k /\ j <<= i /\ ~(j = i)} UNION
           {j | j IN k /\ i <<= j /\ ~(j = i)}")
     SUBST1_TAC THENL
      [FIRST_X_ASSUM (MP_TAC o GEN_REWRITE_RULE I [woset]) THEN
-      ASM_REWRITE_TAC [IN_UNIV] THEN ASM SET_TAC [],
+      ASM_REWRITE_TAC [IN_UNIV] THEN ASM_SMT_TAC [],
       ONCE_REWRITE_TAC [sA]] THEN
     tac1 THEN
     ONCE_REWRITE_TAC [sB] THEN
@@ -2454,7 +2433,7 @@ def setupGroupProductClauses [HolBase] (D : GroupTheoryDeps) (BBasics : Basics) 
     tac3 THEN
      ASM_SIMP_TAC [GROUP_MUL_ASSOC, GROUP_PRODUCT] THEN
     AP_THM_TAC THEN AP_TERM_TAC THEN ASM_REWRITE_TAC [GROUP_PRODUCT_SING] THEN
-    MATCH_MP_TAC GROUP_COMMUTES_PRODUCT THEN ASM SET_TAC []))
+    MATCH_MP_TAC GROUP_COMMUTES_PRODUCT THEN ASM_SMT_TAC []))
 
   let ABELIAN_GROUP_PRODUCT_CLAUSES ← prove
    r"!G (<<=) i k (f:K->A).
@@ -2466,7 +2445,7 @@ def setupGroupProductClauses [HolBase] (D : GroupTheoryDeps) (BBasics : Basics) 
                 then group_product G (<<=) k f
                 else group_mul G (f i) (group_product G (<<=) k f)"
    (REPEAT STRIP_TAC THEN MATCH_MP_TAC GROUP_PRODUCT_CLAUSES_COMMUTING THEN
-    ASM_REWRITE_TAC [] THEN ASM_MESON_TAC [abelian_group])
+    ASM_REWRITE_TAC [] THEN ASM_SMT_TAC [abelian_group])
 
   let GROUP_SUM_CLAUSES_COMMUTING ← prove
    r"!G i k (f:K->A).
@@ -2491,7 +2470,7 @@ def setupGroupProductClauses [HolBase] (D : GroupTheoryDeps) (BBasics : Basics) 
                 then group_sum G k f
                 else group_mul G (f i) (group_sum G k f)"
    (REPEAT STRIP_TAC THEN MATCH_MP_TAC GROUP_SUM_CLAUSES_COMMUTING THEN
-    ASM_MESON_TAC [abelian_group])
+    ASM_SMT_TAC [abelian_group])
 
   -- @@RETURN BEGIN
   return { GROUP_PRODUCT_UNION, GROUP_PRODUCT_CLAUSES_LEFT, GROUP_PRODUCT_CLAUSES_RIGHT,
@@ -2608,7 +2587,7 @@ def setupGroupProductMul [HolBase] (D : GroupTheoryDeps) (BBasics : Basics) (BDe
       ONCE_REWRITE_TAC [← GSYM GROUP_PRODUCT_SUPPORT] THEN
       AP_THM_TAC THEN AP_TERM_TAC THEN
       MP_TAC (← ISPEC (← q "G:A group") GROUP_MUL_LID) THEN
-      MP_TAC (← ISPEC (← q "G:A group") GROUP_MUL_RID) THEN ASM SET_TAC []] THEN
+      MP_TAC (← ISPEC (← q "G:A group") GROUP_MUL_RID) THEN ASM_SMT_TAC []] THEN
     SPEC_TAC (← q r"t:K->bool", ← q r"s:K->bool") THEN MATCH_MP_TAC m1 THEN
     MATCH_MP_TAC num_WF THEN X_GEN_TAC (← q "n:num") THEN DISCH_TAC THEN
     X_GEN_TAC (← q r"s:K->bool") THEN ONCE_REWRITE_TAC [IMP_CONJ] THEN
@@ -2624,16 +2603,16 @@ def setupGroupProductMul [HolBase] (D : GroupTheoryDeps) (BBasics : Basics) (BDe
     DISCH_THEN (MP_TAC o MATCH_MP m3) THEN
     DISCH_THEN (X_CHOOSE_THEN (← q "i:K") STRIP_ASSUME_TAC) THEN
     SUBGOAL_THEN (← q r"s = {i:K} UNION (s DELETE i)") SUBST1_TAC THENL
-     [ASM SET_TAC [], ALL_TAC] THEN
+     [ASM_SMT_TAC [], ALL_TAC] THEN
     wPart lhand (fun t => do lhand (← rand t)) GROUP_PRODUCT_UNION THEN
     ASM_SIMP_TAC [FINITE_DELETE, FINITE_RESTRICT, FINITE_SING] THEN
-    ANTS_TAC THENL [ASM SET_TAC [], DISCH_THEN SUBST1_TAC] THEN
+    ANTS_TAC THENL [ASM_SMT_TAC [], DISCH_THEN SUBST1_TAC] THEN
     wPart (fun t => do lhand (← rand t)) (fun t => do lhand (← rand t)) GROUP_PRODUCT_UNION THEN
     ASM_SIMP_TAC [FINITE_DELETE, FINITE_RESTRICT, FINITE_SING] THEN
-    ANTS_TAC THENL [ASM SET_TAC [], DISCH_THEN SUBST1_TAC] THEN
+    ANTS_TAC THENL [ASM_SMT_TAC [], DISCH_THEN SUBST1_TAC] THEN
     wPart (fun t => do rand (← rand t)) (fun t => do lhand (← rand t)) GROUP_PRODUCT_UNION THEN
     ASM_SIMP_TAC [FINITE_DELETE, FINITE_RESTRICT, FINITE_SING] THEN
-    ANTS_TAC THENL [ASM SET_TAC [], DISCH_THEN SUBST1_TAC] THEN
+    ANTS_TAC THENL [ASM_SMT_TAC [], DISCH_THEN SUBST1_TAC] THEN
     REWRITE_TAC [GROUP_PRODUCT_SING] THEN
     FIRST_X_ASSUM (MP_TAC o SPEC (← q "n - 1")) THEN
     REWRITE_TAC [a4] THEN
@@ -2672,7 +2651,7 @@ def setupGroupProductMul [HolBase] (D : GroupTheoryDeps) (BBasics : Basics) (BDe
         ==> group_sum G k (\i. group_mul G (f i) (g i)) =
             group_mul G (group_sum G k f) (group_sum G k g)"
    (REPEAT STRIP_TAC THEN MATCH_MP_TAC GROUP_SUM_MUL THEN
-    ASM_REWRITE_TAC [pairwise] THEN ASM_MESON_TAC [abelian_group])
+    ASM_REWRITE_TAC [pairwise] THEN ASM_SMT_TAC [abelian_group])
 
   let ABELIAN_GROUP_SUM_SWAP ← prove
    r"!G s t (f:K->L->A).
@@ -2719,7 +2698,7 @@ def setupGroupProductMul [HolBase] (D : GroupTheoryDeps) (BBasics : Basics) (BDe
         ==> group_sum G k (\i. group_inv G (f i)) =
             group_inv G (group_sum G k f)"
    (REPEAT STRIP_TAC THEN MATCH_MP_TAC GROUP_SUM_INV THEN
-    ASM_REWRITE_TAC [pairwise] THEN ASM_MESON_TAC [abelian_group])
+    ASM_REWRITE_TAC [pairwise] THEN ASM_SMT_TAC [abelian_group])
 
   let GROUP_SUM_POW ← prove
    r"!G k (f:K->A) n.
@@ -2739,7 +2718,7 @@ def setupGroupProductMul [HolBase] (D : GroupTheoryDeps) (BBasics : Basics) (BDe
       ASM_SIMP_TAC [CONTRAPOS_THM, GROUP_POW_ID],
        FIRST_X_ASSUM (fun th => tactic_of do pure (MATCH_MP_TAC
         (← MATCH_MP (← REWRITE_RULE [IMP_CONJ] PAIRWISE_IMP) th))) THEN
-      ASM_MESON_TAC [GROUP_COMMUTES_POW]])
+      ASM_SMT_TAC [GROUP_COMMUTES_POW]])
 
   let ABELIAN_GROUP_SUM_POW ← prove
    r"!G k (f:K->A) n.
@@ -2748,8 +2727,7 @@ def setupGroupProductMul [HolBase] (D : GroupTheoryDeps) (BBasics : Basics) (BDe
         (!i. i IN k ==> f i IN group_carrier G)
         ==> group_sum G k (\i. group_pow G (f i) n) =
             group_pow G (group_sum G k f) n"
-   (REPEAT STRIP_TAC THEN MATCH_MP_TAC GROUP_SUM_POW THEN
-    ASM_REWRITE_TAC [pairwise] THEN ASM_MESON_TAC [abelian_group])
+   (SMT_TAC [GROUP_SUM_POW, abelian_group, pairwise])
 
   let GROUP_SUM_ZPOW ← prove
    r"!G k (f:K->A) n.
@@ -2770,7 +2748,7 @@ def setupGroupProductMul [HolBase] (D : GroupTheoryDeps) (BBasics : Basics) (BDe
       ASM_SIMP_TAC [CONTRAPOS_THM, GROUP_POW_ID],
        FIRST_X_ASSUM (fun th => tactic_of do pure (MATCH_MP_TAC
         (← MATCH_MP (← REWRITE_RULE [IMP_CONJ] PAIRWISE_IMP) th))) THEN
-      ASM_MESON_TAC [GROUP_COMMUTES_POW, GROUP_POW]])
+      ASM_SMT_TAC [GROUP_COMMUTES_POW, GROUP_POW]])
 
   let ABELIAN_GROUP_SUM_ZPOW ← prove
    r"!G k (f:K->A) n.
@@ -2780,7 +2758,7 @@ def setupGroupProductMul [HolBase] (D : GroupTheoryDeps) (BBasics : Basics) (BDe
         ==> group_sum G k (\i. group_zpow G (f i) n) =
             group_zpow G (group_sum G k f) n"
    (REPEAT STRIP_TAC THEN MATCH_MP_TAC GROUP_SUM_ZPOW THEN
-    ASM_REWRITE_TAC [pairwise] THEN ASM_MESON_TAC [abelian_group])
+    ASM_REWRITE_TAC [pairwise] THEN ASM_SMT_TAC [abelian_group])
 
   let GROUP_SUM_IMAGE ← prove
    r"!G (f:K->A) (g:A->B) s.
@@ -2804,7 +2782,7 @@ def setupGroupProductMul [HolBase] (D : GroupTheoryDeps) (BBasics : Basics) (BDe
       MATCH_MP_TAC m3 THEN
       CONJ_TAC THENL
        [MATCH_MP_TAC FINITE_IMAGE_INJ_EQ THEN ASM SET_TAC [], DISCH_TAC] THEN
-      FIRST_X_ASSUM MATCH_MP_TAC THEN ASM SET_TAC [],
+      FIRST_X_ASSUM MATCH_MP_TAC THEN ASM_SMT_TAC [],
       REWRITE_TAC [INJECTIVE_ON_ALT] THEN ONCE_REWRITE_TAC [IMP_CONJ]] THEN
     MATCH_MP_TAC FINITE_INDUCT_STRONG THEN
     REWRITE_TAC [GROUP_SUM_CLAUSES_EXISTS, IMAGE_CLAUSES] THEN
@@ -3018,9 +2996,7 @@ def setupConjugation [HolBase] (D : GroupTheoryDeps) (BBasics : Basics) (BGroupR
         s SUBSET group_carrier G
         ==> IMAGE (group_conjugation G (group_mul G a b)) s =
             IMAGE (group_conjugation G a) (IMAGE (group_conjugation G b) s)"
-   (REPEAT STRIP_TAC THEN REWRITE_TAC [← GSYM IMAGE_o] THEN
-    MATCH_MP_TAC IMAGE_EQ THEN
-    ASM_MESON_TAC [GROUP_CONJUGATION_CONJUGATION, o_THM, SUBSET])
+   (SMT_TAC [GROUP_CONJUGATION_CONJUGATION, IMAGE_EQ, IMAGE_o, o_THM])
 
   let IMAGE_GROUP_CONJUGATION_BY_INV ← prove
    r"!G (a:A) s t.
@@ -3105,7 +3081,7 @@ structure Subgroups where
 def setupSubgroups [HolBase] (D : GroupTheoryDeps) (BBasics : Basics) (BDerived : Derived) (BPow : Pow) (BGroupProduct : GroupProduct) (BConjugation : Conjugation) :
     ExceptT String IO Subgroups := do
   -- @@SCOPE BEGIN
-  let { ASM_MESON_TAC, INDUCT_TAC, MESON_TAC, SET_RULE, SET_TAC, new_definition,
+  let { INDUCT_TAC, MESON_TAC, SET_RULE, SET_TAC, new_definition,
         parse_as_infix, .. } := D
   let { FINITE_POWERSET, FINITE_SUBSET, .. } := D.core3
   let { IN_INTER, IN_INTERS, IN_SING, .. } := D.core5
@@ -3165,7 +3141,7 @@ def setupSubgroups [HolBase] (D : GroupTheoryDeps) (BBasics : Basics) (BDerived 
         ==> group_product G (<<=) k f IN h"
    (REPEAT STRIP_TAC THEN
     MATCH_MP_TAC (← REWRITE_RULE [] (← ISPEC (← q r"\x:A. x IN h") GROUP_PRODUCT_CLOSED)) THEN
-    ASM_MESON_TAC [subgroup_of])
+    ASM_SMT_TAC [subgroup_of])
 
   let IN_SUBGROUP_SUM ← prove
    r"!G h k (f:K->A).
@@ -3181,7 +3157,7 @@ def setupSubgroups [HolBase] (D : GroupTheoryDeps) (BBasics : Basics) (BDerived 
      (← q r"!g. (!x. x IN s ==> f x IN s /\ g x IN s /\ g(f x) = x /\ f(g x) = x)
     ==> IMAGE f s = s")) THEN
     EXISTS_TAC (← q r"group_conjugation G (group_inv G a:A)") THEN
-    ASM_MESON_TAC [IN_SUBGROUP_CONJUGATION, GROUP_CONJUGATION_LINV,
+    ASM_SMT_TAC [IN_SUBGROUP_CONJUGATION, GROUP_CONJUGATION_LINV,
                   GROUP_INV, GROUP_CONJUGATION_RINV, subgroup_of, SUBSET])
 
   let SUBGROUP_OF_INTERS ← prove
@@ -3322,7 +3298,7 @@ def setupSubgroupGenerated [HolBase] (D : GroupTheoryDeps) (BBasics : Basics) (B
       REPEAT STRIP_TAC THEN
       REPEAT (FIRST_X_ASSUM (MP_TAC o SPEC (← q r"group_carrier G:A->bool"))) THEN
       REWRITE_TAC [INTER_SUBSET, SUBSET_REFL, CARRIER_SUBGROUP_OF] THEN
-      MESON_TAC GROUP_PROPERTIES,
+      SMT_TAC GROUP_PROPERTIES,
       DISCH_TAC THEN
       ASM_REWRITE_TAC [group_carrier, group_id, group_inv, group_mul]])
 
@@ -3351,11 +3327,7 @@ def setupSubgroupGenerated [HolBase] (D : GroupTheoryDeps) (BBasics : Basics) (B
   let ABELIAN_SUBGROUP_GENERATED ← prove
    r"!G h:A->bool.
         abelian_group G ==> abelian_group(subgroup_generated G h)"
-   (SIMP_TAC [abelian_group, SUBGROUP_GENERATED] THEN
-    REWRITE_TAC [IN_INTERS, IN_ELIM_THM] THEN REPEAT STRIP_TAC THEN
-    REPEAT (FIRST_X_ASSUM (MP_TAC o SPEC (← q r"group_carrier(G:A group)"))) THEN
-    ASM_REWRITE_TAC [CARRIER_SUBGROUP_OF, INTER_SUBSET] THEN
-    ASM_MESON_TAC [])
+   (SMT_TAC [CARRIER_SUBGROUP_OF, IN_INTERS, SUBGROUP_GENERATED, abelian_group])
 
   let GROUP_DIV_SUBGROUP_GENERATED ← prove
    r"!G s:A->bool. group_div (subgroup_generated G s) = group_div G"
@@ -3451,7 +3423,7 @@ def setupSubgroupGenerated [HolBase] (D : GroupTheoryDeps) (BBasics : Basics) (B
         h subgroup_of (subgroup_generated G k) <=>
         h subgroup_of G /\ h SUBSET group_carrier(subgroup_generated G k)"
    (REWRITE_TAC [subgroup_of, ← CONJUNCT2 SUBGROUP_GENERATED] THEN
-    MESON_TAC [GROUP_CARRIER_SUBGROUP_GENERATED_SUBSET, SUBSET_TRANS])
+    SMT_TAC [GROUP_CARRIER_SUBGROUP_GENERATED_SUBSET, SUBSET_TRANS])
 
   let SUBGROUP_GENERATED_INDUCT_STRONG ← prove
    r"!G P s:A->bool.
@@ -3482,7 +3454,7 @@ def setupSubgroupGenerated [HolBase] (D : GroupTheoryDeps) (BBasics : Basics) (B
           ==> P x /\ P(group_inv G x)")
     MP_TAC THENL [ALL_TAC, MESON_TAC []] THEN
     MATCH_MP_TAC SUBGROUP_GENERATED_INDUCT_STRONG THEN
-    ASM_MESON_TAC [GROUP_INV, GROUP_INV_INV, GROUP_INV_MUL, GROUP_INV_ID])
+    ASM_SMT_TAC [GROUP_INV, GROUP_INV_INV, GROUP_INV_MUL, GROUP_INV_ID])
 
   let SUBGROUP_GENERATED_INDUCT_LEFT ← prove
    r"!G P s:A->bool.
@@ -3601,7 +3573,7 @@ def setupSubgroupGen1 [HolBase] (D : GroupTheoryDeps) (BBasics : Basics) (BSubgr
       MATCH_MP_TAC rr1 THEN
       wPart (fun t => do lhand t) (fun t => do lhand (← rand t)) CARD_EQ_LIST_GEN THEN
       ANTS_TAC THENL
-       [ASM_MESON_TAC [INFINITE, FINITE_CROSS_EQ, FINITE_EMPTY, UNIV_NOT_EMPTY],
+       [ASM_SMT_TAC [INFINITE, FINITE_CROSS_EQ, FINITE_EMPTY, UNIV_NOT_EMPTY],
         DISCH_THEN (MP_TAC o MATCH_MP CARD_EQ_IMP_LE)] THEN
       MATCH_MP_TAC rr2 THEN
       MATCH_MP_TAC CARD_EQ_IMP_LE THEN REWRITE_TAC [CROSS, ← GSYM mul_c] THEN
@@ -3852,7 +3824,7 @@ def setupSubgroupGen2 [HolBase] (D : GroupTheoryDeps) (BBasics : Basics) (BDeriv
     REWRITE_TAC [EXTENSION, INTERS_GSPEC, IN_ELIM_THM] THEN
     REWRITE_TAC [SUBSET, IN_INTER, IN_INSERT, t1] THEN
     REWRITE_TAC [FORALL_AND_THM, FORALL_UNWIND_THM2, GROUP_ID] THEN
-    MESON_TAC [subgroup_of]))
+    SMT_TAC [subgroup_of]))
 
   let GROUP_CARRIER_SUBGROUP_GENERATED_MONO ← prove
    r"!G s t:A->bool.
@@ -4655,7 +4627,7 @@ def setupSumGroup [HolBase] (D : GroupTheoryDeps) (BBasics : Basics) (BDerived :
       EXISTS_TAC (← q r"{i | ~(i IN k ==> (x:K->A) i IN h i)} UNION
                   {i | ~(i IN k ==> (y:K->A) i IN h i)}")] THEN
     ASM_REWRITE_TAC [FINITE_UNION, SUBSET, IN_ELIM_THM, IN_UNION] THEN
-    ASM_MESON_TAC [])
+    ASM_SMT_TAC [])
 
   let RESTRICTED_PRODUCT_GROUP ← prove
    r"(!k (G:K->A group) h.
@@ -4695,7 +4667,7 @@ def setupSumGroup [HolBase] (D : GroupTheoryDeps) (BBasics : Basics) (BDerived :
        [X_GEN_TAC (← q r"i:K") THEN DISCH_TAC THEN
         FIRST_X_ASSUM (MP_TAC o SPEC (← q r"i:K")) THEN ASM_REWRITE_TAC [] THEN
         COND_CASES_TAC THEN ASM_REWRITE_TAC [] THEN
-        ASM_MESON_TAC [subgroup_of, SUBSET],
+        ASM_SMT_TAC [subgroup_of, SUBSET],
         MATCH_MP_TAC FINITE_SUBSET THEN EXISTS_TAC (← q r"s:K->bool") THEN
         ASM_REWRITE_TAC [SUBSET, IN_ELIM_THM] THEN
         X_GEN_TAC (← q r"i:K") THEN STRIP_TAC THEN
@@ -4792,7 +4764,7 @@ def setupSumGroup [HolBase] (D : GroupTheoryDeps) (BBasics : Basics) (BDerived :
      [ALL_TAC,
       REWRITE_TAC [SUBSET, IN_ELIM_THM, IN_CARTESIAN_PRODUCT] THEN
       X_GEN_TAC (← q r"z:K->A") THEN STRIP_TAC THEN ASM_REWRITE_TAC [] THEN
-      CONJ_TAC THENL [ASM_MESON_TAC [subgroup_of, SUBSET], ALL_TAC] THEN
+      CONJ_TAC THENL [ASM_SMT_TAC [subgroup_of, SUBSET], ALL_TAC] THEN
       MATCH_MP_TAC FINITE_SUBSET THEN
       EXISTS_TAC (← q r"{i | i IN k /\ ~((t:K->A->bool) i SUBSET h i)}") THEN
       ASM_REWRITE_TAC [] THEN ASM SET_TAC []] THEN
@@ -4808,7 +4780,7 @@ def setupSumGroup [HolBase] (D : GroupTheoryDeps) (BBasics : Basics) (BDerived :
     REWRITE_TAC [IN_ELIM_THM, RESTRICTION_IN_CARTESIAN_PRODUCT] THEN
     ANTS_TAC THENL
      [X_GEN_TAC (← q r"i:K") THEN DISCH_TAC THEN COND_CASES_TAC THEN
-      ASM_MESON_TAC [subgroup_of],
+      ASM_SMT_TAC [subgroup_of],
       DISCH_THEN (MP_TAC o CONJUNCT2) THEN
       MATCH_MP_TAC (← REWRITE_RULE [IMP_CONJ_ALT] FINITE_SUBSET) THEN
       GEN_REWRITE_TAC I [SUBSET] THEN REWRITE_TAC [IN_ELIM_THM, RESTRICTION] THEN
@@ -4869,7 +4841,7 @@ def setupHomomorphisms [HolBase] (D : GroupTheoryDeps) (BBasics : Basics) (BDeri
   let { FINITE_INDUCT_STRONG, FINITE_RESTRICT, FORALL_IN_IMAGE, .. } := D.core3
   let { INSERT_SUBSET, .. } := D.core4
   let { IN_ELIM_THM, .. } := D.core5
-  let { MONO_EXISTS, NOT_IN_EMPTY, RESTRICTION, .. } := D.core6
+  let { NOT_IN_EMPTY, RESTRICTION, .. } := D.core6
   let { SUBSET, SUBSET_ANTISYM_EQ, SUBSET_RESTRICT, .. } := D.core7
   let { o_THM, .. } := D.core8
   let { GROUP_ID, GROUP_INV, GROUP_MUL, GROUP_MUL_LID, GROUP_MUL_RINV, .. } := BBasics
@@ -4927,11 +4899,7 @@ def setupHomomorphisms [HolBase] (D : GroupTheoryDeps) (BBasics : Basics) (BDeri
    r"!G H (f:A->B).
         group_homomorphism (G,H) (RESTRICTION (group_carrier G) f) <=>
         group_homomorphism (G,H) f"
-   (REPEAT GEN_TAC THEN EQ_TAC THEN DISCH_TAC THEN
-    MATCH_MP_TAC GROUP_HOMOMORPHISM_EQ THEN
-    FIRST_ASSUM (fun th => tactic_of do
-      pure (EXISTS_TAC (← liftExcept (rand (concl th))))) THEN
-    ASM_SIMP_TAC [RESTRICTION])
+   (SMT_TAC [GROUP_HOMOMORPHISM_EQ, RESTRICTION])
 
   let GROUP_SUM_HOMOMORPHIC_IMAGE ← prove
    r"!G H (f:A->B) k (g:K->A).
@@ -4958,7 +4926,7 @@ def setupHomomorphisms [HolBase] (D : GroupTheoryDeps) (BBasics : Basics) (BDeri
       DISCH_THEN SUBST1_TAC THEN CONV_TAC SYM_CONV THEN
       MATCH_MP_TAC GROUP_SUM_SUPERSET THEN
       REWRITE_TAC [SUBSET_RESTRICT, IN_ELIM_THM, o_THM] THEN
-      ASM_MESON_TAC []])
+      ASM_SMT_TAC []])
 
   let GROUP_MONOMORPHISM_EQ ← prove
    r"!G H (f:A->B) f'.
@@ -5000,9 +4968,7 @@ def setupHomomorphisms [HolBase] (D : GroupTheoryDeps) (BBasics : Basics) (BDeri
         group_isomorphism(G,H) f /\
         (!x. x IN group_carrier G ==> f' x = f x)
         ==> group_isomorphism (G,H) f'"
-   (REPEAT GEN_TAC THEN DISCH_THEN (CONJUNCTS_THEN2 MP_TAC ASSUME_TAC) THEN
-    REWRITE_TAC [group_isomorphism] THEN MATCH_MP_TAC MONO_EXISTS THEN
-    ASM_MESON_TAC [GROUP_ISOMORPHISMS_EQ])
+   (SMT_TAC [GROUP_ISOMORPHISMS_EQ, group_isomorphism])
 
   let GROUP_AUTOMORPHISM_EQ ← prove
    r"!G (f:A->A) f'.
@@ -5020,12 +4986,12 @@ def setupHomomorphisms [HolBase] (D : GroupTheoryDeps) (BBasics : Basics) (BDeri
    (REWRITE_TAC [group_homomorphism, SUBSET, FORALL_IN_IMAGE] THEN
     REPEAT GEN_TAC THEN STRIP_TAC THEN
     MATCH_MP_TAC SUBGROUP_GENERATED_INDUCT_STRONG THEN
-    ASM_MESON_TAC [])
+    ASM_SMT_TAC [])
 
   let GROUP_ISOMORPHISMS_SYM ← prove
    r"!G G' (f:A->B) g.
         group_isomorphisms (G,G') (f,g) <=> group_isomorphisms(G',G) (g,f)"
-   (REWRITE_TAC [group_isomorphisms] THEN MESON_TAC [])
+   (SMT_TAC [group_isomorphisms])
 
   let GROUP_ISOMORPHISMS_IMP_ISOMORPHISM ← prove
    r"!(f:A->B) g G G'.
@@ -5064,7 +5030,7 @@ def setupHomomorphisms [HolBase] (D : GroupTheoryDeps) (BBasics : Basics) (BDeri
         group_homomorphism(G,G') f /\
         group_carrier G' SUBSET IMAGE f (group_carrier G)"
    (REWRITE_TAC [group_epimorphism, group_homomorphism] THEN
-    MESON_TAC [SUBSET_ANTISYM_EQ])
+    SMT_TAC [SUBSET_ANTISYM_EQ])
 
   let GROUP_ISOMORPHISMS ← prove
    r"!G H (f:A->B) g.
@@ -5075,7 +5041,7 @@ def setupHomomorphisms [HolBase] (D : GroupTheoryDeps) (BBasics : Basics) (BDeri
    (REWRITE_TAC [group_isomorphisms, group_homomorphism] THEN
     REWRITE_TAC [SUBSET, FORALL_IN_IMAGE] THEN
     REPEAT GEN_TAC THEN EQ_TAC THEN REPEAT STRIP_TAC THEN ASM_SIMP_TAC [] THEN
-    ASM_MESON_TAC [GROUP_ID, GROUP_INV, GROUP_MUL])
+    ASM_SMT_TAC [GROUP_ID, GROUP_INV, GROUP_MUL])
 
   let GROUP_HOMOMORPHISM_OF_ID ← prove
    r"!(f:A->B) G G'.
@@ -5137,7 +5103,7 @@ structure Homomorphisms1 where
 def setupHomomorphisms1 [HolBase] (D : GroupTheoryDeps) (BBasics : Basics) (BDerived : Derived) (BPow : Pow) (BSubgroupGenerated : SubgroupGenerated) (BSubgroupGen1 : SubgroupGen1) (BHomomorphisms : Homomorphisms) :
     ExceptT String IO Homomorphisms1 := do
   -- @@SCOPE BEGIN
-  let { ASM_MESON_TAC, INDUCT_TAC, MESON_TAC, SET_TAC, TAUT, .. } := D
+  let { INDUCT_TAC, MESON_TAC, SET_TAC, TAUT, .. } := D
   let { FORALL_IN_IMAGE, .. } := D.core3
   let { IMAGE_ID, IMAGE_o, IMP_CONJ, INJECTIVE_ON_ALT, INJECTIVE_ON_LEFT_INVERSE,
         INTERS_GSPEC, .. } := D.core4
@@ -5192,7 +5158,7 @@ def setupHomomorphisms1 [HolBase] (D : GroupTheoryDeps) (BBasics : Basics) (BDer
                     ==> f(group_zpow G x n) = group_zpow G' (f x) n"
    (REPEAT STRIP_TAC THEN REWRITE_TAC [group_zpow] THEN
     COND_CASES_TAC THEN
-    ASM_MESON_TAC [GROUP_HOMOMORPHISM_POW, GROUP_HOMOMORPHISM_INV, GROUP_POW])
+    ASM_SMT_TAC [GROUP_HOMOMORPHISM_POW, GROUP_HOMOMORPHISM_INV, GROUP_POW])
 
   let GROUP_HOMOMORPHISM_TRIVIAL ← prove
    r"!G H. group_homomorphism (G,H) (\x. group_id H)"
@@ -5243,8 +5209,7 @@ def setupHomomorphisms1 [HolBase] (D : GroupTheoryDeps) (BBasics : Basics) (BDer
    r"!G1 G2 G3 (f:A->B) (g:B->C).
           group_epimorphism(G1,G2) f /\ group_epimorphism(G2,G3) g
           ==> group_epimorphism(G1,G3) (g o f)"
-   (SIMP_TAC [group_epimorphism, IMAGE_o] THEN
-    MESON_TAC [GROUP_HOMOMORPHISM_COMPOSE])
+   (SMT_TAC [GROUP_HOMOMORPHISM_COMPOSE, IMAGE_o, group_epimorphism])
 
   let GROUP_EPIMORPHISM_COMPOSE_REV ← prove
    r"!(f:A->B) (g:B->C) A B C.
@@ -5303,7 +5268,7 @@ def setupHomomorphisms1 [HolBase] (D : GroupTheoryDeps) (BBasics : Basics) (BDer
    (REPEAT GEN_TAC THEN REWRITE_TAC [group_homomorphism] THEN
     MP_TAC (← ISPECL [← q "H:B group", ← q r"s:B->bool"]
       GROUP_CARRIER_SUBGROUP_GENERATED_SUBSET) THEN
-    REWRITE_TAC [SUBGROUP_GENERATED] THEN SET_TAC [])
+    REWRITE_TAC [SUBGROUP_GENERATED] THEN SMT_TAC [])
 
   let GROUP_HOMOMORPHISM_INTO_SUBGROUP_EQ ← prove
    r"!G G' h (f:A->B).
@@ -5340,10 +5305,10 @@ def setupHomomorphisms1 [HolBase] (D : GroupTheoryDeps) (BBasics : Basics) (BDer
      [REPEAT STRIP_TAC THEN
       MATCH_MP_TAC (← REWRITE_RULE [SUBSET] SUBGROUP_GENERATED_SUBSET_CARRIER) THEN
       ASM SET_TAC [],
-      ASM_MESON_TAC [GROUP_ID, SUBGROUP_GENERATED],
-      ASM_MESON_TAC [GROUP_ID, SUBGROUP_GENERATED],
-      ASM_MESON_TAC [GROUP_INV, SUBGROUP_GENERATED],
-      ASM_MESON_TAC [GROUP_MUL, SUBGROUP_GENERATED]])
+      ASM_SMT_TAC [GROUP_ID, SUBGROUP_GENERATED],
+      ASM_SMT_TAC [GROUP_ID, SUBGROUP_GENERATED],
+      ASM_SMT_TAC [GROUP_INV, SUBGROUP_GENERATED],
+      ASM_SMT_TAC [GROUP_MUL, SUBGROUP_GENERATED]])
 
   let GROUP_HOMOMORPHISM_BETWEEN_SUBGROUPS_ALT ← prove
    r"!G H g h (f:A->B).
@@ -5486,7 +5451,7 @@ def setupHomomorphisms2 [HolBase] (D : GroupTheoryDeps) (BBasics : Basics) (BGro
       FIRST_X_ASSUM (MP_TAC o GSYM o GEN_REWRITE_RULE I [group_homomorphism]) THEN
       ASM_SIMP_TAC [SUBGROUP_GENERATED_INC, FUN_IN_IMAGE] THEN
       REPEAT STRIP_TAC THEN MATCH_MP_TAC FUN_IN_IMAGE THEN
-      ASM_MESON_TAC [SUBGROUP_GENERATED, GROUP_ID, GROUP_INV, GROUP_MUL],
+      ASM_SMT_TAC [SUBGROUP_GENERATED, GROUP_ID, GROUP_INV, GROUP_MUL],
       FIRST_ASSUM (MP_TAC o ISPECL [← q r"s:A->bool", ← q r"IMAGE (f:A->B) s"] o MATCH_MP
        (← REWRITE_RULE [IMP_CONJ] GROUP_HOMOMORPHISM_BETWEEN_SUBGROUPS)) THEN
       SIMP_TAC [group_homomorphism, SUBSET_REFL]])
@@ -5527,7 +5492,7 @@ def setupHomomorphisms2 [HolBase] (D : GroupTheoryDeps) (BBasics : Basics) (BGro
         group_homomorphism(G,H) f /\
         IMAGE f (group_carrier G) = group_carrier(subgroup_generated H s)"
    (REWRITE_TAC [group_epimorphism, GROUP_HOMOMORPHISM_INTO_SUBGROUP_EQ_GEN] THEN
-    SET_TAC [])
+    SMT_TAC [])
 
   let GROUP_EPIMORPHISM_INTO_SUBGROUP_EQ ← prove
    r"!G G' h (f:A->B).
@@ -5576,9 +5541,7 @@ def setupHomomorphisms2 [HolBase] (D : GroupTheoryDeps) (BBasics : Basics) (BGro
    r"!G H (f:A->B) h.
           group_homomorphism(G,H) f /\ h subgroup_of H
           ==> {x | x IN group_carrier G /\ f x IN h} subgroup_of G"
-   (REWRITE_TAC [group_homomorphism, subgroup_of, IN_ELIM_THM] THEN
-    REWRITE_TAC [SUBSET, FORALL_IN_IMAGE, IN_ELIM_THM] THEN
-    MESON_TAC [GROUP_ID, GROUP_INV, GROUP_MUL])
+   (SMT_TAC [GROUP_ID, GROUP_INV, GROUP_MUL, group_homomorphism, subgroup_of])
 
   let SUBGROUP_OF_EPIMORPHIC_PREIMAGE ← prove
    r"!G H (f:A->B) h.
@@ -5613,7 +5576,7 @@ def setupHomomorphisms2 [HolBase] (D : GroupTheoryDeps) (BBasics : Basics) (BGro
           group_monomorphism(G,G') f /\
           group_epimorphism(G,subgroup_generated G' s) f <=>
           group_isomorphism(G,subgroup_generated G' s) f"
-   (MESON_TAC [GROUP_MONOMORPHISM_EPIMORPHISM, GROUP_MONOMORPHISM_INTO_SUPERGROUP,
+   (SMT_TAC [GROUP_MONOMORPHISM_EPIMORPHISM, GROUP_MONOMORPHISM_INTO_SUPERGROUP,
               GROUP_HOMOMORPHISM_INTO_SUBGROUP, group_monomorphism,
               group_epimorphism])
 
@@ -5787,7 +5750,7 @@ def setupHomomorphisms3 [HolBase] (D : GroupTheoryDeps) (BBasics : Basics) (BDer
   let { CROSS_EQ, ETA_AX, .. } := D.core2
   let { FORALL_IN_CROSS, FORALL_IN_IMAGE, FORALL_PAIR_FUN_THM, FORALL_PAIR_THM, .. } := D.core3
   let { IMAGE_EQ_EMPTY, IMAGE_FST_CROSS, IMAGE_PAIRED_CROSS, IMAGE_SND_CROSS, IMAGE_o,
-        IMP_CONJ_ALT, .. } := D.core4
+        .. } := D.core4
   let { IN_CROSS, IN_SING, LAMBDA_PAIR, .. } := D.core5
   let { LEFT_IMP_EXISTS_THM, MONO_EXISTS, PAIR_EQ, .. } := D.core6
   let { SUBSET, SUBSET_REFL, .. } := D.core7
@@ -5822,15 +5785,13 @@ def setupHomomorphisms3 [HolBase] (D : GroupTheoryDeps) (BBasics : Basics) (BDer
    r"!G H (f:A->B).
           group_epimorphism(G,H) f /\ FINITE(group_carrier G)
           ==> FINITE(group_carrier H)"
-   (REPEAT GEN_TAC THEN DISCH_THEN (CONJUNCTS_THEN2 ASSUME_TAC MP_TAC) THEN
-    MATCH_MP_TAC (← REWRITE_RULE [IMP_CONJ_ALT] CARD_LE_FINITE) THEN
-    ASM_MESON_TAC [CARD_LE_GROUP_EPIMORPHIC_IMAGE])
+   (SMT_TAC [CARD_LE_FINITE, CARD_LE_GROUP_EPIMORPHIC_IMAGE])
 
   let CARD_EQ_GROUP_MONOMORPHIC_IMAGE ← prove
    r"!G H (f:A->B).
           group_monomorphism(G,H) f
           ==> IMAGE f (group_carrier G) =_c group_carrier G"
-   (REWRITE_TAC [group_monomorphism] THEN MESON_TAC [CARD_EQ_IMAGE])
+   (SMT_TAC [CARD_EQ_IMAGE, group_monomorphism])
 
   let GROUP_ISOMORPHISMS_BETWEEN_SUBGROUPS ← prove
    r"!G H g h (f:A->B) f'.
@@ -5838,8 +5799,7 @@ def setupHomomorphisms3 [HolBase] (D : GroupTheoryDeps) (BBasics : Basics) (BDer
         IMAGE f g SUBSET h /\ IMAGE f' h SUBSET g
         ==> group_isomorphisms (subgroup_generated G g,subgroup_generated H h)
                                (f,f')"
-   (SIMP_TAC [group_isomorphisms, GROUP_HOMOMORPHISM_BETWEEN_SUBGROUPS] THEN
-    MESON_TAC [SUBSET, GROUP_CARRIER_SUBGROUP_GENERATED_SUBSET])
+   (SMT_TAC [GROUP_CARRIER_SUBGROUP_GENERATED_SUBSET, GROUP_HOMOMORPHISM_BETWEEN_SUBGROUPS, group_isomorphisms])
 
   let GROUP_ISOMORPHISMS_BETWEEN_SUBGROUPS_ALT ← prove
    r"!G H g h (f:A->B) f'.
@@ -5848,8 +5808,7 @@ def setupHomomorphisms3 [HolBase] (D : GroupTheoryDeps) (BBasics : Basics) (BDer
         IMAGE f' (group_carrier H INTER h) SUBSET g
         ==> group_isomorphisms (subgroup_generated G g,subgroup_generated H h)
                                (f,f')"
-   (SIMP_TAC [group_isomorphisms, GROUP_HOMOMORPHISM_BETWEEN_SUBGROUPS_ALT] THEN
-    MESON_TAC [SUBSET, GROUP_CARRIER_SUBGROUP_GENERATED_SUBSET])
+   (SMT_TAC [GROUP_CARRIER_SUBGROUP_GENERATED_SUBSET, GROUP_HOMOMORPHISM_BETWEEN_SUBGROUPS_ALT, group_isomorphisms])
 
   let GROUP_ISOMORPHISM_BETWEEN_SUBGROUPS ← prove
    r"!G H g h (f:A->B).
@@ -5888,7 +5847,7 @@ def setupHomomorphisms3 [HolBase] (D : GroupTheoryDeps) (BBasics : Basics) (BDer
           group_isomorphism(A,C) (g o f)
           ==> group_monomorphism(A,B) f /\ group_epimorphism(B,C) g"
    (REWRITE_TAC [← GSYM GROUP_MONOMORPHISM_EPIMORPHISM] THEN
-    MESON_TAC [GROUP_MONOMORPHISM_COMPOSE_REV, GROUP_EPIMORPHISM_COMPOSE_REV])
+    SMT_TAC [GROUP_MONOMORPHISM_COMPOSE_REV, GROUP_EPIMORPHISM_COMPOSE_REV])
 
   let GROUP_EPIMORPHISM_ISOMORPHISM_COMPOSE_REV ← prove
    r"!(f:A->B) (g:B->C) A B C.
@@ -5898,7 +5857,7 @@ def setupHomomorphisms3 [HolBase] (D : GroupTheoryDeps) (BBasics : Basics) (BDer
           ==> group_isomorphism (A,B) f /\ group_isomorphism (B,C) g"
    (REPEAT GEN_TAC THEN STRIP_TAC THEN
     MATCH_MP_TAC (← TAUT (← q r"p /\ (p ==> q) ==> p /\ q")) THEN CONJ_TAC THENL
-     [ASM_MESON_TAC [GROUP_ISOMORPHISM_COMPOSE_REV, group_epimorphism,
+     [ASM_SMT_TAC [GROUP_ISOMORPHISM_COMPOSE_REV, group_epimorphism,
                     GROUP_MONOMORPHISM_EPIMORPHISM],
       REWRITE_TAC [group_isomorphism, LEFT_IMP_EXISTS_THM] THEN
       X_GEN_TAC (← q r"f':B->A") THEN DISCH_TAC THEN
@@ -5906,7 +5865,7 @@ def setupHomomorphisms3 [HolBase] (D : GroupTheoryDeps) (BBasics : Basics) (BDer
       MATCH_MP_TAC GROUP_ISOMORPHISM_EQ THEN
       EXISTS_TAC (← q r"(g:B->C) o f o (f':B->A)") THEN CONJ_TAC THENL
        [REWRITE_TAC [o_ASSOC] THEN MATCH_MP_TAC GROUP_ISOMORPHISM_COMPOSE THEN
-        ASM_MESON_TAC [GROUP_ISOMORPHISMS_SYM, group_isomorphism],
+        ASM_SMT_TAC [GROUP_ISOMORPHISMS_SYM, group_isomorphism],
         RULE_ASSUM_TAC (REWRITE_RULE
          [group_isomorphisms, group_homomorphism, SUBSET, FORALL_IN_IMAGE]) THEN
         ASM_SIMP_TAC [o_THM]]])
@@ -5919,7 +5878,7 @@ def setupHomomorphisms3 [HolBase] (D : GroupTheoryDeps) (BBasics : Basics) (BDer
           ==> group_isomorphism (A,B) f /\ group_isomorphism (B,C) g"
    (REPEAT GEN_TAC THEN STRIP_TAC THEN
     MATCH_MP_TAC (← TAUT (← q r"q /\ (q ==> p) ==> p /\ q")) THEN CONJ_TAC THENL
-     [ASM_MESON_TAC [GROUP_ISOMORPHISM_COMPOSE_REV, group_monomorphism,
+     [ASM_SMT_TAC [GROUP_ISOMORPHISM_COMPOSE_REV, group_monomorphism,
                     GROUP_MONOMORPHISM_EPIMORPHISM],
       REWRITE_TAC [group_isomorphism, LEFT_IMP_EXISTS_THM] THEN
       X_GEN_TAC (← q r"g':C->B") THEN DISCH_TAC THEN
@@ -5927,7 +5886,7 @@ def setupHomomorphisms3 [HolBase] (D : GroupTheoryDeps) (BBasics : Basics) (BDer
       MATCH_MP_TAC GROUP_ISOMORPHISM_EQ THEN
       EXISTS_TAC (← q r"(g':C->B) o g o (f:A->B)") THEN CONJ_TAC THENL
        [MATCH_MP_TAC GROUP_ISOMORPHISM_COMPOSE THEN
-        ASM_MESON_TAC [GROUP_ISOMORPHISMS_SYM, group_isomorphism],
+        ASM_SMT_TAC [GROUP_ISOMORPHISMS_SYM, group_isomorphism],
         RULE_ASSUM_TAC (REWRITE_RULE
          [group_isomorphisms, group_homomorphism, SUBSET, FORALL_IN_IMAGE]) THEN
         ASM_SIMP_TAC [o_THM]]])
@@ -5946,7 +5905,7 @@ def setupHomomorphisms3 [HolBase] (D : GroupTheoryDeps) (BBasics : Basics) (BDer
     SUBGOAL_THEN
      (← q r"!y. y IN group_carrier H ==> (f:A->B)(g y) = y")
     ASSUME_TAC THENL [ASM_MESON_TAC [], ALL_TAC] THEN
-    ASM_MESON_TAC [GROUP_ID, GROUP_INV, GROUP_MUL])
+    ASM_SMT_TAC [GROUP_ID, GROUP_INV, GROUP_MUL])
 
   let GROUP_ISOMORPHISMS_OPPOSITE_GROUP ← prove
    r"!G:A group.
@@ -6036,7 +5995,7 @@ def setupHomomorphisms3 [HolBase] (D : GroupTheoryDeps) (BBasics : Basics) (BDer
           group_isomorphisms(H,H') (g,g')"
    (REWRITE_TAC [group_isomorphisms, GROUP_HOMOMORPHISM_PAIRED2] THEN
     REWRITE_TAC [PROD_GROUP, FORALL_IN_CROSS, PAIR_EQ] THEN
-    MESON_TAC [GROUP_ID])
+    SMT_TAC [GROUP_ID])
 
   let GROUP_ISOMORPHISM_PAIRED2 ← prove
    r"!(f:A->B) (g:C->D) G H G' H'.
@@ -6060,7 +6019,7 @@ def setupHomomorphisms3 [HolBase] (D : GroupTheoryDeps) (BBasics : Basics) (BDer
           group_homomorphism (prod_group A B,C) (f o SND) <=>
           group_homomorphism (B,C) f"
    (REWRITE_TAC [group_homomorphism, SUBSET, FORALL_IN_IMAGE, PROD_GROUP] THEN
-    REWRITE_TAC [FORALL_PAIR_THM, IN_CROSS, o_DEF] THEN MESON_TAC [GROUP_ID])
+    REWRITE_TAC [FORALL_PAIR_THM, IN_CROSS, o_DEF] THEN SMT_TAC [GROUP_ID])
 
   let GROUP_EPIMORPHISM_OF_FST ← prove
    r"!(f:A->C) A (B:B group) C.
@@ -6237,7 +6196,7 @@ def setupHomomorphisms4 [HolBase] (D : GroupTheoryDeps) (BBasics : Basics) (BDer
     REWRITE_TAC [← SET_RULE (← q r"f IN EXTENSIONAL s <=> EXTENSIONAL s f")] THEN
     ASM_CASES_TAC
      (← q r"!x. x IN group_carrier G ==> EXTENSIONAL k ((f:A->K->B) x)")
-    THENL [ALL_TAC, ASM_MESON_TAC []] THEN
+    THENL [ALL_TAC, ASM_SMT_TAC []] THEN
     ASM_SIMP_TAC [GROUP_ID, GROUP_INV, GROUP_MUL] THEN
     MESON_TAC [])
 
@@ -6252,12 +6211,7 @@ def setupHomomorphisms4 [HolBase] (D : GroupTheoryDeps) (BBasics : Basics) (BDer
   let GROUP_HOMOMORPHISM_PRODUCT_PROJECTION ← prove
    r"!(G:K->A group) k i.
           i IN k ==> group_homomorphism (product_group k G,G i) (\x. x i)"
-   (REPEAT STRIP_TAC THEN
-    MP_TAC (← ISPECL [← q r"product_group k (G:K->A group)", ← q r"k:K->bool",
-                   ← q r"G:K->A group", ← q r"\x:K->A. x"]
-          GROUP_HOMOMORPHISM_COMPONENTWISE) THEN
-    REWRITE_TAC [GROUP_HOMOMORPHISM_ID] THEN
-    ASM_SIMP_TAC [GROUP_HOMOMORPHISM_COMPONENTWISE])
+   (SMT_TAC [GROUP_HOMOMORPHISM_COMPONENTWISE, GROUP_HOMOMORPHISM_ID])
 
   let GROUP_HOMOMORPHISM_SUM_PROJECTION ← prove
    r"!(G:K->A group) k i.
@@ -6443,7 +6397,7 @@ def setupHomomorphisms4 [HolBase] (D : GroupTheoryDeps) (BBasics : Basics) (BDer
      [REWRITE_TAC [RESTRICTION_IN_CARTESIAN_PRODUCT] THEN
       RULE_ASSUM_TAC (REWRITE_RULE [IN_CARTESIAN_PRODUCT, group_homomorphism,
                                     SUBSET, FORALL_IN_IMAGE]) THEN
-      ASM_MESON_TAC [],
+      ASM_SMT_TAC [],
       MATCH_MP_TAC FINITE_SUBSET THEN
       EXISTS_TAC (← q r"{i | i IN k /\ ~((x:K->A) i IN h i)} UNION
                   {i | i IN k /\ ~(IMAGE ((f:K->A->B) i) (h i) SUBSET h' i)}") THEN
@@ -6485,7 +6439,7 @@ def setupHomomorphisms4 [HolBase] (D : GroupTheoryDeps) (BBasics : Basics) (BDer
       MAP_EVERY X_GEN_TAC [← q r"x:A", ← q r"y:A"] THEN STRIP_TAC THEN
       MP_TAC (← ISPECL [← q r"k:K->bool", ← q r"G:K->A group", ← q r"h:K->A->bool", ← q r"i:K"]
           GROUP_HOMOMORPHISM_RESTRICTED_PRODUCT_INJECTION) THEN
-      ANTS_TAC THENL [ASM_MESON_TAC [subgroup_of], ALL_TAC] THEN
+      ANTS_TAC THENL [ASM_SMT_TAC [subgroup_of], ALL_TAC] THEN
       REWRITE_TAC [group_homomorphism, SUBSET, FORALL_IN_IMAGE] THEN
       STRIP_TAC THEN FIRST_X_ASSUM (MP_TAC o SPECL
        [← q r"RESTRICTION k (\j. if j = i then x else group_id (G j)):K->A",
@@ -6746,7 +6700,7 @@ def setupIso1 [HolBase] (D : GroupTheoryDeps) (BBasics : Basics) (BProductGroup 
       EXISTS_TAC (← q r"(\x. b):A->B") THEN
       ASM_REWRITE_TAC [group_homomorphism] THEN
       SIMP_TAC [IN_SING, IMAGE_CLAUSES, SUBSET_REFL] THEN
-      ASM_MESON_TAC [GROUP_ID, GROUP_INV, GROUP_MUL, IN_SING])
+      ASM_SMT_TAC [GROUP_ID, GROUP_INV, GROUP_MUL, IN_SING])
     pure (REWRITE_TAC [lemma] THEN ONCE_REWRITE_TAC [ISOMORPHIC_GROUP_SYM] THEN
       REWRITE_TAC [lemma]))
 
@@ -6761,7 +6715,7 @@ def setupIso1 [HolBase] (D : GroupTheoryDeps) (BBasics : Basics) (BProductGroup 
         G isomorphic_group singleton_group b <=> trivial_group G) /\
    (!a:A (G:B group).
         singleton_group a isomorphic_group G <=> trivial_group G)"
-   (MESON_TAC [ISOMORPHIC_TO_TRIVIAL_GROUP, TRIVIAL_GROUP_SINGLETON_GROUP])
+   (SMT_TAC [ISOMORPHIC_TO_TRIVIAL_GROUP, TRIVIAL_GROUP_SINGLETON_GROUP])
 
   let ISOMORPHIC_GROUP_PROD_GROUPS ← prove
    r"!(G:A group) (G':B group) (H:C group) (H':D group).
@@ -6775,15 +6729,13 @@ def setupIso1 [HolBase] (D : GroupTheoryDeps) (BBasics : Basics) (BProductGroup 
    r"!(G:A group) (H:B group).
         prod_group G H isomorphic_group prod_group H G"
    (REWRITE_TAC [isomorphic_group, group_isomorphism] THEN
-    MESON_TAC [GROUP_ISOMORPHISMS_PROD_GROUP_SWAP])
+    SMT_TAC [GROUP_ISOMORPHISMS_PROD_GROUP_SWAP])
 
   let ISOMORPHIC_GROUP_PROD_GROUP_SWAP_LEFT ← prove
    r"!(G:A group) (H:B group) (K:C group).
         prod_group G H isomorphic_group K <=>
         prod_group H G isomorphic_group K"
-   (REPEAT GEN_TAC THEN EQ_TAC THEN
-    MATCH_MP_TAC (← REWRITE_RULE [IMP_CONJ] ISOMORPHIC_GROUP_TRANS) THEN
-    REWRITE_TAC [ISOMORPHIC_GROUP_PROD_GROUP_SYM])
+   (SMT_TAC [ISOMORPHIC_GROUP_PROD_GROUP_SYM, ISOMORPHIC_GROUP_TRANS])
 
   let ISOMORPHIC_GROUP_PROD_GROUP_SWAP_RIGHT ← prove
    r"!(G:A group) (H:B group) (K:C group).
@@ -7025,7 +6977,7 @@ def setupIso2 [HolBase] (D : GroupTheoryDeps) (BBasics : Basics) (BSubgroupGener
        [EXISTS_TAC (← q r"(G:K->A group) (g(j:L))"),
         EXISTS_TAC (← q r"(H:L->B group) (f(i:K))")] THEN
       ASM_SIMP_TAC [GROUP_HOMOMORPHISM_PRODUCT_PROJECTION] THEN
-      ASM_MESON_TAC []))))
+      ASM_SMT_TAC []))))
 
   let ISOMORPHIC_GROUP_PRODUCT_GROUP ← prove
    r"!(G:K->A group) (H:K->B group) k.
@@ -7103,8 +7055,7 @@ def setupIso2 [HolBase] (D : GroupTheoryDeps) (BBasics : Basics) (BSubgroupGener
                 (product_group (k UNION l) f,
                  prod_group (product_group k f) (product_group l f))
                 (\f. RESTRICTION k f,RESTRICTION l f)"
-   (REWRITE_TAC [group_isomorphism] THEN
-    MESON_TAC [GROUP_ISOMORPHISMS_PRODUCT_GROUP_DISJOINT_UNION])
+   (SMT_TAC [GROUP_ISOMORPHISMS_PRODUCT_GROUP_DISJOINT_UNION, group_isomorphism])
 
   let GROUP_ISOMORPHISM_SUM_GROUP_DISJOINT_UNION ← prove
    r"!(f:K->A group) k l.
@@ -7113,8 +7064,7 @@ def setupIso2 [HolBase] (D : GroupTheoryDeps) (BBasics : Basics) (BSubgroupGener
                 (sum_group (k UNION l) f,
                  prod_group (sum_group k f) (sum_group l f))
                 (\f. RESTRICTION k f,RESTRICTION l f)"
-   (REWRITE_TAC [group_isomorphism] THEN
-    MESON_TAC [GROUP_ISOMORPHISMS_SUM_GROUP_DISJOINT_UNION])
+   (SMT_TAC [GROUP_ISOMORPHISMS_SUM_GROUP_DISJOINT_UNION, group_isomorphism])
 
   let ISOMORPHIC_PRODUCT_GROUP_DISJOINT_UNION ← prove
    r"!(f:K->A group) k l.
@@ -7170,9 +7120,7 @@ def setupIso2 [HolBase] (D : GroupTheoryDeps) (BBasics : Basics) (BSubgroupGener
    r"!(G:A group) (H:B group).
         G isomorphic_group H
         ==> (FINITE(group_carrier G) <=> FINITE(group_carrier H))"
-   (REPEAT GEN_TAC THEN
-    DISCH_THEN (MP_TAC o MATCH_MP ISOMORPHIC_GROUP_CARD_EQ) THEN
-    REWRITE_TAC [CARD_FINITE_CONG])
+   (SMT_TAC [CARD_FINITE_CONG, ISOMORPHIC_GROUP_CARD_EQ])
 
   let ISOMORPHIC_GROUP_INFINITENESS ← prove
    r"!(G:A group) (H:B group).
@@ -7186,9 +7134,7 @@ def setupIso2 [HolBase] (D : GroupTheoryDeps) (BBasics : Basics) (BSubgroupGener
    r"!(G:A group) (H:B group) n.
         G isomorphic_group H
         ==> (group_carrier G HAS_SIZE n <=> group_carrier H HAS_SIZE n)"
-   (REPEAT GEN_TAC THEN
-    DISCH_THEN (MP_TAC o MATCH_MP ISOMORPHIC_GROUP_CARD_EQ) THEN
-    MESON_TAC [CARD_HAS_SIZE_CONG])
+   (SMT_TAC [CARD_HAS_SIZE_CONG, ISOMORPHIC_GROUP_CARD_EQ])
 
   let ISOMORPHIC_GROUP_ORDER ← prove
    r"!(G:A group) (H:B group).
@@ -7201,10 +7147,7 @@ def setupIso2 [HolBase] (D : GroupTheoryDeps) (BBasics : Basics) (BSubgroupGener
   let ISOMORPHIC_GROUP_ABELIANNESS ← prove
    r"!(G:A group) (H:B group).
         G isomorphic_group H ==> (abelian_group G <=> abelian_group H)"
-   (REPEAT STRIP_TAC THEN EQ_TAC THEN
-    MATCH_MP_TAC (← REWRITE_RULE [IMP_CONJ] ABELIAN_GROUP_EPIMORPHIC_IMAGE) THEN
-    ASM_MESON_TAC [isomorphic_group, ISOMORPHIC_GROUP_SYM,
-                  GROUP_MONOMORPHISM_EPIMORPHISM])
+   (SMT_TAC [ABELIAN_GROUP_EPIMORPHIC_IMAGE, GROUP_MONOMORPHISM_EPIMORPHISM, ISOMORPHIC_GROUP_SYM, isomorphic_group])
 
   let CREATE_ISOMORPHIC_COPY_OF_GROUP ← prove
    r"!(f:A->B) g G s z i m.
@@ -7462,7 +7405,7 @@ def setupDirectLimit [HolBase] (D : GroupTheoryDeps) (BBasics : Basics) (BSubgro
     ASM_SIMP_TAC [GROUP_ISOMORPHISM, GROUP_HOMOMORPHISM, INVERSE_LIMIT_GROUP] THEN
     REWRITE_TAC [RESTRICTION_EXTENSION, SUBSET, FORALL_IN_IMAGE, EXTENSION,
                  IN_IMAGE, IN_ELIM_THM, RESTRICTION_IN_CARTESIAN_PRODUCT] THEN
-    ASM_SIMP_TAC [RESTRICTION] THEN CONJ_TAC THENL [ALL_TAC, ASM_MESON_TAC []] THEN
+    ASM_SIMP_TAC [RESTRICTION] THEN CONJ_TAC THENL [ALL_TAC, ASM_SMT_TAC []] THEN
     X_GEN_TAC (← q r"z:I->K") THEN EQ_TAC THENL
      [DISCH_THEN (X_CHOOSE_THEN (← q r"x:A") (CONJUNCTS_THEN2 SUBST1_TAC ASSUME_TAC)) THEN
       ASM_SIMP_TAC [RESTRICTION_IN_CARTESIAN_PRODUCT, RESTRICTION],
@@ -7575,7 +7518,7 @@ def setupSetwise1 [HolBase] (D : GroupTheoryDeps) (BBasics : Basics) (BDerived :
       ASM_SIMP_TAC [SUBSET, FORALL_IN_IMAGE, GROUP_MUL_LCANCEL, IMP_CONJ],
       ASM_REWRITE_TAC []] THEN
     MATCH_MP_TAC t1 THEN CONJ_TAC THENL
-     [ASM_MESON_TAC [GROUP_RID_EQ], ASM_MESON_TAC [GROUP_LINV_EQ]]))
+     [ASM_MESON_TAC [GROUP_RID_EQ], ASM_SMT_TAC [GROUP_LINV_EQ]]))
 
   let OPPOSITE_GROUP_SETINV ← prove
    r"!G s:A->bool.
@@ -7680,7 +7623,7 @@ def setupSetwise1 [HolBase] (D : GroupTheoryDeps) (BBasics : Basics) (BDerived :
    r"!G g:A->bool.
         g SUBSET group_carrier G ==> group_setmul G g {group_id G} = g"
    (ONCE_REWRITE_TAC [← GSYM OPPOSITE_GROUP_SETMUL] THEN
-    MESON_TAC [GROUP_SETMUL_LID, OPPOSITE_GROUP])
+    SMT_TAC [GROUP_SETMUL_LID, OPPOSITE_GROUP])
 
   let GROUP_SETMUL_ASSOC ← prove
    r"!G g h i:A->bool.
@@ -7985,7 +7928,7 @@ def setupSetwise2 [HolBase] (D : GroupTheoryDeps) (BBasics : Basics) (BDerived :
     SUBGOAL_THEN (← q r"(z:A) IN group_setmul G a t") MP_TAC THENL
      [ASM_REWRITE_TAC [group_setmul, IN_ELIM_THM] THEN
       MAP_EVERY EXISTS_TAC [← q r"z:A", ← q r"group_id G:A"] THEN
-      ASM_MESON_TAC [IN_SUBGROUP_ID, GROUP_MUL_RID, subgroup_of, SUBSET],
+      ASM_SMT_TAC [IN_SUBGROUP_ID, GROUP_MUL_RID, subgroup_of, SUBSET],
       REWRITE_TAC [group_setmul, IN_ELIM_THM]] THEN
     DISCH_THEN (X_CHOOSE_THEN (← q r"x:A") (X_CHOOSE_THEN (← q r"w:A") STRIP_ASSUME_TAC)) THEN
     SUBGOAL_THEN (← q r"(w:A) IN a") ASSUME_TAC THENL
@@ -8026,7 +7969,7 @@ def setupSetwise2 [HolBase] (D : GroupTheoryDeps) (BBasics : Basics) (BDerived :
     ASM_SIMP_TAC [UNION_SUBSET, IN_UNION, SUBGROUP_OF_IMP_SUBSET] THEN
     ASM_SIMP_TAC [← GSYM group_setmul, GROUP_SETMUL, SUBGROUP_OF_IMP_SUBSET] THEN
     REWRITE_TAC [group_setmul, IN_ELIM_THM] THEN
-    ASM_MESON_TAC [GROUP_MUL_LID, GROUP_MUL_RID, subgroup_of, SUBSET]))
+    ASM_SMT_TAC [GROUP_MUL_LID, GROUP_MUL_RID, subgroup_of, SUBSET]))
 
   let CARRIER_SUBGROUP_GENERATED_UNION ← prove
    r"!G g h:A->bool.
@@ -8080,7 +8023,7 @@ structure GroupActions where
 def setupGroupActions [HolBase] (D : GroupTheoryDeps) (BBasics : Basics) (BDerived : Derived) (BSubgroups : Subgroups) (BSubgroupGenerated : SubgroupGenerated) (BSubgroupGen1 : SubgroupGen1) :
     ExceptT String IO GroupActions := do
   -- @@SCOPE BEGIN
-  let { ASM_MESON_TAC, MESON, MESON_TAC, SET_RULE, SET_TAC, new_definition, .. } := D
+  let { MESON, MESON_TAC, SET_RULE, SET_TAC, new_definition, .. } := D
   let { EXTENSION, FINITE_SUBSET, .. } := D.core3
   let { HAS_SIZE_IMAGE_INJ, IMP_CONJ, INTERS_GSPEC, .. } := D.core4
   let { IN_ELIM_THM, IN_INTER, .. } := D.core5
@@ -8110,7 +8053,7 @@ def setupGroupActions [HolBase] (D : GroupTheoryDeps) (BBasics : Basics) (BDeriv
           (!x. x IN s ==> a (group_id G) x = x) /\
           (!g h x. g IN group_carrier G /\ h IN group_carrier G /\ x IN s
                    ==> a g (a h x) = a (group_mul G g h) x)"
-   (REWRITE_TAC [group_action] THEN MESON_TAC [])
+   (SMT_TAC [group_action])
 
   let GROUP_ACTION_MUL ← prove
    r"!G s (a:A->X->X) g h x.
@@ -8143,13 +8086,13 @@ def setupGroupActions [HolBase] (D : GroupTheoryDeps) (BBasics : Basics) (BDeriv
    r"!G s (a:A->X->X) g y.
           group_action G s a /\ g IN group_carrier G /\ y IN s
           ==> ?x. a g x = y"
-   (MESON_TAC [GROUP_ACTION_BIJECTIVE])
+   (SMT_TAC [GROUP_ACTION_BIJECTIVE])
 
   let GROUP_ACTION_INJECTIVE ← prove
    r"!G s (a:A->X->X).
           group_action G s a /\ g IN group_carrier G /\ x IN s /\ y IN s
           ==> (a g x = a g y <=> x = y)"
-   (MESON_TAC [GROUP_ACTION_BIJECTIVE, group_action])
+   (SMT_TAC [GROUP_ACTION_BIJECTIVE, group_action])
 
   let GROUP_ACTION_ON_SUBSET ← prove
    r"!G s t (a:A->X->X).
@@ -8185,7 +8128,7 @@ def setupGroupActions [HolBase] (D : GroupTheoryDeps) (BBasics : Basics) (BDeriv
         [REPEAT STRIP_TAC THEN MATCH_MP_TAC GROUP_ACTION_INJECTIVE THEN
          MAP_EVERY EXISTS_TAC [← q "G:A group", ← q r"s:X->bool"] THEN
          ASM_REWRITE_TAC [group_action],
-         ASM_MESON_TAC [GROUP_ID, GROUP_MUL, GROUP_INV, GROUP_MUL_RINV]])
+         ASM_SMT_TAC [GROUP_ID, GROUP_MUL, GROUP_INV, GROUP_MUL_RINV]])
     ExceptT.mk (HolCore.Lib.time (fun (_ : Unit) =>
      (prove
       r"!G t s (a:A->X->X) a'.
@@ -8213,7 +8156,7 @@ def setupGroupActions [HolBase] (D : GroupTheoryDeps) (BBasics : Basics) (BDeriv
     MAP_EVERY X_GEN_TAC [← q "g:A", ← q r"t:X->bool"] THEN STRIP_TAC THEN CONJ_TAC THENL
      [RULE_ASSUM_TAC (REWRITE_RULE [group_action]) THEN ASM SET_TAC [],
       MATCH_MP_TAC HAS_SIZE_IMAGE_INJ THEN
-      ASM_MESON_TAC [GROUP_ACTION_INJECTIVE, SUBSET]])
+      ASM_SMT_TAC [GROUP_ACTION_INJECTIVE, SUBSET]])
 
   let group_stabilizer ← new_definition
    r"group_stabilizer G (a:A->X->X) x = {g | g IN group_carrier G /\ a g x = x}"
@@ -8232,7 +8175,7 @@ def setupGroupActions [HolBase] (D : GroupTheoryDeps) (BBasics : Basics) (BDeriv
           group_action G s a /\ x IN s ==> group_stabilizer G a x subgroup_of G"
    (REWRITE_TAC [subgroup_of, group_stabilizer, SUBSET_RESTRICT] THEN
     SIMP_TAC [group_action, IN_ELIM_THM, GROUP_ID, GROUP_INV, GROUP_MUL] THEN
-    ASM_MESON_TAC [GROUP_MUL_LINV, GROUP_INV])
+    ASM_SMT_TAC [GROUP_MUL_LINV, GROUP_INV])
 
   let GROUP_STABILIZER_NONEMPTY ← prove
    r"!G (a:A->X->X) s x.
@@ -8290,7 +8233,7 @@ def setupGroupActions [HolBase] (D : GroupTheoryDeps) (BBasics : Basics) (BDeriv
           ==> {x | x IN u /\ P x} = IMAGE f t")) THEN
     EXISTS_TAC (← q r"group_mul G (group_inv G h:A)") THEN
     REWRITE_TAC [GROUP_STABILIZER_SUBSET_CARRIER] THEN
-    CONJ_TAC THENL [ASM_MESON_TAC [GROUP_ACTION_EQ], ALL_TAC] THEN
+    CONJ_TAC THENL [ASM_SMT_TAC [GROUP_ACTION_EQ], ALL_TAC] THEN
     ASM_SIMP_TAC [GROUP_MUL_LINV, GROUP_MUL_RINV, GROUP_MUL_ASSOC,
                  GROUP_MUL, GROUP_INV, GROUP_MUL_LID])
 
@@ -8441,7 +8384,7 @@ def setupGroupOrbits [HolBase] (D : GroupTheoryDeps) (BBasics : Basics) (BGroupA
           group_action G s a
           ==> (group_orbit G s a x y <=> group_orbit G s a y x)"
    (REWRITE_TAC [group_action, group_orbit] THEN
-    ASM_MESON_TAC [GROUP_INV, GROUP_MUL_LINV])
+    ASM_SMT_TAC [GROUP_INV, GROUP_MUL_LINV])
 
   let GROUP_ORBIT_SYM ← prove
    r"!G s (a:A->X->X) x y.
@@ -8453,8 +8396,7 @@ def setupGroupOrbits [HolBase] (D : GroupTheoryDeps) (BBasics : Basics) (BGroupA
    r"!G s (a:A->X->X) x y z.
           group_action G s a /\ group_orbit G s a x y /\ group_orbit G s a y z
           ==> group_orbit G s a x z"
-   (REWRITE_TAC [group_action, group_orbit] THEN
-    ASM_MESON_TAC [GROUP_MUL])
+   (SMT_TAC [GROUP_MUL, group_action, group_orbit])
 
   let GROUP_ORBIT_EQ ← prove
    r"!G s (a:A->X->X) x y.
@@ -8592,7 +8534,7 @@ def setupGroupOrbits [HolBase] (D : GroupTheoryDeps) (BBasics : Basics) (BGroupA
       ==> UNIONS {f x | x IN t} = t")) THEN
     CONJ_TAC THENL
      [ASM_MESON_TAC [IN_GROUP_ORBIT_SELF, SUBSET],
-      ASM_MESON_TAC [SUBSET_GROUP_ORBIT_CLOSED, SUBSET]])
+      ASM_SMT_TAC [SUBSET_GROUP_ORBIT_CLOSED, SUBSET]])
 
   let UNIONS_GROUP_ORBITS_INVARIANT ← prove
    r"!G s (a:A->X->X) t.
@@ -8661,17 +8603,17 @@ def setupOrbitStabilizer [HolBase] (D : GroupTheoryDeps) (BBasics : Basics) (BDe
     ExceptT String IO OrbitStabilizer := do
   -- @@SCOPE BEGIN
   let { ASM_MESON_TAC, MESON_TAC, NUMBER_RULE, .. } := D
-  let { ADD_CLAUSES, CARD_CLAUSES, CARD_EQ_0, CARD_EQ_CARD, CARD_EQ_CONG,
+  let { ADD_CLAUSES, CARD_EQ_0, CARD_EQ_CARD, CARD_EQ_CONG,
         CARD_EQ_IMAGE, CARD_EQ_IMAGE_MUL_FIBRES, CARD_EQ_REFL, CARD_EQ_REFL_IMP,
         CARD_EQ_TRANS, CARD_MUL_C, CARD_MUL_CONG, CARD_MUL_FINITE, CARD_MUL_FINITE_EQ,
         CARD_UNIONS, CONJ_ASSOC, .. } := D.core1
-  let { CROSS, DISJOINT, DIVIDES_0, DIVIDES_NSUM, DIV_UNIQ, EQ_IMP, EQ_TRANS,
+  let { CROSS, DISJOINT, DIVIDES_NSUM, DIV_UNIQ, EQ_IMP, EQ_TRANS,
         EXISTS_PAIR_THM, .. } := D.core2
   let { EXTENSION, FINITE_IMAGE, FINITE_INTER, FORALL_IN_GSPEC, FORALL_IN_IMAGE,
         FORALL_PAIR_THM, .. } := D.core3
   let { IMAGE_EQ_EMPTY, IMP_CONJ, .. } := D.core4
   let { IN_CROSS, IN_ELIM_PAIR_THM, IN_ELIM_THM, IN_IMAGE, IN_INTER, .. } := D.core5
-  let { LE_INDEX, MEMBER_NOT_EMPTY, NOT_IN_EMPTY, PAIR_EQ, .. } := D.core6
+  let { LE_INDEX, PAIR_EQ, .. } := D.core6
   let { RIGHT_FORALL_IMP_THM, SIMPLE_IMAGE, SUBSET, SUBSET_ANTISYM, SUBSET_RESTRICT,
         UNWIND_THM1, mul_c, .. } := D.core7
   let { GROUP_INV, GROUP_MUL, GROUP_MUL_ASSOC, GROUP_MUL_LID, GROUP_MUL_LINV,
@@ -8687,7 +8629,7 @@ def setupOrbitStabilizer [HolBase] (D : GroupTheoryDeps) (BBasics : Basics) (BDe
   let { FINITE_GROUP_SETMUL, group_setmul, .. } := BSetwise1
   let { FINITE_GROUP_STABILIZER, GROUP_ACTION_ALT, GROUP_ACTION_FIBRES,
         GROUP_ACTION_IMAGE, GROUP_ACTION_INJECTIVE, group_action, group_stabilizer, .. } := BGroupActions
-  let { DISJOINT_GROUP_ORBITS, FINITE_GROUP_ORBIT, GROUP_ORBIT, GROUP_ORBIT_EQ_EMPTY,
+  let { DISJOINT_GROUP_ORBITS, FINITE_GROUP_ORBIT, GROUP_ORBIT,
         GROUP_ORBIT_SUBSET, UNIONS_GROUP_ORBITS, .. } := BGroupOrbits
   -- @@SCOPE END
 
@@ -8750,7 +8692,7 @@ def setupOrbitStabilizer [HolBase] (D : GroupTheoryDeps) (BBasics : Basics) (BDe
     FIRST_ASSUM (MP_TAC o GEN_REWRITE_RULE I [group_action]) THEN
     ASM_SIMP_TAC [] THEN DISCH_THEN (K ALL_TAC) THEN
     MATCH_MP_TAC GROUP_ACTION_INJECTIVE THEN
-    ASM_MESON_TAC [group_action])
+    ASM_SMT_TAC [group_action])
 
   let GROUP_ACTION_SUBGROUP_TRANSLATION ← prove
    r"!G (h:A->bool).
@@ -8772,7 +8714,7 @@ def setupOrbitStabilizer [HolBase] (D : GroupTheoryDeps) (BBasics : Basics) (BDe
        MATCH_MP_TAC (← D.SET_RULE (← q
          r"a IN s /\ (!x. x IN s ==> (P x <=> x = a))
           ==> {x | x IN s /\ P x} = {a}")) THEN
-       ASM_MESON_TAC [subgroup_of, SUBSET, (← GROUP_RULE (← q
+       ASM_SMT_TAC [subgroup_of, SUBSET, (← GROUP_RULE (← q
          r"group_mul G g a = a <=> g = group_id G"))]))
 
   let GROUP_ACTION_GROUP_TRANSLATION ← prove
@@ -8832,7 +8774,7 @@ def setupOrbitStabilizer [HolBase] (D : GroupTheoryDeps) (BBasics : Basics) (BDe
            REPEAT (EXISTS_TAC (← q "group_id G:A")) THEN
            ASM_MESON_TAC [subgroup_of, SUBSET, GROUP_MUL_LID]] THEN
          REPEAT STRIP_TAC THEN GROUP_TAC THEN
-         ASM_MESON_TAC [subgroup_of, SUBSET],
+         ASM_SMT_TAC [subgroup_of, SUBSET],
          STRIP_TAC THEN MATCH_MP_TAC EQ_IMP THEN MATCH_MP_TAC CARD_EQ_CONG THEN
          ASM_SIMP_TAC [PROD_GROUP, CARRIER_SUBGROUP_GENERATED_SUBGROUP] THEN
          REWRITE_TAC [CROSS, ← GSYM mul_c, CARD_EQ_REFL]] THEN
@@ -8844,8 +8786,8 @@ def setupOrbitStabilizer [HolBase] (D : GroupTheoryDeps) (BBasics : Basics) (BDe
          ASM_SIMP_TAC [IN_ELIM_THM, PROD_GROUP, CARRIER_SUBGROUP_GENERATED_SUBGROUP,
                       EXISTS_PAIR_THM, IN_CROSS] THEN
          MAP_EVERY EXISTS_TAC [← q "x:A", ← q r"group_inv G y:A"] THEN
-         CONJ_TAC THENL [ASM_MESON_TAC [subgroup_of], ALL_TAC] THEN
-         GROUP_TAC THEN ASM_MESON_TAC [subgroup_of, SUBSET],
+         CONJ_TAC THENL [ASM_SMT_TAC [subgroup_of], ALL_TAC] THEN
+         GROUP_TAC THEN ASM_SMT_TAC [subgroup_of, SUBSET],
          TRANS_TAC CARD_EQ_TRANS (← q r"IMAGE (\x:A. x,x) (g INTER h)") THEN
          SIMP_TAC [CARD_EQ_IMAGE, FORALL_PAIR_THM, PAIR_EQ] THEN
          MATCH_MP_TAC CARD_EQ_REFL_IMP THEN
@@ -8861,8 +8803,8 @@ def setupOrbitStabilizer [HolBase] (D : GroupTheoryDeps) (BBasics : Basics) (BDe
          ASM_CASES_TAC (← q r"(y:A) IN h") THEN ASM_REWRITE_TAC [] THENL
           [ALL_TAC, ASM_MESON_TAC []] THEN
          TRANS_TAC EQ_TRANS (← q r"y:A = x") THEN
-         CONJ_TAC THENL [ALL_TAC, ASM_MESON_TAC []] THEN
-         GROUP_TAC THEN ASM_MESON_TAC [subgroup_of, SUBSET]]))
+         CONJ_TAC THENL [ALL_TAC, ASM_SMT_TAC []] THEN
+         GROUP_TAC THEN ASM_SMT_TAC [subgroup_of, SUBSET]]))
 
   let CARD_GROUP_SETMUL_MUL ← prove
    r"!G g h:A->bool.
@@ -8914,13 +8856,7 @@ def setupOrbitStabilizer [HolBase] (D : GroupTheoryDeps) (BBasics : Basics) (BDe
           FINITE s /\ (s = {} ==> k = 0) /\
           (!x. x IN s ==> k <= index p (CARD(group_orbit G s a x)))
           ==> k <= index p (CARD s)"
-   (REPEAT GEN_TAC THEN REWRITE_TAC [LE_INDEX] THEN
-    SIMP_TAC [FINITE_GROUP_ORBIT, CARD_EQ_0, GROUP_ORBIT_EQ_EMPTY, IMP_CONJ] THEN
-    ASM_CASES_TAC (← q r"s:X->bool = {}") THEN
-    ASM_REWRITE_TAC [NOT_IN_EMPTY, CARD_CLAUSES, DIVIDES_0] THEN
-    ASM_MESON_TAC [GROUP_ORBIT_COMMON_DIVISOR, MEMBER_NOT_EMPTY])
-
-  -- @@RETURN BEGIN
+   (SMT_TAC [CARD_EQ_0, GROUP_ORBIT_COMMON_DIVISOR, LE_INDEX])
   return { ORBIT_STABILIZER_MUL_GEN, ORBIT_STABILIZER_MUL, CARD_GROUP_ORBIT_DIVIDES,
            CARD_GROUP_STABILIZER_DIVIDES, GROUP_STABILIZER_OF_ACTION,
            GROUP_ACTION_SUBGROUP_TRANSLATION, GROUP_STABILIZER_SUBGROUP_TRANSLATION,
@@ -9174,7 +9110,7 @@ def setupCosets [HolBase] (D : GroupTheoryDeps) (BBasics : Basics) (BDerived : D
   let LEFT_COSET_ID ← prove
    r"!G h:A->bool.
           h SUBSET group_carrier G ==> left_coset G (group_id G) h = h"
-   (MESON_TAC [RIGHT_COSET_ID, LEFT_COSET_OPPOSITE_GROUP, OPPOSITE_GROUP])
+   (SMT_TAC [RIGHT_COSET_ID, LEFT_COSET_OPPOSITE_GROUP, OPPOSITE_GROUP])
 
   let LEFT_COSET_TRIVIAL ← prove
    r"!G x:A. x IN group_carrier G ==> left_coset G x {group_id G} = {x}"
@@ -9645,7 +9581,7 @@ def setupCosets1 [HolBase] (D : GroupTheoryDeps) (BBasics : Basics) (BDerived : 
    r"!G h x:A.
         h subgroup_of G /\ x IN group_carrier G
         ==> (left_coset G x h subgroup_of G <=> left_coset G x h = h)"
-   (MESON_TAC [LEFT_COSET_EQ_SUBGROUP, subgroup_of, GROUP_ID_IN_LEFT_COSET])
+   (SMT_TAC [GROUP_ID_IN_LEFT_COSET, LEFT_COSET_EQ_SUBGROUP, subgroup_of])
 
   let GROUP_ID_IN_RIGHT_COSET_GEN ← prove
    r"!G h x:A.
@@ -9665,7 +9601,7 @@ def setupCosets1 [HolBase] (D : GroupTheoryDeps) (BBasics : Basics) (BDerived : 
    r"!G h x:A.
         h subgroup_of G /\ x IN group_carrier G
         ==> (right_coset G h x subgroup_of G <=> right_coset G h x = h)"
-   (MESON_TAC [RIGHT_COSET_EQ_SUBGROUP, subgroup_of, GROUP_ID_IN_RIGHT_COSET])
+   (SMT_TAC [GROUP_ID_IN_RIGHT_COSET, RIGHT_COSET_EQ_SUBGROUP, subgroup_of])
 
   let CARD_EQ_LEFT_COSETS ← prove
    r"!G h x y:A.
@@ -10275,7 +10211,7 @@ def setupCosetProducts [HolBase] (D : GroupTheoryDeps) (BBasics : Basics) (BGrou
         CONJ_TAC THEN DISCH_THEN (K ALL_TAC) THEN
         X_GEN_TAC (← q "y:A") THEN DISCH_TAC THEN
         (SUBGOAL_THEN (← q r"(y:A) IN group_carrier G") ASSUME_TAC THENL
-          [ASM SET_TAC [], ASM_SIMP_TAC [GROUP_MUL_RID, GROUP_INV]]) THENL
+          [ASM_SMT_TAC [], ASM_SIMP_TAC [GROUP_MUL_RID, GROUP_INV]]) THENL
          [REMOVE_THEN "*" (MP_TAC o SPECL [← q "y:A", ← q "x:A"]),
           REMOVE_THEN "*" (MP_TAC o SPECL [← q "y:A", ← q r"group_inv G x:A"])] THEN
         ASM_SIMP_TAC [] THEN
@@ -10286,7 +10222,7 @@ def setupCosetProducts [HolBase] (D : GroupTheoryDeps) (BBasics : Basics) (BGrou
         DISCH_THEN (LABEL_TAC "+") THEN CONJ_TAC THEN DISCH_THEN (K ALL_TAC) THEN
         X_GEN_TAC (← q "y:A") THEN DISCH_TAC THEN
         (SUBGOAL_THEN (← q r"(y:A) IN group_carrier G") ASSUME_TAC THENL
-         [ASM SET_TAC [], ALL_TAC]) THENL
+         [ASM_SMT_TAC [], ALL_TAC]) THENL
          [REMOVE_THEN "*" (MP_TAC o SPECL [← q "y:A", ← q "x:A"]),
           REMOVE_THEN "*" (MP_TAC o SPECL [← q "y:A", ← q r"group_inv G x:A"])] THEN
         ASM_SIMP_TAC [LEFT_IMP_EXISTS_THM] THEN
@@ -10296,7 +10232,7 @@ def setupCosetProducts [HolBase] (D : GroupTheoryDeps) (BBasics : Basics) (BGrou
         MAP_EVERY X_GEN_TAC [← q "z':A", ← q "y'':A"] THEN STRIP_TAC THEN
         (SUBGOAL_THEN (← q r"(z':A) IN group_carrier G /\ y'' IN group_carrier G")
          STRIP_ASSUME_TAC THENL
-          [ASM_MESON_TAC [SUBSET, GROUP_CARRIER_SUBGROUP_GENERATED_SUBSET],
+          [ASM_SMT_TAC [SUBSET, GROUP_CARRIER_SUBGROUP_GENERATED_SUBSET],
            ALL_TAC]) THEN
         MAP_EVERY EXISTS_TAC [← q r"group_mul G z z':A", ← q "y'':A"] THEN
         ASM_SIMP_TAC [GROUP_MUL_ASSOC, GROUP_INV] THEN
@@ -10325,7 +10261,7 @@ def setupCosetProducts [HolBase] (D : GroupTheoryDeps) (BBasics : Basics) (BGrou
       DISCH_THEN (MP_TAC o SYM) THEN ASM_SIMP_TAC [GROUP_MUL_LID]] THEN
     DISCH_TAC THEN
     SUBGOAL_THEN (← q r"y':A = group_id G") SUBST_ALL_TAC THENL
-     [ALL_TAC, ASM_MESON_TAC [GROUP_MUL_RID]] THEN
+     [ALL_TAC, ASM_SMT_TAC [GROUP_MUL_RID]] THEN
     FIRST_X_ASSUM (MATCH_MP_TAC o MATCH_MP a4) THEN
     ASM_REWRITE_TAC [IN_INTER] THEN
     SUBGOAL_THEN (← q r"y':A = group_mul G (group_inv G z) x") SUBST1_TAC THENL
@@ -10438,7 +10374,7 @@ def setupNormalSubgroups [HolBase] (D : GroupTheoryDeps) (BBasics : Basics) (BDe
    r"!G n:A->bool.
           abelian_group G ==> (n normal_subgroup_of G <=> n subgroup_of G)"
    (REWRITE_TAC [normal_subgroup_of, left_coset, right_coset, subgroup_of] THEN
-    MESON_TAC [GROUP_SETMUL_SYM, SING_SUBSET])
+    SMT_TAC [GROUP_SETMUL_SYM, SING_SUBSET])
 
   let NORMAL_SUBGROUP_CONJUGATE_ALT ← prove
    r"!G n:A->bool.
@@ -10931,7 +10867,7 @@ def setupConjugate [HolBase] (D : GroupTheoryDeps) (BBasics : Basics) (BDerived 
   let { ASM_MESON_TAC, MESON_TAC, new_definition, .. } := D
   let { CARD_EQ_IMAGE, CARD_EQ_SYM, .. } := D.core1
   let { LEFT_IMP_EXISTS_THM, MONO_EXISTS, .. } := D.core6
-  let { RIGHT_AND_EXISTS_THM, SUBSET, .. } := D.core7
+  let { RIGHT_AND_EXISTS_THM, .. } := D.core7
   let { GROUP_ID, GROUP_MUL, .. } := BBasics
   let { EXISTS_IN_GROUP_CARRIER_INV, .. } := BDerived
   let { GROUP_CONJUGATION_EQ, IMAGE_GROUP_CONJUGATION_BY_ID,
@@ -10999,10 +10935,7 @@ def setupConjugate [HolBase] (D : GroupTheoryDeps) (BBasics : Basics) (BDerived 
 
   let GROUP_CONJUGATE_IMP_CARD_EQ ← prove
    r"!G s t:A->bool. group_conjugate G s t ==> s =_c t"
-   (REWRITE_TAC [group_conjugate] THEN REPEAT STRIP_TAC THEN
-    FIRST_X_ASSUM (SUBST1_TAC o SYM) THEN
-    ONCE_REWRITE_TAC [CARD_EQ_SYM] THEN MATCH_MP_TAC CARD_EQ_IMAGE THEN
-    ASM_MESON_TAC [GROUP_CONJUGATION_EQ, SUBSET])
+   (SMT_TAC [CARD_EQ_IMAGE, CARD_EQ_SYM, GROUP_CONJUGATION_EQ, group_conjugate])
 
   let GROUP_ORBIT_CONJUGATE_STABILIZERS ← prove
    r"!G s (a:A->X->X) x y.
@@ -11551,9 +11484,7 @@ def setupCentralizerNormalizer2 [HolBase] (D : GroupTheoryDeps) (BBasics : Basic
           (!g t. g IN group_carrier G /\ t IN u
                  ==> IMAGE (group_conjugation G g) t IN u)
           ==> group_action G u (IMAGE o group_conjugation G)"
-   (REPEAT STRIP_TAC THEN MATCH_MP_TAC GROUP_ACTION_IMAGE THEN
-    EXISTS_TAC (← q r"group_carrier G:A->bool") THEN
-    ASM_REWRITE_TAC [GROUP_ACTION_CONJUGATION])
+   (SMT_TAC [GROUP_ACTION_CONJUGATION, GROUP_ACTION_IMAGE])
 
   let GROUP_STABILIZER_IMAGE_CONJUGATION ← prove
    r"!G s:A->bool.
@@ -11588,7 +11519,7 @@ def setupCentralizerNormalizer2 [HolBase] (D : GroupTheoryDeps) (BBasics : Basic
           ==> group_orbit G u (IMAGE o group_conjugation G) s =
               \t. t IN u /\ group_conjugate G s t"
    (REPEAT STRIP_TAC THEN REWRITE_TAC [FUN_EQ_THM] THEN
-    REWRITE_TAC [group_orbit, group_conjugate, o_THM] THEN ASM SET_TAC [])
+    REWRITE_TAC [group_orbit, group_conjugate, o_THM] THEN ASM_SMT_TAC [])
 
   let CARD_CONJUGATE_SUBSETS_MUL_GEN ← prove
    r"!G s:A->bool.
@@ -11913,7 +11844,7 @@ def setupQuotientGroups [HolBase] (D : GroupTheoryDeps) (BBasics : Basics) (BDer
           ==> group_zpow (quotient_group G n) (right_coset G n a) k =
               right_coset G n (group_zpow G a k)"
    (REPEAT STRIP_TAC THEN REWRITE_TAC [group_zpow] THEN COND_CASES_TAC THEN
-    ASM_MESON_TAC [QUOTIENT_GROUP_INV, QUOTIENT_GROUP_POW, GROUP_POW])
+    ASM_SMT_TAC [QUOTIENT_GROUP_INV, QUOTIENT_GROUP_POW, GROUP_POW])
 
   let QUOTIENT_GROUP_TRANSITION ← prove
    r"!G u v.
@@ -12028,9 +11959,7 @@ def setupQuotientGroups [HolBase] (D : GroupTheoryDeps) (BBasics : Basics) (BDer
    r"!G n:A->bool.
           n normal_subgroup_of G
           ==> group_carrier(quotient_group G n) <=_c group_carrier G"
-   (REPEAT GEN_TAC THEN
-    DISCH_THEN (MP_TAC o MATCH_MP GROUP_EPIMORPHISM_RIGHT_COSET) THEN
-    REWRITE_TAC [CARD_LE_GROUP_EPIMORPHIC_IMAGE])
+   (SMT_TAC [CARD_LE_GROUP_EPIMORPHIC_IMAGE, GROUP_EPIMORPHISM_RIGHT_COSET])
 
   let CARD_QUOTIENT_GROUP_DIVIDES ← prove
    r"!G n:A->bool.
@@ -12074,7 +12003,7 @@ def setupQuotientGroups [HolBase] (D : GroupTheoryDeps) (BBasics : Basics) (BDer
                                (\(s,t). s CROSS t)"
    (← do
     pure (REPEAT STRIP_TAC THEN REWRITE_TAC [GROUP_ISOMORPHISM] THEN
-     REWRITE_TAC [GROUP_HOMOMORPHISM, (← SET_RULE
+     REWRITE_TAC [GROUP_HOMOMORPHISM, (← SMT []
      (← q r"(IMAGE f s SUBSET t /\ P) /\ IMAGE f s = t /\ Q <=>
       IMAGE f s SUBSET t /\ t SUBSET IMAGE f s /\ P /\ Q"))] THEN
      REWRITE_TAC [SUBSET, FORALL_IN_IMAGE] THEN
@@ -12114,7 +12043,7 @@ def setupQuotientGroups [HolBase] (D : GroupTheoryDeps) (BBasics : Basics) (BDer
      REWRITE_TAC [CARTESIAN_PRODUCT_EQ, CARTESIAN_PRODUCT_EQ_EMPTY] THEN
      REWRITE_TAC [(← MESON [] (← q r"(?x. P x /\ Q x) <=> ~(!x. P x ==> ~Q x)"))] THEN
      ASM_CASES_TAC (← q r"!i. i IN k ==> (h:K->A->bool) i subgroup_of G i") THENL
-      [ASM_SIMP_TAC [RIGHT_COSET_NONEMPTY], ASM_MESON_TAC []] THEN
+      [ASM_SIMP_TAC [RIGHT_COSET_NONEMPTY], ASM_SMT_TAC []] THEN
      REWRITE_TAC [RIGHT_IMP_FORALL_THM, PRODUCT_GROUP, IMP_IMP] THEN
      REWRITE_TAC [FORALL_CARTESIAN_PRODUCT_ELEMENTS] THEN
      REWRITE_TAC [CARTESIAN_PRODUCT_EQ_EMPTY, GROUP_CARRIER_NONEMPTY]))
@@ -12128,7 +12057,7 @@ def setupQuotientGroups [HolBase] (D : GroupTheoryDeps) (BBasics : Basics) (BDer
                 (cartesian_product k)"
    (← do
     pure (REPEAT STRIP_TAC THEN REWRITE_TAC [GROUP_ISOMORPHISM] THEN
-     REWRITE_TAC [GROUP_HOMOMORPHISM, (← SET_RULE
+     REWRITE_TAC [GROUP_HOMOMORPHISM, (← SMT []
      (← q r"(IMAGE f s SUBSET t /\ P) /\ IMAGE f s = t /\ Q <=>
       IMAGE f s SUBSET t /\ t SUBSET IMAGE f s /\ P /\ Q"))] THEN
      REWRITE_TAC [SUBSET, FORALL_IN_IMAGE] THEN
@@ -12146,7 +12075,7 @@ def setupQuotientGroups [HolBase] (D : GroupTheoryDeps) (BBasics : Basics) (BDer
        X_GEN_TAC (← q "y:K->A") THEN DISCH_THEN (STRIP_ASSUME_TAC o GSYM) THEN
        EXISTS_TAC (← q r"RESTRICTION k (y:K->A)") THEN
        REWRITE_TAC [← REWRITE_RULE [IN] RESTRICTION_IN_EXTENSIONAL] THEN
-       SIMP_TAC [RESTRICTION] THEN ASM_MESON_TAC [],
+       SIMP_TAC [RESTRICTION] THEN ASM_SMT_TAC [],
        X_GEN_TAC (← q "x:K->A") THEN
        REWRITE_TAC [IN_ELIM_THM, IN_IMAGE, CARTESIAN_PRODUCT_EQ] THEN
        REWRITE_TAC [IN_ELIM_THM, cartesian_product] THEN STRIP_TAC THEN EXISTS_TAC
@@ -12200,7 +12129,7 @@ def setupQuotientGroups [HolBase] (D : GroupTheoryDeps) (BBasics : Basics) (BDer
      (← q r"n SUBSET {x | x IN s /\ f x = z}
           ==> z IN h ==> n SUBSET {x | x IN s /\ f x IN h}")) THEN
          ASM_SIMP_TAC [QUOTIENT_GROUP, SUBSET, IN_ELIM_THM] THEN
-         ASM_MESON_TAC [RIGHT_COSET_EQ_SUBGROUP, normal_subgroup_of,
+         ASM_SMT_TAC [RIGHT_COSET_EQ_SUBGROUP, normal_subgroup_of,
                        subgroup_of, SUBSET],
          REWRITE_TAC [SIMPLE_IMAGE] THEN
          MATCH_MP_TAC SUBGROUP_OF_EPIMORPHIC_PREIMAGE THEN
@@ -12392,14 +12321,14 @@ def setupKernelsImages1 [HolBase] (D : GroupTheoryDeps) (BBasics : Basics) (BDer
           !x. x IN group_carrier G /\ f x = group_id G' ==> x = group_id G"
    (REPEAT GEN_TAC THEN REWRITE_TAC [GROUP_MONOMORPHISM, group_kernel] THEN
     MP_TAC (← ISPEC (← q "G:A group") GROUP_ID) THEN
-    REWRITE_TAC [group_homomorphism] THEN SET_TAC [])
+    REWRITE_TAC [group_homomorphism] THEN SMT_TAC [])
 
   let GROUP_MONOMORPHISM_ALT_EQ ← prove
    r"!G G' f:A->B.
           group_monomorphism (G,G') f <=>
           group_homomorphism (G,G') f /\
           !x. x IN group_carrier G ==> (f x = group_id G' <=> x = group_id G)"
-   (MESON_TAC [GROUP_MONOMORPHISM_ALT, group_homomorphism])
+   (SMT_TAC [GROUP_MONOMORPHISM_ALT, group_homomorphism])
 
   let GROUP_EPIMORPHISM ← prove
    r"!G G' (f:A->B).
@@ -12414,7 +12343,7 @@ def setupKernelsImages1 [HolBase] (D : GroupTheoryDeps) (BBasics : Basics) (BDer
           group_homomorphism(G,G') f /\
           group_carrier G' SUBSET group_image (G,G') f"
    (REWRITE_TAC [GROUP_EPIMORPHISM, group_homomorphism, group_image] THEN
-    MESON_TAC [SUBSET_ANTISYM_EQ])
+    SMT_TAC [SUBSET_ANTISYM_EQ])
 
   let GROUP_ISOMORPHISM_EPIMORPHISM_ALT ← prove
    r"!G G' (f:A->B).
@@ -12443,11 +12372,11 @@ def setupKernelsImages1 [HolBase] (D : GroupTheoryDeps) (BBasics : Basics) (BDer
         (!x. x IN group_carrier G /\ f x = group_id G' ==> x = group_id G)"
    (REPEAT GEN_TAC THEN ASM_CASES_TAC (← q "group_homomorphism (G,G') (f:A->B)") THENL
      [ALL_TAC,
-      ASM_MESON_TAC [GROUP_HOMOMORPHISM, GROUP_ISOMORPHISM, SUBSET_REFL]] THEN
+      ASM_SMT_TAC [GROUP_HOMOMORPHISM, GROUP_ISOMORPHISM, SUBSET_REFL]] THEN
     ASM_REWRITE_TAC [GROUP_ISOMORPHISM_GROUP_KERNEL_GROUP_IMAGE,
                     group_kernel, group_image] THEN
     RULE_ASSUM_TAC (REWRITE_RULE [group_homomorphism]) THEN
-    MP_TAC (← ISPEC (← q "G:A group") GROUP_ID) THEN ASM SET_TAC [])
+    MP_TAC (← ISPEC (← q "G:A group") GROUP_ID) THEN ASM_SMT_TAC [])
 
   let SUBGROUP_GROUP_KERNEL ← prove
    r"!G G' (f:A->B).
@@ -12605,7 +12534,7 @@ def setupKernelsImages1 [HolBase] (D : GroupTheoryDeps) (BBasics : Basics) (BDer
       ASM_MESON_TAC [CARD_EQ_GROUP_MONOMORPHIC_IMAGE,
                     FINITE_GROUP_MONOMORPHIC_PREIMAGE],
       MATCH_MP_TAC LAGRANGE_THEOREM THEN
-      ASM_MESON_TAC [SUBGROUP_GROUP_IMAGE, group_monomorphism]])
+      ASM_SMT_TAC [SUBGROUP_GROUP_IMAGE, group_monomorphism]])
 
   let CARD_DIVIDES_GROUP_EPIMORPHIC_IMAGE ← prove
    r"!G H (f:A->B).
@@ -12660,7 +12589,7 @@ structure KernelsImages2 where
 def setupKernelsImages2 [HolBase] (D : GroupTheoryDeps) (BBasics : Basics) (BDerived : Derived) (BTotalized : Totalized) (BSubgroups : Subgroups) (BSubgroupGenerated : SubgroupGenerated) (BSubgroupGen1 : SubgroupGen1) (BHomomorphisms : Homomorphisms) (BHomomorphisms1 : Homomorphisms1) (BHomomorphisms2 : Homomorphisms2) (BIso1 : Iso1) (BIso2 : Iso2) (BSetwise1 : Setwise1) (BSetwise2 : Setwise2) (BCosets : Cosets) (BNormalSubgroups : NormalSubgroups) (BNormalSubgroups2 : NormalSubgroups2) (BQuotientGroups : QuotientGroups) (BKernelsImages1 : KernelsImages1) :
     ExceptT String IO KernelsImages2 := do
   -- @@SCOPE BEGIN
-  let { ASM_MESON_TAC, MESON, MESON_TAC, SET_TAC, .. } := D
+  let { ASM_MESON_TAC, SET_TAC, .. } := D
   let { CHOICE_DEF, .. } := D.core1
   let { EQ_IMP, .. } := D.core2
   let { EXTENSION, EXTENSIONAL, FINITE_EMPTY, FINITE_FUNSPACE, FINITE_IMAGE_INJ_EQ,
@@ -12810,8 +12739,7 @@ def setupKernelsImages2 [HolBase] (D : GroupTheoryDeps) (BBasics : Basics) (BDer
         group_homomorphism(G,G') f
         ==> (quotient_group G (group_kernel (G,G') f)) isomorphic_group
             (subgroup_generated G' (group_image (G,G') f))"
-   (REWRITE_TAC [isomorphic_group] THEN
-    MESON_TAC [FIRST_GROUP_ISOMORPHISM_THEOREM_EXPLICIT])
+   (SMT_TAC [FIRST_GROUP_ISOMORPHISM_THEOREM_EXPLICIT, isomorphic_group])
 
   let FIRST_GROUP_EPIMORPHISM_THEOREM_EXPLICIT ← prove
    r"!G G' (f:A->B).
@@ -12893,7 +12821,7 @@ def setupKernelsImages2 [HolBase] (D : GroupTheoryDeps) (BBasics : Basics) (BDer
          REWRITE_TAC [group_kernel, IN_ELIM_THM] THEN STRIP_TAC THEN
          ASM_SIMP_TAC [] THEN MATCH_MP_TAC GROUP_MUL_LID THEN ASM SET_TAC [],
          ALL_TAC] THEN
-       MATCH_MP_TAC (← MESON [FINITE_IMAGE_INJ_EQ, FINITE_SUBSET]
+       MATCH_MP_TAC (← SMT [FINITE_IMAGE_INJ_EQ, FINITE_SUBSET]
         (← q r"!(w:(K->B)->(K->bool)->B) s t.
              (!x y. x IN s /\ y IN s /\ w x = w y ==> x = y) /\
              IMAGE w s SUBSET t /\ FINITE t ==> FINITE s")) THEN
@@ -12911,11 +12839,11 @@ def setupKernelsImages2 [HolBase] (D : GroupTheoryDeps) (BBasics : Basics) (BDer
            REWRITE_TAC [RESTRICTION] THEN
            SUBGOAL_THEN (← q r"right_coset G n (x:K) IN C") (fun th => REWRITE_TAC [th])
            THENL
-            [EXPAND_TAC "C" THEN REWRITE_TAC [IN_ELIM_THM] THEN ASM_MESON_TAC [],
+            [EXPAND_TAC "C" THEN REWRITE_TAC [IN_ELIM_THM] THEN ASM_SMT_TAC [],
              ASM_SIMP_TAC []],
            UNDISCH_TAC (← q r"(f:K->B) IN s") THEN UNDISCH_TAC (← q r"(g:K->B) IN s") THEN
            EXPAND_TAC "s" THEN REWRITE_TAC [IN_ELIM_THM, EXTENSIONAL] THEN
-           ASM SET_TAC []],
+           ASM_SMT_TAC []],
          REWRITE_TAC [SUBSET, FORALL_IN_IMAGE] THEN X_GEN_TAC (← q r"f:K->B") THEN
          DISCH_TAC THEN REWRITE_TAC [IN_ELIM_THM] THEN SIMP_TAC [RESTRICTION] THEN
          X_GEN_TAC (← q r"c:K->bool") THEN DISCH_TAC THEN
@@ -13159,7 +13087,7 @@ def setupSubgroupCorrespondence [HolBase] (D : GroupTheoryDeps) (BBasics : Basic
       EXPAND_TAC "j" THEN CONJ_TAC THENL
        [MATCH_MP_TAC SUBGROUP_OF_HOMOMORPHIC_PREIMAGE THEN ASM_MESON_TAC [],
         REWRITE_TAC [SUBSET, group_kernel, IN_ELIM_THM] THEN
-        ASM_MESON_TAC [IN_SUBGROUP_ID]]])
+        ASM_SMT_TAC [IN_SUBGROUP_ID]]])
 
   let NORMAL_SUBGROUP_OF_HOMOMORPHIC_PREIMAGE ← prove
    r"!G H (f:A->B) j.
@@ -13167,7 +13095,7 @@ def setupSubgroupCorrespondence [HolBase] (D : GroupTheoryDeps) (BBasics : Basic
           ==> {x | x IN group_carrier G /\ f x IN j} normal_subgroup_of G"
    (REPEAT GEN_TAC THEN REWRITE_TAC [NORMAL_SUBGROUP_MUL_SYM] THEN
     STRIP_TAC THEN CONJ_TAC THENL
-     [ASM_MESON_TAC [SUBGROUP_OF_HOMOMORPHIC_PREIMAGE], ALL_TAC] THEN
+     [ASM_SMT_TAC [SUBGROUP_OF_HOMOMORPHIC_PREIMAGE], ALL_TAC] THEN
     FIRST_ASSUM (MP_TAC o MATCH_MP GROUP_HOMOMORPHISM_MUL) THEN
     SIMP_TAC [IN_ELIM_THM, GROUP_MUL] THEN
     RULE_ASSUM_TAC (REWRITE_RULE [group_homomorphism]) THEN ASM SET_TAC [])
@@ -13265,7 +13193,7 @@ def setupSubgroupCorrespondence [HolBase] (D : GroupTheoryDeps) (BBasics : Basic
         REWRITE_TAC [IN_ELIM_THM, ← GSYM group_div] THEN
         ASM_SIMP_TAC [GROUP_DIV] THEN
         ASM_SIMP_TAC [GROUP_HOMOMORPHISM_DIV],
-        ASM_MESON_TAC [RIGHT_COSET, SUBSET]],
+        ASM_SMT_TAC [RIGHT_COSET, SUBSET]],
       ALL_TAC] THEN
     SUBGOAL_THEN
      (← q r"{right_coset G {x | x IN group_carrier G /\ f x IN k} x |x|
@@ -13358,7 +13286,7 @@ def setupSubgroupCorrespondence [HolBase] (D : GroupTheoryDeps) (BBasics : Basic
           ==> (j normal_subgroup_of G <=> k normal_subgroup_of H)"
    (REPEAT STRIP_TAC THEN EQ_TAC THENL
      [DISCH_TAC,
-      ASM_MESON_TAC [NORMAL_SUBGROUP_OF_HOMOMORPHIC_PREIMAGE,
+      ASM_SMT_TAC [NORMAL_SUBGROUP_OF_HOMOMORPHIC_PREIMAGE,
                     group_epimorphism]] THEN
     SUBGOAL_THEN (← q r"k = IMAGE (f:A->B) j") SUBST1_TAC THENL
      [ALL_TAC, ASM_MESON_TAC [NORMAL_SUBGROUP_OF_EPIMORPHIC_IMAGE]] THEN
@@ -13773,7 +13701,7 @@ structure TrivialHomomorphisms where
 def setupTrivialHomomorphisms [HolBase] (D : GroupTheoryDeps) (BBasics : Basics) (BHomomorphisms : Homomorphisms) (BHomomorphisms1 : Homomorphisms1) (BHomomorphisms2 : Homomorphisms2) (BKernelsImages1 : KernelsImages1) :
     ExceptT String IO TrivialHomomorphisms := do
   -- @@SCOPE BEGIN
-  let { MESON_TAC, SET_RULE, SET_TAC, new_definition, .. } := D
+  let { SET_RULE, SET_TAC, new_definition, .. } := D
   let { EQ_SYM_EQ, .. } := D.core2
   let { GROUP_CARRIER_NONEMPTY, GROUP_ID, TRIVIAL_GROUP_ALT, trivial_group, .. } := BBasics
   let { group_epimorphism, group_homomorphism, group_monomorphism, .. } := BHomomorphisms
@@ -13803,14 +13731,14 @@ def setupTrivialHomomorphisms [HolBase] (D : GroupTheoryDeps) (BBasics : Basics)
           group_kernel(G,G') f = group_carrier G"
    (REPEAT GEN_TAC THEN
     REWRITE_TAC [trivial_homomorphism, group_kernel, group_homomorphism] THEN
-    SET_TAC [])
+    SMT_TAC [])
 
   let TRIVIAL_HOMOMORPHISM_GROUP_IMAGE ← prove
    r"!(f:A->B) G G'.
           trivial_homomorphism(G,G') f <=>
           group_homomorphism(G,G') f /\
           group_image(G,G') f = {group_id G'}"
-   (MESON_TAC [TRIVIAL_HOMOMORPHISM_GROUP_KERNEL, GROUP_KERNEL_IMAGE_TRIVIAL])
+   (SMT_TAC [GROUP_KERNEL_IMAGE_TRIVIAL, TRIVIAL_HOMOMORPHISM_GROUP_KERNEL])
 
   let TRIVIAL_HOMOMORPHISM_TRIVIAL ← prove
    r"!G H. trivial_homomorphism (G,H) (\x. group_id H)"
@@ -14040,12 +13968,7 @@ def setupGroupElementOrder [HolBase] (D : GroupTheoryDeps) (BBasics : Basics) (B
         x IN group_carrier G
         ==> (group_element_order G x = d <=>
              !n. group_pow G x n = group_id G <=> d divides n)"
-   (← do
-     pure (
-      REPEAT STRIP_TAC THEN
-      FIRST_ASSUM (ASSUME_TAC o MATCH_MP GROUP_POW_EQ_ID) THEN
-      EQ_TAC THENL [ASM_MESON_TAC [], ASM_REWRITE_TAC []] THEN
-      MESON_TAC [DIVIDES_ANTISYM, (← NUMBER_RULE (← q r"(n:num) divides n"))]))
+   (SMT_TAC [DIVIDES_ANTISYM, GROUP_POW_EQ_ID])
 
   let GROUP_ELEMENT_ORDER_EQ_1 ← prove
    r"!G (x:A).
@@ -14157,17 +14080,17 @@ structure GroupElementOrder2 where
 def setupGroupElementOrder2 [HolBase] (D : GroupTheoryDeps) (BBasics : Basics) (BDerived : Derived) (BPow : Pow) (BAbelian : Abelian) (BGroupRule : GroupRule) (BHomomorphisms : Homomorphisms) (BHomomorphisms1 : Homomorphisms1) (BHomomorphisms2 : Homomorphisms2) (BIso1 : Iso1) (BKernelsImages1 : KernelsImages1) (BGroupElementOrder : GroupElementOrder) :
     ExceptT String IO GroupElementOrder2 := do
   -- @@SCOPE BEGIN
-  let { ARITH_RULE, ASM_ARITH_TAC, ASM_MESON_TAC, INDUCT_TAC, MESON, MESON_TAC,
+  let { ARITH_RULE, ASM_MESON_TAC, INDUCT_TAC, MESON, MESON_TAC,
         NUMBER_RULE, NUMBER_TAC, NUM_RING, TAUT, .. } := D
   let { ARITH, .. } := D.core1
-  let { CONTRAPOS_THM, DIVIDES_ANTISYM, DIVIDES_DIV_MULT, DIVIDES_GCD_RIGHT,
-        DIVIDES_LE, DIVIDES_TRANS, DIVISION, DIV_MULT, EQ_TRANS, ETA_AX, .. } := D.core2
+  let { DIVIDES_ANTISYM, DIVIDES_DIV_MULT, DIVIDES_GCD_RIGHT,
+        DIVIDES_LE, DIVIDES_TRANS, DIV_MULT, EQ_TRANS, ETA_AX, .. } := D.core2
   let { FORALL_IN_IMAGE, .. } := D.core3
   let { IMP_CONJ, .. } := D.core4
-  let { LEFT_IMP_EXISTS_THM, LE_1, MULT_SYM, .. } := D.core6
+  let { MULT_SYM, .. } := D.core6
   let { SUBSET, divides, .. } := D.core7
   let { GROUP_ID, GROUP_MUL, GROUP_MUL_LID, GROUP_MUL_LINV, GROUP_MUL_RID, .. } := BBasics
-  let { GROUP_LINV_EQ, GROUP_POW, GROUP_POW_1, GROUP_POW_2, GROUP_POW_ADD,
+  let { GROUP_LINV_EQ, GROUP_POW, GROUP_POW_1, GROUP_POW_2,
         GROUP_POW_ID, GROUP_POW_MUL, GROUP_POW_POW, group_pow, .. } := BDerived
   let { GROUP_MUL_POW, .. } := BPow
   let { abelian_group, .. } := BAbelian
@@ -14258,7 +14181,7 @@ def setupGroupElementOrder2 [HolBase] (D : GroupTheoryDeps) (BBasics : Basics) (
     ASM_SIMP_TAC [← GSYM GROUP_POW_EQ_ID] THEN
     FIRST_ASSUM (MP_TAC o GSYM o MATCH_MP GROUP_HOMOMORPHISM_POW) THEN
     ASM_SIMP_TAC [GROUP_POW_ELEMENT_ORDER] THEN
-    ASM_MESON_TAC [group_homomorphism])
+    ASM_SMT_TAC [group_homomorphism])
 
   let GROUP_ELEMENT_ORDER_MONOMORPHIC_IMAGE ← prove
    r"!(f:A->B) G H x.
@@ -14349,28 +14272,7 @@ def setupGroupElementOrder2 [HolBase] (D : GroupTheoryDeps) (BBasics : Basics) (
         ==> (group_element_order G x = n <=>
              group_pow G x n = group_id G /\
              !m. 0 < m /\ m < n ==> ~(group_pow G x m = group_id G))"
-   (← do
-     pure (
-      REPEAT STRIP_TAC THEN EQ_TAC THENL
-       [DISCH_THEN (SUBST1_TAC o SYM) THEN
-        ASM_SIMP_TAC [GROUP_POW_ELEMENT_ORDER] THEN
-        ASM_SIMP_TAC [GROUP_POW_EQ_ID] THEN
-        REPEAT STRIP_TAC THEN FIRST_X_ASSUM (MP_TAC o MATCH_MP DIVIDES_LE) THEN
-        ASM_ARITH_TAC,
-        STRIP_TAC THEN ASM_SIMP_TAC [GROUP_ELEMENT_ORDER_UNIQUE] THEN
-        X_GEN_TAC (← q r"m:num") THEN EQ_TAC THEN DISCH_TAC THENL
-         [UNDISCH_TAC (← q r"group_pow G (x:A) m = group_id G") THEN
-          FIRST_ASSUM (MP_TAC o SPEC (← q r"m:num") o MATCH_MP DIVISION) THEN
-          DISCH_THEN (CONJUNCTS_THEN2 SUBST1_TAC ASSUME_TAC) THEN
-          ASM_SIMP_TAC [GROUP_POW_ADD, (← NUMBER_RULE (← q
-       r"(n:num) divides (q * n + r) <=> n divides r"))] THEN
-          ONCE_REWRITE_TAC [MULT_SYM] THEN
-          ASM_SIMP_TAC [GROUP_POW_MUL, GROUP_POW_ID, GROUP_MUL_LID, GROUP_POW] THEN
-          GEN_REWRITE_TAC I [← GSYM CONTRAPOS_THM] THEN
-          DISCH_TAC THEN FIRST_ASSUM MATCH_MP_TAC THEN
-          ASM_MESON_TAC [LE_1, (← NUMBER_RULE (← q r"n divides 0"))],
-          FIRST_X_ASSUM (MP_TAC o GEN_REWRITE_RULE I [divides]) THEN
-          ASM_SIMP_TAC [LEFT_IMP_EXISTS_THM, GROUP_POW_MUL, GROUP_POW_ID]]]))
+   (SMT_TAC [DIVIDES_LE, GROUP_POW_ELEMENT_ORDER, GROUP_POW_EQ_ID, divides])
 
   let GROUP_ELEMENT_ORDER_EQ_2 ← prove
    r"!G x:A.
@@ -14501,7 +14403,7 @@ structure OrderDecomp where
 def setupOrderDecomp [HolBase] (D : GroupTheoryDeps) (BBasics : Basics) (BDerived : Derived) (BPow : Pow) (BAbelian : Abelian) (BGroupRule : GroupRule) (BSubgroupGenerated : SubgroupGenerated) (BProdGroup : ProdGroup) (BSumGroup : SumGroup) (BGroupElementOrder : GroupElementOrder) (BGroupElementOrder2 : GroupElementOrder2) :
     ExceptT String IO OrderDecomp := do
   -- @@SCOPE BEGIN
-  let { ASM_MESON_TAC, INTEGER_TAC, METIS_TAC, NUMBER_RULE, .. } := D
+  let { ASM_MESON_TAC, INTEGER_TAC, NUMBER_RULE, .. } := D
   let { COPRIME_LEXP, DIVIDES_LCM_LEFT, DIVIDES_LE, DIVIDES_REFL, DIV_MULT,
         EXISTS_IN_IMAGE, EXISTS_PAIR_THM, EXISTS_UNIQUE, EXISTS_UNIQUE_THM, .. } := D.core2
   let { FINITE_IMAGE, FINITE_SUBSET, FORALL_IN_IMAGE, FORALL_PAIR_THM, GCD, .. } := D.core3
@@ -14595,7 +14497,7 @@ def setupOrderDecomp [HolBase] (D : GroupTheoryDeps) (BBasics : Basics) (BDerive
     REWRITE_TAC [DIVIDES_LCM_LEFT] THEN REWRITE_TAC [← GSYM LE_ANTISYM] THEN
     CONJ_TAC THENL
      [ASM_MESON_TAC [ABELIAN_GROUP_ELEMENT_ORDER_LCM_EXISTS],
-      ASM_MESON_TAC [DIVIDES_LE, LCM, FINITE_GROUP_ELEMENT_ORDER_NONZERO,
+      ASM_SMT_TAC [DIVIDES_LE, LCM, FINITE_GROUP_ELEMENT_ORDER_NONZERO,
                     LCM_ZERO]])
 
   let ABELIAN_GROUP_ELEMENT_ORDER_DIVIDES_MAXIMAL_ALT ← prove
@@ -14777,7 +14679,7 @@ def setupOrderDecomp [HolBase] (D : GroupTheoryDeps) (BBasics : Basics) (BDerive
                     group_mul G y x = z /\
                     group_pow G x m = group_id G /\
                     group_pow G y n = group_id G"
-   (METIS_TAC [GROUP_ELEMENT_ORDER_COPRIME_DECOMP_DIVIDES, GROUP_POW_EQ_ID])
+   (SMT_TAC [GROUP_ELEMENT_ORDER_COPRIME_DECOMP_DIVIDES, GROUP_POW_EQ_ID])
 
   let GROUP_ELEMENT_ORDER_PRIMEPOW_DECOMP ← prove
    r"!G (z:A) p.
@@ -14956,9 +14858,7 @@ def setupTorsionSubgroups [HolBase] (D : GroupTheoryDeps) (BBasics : Basics) (BD
           (!x. x IN group_carrier G ==> group_element_order G x <= 1) <=>
           (!x. x IN group_carrier G /\ ~(x = group_id G)
                ==> group_element_order G x = 0)"
-   (← do
-      pure (REWRITE_TAC [(← D.ARITH_RULE (← q r"n <= 1 <=> n = 0 \/ n = 1"))] THEN
-       SIMP_TAC [GROUP_ELEMENT_ORDER_EQ_1] THEN MESON_TAC []))
+   (SMT_TAC [GROUP_ELEMENT_ORDER_EQ_1])
 
   let TORSION_FREE_GROUP_ALT ← prove
    r"!G:A group.
@@ -15076,9 +14976,9 @@ def setupCyclicGroups1 [HolBase] (D : GroupTheoryDeps) (BBasics : Basics) (BDeri
   let { INT_OF_NUM_EQ, INT_OF_NUM_LT, INT_OF_NUM_OF_INT, IN_ELIM_THM, IN_SING, IN_UNIV, .. } := D.core5
   let { LEFT_IMP_EXISTS_THM, LT_NZ, MONO_EXISTS, .. } := D.core6
   let { RIGHT_FORALL_IMP_THM, SING_SUBSET, SUBSET, SUBSET_ANTISYM, SUBSET_ANTISYM_EQ,
-        SUBSET_REFL, .. } := D.core7
+        .. } := D.core7
   let { num_WOP, .. } := D.core8
-  let { GROUPS_EQ, GROUP_ID, TRIVIAL_GROUP_SUBSET, trivial_group, .. } := BBasics
+  let { GROUPS_EQ, TRIVIAL_GROUP_SUBSET, trivial_group, .. } := BBasics
   let { group_pow, .. } := BDerived
   let { GROUP_NPOW, GROUP_ZPOW, GROUP_ZPOW_0, GROUP_ZPOW_1, GROUP_ZPOW_ADD,
         GROUP_ZPOW_MUL, GROUP_ZPOW_NEG, .. } := BPow
@@ -15153,9 +15053,7 @@ def setupCyclicGroups1 [HolBase] (D : GroupTheoryDeps) (BBasics : Basics) (BDeri
 
   let TRIVIAL_IMP_CYCLIC_GROUP ← prove
    r"!G:A group. trivial_group G ==> cyclic_group G"
-   (REWRITE_TAC [trivial_group, cyclic_group] THEN
-    REPEAT STRIP_TAC THEN EXISTS_TAC (← q "group_id G:A") THEN
-    ASM_MESON_TAC [SUBGROUP_GENERATED_GROUP_CARRIER, GROUP_ID])
+   (SMT_TAC [SUBGROUP_GENERATED_GROUP_CARRIER, cyclic_group, trivial_group])
 
   let CYCLIC_GROUP_ALT ← prove
    r"!G:A group. cyclic_group G <=> ?x. subgroup_generated G {x} = G"
@@ -15170,10 +15068,7 @@ def setupCyclicGroups1 [HolBase] (D : GroupTheoryDeps) (BBasics : Basics) (BDeri
 
   let CYCLIC_GROUP_GENERATED ← prove
    r"!G x:A. cyclic_group(subgroup_generated G {x})"
-   (REPEAT GEN_TAC THEN REWRITE_TAC [CYCLIC_GROUP_ALT] THEN
-    EXISTS_TAC (← q "x:A") THEN
-    REWRITE_TAC [GROUPS_EQ, ← CONJUNCT2 SUBGROUP_GENERATED] THEN
-    SIMP_TAC [SUBGROUP_GENERATED_IDEMPOT, SUBSET_REFL])
+   (SMT_TAC [CYCLIC_GROUP_ALT, SUBGROUP_GENERATED_IDEMPOT])
 
   let CYCLIC_GROUP_EPIMORPHIC_IMAGE ← prove
    r"!G H (f:A->B).
@@ -15193,12 +15088,7 @@ def setupCyclicGroups1 [HolBase] (D : GroupTheoryDeps) (BBasics : Basics) (BDeri
   let ISOMORPHIC_GROUP_CYCLICITY ← prove
    r"!(G:A group) (H:B group).
         G isomorphic_group H ==> (cyclic_group G <=> cyclic_group H)"
-   (← do
-    let r1 ← REWRITE_RULE [IMP_CONJ] CYCLIC_GROUP_EPIMORPHIC_IMAGE
-    pure (REPEAT STRIP_TAC THEN EQ_TAC THEN
-    MATCH_MP_TAC r1 THEN
-    ASM_MESON_TAC [isomorphic_group, ISOMORPHIC_GROUP_SYM,
-                  GROUP_MONOMORPHISM_EPIMORPHISM]))
+   (SMT_TAC [CYCLIC_GROUP_EPIMORPHIC_IMAGE, GROUP_MONOMORPHISM_EPIMORPHISM, ISOMORPHIC_GROUP_SYM, isomorphic_group])
 
   let SUBGROUP_OF_CYCLIC_GROUP_EXPLICIT ← prove
    r"!G h x:A.
@@ -15859,7 +15749,7 @@ def setupCyclicGroups3 [HolBase] (D : GroupTheoryDeps) (BBasics : Basics) (BDeri
        CONJ_TAC THENL [ASM_MESON_TAC [divides, MULT_SYM], ALL_TAC] THEN
        ASM_SIMP_TAC [GROUP_ELEMENT_ORDER_POW_GEN] THEN
        SIMP_TAC [(← NUMBER_RULE (← q r"k divides g ==> gcd(g:num,k) = k"))] THEN
-       ASM_MESON_TAC [MULT_SYM, DIV_MULT],
+       ASM_SMT_TAC [MULT_SYM, DIV_MULT],
        REWRITE_TAC [LEFT_AND_EXISTS_THM, LEFT_IMP_EXISTS_THM] THEN
        REWRITE_TAC [(← TAUT (← q r"(p /\ q) /\ r <=> q /\ p /\ r"))] THEN
        GEN_REWRITE_TAC I [SWAP_FORALL_THM] THEN X_GEN_TAC (← q r"k1:num") THEN
@@ -15873,8 +15763,8 @@ def setupCyclicGroups3 [HolBase] (D : GroupTheoryDeps) (BBasics : Basics) (BDeri
          pure (GEN_REWRITE_TAC (LAND_CONV o RAND_CONV) [← SYM th])) THEN
        ASM_SIMP_TAC [CARD_CYCLIC_SUBGROUP_ORDER, GROUP_POW,
                     FINITE_SUBGROUP_GENERATED, GROUP_ELEMENT_ORDER_POW_GEN] THEN
-       COND_CASES_TAC THENL [ASM_MESON_TAC [DIVIDES_ZERO, MULT_EQ_0], ALL_TAC] THEN
-       COND_CASES_TAC THENL [ASM_MESON_TAC [DIVIDES_ZERO, MULT_EQ_0], ALL_TAC] THEN
+       COND_CASES_TAC THENL [ASM_SMT_TAC [DIVIDES_ZERO, MULT_EQ_0], ALL_TAC] THEN
+       COND_CASES_TAC THENL [ASM_SMT_TAC [DIVIDES_ZERO, MULT_EQ_0], ALL_TAC] THEN
        ASM_SIMP_TAC [(← NUMBER_RULE (← q r"k divides g ==> gcd(g:num,k) = k"))] THEN
        DISCH_THEN (MP_TAC o MATCH_MP (← NUM_RING
       (← q r"g DIV k2 = g DIV k1
@@ -15889,7 +15779,7 @@ def setupCyclicGroups3 [HolBase] (D : GroupTheoryDeps) (BBasics : Basics) (BDeri
         ==> CARD {h | h subgroup_of G} =
             CARD {d | d divides CARD(group_carrier G)}"
    (← do
-    pure (REPEAT STRIP_TAC THEN MATCH_MP_TAC (← MESON [CARD_IMAGE_INJ]
+    pure (REPEAT STRIP_TAC THEN MATCH_MP_TAC (← SMT [CARD_IMAGE_INJ]
       (← q r"!f. FINITE s /\
           t = IMAGE f s /\
           (!x y. x IN s /\ y IN s /\ f x = f y ==> x = y)
@@ -15923,7 +15813,7 @@ def setupCyclicGroups3 [HolBase] (D : GroupTheoryDeps) (BBasics : Basics) (BDeri
    (SIMP_TAC [MAXIMAL_SUBGROUP_PRIME_INDEX] THEN
     SIMP_TAC [← GSYM TRIVIAL_QUOTIENT_GROUP_EQ] THEN
     SIMP_TAC [TRIVIAL_GROUP_HAS_SIZE_1, QUOTIENT_GROUP, HAS_SIZE] THEN
-    MESON_TAC [prime])
+    SMT_TAC [prime])
 
   let MAXIMAL_PROPER_SUBGROUP_PRIME_INDEX ← prove
    r"!G n:A->bool.
@@ -16331,7 +16221,7 @@ def setupCyclicGroups3 [HolBase] (D : GroupTheoryDeps) (BBasics : Basics) (BDeri
       CONJ_TAC THENL [MATCH_MP_TAC NSUM_EQ THEN ASM_SIMP_TAC [], ALL_TAC] THEN
       REWRITE_TAC [← GSYM NSUM_RESTRICT_SET] THEN
       SUBGOAL_THEN (← q r"{y:A | y IN group_carrier G /\ y IN D} = D") SUBST1_TAC THENL
-       [ASM SET_TAC [], ASM_SIMP_TAC [NSUM_CONST]],
+       [ASM_SMT_TAC [], ASM_SIMP_TAC [NSUM_CONST]],
       ALL_TAC] THEN
     SUBGOAL_THEN
      (← q r"nsum (group_carrier(G:A group))
@@ -16365,13 +16255,13 @@ def setupCyclicGroups3 [HolBase] (D : GroupTheoryDeps) (BBasics : Basics) (BDeri
     CONJ_TAC THENL
      [CONV_TAC SYM_CONV THEN MATCH_MP_TAC CARD_IMAGE_INJ THEN
       ASM_SIMP_TAC [FINITE_RESTRICT] THEN
-      REWRITE_TAC [IN_ELIM_THM] THEN ASM_MESON_TAC [GROUP_CONJUGATION_EQ],
+      REWRITE_TAC [IN_ELIM_THM] THEN ASM_SMT_TAC [GROUP_CONJUGATION_EQ],
       AP_TERM_TAC THEN GEN_REWRITE_TAC I [EXTENSION] THEN X_GEN_TAC (← q r"z:A") THEN
       REWRITE_TAC [IN_IMAGE, IN_ELIM_THM] THEN EQ_TAC THENL
        [STRIP_TAC THEN ASM_REWRITE_TAC [],
         DISCH_TAC THEN EXISTS_TAC (← q r"group_conjugation G (group_inv G g) z:A") THEN
         SUBGOAL_THEN (← q r"(z:A) IN group_carrier G") ASSUME_TAC THENL
-         [ASM SET_TAC [], ALL_TAC] THEN
+         [ASM_SMT_TAC [], ALL_TAC] THEN
         ASM_SIMP_TAC [GROUP_CONJUGATION_RINV, GROUP_CONJUGATION, GROUP_INV]]])
 
   -- @@RETURN BEGIN
@@ -16496,11 +16386,7 @@ def setupFinitelyGenerated [HolBase] (D : GroupTheoryDeps) (BBasics : Basics) (B
    r"!(G:A group) (H:B group).
           G isomorphic_group H
           ==> (finitely_generated_group G <=> finitely_generated_group H)"
-   (REPEAT STRIP_TAC THEN EQ_TAC THEN
-    MATCH_MP_TAC (← REWRITE_RULE [IMP_CONJ]
-       FINITELY_GENERATED_GROUP_EPIMORPHIC_IMAGE) THEN
-    ASM_MESON_TAC [isomorphic_group, ISOMORPHIC_GROUP_SYM,
-                  GROUP_MONOMORPHISM_EPIMORPHISM])
+   (SMT_TAC [FINITELY_GENERATED_GROUP_EPIMORPHIC_IMAGE, GROUP_MONOMORPHISM_EPIMORPHISM, ISOMORPHIC_GROUP_SYM, isomorphic_group])
 
   let FINITELY_GENERATED_GROUP_QUOTIENT_GROUP ← prove
    r"!G n:A->bool.
@@ -16966,7 +16852,7 @@ def setupFinitelyGeneratedSubgroups [HolBase] (D : GroupTheoryDeps) (BBasics : B
      [ASM_REWRITE_TAC [] THEN STRIP_TAC THEN EXISTS_TAC (← q r"{}:A->bool") THEN
       ASM_REWRITE_TAC [FINITE_EMPTY, CARD_CLAUSES, LE_0] THEN
       REWRITE_TAC [GROUPS_EQ, ← CONJUNCT2 SUBGROUP_GENERATED] THEN
-      ASM_MESON_TAC [TRIVIAL_GROUP_SUBGROUP_GENERATED,
+      ASM_SMT_TAC [TRIVIAL_GROUP_SUBGROUP_GENERATED,
                     TRIVIAL_GROUP_SUBGROUP_GENERATED_EMPTY,
                     trivial_group, ← CONJUNCT2 SUBGROUP_GENERATED],
       STRIP_TAC] THEN
@@ -17043,7 +16929,7 @@ def setupFinitelyGeneratedSubgroups [HolBase] (D : GroupTheoryDeps) (BBasics : B
            [RULE_ASSUM_TAC (REWRITE_RULE [group_isomorphisms]) THEN
             ASM_REWRITE_TAC [] THEN EXPAND_TAC "G'" THEN
             REWRITE_TAC [SUBSET, FORALL_IN_IMAGE] THEN
-            ASM_SIMP_TAC [QUOTIENT_GROUP, IN_ELIM_THM] THEN ASM SET_TAC [],
+            ASM_SIMP_TAC [QUOTIENT_GROUP, IN_ELIM_THM] THEN ASM_SMT_TAC [],
             DISCH_THEN SUBST1_TAC] THEN
           TRANS_TAC SUBSET_TRANS (← q r"IMAGE (f:(A->bool)->A) (group_carrier G')") THEN
           CONJ_TAC THENL
@@ -17092,14 +16978,14 @@ def setupFinitelyGeneratedSubgroups [HolBase] (D : GroupTheoryDeps) (BBasics : B
           CONJ_TAC THENL
            [MATCH_MP_TAC IMAGE_SUBSET THEN EXPAND_TAC "G'" THEN
             REWRITE_TAC [SUBSET, FORALL_IN_IMAGE] THEN
-            ASM_SIMP_TAC [QUOTIENT_GROUP, IN_ELIM_THM] THEN ASM SET_TAC [],
+            ASM_SIMP_TAC [QUOTIENT_GROUP, IN_ELIM_THM] THEN ASM_SMT_TAC [],
             RULE_ASSUM_TAC (REWRITE_RULE
              [group_isomorphisms, group_homomorphism]) THEN
-            ASM SET_TAC []],
+            ASM_SMT_TAC []],
           UNDISCH_TAC (← q r"abelian_group(G':(A->bool)group)") THEN
           MATCH_MP_TAC EQ_IMP THEN
           MATCH_MP_TAC ISOMORPHIC_GROUP_ABELIANNESS THEN
-          ASM_MESON_TAC [isomorphic_group, group_isomorphism],
+          ASM_SMT_TAC [isomorphic_group, group_isomorphism],
           MATCH_MP_TAC SUBGROUP_OF_HOMOMORPHIC_IMAGE THEN
           RULE_ASSUM_TAC (REWRITE_RULE [group_isomorphisms]) THEN
           ASM_MESON_TAC []],
@@ -17137,7 +17023,7 @@ def setupFinitelyGeneratedSubgroups [HolBase] (D : GroupTheoryDeps) (BBasics : B
         AP_TERM_TAC THEN AP_TERM_TAC THEN REWRITE_TAC [← GSYM IMAGE_o] THEN
         MATCH_MP_TAC a5 THEN
         RULE_ASSUM_TAC (REWRITE_RULE [group_isomorphisms]) THEN
-        REWRITE_TAC [o_THM] THEN ASM SET_TAC [],
+        REWRITE_TAC [o_THM] THEN ASM_SMT_TAC [],
         SIMP_TAC [SUBGROUP_GENERATED_IDEMPOT_GEN] THEN DISCH_TAC] THEN
         REWRITE_TAC [GROUPS_EQ, ← CONJUNCT2 SUBGROUP_GENERATED] THEN
         MP_TAC (← ISPECL [(← q r"G'':A group"), (← q r"G':(A->bool)group"), (← q r"g:A->(A->bool)"),
@@ -17156,7 +17042,7 @@ def setupFinitelyGeneratedSubgroups [HolBase] (D : GroupTheoryDeps) (BBasics : B
         AP_TERM_TAC THEN AP_TERM_TAC THEN REWRITE_TAC [← GSYM IMAGE_o] THEN
         MATCH_MP_TAC a6 THEN
         RULE_ASSUM_TAC (REWRITE_RULE [group_isomorphisms]) THEN
-        REWRITE_TAC [o_THM] THEN ASM SET_TAC []],
+        REWRITE_TAC [o_THM] THEN ASM_SMT_TAC []],
       ALL_TAC] THEN
     ASM_SIMP_TAC [CARRIER_SUBGROUP_GENERATED_SUBGROUP] THEN
     REWRITE_TAC [LEFT_IMP_EXISTS_THM, IMP_CONJ] THEN
@@ -17187,7 +17073,7 @@ def setupFinitelyGeneratedSubgroups [HolBase] (D : GroupTheoryDeps) (BBasics : B
       DISCH_THEN (X_CHOOSE_THEN (← q r"b:A") MP_TAC) THEN
       ASM_CASES_TAC (← q r"(b:A) IN h") THENL
        [SUBGOAL_THEN (← q r"(b:A) IN group_carrier G") ASSUME_TAC THENL
-         [ASM SET_TAC [], ALL_TAC] THEN
+         [ASM_SMT_TAC [], ALL_TAC] THEN
         DISCH_THEN (fun th => tactic_of do pure (EXISTS_TAC (← q r"b:A") THEN MP_TAC (← CONJUNCT2 th))) THEN
         ASM_REWRITE_TAC [] THEN MATCH_MP_TAC a7 THEN
         CONJ_TAC THENL
@@ -17218,17 +17104,17 @@ def setupFinitelyGeneratedSubgroups [HolBase] (D : GroupTheoryDeps) (BBasics : B
       ALL_TAC] THEN
     EXISTS_TAC (← q r"(b:A) INSERT t") THEN
     ASM_REWRITE_TAC [FINITE_INSERT] THEN
-    CONJ_TAC THENL [ASM SET_TAC [], ALL_TAC] THEN
+    CONJ_TAC THENL [ASM_SMT_TAC [], ALL_TAC] THEN
     ASM_SIMP_TAC [CARD_CLAUSES] THEN CONJ_TAC THENL
      [UNDISCH_TAC (← q r"CARD(t:A->bool) < n") THEN ARITH_TAC, ALL_TAC] THEN
     REWRITE_TAC [GROUPS_EQ, ← CONJUNCT2 SUBGROUP_GENERATED] THEN
     MATCH_MP_TAC SUBSET_ANTISYM THEN CONJ_TAC THENL
-     [MATCH_MP_TAC SUBGROUP_GENERATED_MONO THEN ASM SET_TAC [],
+     [MATCH_MP_TAC SUBGROUP_GENERATED_MONO THEN ASM_SMT_TAC [],
       MATCH_MP_TAC SUBGROUP_GENERATED_MINIMAL] THEN
     REWRITE_TAC [SUBGROUP_SUBGROUP_GENERATED] THEN
     REWRITE_TAC [SUBSET] THEN X_GEN_TAC (← q r"x:A") THEN DISCH_TAC THEN
     SUBGOAL_THEN (← q r"(x:A) IN group_carrier G") ASSUME_TAC THENL
-     [ASM SET_TAC [], ALL_TAC] THEN
+     [ASM_SMT_TAC [], ALL_TAC] THEN
     MP_TAC (← ISPECL [(← q r"G:A group"), (← q r"G':(A->bool) group"),
                    (← q r"right_coset G (c:A->bool)"),
                    (← q r"group_carrier (subgroup_generated G t):A->bool")]
@@ -17240,12 +17126,12 @@ def setupFinitelyGeneratedSubgroups [HolBase] (D : GroupTheoryDeps) (BBasics : B
                      (← q r"right_coset G (c:A->bool)"), (← q r"t:A->bool")]
         SUBGROUP_GENERATED_BY_HOMOMORPHIC_IMAGE) THEN
       ASM_REWRITE_TAC [] THEN
-      ANTS_TAC THENL [ASM SET_TAC [], DISCH_THEN (SUBST1_TAC o SYM)] THEN
+      ANTS_TAC THENL [ASM_SMT_TAC [], DISCH_THEN (SUBST1_TAC o SYM)] THEN
       EXPAND_TAC "h'" THEN
       MP_TAC (← ISPECL [(← q r"G:A group"), (← q r"G':(A->bool) group"),
                      (← q r"right_coset G (c:A->bool)"), (← q r"h:A->bool")]
         SUBGROUP_GENERATED_BY_HOMOMORPHIC_IMAGE) THEN
-      ANTS_TAC THENL [ASM SET_TAC [], DISCH_THEN SUBST1_TAC] THEN
+      ANTS_TAC THENL [ASM_SMT_TAC [], DISCH_THEN SUBST1_TAC] THEN
       MATCH_MP_TAC FUN_IN_IMAGE THEN
       MATCH_MP_TAC SUBGROUP_GENERATED_INC_GEN THEN ASM_REWRITE_TAC [],
       REWRITE_TAC [group_setmul, IN_ELIM_THM, LEFT_IMP_EXISTS_THM]] THEN
@@ -17269,7 +17155,7 @@ def setupFinitelyGeneratedSubgroups [HolBase] (D : GroupTheoryDeps) (BBasics : B
     ASM_REWRITE_TAC [IN_INTER] THEN
     SUBGOAL_THEN (← q r"z:A = group_mul G (group_inv G y) x") SUBST1_TAC THENL
      [EXPAND_TAC "x" THEN GROUP_TAC THEN
-      ASM_MESON_TAC [SUBSET, GROUP_CARRIER_SUBGROUP_GENERATED_SUBSET],
+      ASM_SMT_TAC [SUBSET, GROUP_CARRIER_SUBGROUP_GENERATED_SUBSET],
       ALL_TAC] THEN
     MATCH_MP_TAC IN_SUBGROUP_MUL THEN ASM_REWRITE_TAC [] THEN
     MATCH_MP_TAC IN_SUBGROUP_INV THEN ASM_REWRITE_TAC [] THEN
@@ -17431,7 +17317,7 @@ def setupFinitelyGeneratedMaximal [HolBase] (D : GroupTheoryDeps) (BBasics : Bas
        (← q r"group_carrier(subgroup_generated G (s:A->bool)) SUBSET n")
       MP_TAC THENL
        [MATCH_MP_TAC SUBGROUP_GENERATED_MINIMAL THEN
-        ASM_MESON_TAC [subgroup_of, SUBSET_TRANS],
+        ASM_SMT_TAC [subgroup_of, SUBSET_TRANS],
         ASM_REWRITE_TAC [] THEN MATCH_MP_TAC a3 THEN
         ASM_MESON_TAC [SUBGROUP_OF_IMP_SUBSET]],
       DISCH_THEN (MP_TAC o SPEC (← q r"a:A") o GEN_REWRITE_RULE I [EXTENSION])] THEN
@@ -17539,7 +17425,7 @@ structure IntegerGroup where
 def setupIntegerGroup [HolBase] (D : GroupTheoryDeps) (BBasics : Basics) (BDerived : Derived) (BPow : Pow) (BAbelian : Abelian) (BSubgroupGen1 : SubgroupGen1) (BHomomorphisms : Homomorphisms) (BHomomorphisms1 : Homomorphisms1) (BHomomorphisms2 : Homomorphisms2) (BIso1 : Iso1) (BGroupElementOrder : GroupElementOrder) (BCyclicGroups1 : CyclicGroups1) (BCyclicGroups2 : CyclicGroups2) :
     ExceptT String IO IntegerGroup := do
   -- @@SCOPE BEGIN
-  let { ASM_MESON_TAC, INDUCT_TAC, INT_ARITH, INT_ARITH_TAC, MESON, MESON_TAC, SET_TAC,
+  let { INDUCT_TAC, INT_ARITH, INT_ARITH_TAC, MESON, MESON_TAC, SET_TAC,
         new_definition, .. } := D
   let { AND_FORALL_THM, .. } := D.core1
   let { CONTRAPOS_THM, ETA_AX, .. } := D.core2
@@ -17668,12 +17554,7 @@ def setupIntegerGroup [HolBase] (D : GroupTheoryDeps) (BBasics : Basics) (BDeriv
            x IN group_carrier G
            ==> group_isomorphism (integer_group,subgroup_generated G {x})
                                  (group_zpow G x)"
-   (REPEAT STRIP_TAC THEN
-    FIRST_ASSUM (MP_TAC o MATCH_MP GROUP_EPIMORPHISM_GROUP_ZPOW) THEN
-    SIMP_TAC [← GSYM GROUP_MONOMORPHISM_EPIMORPHISM,
-             group_monomorphism, group_epimorphism] THEN
-    DISCH_THEN (K ALL_TAC) THEN REWRITE_TAC [INTEGER_GROUP, IN_UNIV] THEN
-    ASM_MESON_TAC [INFINITE_CYCLIC_SUBGROUP_ALT])
+   (SMT_TAC [GROUP_EPIMORPHISM_GROUP_ZPOW, GROUP_MONOMORPHISM_EPIMORPHISM, INFINITE_CYCLIC_SUBGROUP_ALT, group_epimorphism, group_monomorphism])
 
   let ISOMORPHIC_GROUP_INFINITE_CYCLIC_INTEGER ← prove
    r"!G:A group.
@@ -18016,12 +17897,12 @@ structure CyclicInteger where
 def setupCyclicInteger [HolBase] (D : GroupTheoryDeps) (BBasics : Basics) (BPow : Pow) (BSubgroupGenerated : SubgroupGenerated) (BIso1 : Iso1) (BIso2 : Iso2) (BKernelsImages1 : KernelsImages1) (BGroupElementOrder : GroupElementOrder) (BCyclicGroups1 : CyclicGroups1) (BCyclicGroups2 : CyclicGroups2) (BIntegerGroup : IntegerGroup) (BIntegerModGroup : IntegerModGroup) :
     ExceptT String IO CyclicInteger := do
   -- @@SCOPE BEGIN
-  let { ASM_ARITH_TAC, ASM_MESON_TAC, INTEGER_RULE, MESON, MESON_TAC, SET_RULE,
+  let { ASM_MESON_TAC, INTEGER_RULE, MESON, MESON_TAC, SET_RULE,
         SET_TAC, .. } := D
   let { CARD_EQ_0, CARD_IMAGE_INJ, CARD_NUMSEG_LT, CARD_SUBSET_EQ, CONJ_ASSOC, .. } := D.core1
   let { COUNTABLE_IMAGE, DIVIDES_LE, .. } := D.core2
   let { FINITE_INT_SEG, FINITE_NUMSEG_LT, FINITE_SUBSET, FORALL_IN_GSPEC,
-        FORALL_IN_IMAGE, FUN_EQ_THM, HAS_SIZE, .. } := D.core3
+        FORALL_IN_IMAGE, HAS_SIZE, .. } := D.core3
   let { IMP_CONJ, INFINITE, INT_COUNTABLE, INT_EXISTS_POS, INT_FORALL_POS, .. } := D.core4
   let { INT_OF_NUM_EQ, INT_OF_NUM_LT, INT_POS, INT_REM_DIV, IN_ELIM_THM, IN_IMAGE, .. } := D.core5
   let { LE_1, NOT_LE, .. } := D.core6
@@ -18150,15 +18031,12 @@ def setupCyclicInteger [HolBase] (D : GroupTheoryDeps) (BBasics : Basics) (BPow 
     FIRST_ASSUM (MP_TAC o SPEC (← q r"n:num") o MATCH_MP (← REWRITE_RULE [IMP_CONJ]
           ISOMORPHIC_GROUP_HAS_ORDER)) THEN
     REWRITE_TAC [FINITE_INTEGER_MOD_GROUP, HAS_SIZE] THEN
-    MESON_TAC [ORDER_INTEGER_MOD_GROUP]))
+    SMT_TAC [ORDER_INTEGER_MOD_GROUP]))
 
   let ISOMORPHIC_INTEGER_MOD_GROUPS ← prove
    r"!m n. integer_mod_group m isomorphic_group integer_mod_group n <=>
            m = n"
-   (REWRITE_TAC [ISOMORPHIC_GROUP_INTEGER_MOD_GROUP, HAS_SIZE, INFINITE,
-                FINITE_INTEGER_MOD_GROUP, CYCLIC_GROUP_INTEGER_MOD_GROUP] THEN
-    REPEAT GEN_TAC THEN ASM_CASES_TAC (← q r"n = 0") THEN
-    ASM_SIMP_TAC [ORDER_INTEGER_MOD_GROUP] THEN ASM_ARITH_TAC)
+   (SMT_TAC [CYCLIC_GROUP_INTEGER_MOD_GROUP, FINITE_INTEGER_MOD_GROUP, HAS_SIZE, INFINITE, ISOMORPHIC_GROUP_INTEGER_MOD_GROUP, ORDER_INTEGER_MOD_GROUP])
 
   let ISOMORPHIC_FINITE_CYCLIC_GROUPS ← prove
    r"!(G:A group) (H:B group).
@@ -18199,10 +18077,7 @@ def setupCyclicInteger [HolBase] (D : GroupTheoryDeps) (BBasics : Basics) (BPow 
           ==> (cyclic_group G <=>
                ?a. a IN group_carrier G /\
                    group_element_order G a = CARD(group_carrier G))"
-   (REPEAT STRIP_TAC THEN REWRITE_TAC [cyclic_group] THEN
-    AP_TERM_TAC THEN GEN_REWRITE_TAC I [FUN_EQ_THM] THEN
-    X_GEN_TAC (← q r"a:A") THEN ASM_CASES_TAC (← q r"(a:A) IN group_carrier G") THEN
-    ASM_SIMP_TAC [SUBGROUP_GENERATED_ELEMENT_ORDER])
+   (SMT_TAC [SUBGROUP_GENERATED_ELEMENT_ORDER, cyclic_group])
 
   let FINITE_CYCLIC_GROUP_POWERS ← prove
    r"!G (a:A).
@@ -18439,9 +18314,7 @@ def setupCyclicProd [HolBase] (D : GroupTheoryDeps) (BBasics : Basics) (BDerived
    r"!G a:A. prime p /\ (group_carrier G) HAS_SIZE p /\ a IN group_carrier G
              ==> group_element_order G a =
                  if a = group_id G then 1 else CARD(group_carrier G)"
-   (REWRITE_TAC [HAS_SIZE] THEN
-    MESON_TAC [GROUP_ELEMENT_ORDER_ID, SUBGROUP_GENERATED_ELEMENT_ORDER,
-              CYCLIC_PRIME_ORDER_GROUP])
+   (SMT_TAC [CYCLIC_PRIME_ORDER_GROUP, GROUP_ELEMENT_ORDER_ID, HAS_SIZE, SUBGROUP_GENERATED_ELEMENT_ORDER])
 
   let GENERATOR_INTEGER_MOD_GROUP ← prove
    r"!n a. subgroup_generated (integer_mod_group n) {a} = integer_mod_group n <=>
@@ -18641,7 +18514,7 @@ def setupPgroup [HolBase] (D : GroupTheoryDeps) (BBasics : Basics) (BProdGroup :
     MAP_EVERY X_GEN_TAC [(← q r"p:num"), (← q r"x:K->A")] THEN
     SIMP_TAC [GROUP_ELEMENT_ORDER_SUM_GROUP, PRIME_DIVIDES_ITERATE_LCM_GEN] THEN
     REWRITE_TAC [SUM_GROUP_CLAUSES, IN_CARTESIAN_PRODUCT, IN_ELIM_THM] THEN
-    ASM_MESON_TAC [pgroup, DIVIDES_TRANS])
+    ASM_SMT_TAC [pgroup, DIVIDES_TRANS])
 
   let PGROUP_SING ← prove
    r"!(G:A group) p.
@@ -18834,7 +18707,7 @@ def setupSylowCount [HolBase] (D : GroupTheoryDeps) (BBasics : Basics) (BGroupRu
         (!h r. (h:A->bool) subgroup_of G /\ CARD h = r <=>
                h subgroup_of G /\ h HAS_SIZE r)")
        (fun th => REWRITE_TAC [th]) THENL
-        [ASM_MESON_TAC [subgroup_of, HAS_SIZE, FINITE_SUBSET], ALL_TAC] THEN
+        [ASM_SMT_TAC [subgroup_of, HAS_SIZE, FINITE_SUBSET], ALL_TAC] THEN
       FIRST_ASSUM (MP_TAC o MATCH_MP (← REWRITE_RULE [IMP_CONJ]
         NSUM_CARD_GROUP_ORBITS)) THEN
       ASM_REWRITE_TAC [] THEN DISCH_THEN (SUBST1_TAC o SYM) THEN
@@ -19067,9 +18940,7 @@ def setupSylow [HolBase] (D : GroupTheoryDeps) (BBasics : Basics) (BDerived : De
           FINITE(group_carrier G)
           ==> (pgroup s G <=>
                !p. prime p /\ p divides CARD(group_carrier G) ==> p IN s)"
-   (REWRITE_TAC [pgroup] THEN
-    ASM_MESON_TAC [CAUCHY_GROUP_THEOREM, GROUP_ELEMENT_ORDER_DIVIDES_GROUP_ORDER,
-                  DIVIDES_PRIME_PRIME, DIVIDES_TRANS])
+   (SMT_TAC [CAUCHY_GROUP_THEOREM, DIVIDES_PRIME_PRIME, DIVIDES_TRANS, GROUP_ELEMENT_ORDER_DIVIDES_GROUP_ORDER, pgroup])
 
   let FINITE_PGROUP_SING ← prove
    r"!(G:A group) p.
@@ -19206,7 +19077,7 @@ def setupPowering [HolBase] (D : GroupTheoryDeps) (BHomomorphisms : Homomorphism
         ==> (group_monomorphism (G,G) (\x. group_pow G x n) <=>
              coprime(n,CARD(group_carrier G)))"
    (SIMP_TAC [group_monomorphism, ABELIAN_GROUP_HOMOMORPHISM_POWERING] THEN
-    MESON_TAC [FINITE_GROUP_POW_INJECTIVE_EQ])
+    SMT_TAC [FINITE_GROUP_POW_INJECTIVE_EQ])
 
   let ABELIAN_GROUP_MONOMORPHISM_POWERING ← prove
    r"!(G:A group) n.
@@ -19341,7 +19212,7 @@ def setupSylow2 [HolBase] (D : GroupTheoryDeps) (BBasics : Basics) (BGroupRule :
   -- @@SCOPE BEGIN
   let { ARITH_RULE, ASM_MESON_TAC, DIVIDES_CONV, HAS_SIZE_CONV, MESON_TAC, NUMBER_RULE,
         NUM_REDUCE_CONV, SET_RULE, SET_TAC, TAUT, .. } := D
-  let { ARITH_EQ, CARD_DELETE, CARD_DIFF, CARD_EQ_0, CARD_EQ_CARD_IMP, CARD_EQ_SYM,
+  let { ARITH_EQ, CARD_DELETE, CARD_DIFF, CARD_EQ_0, CARD_EQ_CARD_IMP,
         CARD_IMAGE_INJ, CARD_IMAGE_LE, CARD_SING, CARD_SUBSET_EQ, CARD_SUBSET_LE,
         CARD_UNIONS, CONG, .. } := D.core1
   let { DELETE_SUBSET, DE_MORGAN_THM, DIVIDES_DIVIDES_DIV, DIVIDES_LE, EQ_IMP,
@@ -19455,7 +19326,7 @@ def setupSylow2 [HolBase] (D : GroupTheoryDeps) (BBasics : Basics) (BGroupRule :
     ASM_REWRITE_TAC [] THEN MATCH_MP_TAC MONO_EXISTS THEN
     X_GEN_TAC (← q r"a:A") THEN STRIP_TAC THEN ASM_REWRITE_TAC [] THEN
     CONV_TAC SYM_CONV THEN MATCH_MP_TAC CARD_SUBSET_LE THEN
-    ASM_MESON_TAC [FINITE_IMAGE, FINITE_SUBSET, CARD_IMAGE_LE, subgroup_of])
+    ASM_SMT_TAC [FINITE_IMAGE, FINITE_SUBSET, CARD_IMAGE_LE, subgroup_of])
 
   let SYLOW_THEOREM_CONJUGATE ← prove
    r"!(G:A group) p k h h'.
@@ -19478,12 +19349,7 @@ def setupSylow2 [HolBase] (D : GroupTheoryDeps) (BBasics : Basics) (BGroupRule :
       index p (CARD(group_carrier G)) = k /\
       h subgroup_of G /\ CARD h = p EXP k
       ==> (h' subgroup_of G /\ CARD h' = p EXP k <=> group_conjugate G h h')"
-   (REPEAT STRIP_TAC THEN EQ_TAC THEN STRIP_TAC THENL
-     [ASM_MESON_TAC [SYLOW_THEOREM_CONJUGATE], ALL_TAC] THEN
-    CONJ_TAC THENL [ASM_MESON_TAC [GROUP_CONJUGATE_SUBGROUP_OF], ALL_TAC] THEN
-    FIRST_X_ASSUM (MP_TAC o MATCH_MP GROUP_CONJUGATE_IMP_CARD_EQ) THEN
-    ONCE_REWRITE_TAC [CARD_EQ_SYM] THEN
-    ASM_MESON_TAC [CARD_EQ_CARD_IMP, FINITE_SUBSET, SUBGROUP_OF_IMP_SUBSET])
+   (SMT_TAC [CARD_EQ_CARD_IMP, FINITE_SUBSET, GROUP_CONJUGATE_IMP_CARD_EQ, GROUP_CONJUGATE_SUBGROUP_OF, SUBGROUP_OF_IMP_SUBSET, SYLOW_THEOREM_CONJUGATE])
 
   let NORMAL_PGROUP_SUBSET_COPRIME_INDEX ← prove
    r"!G n c p m j.
@@ -19556,7 +19422,7 @@ def setupSylow2 [HolBase] (D : GroupTheoryDeps) (BBasics : Basics) (BGroupRule :
                     GROUP_HOMOMORPHISM_CONJUGATION],
       wPart lhand (fun t => do lhand (← rand t)) CARD_IMAGE_INJ THEN
       ASM_REWRITE_TAC [] THEN DISCH_THEN MATCH_MP_TAC THEN
-      ASM_MESON_TAC [GROUP_CONJUGATION_EQ, SUBSET, FINITE_SUBSET, subgroup_of]]))
+      ASM_SMT_TAC [GROUP_CONJUGATION_EQ, SUBSET, FINITE_SUBSET, subgroup_of]]))
 
   let SYLOW_THEOREM_NORMAL_UNIQUE ← prove
    r"!(G:A group) p k h h'.
@@ -20004,7 +19870,7 @@ def setupPGroupCentre [HolBase] (D : GroupTheoryDeps) (BBasics : Basics) (BDeriv
      r"(!x. x IN s ==> f x = g x) /\
         (IMAGE g s SUBSET s ==> IMAGE g s = s)
         ==> ((!x. x IN s ==> f x IN s) <=> IMAGE g s = s)")
-    let a3 ← MESON [IN_SUBGROUP_INV, subgroup_of, SUBSET, GROUP_INV_INV] (← q
+    let a3 ← SMT [IN_SUBGROUP_INV, subgroup_of, SUBSET, GROUP_INV_INV] (← q
      r"h subgroup_of G /\ ((!x. x IN h ==> P(group_inv G x)) <=> Q)
         ==> ((!x. x IN h ==> P x) <=> Q)")
     let a2 ← SET_RULE (← q
@@ -20060,7 +19926,7 @@ def setupPGroupCentre [HolBase] (D : GroupTheoryDeps) (BBasics : Basics) (BDeriv
       MATCH_MP_TAC CARD_SUBSET_EQ THEN
       REPEAT (CONJ_TAC THENL [FIRST_X_ASSUM ACCEPT_TAC, ALL_TAC]) THEN
       MATCH_MP_TAC CARD_IMAGE_INJ THEN
-      ASM_MESON_TAC [GROUP_CONJUGATION_EQ, GROUP_INV],
+      ASM_SMT_TAC [GROUP_CONJUGATION_EQ, GROUP_INV],
       wPart lhand (fun t => do lhand (← rand t)) LAGRANGE_THEOREM_LEFT_DIV THEN
       ASM_SIMP_TAC [CARRIER_SUBGROUP_GENERATED_SUBGROUP, GROUP_NORMALIZER_SUBSET,
                    SUBGROUP_GROUP_NORMALIZER, FINITE_GROUP_NORMALIZER,
@@ -20184,7 +20050,7 @@ def setupPgroupNormalizer [HolBase] (D : GroupTheoryDeps) (BBasics : Basics) (BD
                       GROUP_HOMOMORPHISM_CONJUGATION],
         ASM_MESON_TAC [NORMAL_SUBGROUP_CONJUGATION, IMAGE_SUBSET, SUBSET_TRANS],
         wPart lhand (fun t => do lhand (← rand t)) CARD_IMAGE_INJ THEN
-        ASM_MESON_TAC [GROUP_CONJUGATION_EQ, SUBSET, subgroup_of, FINITE_SUBSET]],
+        ASM_SMT_TAC [GROUP_CONJUGATION_EQ, SUBSET, subgroup_of, FINITE_SUBSET]],
       DISCH_THEN (X_CHOOSE_THEN (← q r"x:A") STRIP_ASSUME_TAC) THEN
       SUBGOAL_THEN (← q r"(x:A) IN group_carrier G") ASSUME_TAC THENL
        [ASM_MESON_TAC [SUBSET, normal_subgroup_of, subgroup_of], ALL_TAC] THEN
@@ -20323,7 +20189,7 @@ def setupGroupDisjointSum [HolBase] (D : GroupTheoryDeps) (BBasics : Basics) (BD
      [ASM_SIMP_TAC [← GSYM group_div, GROUP_DIV_EQ_ID,
                    GROUP_INV_EQ_ID, IMP_CONJ] THEN
       MESON_TAC [],
-      ASM_MESON_TAC [GROUP_INV_INV]])
+      ASM_SMT_TAC [GROUP_INV_INV]])
 
   let GROUP_DISJOINT_SUM_CANCEL ← prove
    r"!G g h:A->bool.
@@ -20371,7 +20237,7 @@ def setupGroupDisjointSum [HolBase] (D : GroupTheoryDeps) (BBasics : Basics) (BD
     MAP_EVERY X_GEN_TAC [(← q r"x:A"), (← q r"y:A")] THEN STRIP_TAC THEN
     (SUBGOAL_THEN (← q r"(x:A) IN group_carrier G /\ y IN group_carrier G /\
                   g SUBSET group_carrier G /\ h SUBSET group_carrier G")
-     STRIP_ASSUME_TAC THENL [ASM_MESON_TAC [subgroup_of, SUBSET], ALL_TAC]) THEN
+     STRIP_ASSUME_TAC THENL [ASM_SMT_TAC [subgroup_of, SUBSET], ALL_TAC]) THEN
     REWRITE_TAC [← GSYM GROUP_SETMUL_SING] THENL
      [ASM_SIMP_TAC [GROUP_SETMUL_ASSOC, GROUP_SETMUL, SING_SUBSET] THEN
       TRANS_TAC EQ_TRANS (← q r"group_setmul G (group_setmul G {x:A} g) {y}") THEN
@@ -20425,7 +20291,7 @@ def setupGroupDisjointSum [HolBase] (D : GroupTheoryDeps) (BBasics : Basics) (BD
     DISCH_THEN (X_CHOOSE_THEN (← q r"y':A") (STRIP_ASSUME_TAC o GSYM)) THEN
     DISCH_THEN (MP_TAC o SPEC (← q r"x:A")) THEN ASM_REWRITE_TAC [] THEN
     DISCH_THEN (X_CHOOSE_THEN (← q r"x':A") (STRIP_ASSUME_TAC o GSYM)) THEN
-    ASM_MESON_TAC []))
+    ASM_SMT_TAC []))
 
   let GROUP_SUM_NORMAL_EQ_COMMUTING ← prove
    r"!G g h:A->bool.
@@ -20434,12 +20300,7 @@ def setupGroupDisjointSum [HolBase] (D : GroupTheoryDeps) (BBasics : Basics) (BD
         g INTER h SUBSET {group_id G}
         ==> (g normal_subgroup_of G /\ h normal_subgroup_of G <=>
              !x y. x IN g /\ y IN h ==> group_mul G x y = group_mul G y x)"
-   (REPEAT STRIP_TAC THEN EQ_TAC THEN STRIP_TAC THENL
-     [MATCH_MP_TAC GROUP_SUM_NORMAL_IMP_COMMUTING THEN ASM_REWRITE_TAC [],
-      MATCH_MP_TAC GROUP_SUM_COMMUTING_IMP_NORMAL THEN
-      ASM_REWRITE_TAC []])
-
-  -- @@RETURN BEGIN
+   (SMT_TAC [GROUP_SUM_COMMUTING_IMP_NORMAL, GROUP_SUM_NORMAL_IMP_COMMUTING])
   return { GROUP_DISJOINT_SUM_ALT, GROUP_DISJOINT_SUM_ID, GROUP_DISJOINT_SUM_CANCEL,
            GROUP_SUM_COMMUTING_IMP_NORMAL, GROUP_SUM_NORMAL_IMP_COMMUTING,
            GROUP_SUM_NORMAL_EQ_COMMUTING }
@@ -20462,12 +20323,12 @@ structure GroupMulMorphism where
 def setupGroupMulMorphism [HolBase] (D : GroupTheoryDeps) (BBasics : Basics) (BAbelian : Abelian) (BGroupRule : GroupRule) (BSubgroups : Subgroups) (BSubgroupGenerated : SubgroupGenerated) (BSubgroupGen1 : SubgroupGen1) (BSubgroupGen2 : SubgroupGen2) (BProdGroup : ProdGroup) (BHomomorphisms : Homomorphisms) (BHomomorphisms1 : Homomorphisms1) (BHomomorphisms2 : Homomorphisms2) (BSetwise1 : Setwise1) (BNormalSubgroups : NormalSubgroups) (BGroupDisjointSum : GroupDisjointSum) :
     ExceptT String IO GroupMulMorphism := do
   -- @@SCOPE BEGIN
-  let { ASM_MESON_TAC, MESON_TAC, SET_TAC, TAUT, .. } := D
+  let { ASM_MESON_TAC, MESON_TAC, SET_TAC, .. } := D
   let { CONJ_SYM, EXISTS_PAIR_THM, .. } := D.core2
   let { EXTENSION, FORALL_IN_IMAGE, FORALL_PAIR_THM, .. } := D.core3
   let { IN_CROSS, IN_IMAGE, .. } := D.core5
   let { PAIR_EQ, .. } := D.core6
-  let { SUBSET, SUBSET_REFL, .. } := D.core7
+  let { SUBSET, .. } := D.core7
   let { GROUP_MUL, GROUP_MUL_ASSOC, .. } := BBasics
   let { abelian_group, .. } := BAbelian
   let { GROUP_TAC, .. } := BGroupRule
@@ -20527,8 +20388,7 @@ def setupGroupMulMorphism [HolBase] (D : GroupTheoryDeps) (BBasics : Basics) (BA
               (prod_group (subgroup_generated G g) (subgroup_generated G h),G)
               (\(x,y). group_mul G x y) <=>
               !x y. x IN g /\ y IN h ==> group_mul G x y = group_mul G y x)"
-   (REPEAT STRIP_TAC THEN REWRITE_TAC [GROUP_HOMOMORPHISM_GROUP_MUL_GEN] THEN
-    ASM_MESON_TAC [subgroup_of, SUBSET])
+   (SMT_TAC [GROUP_HOMOMORPHISM_GROUP_MUL_GEN, subgroup_of])
 
   let GROUP_HOMOMORPHISM_GROUP_MUL ← prove
    r"!G g h:A->bool.
@@ -20578,10 +20438,7 @@ def setupGroupMulMorphism [HolBase] (D : GroupTheoryDeps) (BBasics : Basics) (BA
              g INTER h = {group_id G} /\
              group_setmul G g h = group_carrier G /\
              !x y. x IN g /\ y IN h ==> group_mul G x y = group_mul G y x)"
-   (REWRITE_TAC [← GSYM GROUP_MONOMORPHISM_EPIMORPHISM] THEN
-    ASM_SIMP_TAC [GROUP_EPIMORPHISM_GROUP_MUL_EQ,
-                  GROUP_MONOMORPHISM_GROUP_MUL_EQ] THEN
-    CONV_TAC TAUT)
+   (SMT_TAC [GROUP_EPIMORPHISM_GROUP_MUL_EQ, GROUP_MONOMORPHISM_EPIMORPHISM, GROUP_MONOMORPHISM_GROUP_MUL_EQ])
 
   let GROUP_ISOMORPHISM_GROUP_MUL_EQ ← prove
    r"!G g h:A->bool.
@@ -20592,14 +20449,7 @@ def setupGroupMulMorphism [HolBase] (D : GroupTheoryDeps) (BBasics : Basics) (BA
              g normal_subgroup_of G /\ h normal_subgroup_of G /\
              g INTER h = {group_id G} /\
              group_setmul G g h = group_carrier G)"
-   (← do
-    let a1 ← TAUT (← q
-     r"(i /\ s ==> (n /\ n' <=> c))
-      ==> (i /\ s /\ c <=> n /\ n' /\ i /\ s)")
-    pure (SIMP_TAC [GROUP_ISOMORPHISM_GROUP_MUL_ALT] THEN REPEAT STRIP_TAC THEN
-    MATCH_MP_TAC a1 THEN
-    STRIP_TAC THEN MATCH_MP_TAC GROUP_SUM_NORMAL_EQ_COMMUTING THEN
-    ASM_REWRITE_TAC [SUBSET_REFL]))
+   (SMT_TAC [GROUP_ISOMORPHISM_GROUP_MUL_ALT, GROUP_SUM_NORMAL_EQ_COMMUTING])
 
   let GROUP_ISOMORPHISM_GROUP_MUL_GEN ← prove
    r"!G g h:A->bool.
@@ -20917,7 +20767,7 @@ def setupGroupSumHomomorphism [HolBase] (D : GroupTheoryDeps) (BBasics : Basics)
         CONJ_TAC THEN AP_THM_TAC THEN AP_TERM_TAC THEN
         GEN_REWRITE_TAC I [EXTENSION] THEN
         REWRITE_TAC [IN_INSERT, IN_ELIM_THM, NOT_IN_EMPTY] THEN
-        ASM_MESON_TAC [GROUP_INV_EQ_ID, GROUP_ID],
+        ASM_SMT_TAC [GROUP_INV_EQ_ID, GROUP_ID],
         ALL_TAC] THEN
       REWRITE_TAC [group_sum] THEN
       ABBREV_TAC (← q r"(<<=) = @l. woset l /\ fld l = (:K)") THEN
@@ -20938,7 +20788,7 @@ def setupGroupSumHomomorphism [HolBase] (D : GroupTheoryDeps) (BBasics : Basics)
         [SIMP_TAC [FINITE_RESTRICT, FINITE_SING] THEN
          ASM_REWRITE_TAC [IN_SING, FORALL_UNWIND_THM2] THEN
          FIRST_X_ASSUM (MP_TAC o GEN_REWRITE_RULE I [woset]) THEN
-         ASM_REWRITE_TAC [IN_UNIV] THEN ASM_MESON_TAC [],
+         ASM_REWRITE_TAC [IN_UNIV] THEN ASM_SMT_TAC [],
          DISCH_THEN SUBST1_TAC])) THEN
       ASM_SIMP_TAC [GROUP_INV, IN_SING, GROUP_PRODUCT_SING] THEN GROUP_TAC,
       DISCH_TAC THEN REWRITE_TAC [GROUP_HOMOMORPHISM, SUM_GROUP_CLAUSES] THEN
@@ -20950,10 +20800,10 @@ def setupGroupSumHomomorphism [HolBase] (D : GroupTheoryDeps) (BBasics : Basics)
       ASM_REWRITE_TAC [] THEN ANTS_TAC THENL
        [GEN_REWRITE_TAC I [CONJ_ASSOC] THEN CONJ_TAC THENL
          [CONJ_TAC THEN FIRST_X_ASSUM (MATCH_MP_TAC o MATCH_MP a3) THEN
-          ASM SET_TAC [],
+          ASM_SMT_TAC [],
           ALL_TAC] THEN
         CONJ_TAC THENL
-         [ASM_MESON_TAC [GROUP_CARRIER_SUBGROUP_GENERATED_SUBSET, SUBSET],
+         [ASM_SMT_TAC [GROUP_CARRIER_SUBGROUP_GENERATED_SUBSET, SUBSET],
           FIRST_X_ASSUM (MATCH_MP_TAC o MATCH_MP
             (← REWRITE_RULE [IMP_CONJ] PAIRWISE_IMP)) THEN
           ASM SET_TAC []],
@@ -21155,7 +21005,7 @@ def setupGroupSumEpimorphism [HolBase] (D : GroupTheoryDeps) (BAbelian : Abelian
     SIMP_TAC [GROUP_HOMOMORPHISM_GROUP_SUM_GEN] THEN
     SIMP_TAC [← GSYM SUBGROUP_EPIMORPHISM_GROUP_SUM_GEN] THEN
     REWRITE_TAC [group_epimorphism, SUBGROUP_GENERATED_EQ] THEN
-    MESON_TAC [])
+    SMT_TAC [])
 
   let GROUP_EPIMORPHISM_GROUP_SUM_EQ ← prove
    r"!k l G (h:K->A->bool).
@@ -21211,7 +21061,7 @@ structure GroupSumMonomorphism where
 def setupGroupSumMonomorphism [HolBase] (D : GroupTheoryDeps) (BBasics : Basics) (BDerived : Derived) (BAbelian : Abelian) (BGroupRule : GroupRule) (BGroupProduct : GroupProduct) (BGroupProductClauses : GroupProductClauses) (BSubgroups : Subgroups) (BSubgroupGenerated : SubgroupGenerated) (BSubgroupGen1 : SubgroupGen1) (BSubgroupGen2 : SubgroupGen2) (BSumGroup : SumGroup) (BHomomorphisms : Homomorphisms) (BHomomorphisms2 : Homomorphisms2) (BKernelsImages1 : KernelsImages1) (BGroupDisjointSum : GroupDisjointSum) (BGroupSumHomomorphism : GroupSumHomomorphism) (BGroupSumEpimorphism : GroupSumEpimorphism) :
     ExceptT String IO GroupSumMonomorphism := do
   -- @@SCOPE BEGIN
-  let { ASM_MESON_TAC, MESON, SET_RULE, SET_TAC, TAUT, .. } := D
+  let { MESON, SET_RULE, SET_TAC, TAUT, .. } := D
   let { CONJ_ASSOC, .. } := D.core1
   let { DELETE_SUBSET, .. } := D.core2
   let { EXTENSION, FINITE_INSERT, FINITE_SUBSET, FUN_EQ_THM, .. } := D.core3
@@ -21278,7 +21128,7 @@ def setupGroupSumMonomorphism [HolBase] (D : GroupTheoryDeps) (BBasics : Basics)
       REWRITE_TAC [SUBSET, IN_INTER, IN_SING] THEN
       X_GEN_TAC (← q r"x:A") THEN STRIP_TAC THEN
       SUBGOAL_THEN (← q r"(x:A) IN group_carrier G") ASSUME_TAC THENL
-       [ASM_MESON_TAC [GROUP_CARRIER_SUBGROUP_GENERATED_SUBSET, SUBSET],
+       [ASM_SMT_TAC [GROUP_CARRIER_SUBGROUP_GENERATED_SUBSET, SUBSET],
         ALL_TAC] THEN
       MP_TAC (← ISPECL [(← q r"k DELETE (i:K)"), (← q r"k:K->bool"), (← q r"G:A group"),
                      (← q r"h:K->A->bool")] SUBGROUP_EPIMORPHISM_GROUP_SUM_GEN) THEN
@@ -21297,7 +21147,7 @@ def setupGroupSumMonomorphism [HolBase] (D : GroupTheoryDeps) (BBasics : Basics)
        [CONJ_TAC THENL
          [REWRITE_TAC [SUM_GROUP_CLAUSES, IN_ELIM_THM] THEN
           REWRITE_TAC [RESTRICTION_IN_CARTESIAN_PRODUCT] THEN CONJ_TAC THENL
-           [ASM_MESON_TAC [GROUP_INV, SUBGROUP_GENERATED], ALL_TAC] THEN
+           [ASM_SMT_TAC [GROUP_INV, SUBGROUP_GENERATED], ALL_TAC] THEN
           FIRST_X_ASSUM (MATCH_MP_TAC o MATCH_MP a3) THEN
           EXISTS_TAC (← q r"i:K") THEN REWRITE_TAC [SUBSET, IN_ELIM_THM] THEN
           SIMP_TAC [IMP_CONJ, RESTRICTION, ← CONJUNCT2 SUBGROUP_GENERATED] THEN
@@ -21316,7 +21166,7 @@ def setupGroupSumMonomorphism [HolBase] (D : GroupTheoryDeps) (BBasics : Basics)
               ASM_REWRITE_TAC [] THEN STRIP_TAC THEN
               MATCH_MP_TAC GROUP_COMMUTES_INV THEN
               FIRST_X_ASSUM (MP_TAC o GEN_REWRITE_RULE I [pairwise]) THEN
-              ASM_MESON_TAC []],
+              ASM_SMT_TAC []],
             ASM_SIMP_TAC [RESTRICTION_THM, a5] THEN
             DISCH_THEN SUBST1_TAC] THEN
           ASM_SIMP_TAC [GROUP_INV, IN_DELETE] THEN
@@ -21341,11 +21191,11 @@ def setupGroupSumMonomorphism [HolBase] (D : GroupTheoryDeps) (BBasics : Basics)
          [FIRST_X_ASSUM (MATCH_MP_TAC o MATCH_MP (← REWRITE_RULE [IMP_CONJ]
             FINITE_SUBSET)) THEN SET_TAC [],
           FIRST_X_ASSUM (MP_TAC o GEN_REWRITE_RULE I [pairwise]) THEN
-          REWRITE_TAC [IN_DELETE] THEN ASM_MESON_TAC []],
+          REWRITE_TAC [IN_DELETE] THEN ASM_SMT_TAC []],
         DISCH_THEN (MP_TAC o SYM)] THEN
       ASM_SIMP_TAC [RESTRICTION_THM, IN_DELETE, a7] THEN
       COND_CASES_TAC THENL
-       [ASM_MESON_TAC [GROUP_CARRIER_SUBGROUP_GENERATED_SUBSET, SUBSET],
+       [ASM_SMT_TAC [GROUP_CARRIER_SUBGROUP_GENERATED_SUBSET, SUBSET],
         DISCH_TAC THEN CONV_TAC SYM_CONV] THEN
       FIRST_X_ASSUM (MP_TAC o SPEC (← q r"i:K") o
         GEN_REWRITE_RULE (BINDER_CONV o RAND_CONV) [EXTENSION]) THEN
@@ -21355,7 +21205,7 @@ def setupGroupSumMonomorphism [HolBase] (D : GroupTheoryDeps) (BBasics : Basics)
         (← ONCE_REWRITE_RULE [IMP_CONJ_ALT] (← REWRITE_RULE [CONJ_ASSOC]
           GROUP_RINV_UNIQUE))) THEN
       REWRITE_TAC [GROUP_SUM] THEN ANTS_TAC THENL
-       [ASM_MESON_TAC [GROUP_CARRIER_SUBGROUP_GENERATED_SUBSET, SUBSET],
+       [ASM_SMT_TAC [GROUP_CARRIER_SUBGROUP_GENERATED_SUBSET, SUBSET],
         DISCH_THEN (SUBST1_TAC o SYM)] THEN
       MATCH_MP_TAC IN_SUBGROUP_INV THEN
       REWRITE_TAC [SUBGROUP_SUBGROUP_GENERATED] THEN
@@ -21380,7 +21230,7 @@ def setupGroupSumMonomorphism [HolBase] (D : GroupTheoryDeps) (BBasics : Basics)
                      {group_id G})"
    (SIMP_TAC [GROUP_MONOMORPHISM_GROUP_SUM_GEN,
              CARRIER_SUBGROUP_GENERATED_SUBGROUP] THEN
-    REWRITE_TAC [subgroup_of, pairwise] THEN SET_TAC [])
+    REWRITE_TAC [subgroup_of, pairwise] THEN SMT_TAC [])
 
   let GROUP_MONOMORPHISM_GROUP_SUM ← prove
    r"!k G (h:K->A->bool).
@@ -21594,7 +21444,7 @@ def setupSumGroupIsomorphism [HolBase] (D : GroupTheoryDeps) (BAbelian : Abelian
                               (group_sum G k)"
    (REWRITE_TAC [abelian_group] THEN REPEAT STRIP_TAC THEN
     ASM_SIMP_TAC [GROUP_ISOMORPHISM_GROUP_SUM_EQ, SUBSET_REFL, pairwise] THEN
-    RULE_ASSUM_TAC (REWRITE_RULE [subgroup_of]) THEN ASM SET_TAC [])
+    RULE_ASSUM_TAC (REWRITE_RULE [subgroup_of]) THEN ASM_SMT_TAC [])
 
   let ISOMORPHIC_SUM_GROUP_GEN ← prove
    r"!k G (h:K->A->bool).
@@ -21994,7 +21844,7 @@ def setupPrimeTorsion [HolBase] (D : GroupTheoryDeps) (BBasics : Basics) (BSubgr
     DISCH_THEN (DISJ_CASES_THEN2 SUBST1_TAC MP_TAC) THENL
      [ASM_REWRITE_TAC [DIVIDES_0] THEN
       MATCH_MP_TAC a3 THEN
-      ASM_MESON_TAC [PRIMES_INFINITE, INFINITE, FINITE_INSERT, FINITE_SUBSET],
+      ASM_SMT_TAC [PRIMES_INFINITE, INFINITE, FINITE_INSERT, FINITE_SUBSET],
       REWRITE_TAC [LEFT_IMP_EXISTS_THM]] THEN
     MAP_EVERY X_GEN_TAC [(← q r"x:A"), (← q r"y:A")] THEN STRIP_TAC THEN
     MP_TAC (← ISPECL [(← q r"G:A group"), (← q r"x:A"), (← q r"y:A")]
@@ -22008,7 +21858,7 @@ def setupPrimeTorsion [HolBase] (D : GroupTheoryDeps) (BBasics : Basics) (BSubgr
     REWRITE_TAC [SUBGROUP_SUBGROUP_GENERATED] THEN CONJ_TAC THENL
      [MATCH_MP_TAC SUBGROUP_GENERATED_INC THEN
       REWRITE_TAC [UNION_SUBSET, UNIONS_SUBSET, FORALL_IN_IMAGE] THEN
-      ASM SET_TAC [],
+      ASM_SMT_TAC [],
       ALL_TAC] THEN
     MATCH_MP_TAC a5 THEN
     CONJ_TAC THENL
@@ -22073,7 +21923,7 @@ structure TorsionStructure where
 def setupTorsionStructure [HolBase] (D : GroupTheoryDeps) (BBasics : Basics) (BSubgroups : Subgroups) (BSubgroupGenerated : SubgroupGenerated) (BSubgroupGen1 : SubgroupGen1) (BSumGroup : SumGroup) (BHomomorphisms : Homomorphisms) (BHomomorphisms2 : Homomorphisms2) (BIso1 : Iso1) (BGroupElementOrder : GroupElementOrder) (BGroupElementOrder2 : GroupElementOrder2) (BOrderDecomp : OrderDecomp) (BTorsionSubgroups : TorsionSubgroups) (BCyclicGroups3 : CyclicGroups3) (BPgroup : Pgroup) (BGroupDisjointSum : GroupDisjointSum) (BSumGroupIsomorphism : SumGroupIsomorphism) (BPrimeTorsion : PrimeTorsion) :
     ExceptT String IO TorsionStructure := do
   -- @@SCOPE BEGIN
-  let { ASM_MESON_TAC, NUMBER_RULE, SET_RULE, SET_TAC, TAUT, .. } := D
+  let { ASM_MESON_TAC, NUMBER_RULE, SET_RULE, TAUT, .. } := D
   let { CARD_EQ_0, .. } := D.core1
   let { DIVIDES_PRIME_PRIME, DIVIDES_REFL, EQ_IMP, EXP, EXP_EQ_0, EXP_EQ_1, .. } := D.core2
   let { FINITE_SPECIAL_DIVISORS, FORALL_IN_IMAGE, .. } := D.core3
@@ -22201,12 +22051,7 @@ def setupTorsionStructure [HolBase] (D : GroupTheoryDeps) (BBasics : Basics) (BS
                           ?k. group_element_order G x = p EXP k}),
               G)
              (group_sum G {p | prime p})"
-   (REPEAT GEN_TAC THEN
-    DISCH_THEN (CONJUNCTS_THEN2
-     (fun th => tactic_of do pure (MP_TAC (← MATCH_MP ABELIAN_GROUP_TORSION_ISOMORPHISM th)))
-     ASSUME_TAC) THEN
-    MATCH_MP_TAC EQ_IMP THEN AP_THM_TAC THEN AP_TERM_TAC THEN AP_TERM_TAC THEN
-    MATCH_MP_TAC SUBGROUP_GENERATED_REFL THEN ASM SET_TAC [])
+   (SMT_TAC [ABELIAN_GROUP_TORSION_ISOMORPHISM, SUBGROUP_GENERATED_REFL])
 
   let TORSION_ABELIAN_GROUP_STRUCTURE ← prove
    r"!G:A group.
@@ -22479,7 +22324,7 @@ def setupFinitelyGeneratedAbelian [HolBase] (D : GroupTheoryDeps) (BBasics : Bas
         SUBGROUP_EPIMORPHISM_GROUP_SUM_GEN) THEN
       REWRITE_TAC [UNIONS_SINGS, SUBSET_REFL] THEN
       DISCH_THEN (fun th => tactic_of do pure (MP_TAC (← EQ_IMP_RULE th).2)) THEN REWRITE_TAC [pairwise] THEN
-      ANTS_TAC THENL [ASM_MESON_TAC [abelian_group], ALL_TAC] THEN
+      ANTS_TAC THENL [ASM_SMT_TAC [abelian_group], ALL_TAC] THEN
       REWRITE_TAC [GROUP_ISOMORPHISM_ALT, group_epimorphism] THEN
       SIMP_TAC [group_homomorphism] THEN DISCH_THEN (K ALL_TAC) THEN
       ASM_SIMP_TAC [SUM_GROUP_EQ_PRODUCT_GROUP] THEN
@@ -22508,7 +22353,7 @@ def setupFinitelyGeneratedAbelian [HolBase] (D : GroupTheoryDeps) (BBasics : Bas
     REWRITE_TAC [LEFT_IMP_EXISTS_THM] THEN
     MAP_EVERY X_GEN_TAC [(← q r"n:A->int"), (← q r"a:A")] THEN STRIP_TAC THEN
     FIRST_X_ASSUM (DISJ_CASES_TAC o GEN_REWRITE_RULE I [LE_LT]) THENL
-     [ASM_MESON_TAC [], ASM_REWRITE_TAC []] THEN
+     [ASM_SMT_TAC [], ASM_REWRITE_TAC []] THEN
     ASM_CASES_TAC
      (← q r"?t (c:A->int) b.
           FINITE t /\
@@ -22524,7 +22369,7 @@ def setupFinitelyGeneratedAbelian [HolBase] (D : GroupTheoryDeps) (BBasics : Bas
       DISCH_THEN (MP_TAC o SPEC (← q r"abs((c:A->int) b)")) THEN
       ASM_REWRITE_TAC [INT_ABS_POS] THEN
       DISCH_THEN (MP_TAC o SPEC (← q r"t:A->bool")) THEN
-      ASM_REWRITE_TAC [← GSYM INT_ABS_NZ] THEN ASM_MESON_TAC [LE_TRANS],
+      ASM_REWRITE_TAC [← GSYM INT_ABS_NZ] THEN ASM_SMT_TAC [LE_TRANS],
       REMOVE_THEN "+" (K ALL_TAC) THEN
       FIRST_X_ASSUM (MP_TAC o GEN_REWRITE_RULE I [NOT_EXISTS_THM]) THEN
       REWRITE_TAC [NOT_EXISTS_THM] THEN DISCH_THEN (LABEL_TAC "+")] THEN
@@ -22535,31 +22380,31 @@ def setupFinitelyGeneratedAbelian [HolBase] (D : GroupTheoryDeps) (BBasics : Bas
     SUBGOAL_THEN (← q r"(a':A) IN s'") ASSUME_TAC THENL
      [EXPAND_TAC "s'" THEN SET_TAC [], ALL_TAC] THEN
     SUBGOAL_THEN (← q r"FINITE(s':A->bool)") ASSUME_TAC THENL
-     [ASM_MESON_TAC [FINITE_INSERT, FINITE_DELETE], ALL_TAC] THEN
+     [ASM_SMT_TAC [FINITE_INSERT, FINITE_DELETE], ALL_TAC] THEN
     SUBGOAL_THEN (← q r"(s':A->bool) SUBSET group_carrier G") ASSUME_TAC THENL
      [EXPAND_TAC "s'" THEN MATCH_MP_TAC a7 THEN
       ASM_REWRITE_TAC [] THEN EXPAND_TAC "a'" THEN
       MATCH_MP_TAC GROUP_MUL THEN REWRITE_TAC [GROUP_SUM] THEN
-      ASM SET_TAC [],
+      ASM_SMT_TAC [],
       ALL_TAC] THEN
     SUBGOAL_THEN (← q r"subgroup_generated G (s:A->bool) = subgroup_generated G s'")
     (fun th => tactic_of do pure (SUBST_ALL_TAC th THEN ASSUME_TAC th)) THENL
      [MATCH_MP_TAC SUBGROUPS_GENERATED_EQ THEN CONJ_TAC THENL
        [SUBGOAL_THEN (← q r"s = (a:A) INSERT (s DELETE a)") SUBST1_TAC THENL
-         [ASM SET_TAC [], REWRITE_TAC [INSERT_SUBSET]] THEN
+         [ASM_SMT_TAC [], REWRITE_TAC [INSERT_SUBSET]] THEN
         CONJ_TAC THENL
          [ALL_TAC,
-          MATCH_MP_TAC SUBSET_CARRIER_SUBGROUP_GENERATED THEN ASM SET_TAC []] THEN
+          MATCH_MP_TAC SUBSET_CARRIER_SUBGROUP_GENERATED THEN ASM_SMT_TAC []] THEN
         FIRST_X_ASSUM (MP_TAC o MATCH_MP a8) THEN
         REWRITE_TAC [GROUP_SUM] THEN
-        ANTS_TAC THENL [ASM SET_TAC [], DISCH_THEN SUBST1_TAC],
+        ANTS_TAC THENL [ASM_SMT_TAC [], DISCH_THEN SUBST1_TAC],
         EXPAND_TAC "s'" THEN REWRITE_TAC [INSERT_SUBSET] THEN  CONJ_TAC THENL
          [ALL_TAC,
-          MATCH_MP_TAC SUBSET_CARRIER_SUBGROUP_GENERATED THEN ASM SET_TAC []] THEN
+          MATCH_MP_TAC SUBSET_CARRIER_SUBGROUP_GENERATED THEN ASM_SMT_TAC []] THEN
         EXPAND_TAC "a'"] THEN
      (MATCH_MP_TAC IN_SUBGROUP_MUL THEN
       REWRITE_TAC [SUBGROUP_SUBGROUP_GENERATED] THEN CONJ_TAC THENL
-       [MATCH_MP_TAC SUBGROUP_GENERATED_INC_GEN THEN ASM SET_TAC [],
+       [MATCH_MP_TAC SUBGROUP_GENERATED_INC_GEN THEN ASM_SMT_TAC [],
         ALL_TAC] THEN
       TRY (MATCH_MP_TAC IN_SUBGROUP_INV THEN
           REWRITE_TAC [SUBGROUP_SUBGROUP_GENERATED]) THEN
@@ -22567,10 +22412,10 @@ def setupFinitelyGeneratedAbelian [HolBase] (D : GroupTheoryDeps) (BBasics : Bas
       REWRITE_TAC [SUBGROUP_SUBGROUP_GENERATED] THEN
       REPEAT STRIP_TAC THEN MATCH_MP_TAC IN_SUBGROUP_ZPOW THEN
       REWRITE_TAC [SUBGROUP_SUBGROUP_GENERATED] THEN
-      MATCH_MP_TAC SUBGROUP_GENERATED_INC_GEN THEN ASM SET_TAC []),
+      MATCH_MP_TAC SUBGROUP_GENERATED_INC_GEN THEN ASM_SMT_TAC []),
       ALL_TAC] THEN
     SUBGOAL_THEN (← q r"(a:A) IN group_carrier G /\ a' IN group_carrier G")
-    STRIP_ASSUME_TAC THENL [ASM SET_TAC [], ALL_TAC] THEN
+    STRIP_ASSUME_TAC THENL [ASM_SMT_TAC [], ALL_TAC] THEN
     ASM_CASES_TAC
      (← q r"(a':A) IN group_carrier(subgroup_generated G (s DELETE a))")
     THENL
@@ -22591,17 +22436,17 @@ def setupFinitelyGeneratedAbelian [HolBase] (D : GroupTheoryDeps) (BBasics : Bas
         MATCH_MP_TAC MONO_EXISTS THEN GEN_TAC THEN
         REPEAT (MATCH_MP_TAC MONO_AND THEN REWRITE_TAC []) THEN
         MATCH_MP_TAC (← REWRITE_RULE [IMP_CONJ_ALT] LE_TRANS) THEN
-        ASM_MESON_TAC [CARD_SUBSET, DELETE_SUBSET]],
+        ASM_SMT_TAC [CARD_SUBSET, DELETE_SUBSET]],
       ALL_TAC] THEN
     FIRST_ASSUM (MP_TAC o MATCH_MP a12) THEN
     ANTS_TAC THENL
-     [MATCH_MP_TAC SUBGROUP_GENERATED_SUBSET_CARRIER_SUBSET THEN ASM SET_TAC [],
+     [MATCH_MP_TAC SUBGROUP_GENERATED_SUBSET_CARRIER_SUBSET THEN ASM_SMT_TAC [],
       DISCH_TAC] THEN
     SUBGOAL_THEN (← q r"CARD(s':A->bool) = r") ASSUME_TAC THENL
      [EXPAND_TAC "s'" THEN
       ASM_SIMP_TAC [CARD_CLAUSES, CARD_DELETE, FINITE_DELETE] THEN
       REWRITE_TAC [a13] THEN
-      ASM_MESON_TAC [CARD_EQ_0, NOT_IN_EMPTY],
+      ASM_SMT_TAC [CARD_EQ_0, NOT_IN_EMPTY],
       ALL_TAC] THEN
     SUBGOAL_THEN (← q r"group_pow G (a':A) m = group_id G") ASSUME_TAC THENL
      [ONCE_REWRITE_TAC [← GSYM GROUP_NPOW] THEN
@@ -22615,7 +22460,7 @@ def setupFinitelyGeneratedAbelian [HolBase] (D : GroupTheoryDeps) (BBasics : Bas
       REWRITE_TAC [RIGHT_FORALL_IMP_THM] THEN ANTS_TAC THENL
        [FIRST_X_ASSUM (fun th => tactic_of do pure (GEN_REWRITE_TAC RAND_CONV [← SYM th])) THEN
         SUBGOAL_THEN (← q r"s = (a:A) INSERT (s DELETE a)") MP_TAC THENL
-         [ASM SET_TAC [], ALL_TAC] THEN
+         [ASM_SMT_TAC [], ALL_TAC] THEN
         DISCH_THEN (fun th => tactic_of do pure (GEN_REWRITE_TAC (RAND_CONV o LAND_CONV) [th])) THEN
         EXPAND_TAC "s'" THEN
         ASM_SIMP_TAC [ABELIAN_GROUP_SUM_CLAUSES, FINITE_RESTRICT,
@@ -22627,34 +22472,34 @@ def setupFinitelyGeneratedAbelian [HolBase] (D : GroupTheoryDeps) (BBasics : Bas
         wPart (fun t => do lhand (← lhand t)) (fun t => do rand (← rand t))
           ABELIAN_GROUP_SUM_ZPOW THEN
         ASM_SIMP_TAC [FINITE_RESTRICT, FINITE_DELETE] THEN ANTS_TAC THENL
-         [REPEAT STRIP_TAC THEN MATCH_MP_TAC GROUP_ZPOW THEN ASM SET_TAC [],
+         [REPEAT STRIP_TAC THEN MATCH_MP_TAC GROUP_ZPOW THEN ASM_SMT_TAC [],
           DISCH_THEN (SUBST1_TAC o SYM)] THEN
         wPart lhand (fun t => do rand (← rand t))
           ABELIAN_GROUP_SUM_MUL THEN
         ASM_SIMP_TAC [FINITE_RESTRICT, FINITE_DELETE] THEN ANTS_TAC THENL
          [REPEAT GEN_TAC THEN STRIP_TAC THEN COND_CASES_TAC THEN
           REPEAT STRIP_TAC THEN REPEAT (MATCH_MP_TAC GROUP_ZPOW) THEN
-          ASM SET_TAC [],
+          ASM_SMT_TAC [],
           DISCH_THEN (SUBST1_TAC o SYM)] THEN
         MATCH_MP_TAC GROUP_SUM_EQ THEN X_GEN_TAC (← q r"b:A") THEN
-        ASM_CASES_TAC (← q r"b:A = a'") THENL [ASM SET_TAC [], ASM_REWRITE_TAC []] THEN
+        ASM_CASES_TAC (← q r"b:A = a'") THENL [ASM_SMT_TAC [], ASM_REWRITE_TAC []] THEN
         DISCH_TAC THEN
         SUBGOAL_THEN (← q r"(b:A) IN group_carrier G") MP_TAC THENL
-         [ASM SET_TAC [], ALL_TAC] THEN
+         [ASM_SMT_TAC [], ALL_TAC] THEN
         ASM_SIMP_TAC [← GSYM GROUP_ZPOW_MUL, ← GSYM GROUP_ZPOW_ADD] THEN
         REWRITE_TAC [INT_DIVISION_SIMP],
         DISCH_THEN (MP_TAC o SPECL [(← q r"s DELETE (a:A)"), (← q r"a':A")] o MATCH_MP a15) THEN
-        ANTS_TAC THENL [ASM SET_TAC [], SIMP_TAC []] THEN
+        ANTS_TAC THENL [ASM_SMT_TAC [], SIMP_TAC []] THEN
         DISCH_THEN (MP_TAC o MATCH_MP a16) THEN
         ANTS_TAC THENL
-         [CONJ_TAC THENL [ASM SET_TAC [], GEN_TAC] THEN
+         [CONJ_TAC THENL [ASM_SMT_TAC [], GEN_TAC] THEN
           MATCH_MP_TAC a17 THEN
-          ASM_MESON_TAC [INT_DIVISION, INT_OF_NUM_EQ, INT_ABS_ZERO, LE_1],
+          ASM_SMT_TAC [INT_DIVISION, INT_OF_NUM_EQ, INT_ABS_ZERO, LE_1],
           REWRITE_TAC [a18] THEN
           DISCH_TAC]] THEN
       FIRST_X_ASSUM (fun th => tactic_of do pure (GEN_REWRITE_TAC RAND_CONV [← SYM th])) THEN
       SUBGOAL_THEN (← q r"s = (a:A) INSERT (s DELETE a)") MP_TAC THENL
-       [ASM SET_TAC [], ALL_TAC] THEN
+       [ASM_SMT_TAC [], ALL_TAC] THEN
       DISCH_THEN (fun th => tactic_of do pure (GEN_REWRITE_TAC (RAND_CONV o LAND_CONV) [th])) THEN
       EXPAND_TAC "s'" THEN
       ASM_SIMP_TAC [ABELIAN_GROUP_SUM_CLAUSES, FINITE_RESTRICT,
@@ -22665,11 +22510,11 @@ def setupFinitelyGeneratedAbelian [HolBase] (D : GroupTheoryDeps) (BBasics : Bas
       wPart lhand (fun t => do rand (← rand t))
         ABELIAN_GROUP_SUM_ZPOW THEN
       ASM_SIMP_TAC [FINITE_RESTRICT, FINITE_DELETE] THEN ANTS_TAC THENL
-       [REPEAT STRIP_TAC THEN MATCH_MP_TAC GROUP_ZPOW THEN ASM SET_TAC [],
+       [REPEAT STRIP_TAC THEN MATCH_MP_TAC GROUP_ZPOW THEN ASM_SMT_TAC [],
         DISCH_THEN (SUBST1_TAC o SYM)] THEN
       MATCH_MP_TAC GROUP_SUM_EQ THEN X_GEN_TAC (← q r"b:A") THEN DISCH_TAC THEN
       SUBGOAL_THEN (← q r"(b:A) IN group_carrier G") MP_TAC THENL
-       [ASM SET_TAC [], ASM_SIMP_TAC [← GSYM GROUP_ZPOW_MUL]],
+       [ASM_SMT_TAC [], ASM_SIMP_TAC [← GSYM GROUP_ZPOW_MUL]],
       ALL_TAC] THEN
     SUBGOAL_THEN
      (← q r"group_isomorphism (prod_group (subgroup_generated G {a'})
@@ -22684,7 +22529,7 @@ def setupFinitelyGeneratedAbelian [HolBase] (D : GroupTheoryDeps) (BBasics : Bas
        [REWRITE_TAC [LAMBDA_PAIR] THEN REWRITE_TAC [CROSS] THEN
         REWRITE_TAC [← GSYM group_setmul, a19] THEN
         SUBGOAL_THEN (← q r"s' = {a':A} UNION (s DELETE a)") SUBST1_TAC THENL
-         [ASM SET_TAC [], ONCE_REWRITE_TAC [← GSYM SUBGROUP_GENERATED_UNION]] THEN
+         [ASM_SMT_TAC [], ONCE_REWRITE_TAC [← GSYM SUBGROUP_GENERATED_UNION]] THEN
         SIMP_TAC [← GSYM SUBGROUP_GENERATED_SETMUL,
                   SUBGROUP_SUBGROUP_GENERATED] THEN
         CONV_TAC SYM_CONV THEN
@@ -22702,13 +22547,13 @@ def setupFinitelyGeneratedAbelian [HolBase] (D : GroupTheoryDeps) (BBasics : Bas
       MATCH_MP_TAC a20 THEN
       CONJ_TAC THENL
        [ASM_SIMP_TAC [GROUP_ZPOW] THEN
-        ASM_MESON_TAC [GROUP_CARRIER_SUBGROUP_GENERATED_SUBSET, SUBSET],
+        ASM_SMT_TAC [GROUP_CARRIER_SUBGROUP_GENERATED_SUBSET, SUBSET],
         UNDISCH_TAC
          (← q r"(b:A) IN group_carrier (subgroup_generated G (s DELETE a))")] THEN
       wPart (fun t => do rand (← lhand t)) (fun t => do lhand (← rand t))
         CARRIER_SUBGROUP_GENERATED_FINITE THEN
       ASM_REWRITE_TAC [FINITE_DELETE] THEN
-      ANTS_TAC THENL [ASM SET_TAC [], DISCH_THEN SUBST1_TAC] THEN
+      ANTS_TAC THENL [ASM_SMT_TAC [], DISCH_THEN SUBST1_TAC] THEN
       SPEC_TAC ((← q r"b:A"), (← q r"b:A")) THEN REWRITE_TAC [FORALL_IN_GSPEC, IN_UNIV] THEN
       X_GEN_TAC (← q r"r:A->int") THEN DISCH_THEN (LABEL_TAC "-") THEN
       MATCH_MP_TAC GROUP_ZPOW_EQ_ID_DIVISOR THEN EXISTS_TAC (← q r"&m:int") THEN
@@ -22718,7 +22563,7 @@ def setupFinitelyGeneratedAbelian [HolBase] (D : GroupTheoryDeps) (BBasics : Bas
       ASM_REWRITE_TAC [LE_REFL] THEN MATCH_MP_TAC a21 THEN
       CONJ_TAC THENL
        [MATCH_MP_TAC a22 THEN
-        ASM_MESON_TAC [INT_DIVISION, INT_OF_NUM_EQ, INT_ABS_NUM, LE_1],
+        ASM_SMT_TAC [INT_DIVISION, INT_OF_NUM_EQ, INT_ABS_NUM, LE_1],
         EXPAND_TAC "s'" THEN
         ASM_SIMP_TAC [ABELIAN_GROUP_SUM_CLAUSES, FINITE_RESTRICT,
                      FINITE_DELETE, GROUP_ZPOW]] THEN
@@ -22729,18 +22574,18 @@ def setupFinitelyGeneratedAbelian [HolBase] (D : GroupTheoryDeps) (BBasics : Bas
         ASM_REWRITE_TAC [int_divides, GROUP_NPOW] THEN EXISTS_TAC (← q r"n div &m") THEN
         REWRITE_TAC [a23] THEN
         REWRITE_TAC [INT_DIVISION_SIMP],
-        MATCH_MP_TAC GROUP_SUM_EQ THEN ASM SET_TAC []],
+        MATCH_MP_TAC GROUP_SUM_EQ THEN ASM_SMT_TAC []],
       ALL_TAC] THEN
     REMOVE_THEN "*" (MP_TAC o SPEC (← q r"s DELETE (a:A)")) THEN
     ASM_SIMP_TAC [CARD_DELETE, FINITE_DELETE] THEN ANTS_TAC THENL
      [REWRITE_TAC [a24b] THEN
-      ASM_MESON_TAC [CARD_EQ_0, NOT_IN_EMPTY],
+      ASM_SMT_TAC [CARD_EQ_0, NOT_IN_EMPTY],
       DISCH_THEN (X_CHOOSE_THEN (← q r"t:A->bool") STRIP_ASSUME_TAC)] THEN
     EXISTS_TAC (← q r"(a':A) INSERT t") THEN
     ASM_SIMP_TAC [FINITE_INSERT, CARD_CLAUSES] THEN REPEAT CONJ_TAC THENL
      [MATCH_MP_TAC a24 THEN
-      ASM_MESON_TAC [CARD_EQ_0, NOT_IN_EMPTY],
-      ASM SET_TAC [],
+      ASM_SMT_TAC [CARD_EQ_0, NOT_IN_EMPTY],
+      ASM_SMT_TAC [],
       ONCE_REWRITE_TAC [a25] THEN
       ONCE_REWRITE_TAC [← GSYM SUBGROUP_GENERATED_UNION_RIGHT] THEN
       ASM_REWRITE_TAC [] THEN REWRITE_TAC [SUBGROUP_GENERATED_UNION_RIGHT] THEN
@@ -22750,7 +22595,7 @@ def setupFinitelyGeneratedAbelian [HolBase] (D : GroupTheoryDeps) (BBasics : Bas
      [FIRST_X_ASSUM (MATCH_MP_TAC o MATCH_MP a26) THEN
       FIRST_X_ASSUM (fun th => tactic_of do pure (
         GEN_REWRITE_TAC (RAND_CONV o RAND_CONV) [← SYM th])) THEN
-      MATCH_MP_TAC SUBGROUP_GENERATED_SUBSET_CARRIER_SUBSET THEN ASM SET_TAC [],
+      MATCH_MP_TAC SUBGROUP_GENERATED_SUBSET_CARRIER_SUBSET THEN ASM_SMT_TAC [],
       DISCH_TAC] THEN
     MATCH_MP_TAC GROUP_ISOMORPHISM_EQ THEN
     EXISTS_TAC
@@ -23619,7 +23464,7 @@ def setupFreeAbelianExtra [HolBase] (D : GroupTheoryDeps) (BBasics : Basics) (BD
         STRIP_TAC THEN
         (CONJ_TAC THENL
          [MATCH_MP_TAC aMeson THEN
-          SIMP_TAC [RESTRICTION] THEN ASM_MESON_TAC [GROUP_HOMOMORPHISM_COMPOSE],
+          SIMP_TAC [RESTRICTION] THEN ASM_SMT_TAC [GROUP_HOMOMORPHISM_COMPOSE],
           REPEAT (FIRST_X_ASSUM (MP_TAC o CONJUNCT1 o
             REWRITE_RULE [group_homomorphism])) THEN
           REWRITE_TAC [SUBSET, FORALL_IN_IMAGE] THEN REPEAT STRIP_TAC THEN
@@ -24131,11 +23976,7 @@ def setupSolvableImage [HolBase] (D : GroupTheoryDeps) (BBasics : Basics) (BDeri
    r"!(G:A group) n.
        solvable_group G /\ n normal_subgroup_of G
        ==> solvable_group(quotient_group G n)"
-   (REPEAT STRIP_TAC THEN
-    MATCH_MP_TAC SOLVABLE_GROUP_EPIMORPHIC_IMAGE THEN
-    EXISTS_TAC (← q r"G:A group") THEN
-    EXISTS_TAC (← q r"right_coset G (n:A->bool)") THEN
-    ASM_SIMP_TAC [GROUP_EPIMORPHISM_RIGHT_COSET])
+   (SMT_TAC [GROUP_EPIMORPHISM_RIGHT_COSET, SOLVABLE_GROUP_EPIMORPHIC_IMAGE])
 
   /- Isomorphic groups have the same solvability -/
 
@@ -24399,16 +24240,7 @@ def setupSolvableSubgroup [HolBase] (D : GroupTheoryDeps) (BConjugation : Conjug
   let SOLVABLE_GROUP_MONOMORPHIC_PREIMAGE ← prove
    r"!(G:A group) (H:B group) (f:A->B).
        group_monomorphism(G,H) f /\ solvable_group H ==> solvable_group G"
-   (REPEAT STRIP_TAC THEN MP_TAC (← ISPECL
-     [← q r"G:A group", ← q r"subgroup_generated H (group_image(G,H) (f:A->B))"]
-     ISOMORPHIC_GROUP_SOLVABILITY) THEN
-    ANTS_TAC THENL
-     [ASM_MESON_TAC [isomorphic_group, GROUP_ISOMORPHISM_ONTO_IMAGE],
-      DISCH_THEN SUBST1_TAC THEN MATCH_MP_TAC SOLVABLE_GROUP_SUBGROUP THEN
-      ASM_REWRITE_TAC [] THEN MATCH_MP_TAC SUBGROUP_GROUP_IMAGE THEN
-      ASM_MESON_TAC [group_monomorphism]])
-
-  -- @@RETURN BEGIN
+   (SMT_TAC [GROUP_ISOMORPHISM_ONTO_IMAGE, ISOMORPHIC_GROUP_SOLVABILITY, SOLVABLE_GROUP_SUBGROUP, SUBGROUP_GROUP_IMAGE, group_monomorphism, isomorphic_group])
   return { SOLVABLE_GROUP_SUBGROUP, SOLVABLE_GROUP_MONOMORPHIC_PREIMAGE }
   -- @@RETURN END
 
@@ -24853,7 +24685,7 @@ def setupSolvableQuotient [HolBase] (D : GroupTheoryDeps) (BBasics : Basics) (BD
         SUBGOAL_THEN (← q r"n = {group_id G:A}") SUBST_ALL_TAC THENL
          [ASM_MESON_TAC [],
           ASM_MESON_TAC [QUOTIENT_GROUP_TRIVIAL, ISOMORPHIC_GROUP_ABELIANNESS]],
-        ASM_MESON_TAC [ABELIAN_SIMPLE_GROUP]],
+        ASM_SMT_TAC [ABELIAN_SIMPLE_GROUP]],
       REWRITE_TAC [PRIME_ORDER_EQ_NO_PROPER_SUBGROUPS] THEN
       MESON_TAC [NORMAL_SUBGROUP_IMP_SUBGROUP]])
 
@@ -25021,9 +24853,9 @@ def setupSolvableQuotient [HolBase] (D : GroupTheoryDeps) (BBasics : Basics) (BD
     SUBGOAL_THEN
      (← q r"(n:A->bool) SUBSET group_carrier G /\ (k:A->bool) SUBSET group_carrier G")
     STRIP_ASSUME_TAC THENL
-     [ASM_MESON_TAC [SUBGROUP_OF_IMP_SUBSET], ALL_TAC] THEN
+     [ASM_SMT_TAC [SUBGROUP_OF_IMP_SUBSET], ALL_TAC] THEN
     SUBGOAL_THEN (← q r"(m:A) IN group_carrier G") ASSUME_TAC THENL
-     [ASM SET_TAC [], ALL_TAC] THEN
+     [ASM_SMT_TAC [], ALL_TAC] THEN
     SUBGOAL_THEN
      (← q r"!g u. g IN group_carrier G /\ u IN n
             ==> group_conjugation G g u IN (n:A->bool)")
@@ -25031,17 +24863,17 @@ def setupSolvableQuotient [HolBase] (D : GroupTheoryDeps) (BBasics : Basics) (BD
      [REPEAT STRIP_TAC THEN
       FIRST_ASSUM (MP_TAC o CONJUNCT2 o
         GEN_REWRITE_RULE I [NORMAL_SUBGROUP_CONJUGATION]) THEN
-      REWRITE_TAC [SUBSET, FORALL_IN_IMAGE] THEN ASM_MESON_TAC [],
+      REWRITE_TAC [SUBSET, FORALL_IN_IMAGE] THEN ASM_SMT_TAC [],
       ALL_TAC] THEN
     /- The normal subgroup n is transitive on s -/
     SUBGOAL_THEN (← q r"!z. z IN s ==> ?u. u IN n /\ (a:A->X->X) u x0 = z")
     (LABEL_TAC "trans") THENL
      [X_GEN_TAC (← q r"z:X") THEN DISCH_TAC THEN ASM_CASES_TAC (← q r"z:X = x0") THENL
-       [EXISTS_TAC (← q r"group_id G:A") THEN ASM_MESON_TAC [subgroup_of],
+       [EXISTS_TAC (← q r"group_id G:A") THEN ASM_SMT_TAC [subgroup_of],
         ALL_TAC] THEN
       REMOVE_THEN "2t" (MP_TAC o SPECL
        [← q r"y:X", ← q r"(a:A->X->X) m y", ← q r"x0:X", ← q r"z:X"]) THEN
-      ANTS_TAC THENL [ASM_MESON_TAC [], ALL_TAC] THEN
+      ANTS_TAC THENL [ASM_SMT_TAC [], ALL_TAC] THEN
       DISCH_THEN (X_CHOOSE_THEN (← q r"g:A") STRIP_ASSUME_TAC) THEN
       EXISTS_TAC (← q r"group_conjugation G g (m:A)") THEN
       CONJ_TAC THENL [USE_THEN "nn" MATCH_MP_TAC THEN ASM_REWRITE_TAC [],
@@ -25064,7 +24896,7 @@ def setupSolvableQuotient [HolBase] (D : GroupTheoryDeps) (BBasics : Basics) (BD
       ANTS_TAC THENL [ASM_SIMP_TAC [], ALL_TAC] THEN
       DISCH_THEN (X_CHOOSE_THEN (← q r"u:A") STRIP_ASSUME_TAC) THEN
       SUBGOAL_THEN (← q r"(u:A) IN group_carrier G") ASSUME_TAC THENL
-       [ASM SET_TAC [], ALL_TAC] THEN
+       [ASM_SMT_TAC [], ALL_TAC] THEN
       MAP_EVERY EXISTS_TAC [← q r"u:A", ← q r"group_mul G (group_inv G u) g:A"] THEN
       ASM_SIMP_TAC [group_stabilizer, IN_ELIM_THM, GROUP_MUL, GROUP_INV] THEN
       CONJ_TAC THENL
@@ -25093,7 +24925,7 @@ def setupSolvableQuotient [HolBase] (D : GroupTheoryDeps) (BBasics : Basics) (BD
       SUBGOAL_THEN (← q r"group_conjugation G h (w:A) IN k") ASSUME_TAC THENL
        [USE_THEN "nor" MATCH_MP_TAC THEN ASM_REWRITE_TAC [], ALL_TAC] THEN
       SUBGOAL_THEN (← q r"group_conjugation G h (w:A) IN group_carrier G")
-      ASSUME_TAC THENL [ASM SET_TAC [], ALL_TAC] THEN
+      ASSUME_TAC THENL [ASM_SMT_TAC [], ALL_TAC] THEN
       REWRITE_TAC [IN_GROUP_SETMUL] THEN
       MAP_EVERY EXISTS_TAC
        [← q r"group_mul G u (group_conjugation G (group_conjugation G h w)
@@ -25107,7 +24939,7 @@ def setupSolvableQuotient [HolBase] (D : GroupTheoryDeps) (BBasics : Basics) (BD
           pure (MATCH_MP_TAC (← liftExcept (last (CONJUNCTS
             (← GEN_REWRITE_RULE I [subgroup_of] th)))))) THEN
         ASM_REWRITE_TAC [] THEN USE_THEN "nn" MATCH_MP_TAC THEN
-        ASM_MESON_TAC [subgroup_of],
+        ASM_SMT_TAC [subgroup_of],
         UNDISCH_TAC (← q r"g = group_mul G u (h:A)") THEN DISCH_THEN SUBST1_TAC THEN
         UNDISCH_TAC (← q r"(u:A) IN group_carrier G") THEN
         UNDISCH_TAC (← q r"(h:A) IN group_carrier G") THEN
@@ -25136,7 +24968,7 @@ def setupSolvableQuotient [HolBase] (D : GroupTheoryDeps) (BBasics : Basics) (BD
         REWRITE_TAC [SUBSET, FORALL_IN_IMAGE, FORALL_IN_GSPEC] THEN
         CONJ_TAC THENL
          [X_GEN_TAC (← q r"w:A") THEN DISCH_TAC THEN REWRITE_TAC [IN_ELIM_THM] THEN
-          EXISTS_TAC (← q r"w:A") THEN ASM SET_TAC [],
+          EXISTS_TAC (← q r"w:A") THEN ASM_SMT_TAC [],
           ALL_TAC] THEN
         X_GEN_TAC (← q r"g:A") THEN DISCH_TAC THEN REWRITE_TAC [IN_IMAGE] THEN
         -- the check's quotation is parsed on each call, as in OCaml
@@ -25149,7 +24981,7 @@ def setupSolvableQuotient [HolBase] (D : GroupTheoryDeps) (BBasics : Basics) (BD
           STRIP_ASSUME_TAC)) THEN
         EXISTS_TAC (← q r"w:A") THEN ASM_REWRITE_TAC [] THEN
         SUBGOAL_THEN (← q r"(u:A) IN group_carrier G /\ (w:A) IN group_carrier G")
-        STRIP_ASSUME_TAC THENL [ASM SET_TAC [], ALL_TAC] THEN
+        STRIP_ASSUME_TAC THENL [ASM_SMT_TAC [], ALL_TAC] THEN
         ASM_SIMP_TAC [RIGHT_COSET_EQ, GROUP_MUL] THEN
         SUBGOAL_THEN (← q r"group_div G (group_mul G u w) w = (u:A)")
          (fun th => ASM_REWRITE_TAC [th]) THEN
@@ -25164,7 +24996,7 @@ def setupSolvableQuotient [HolBase] (D : GroupTheoryDeps) (BBasics : Basics) (BD
     USE_THEN "perf" (SUBST1_TAC o SYM) THEN
     MATCH_MP_TAC SUBGROUP_GENERATED_MINIMAL THEN ASM_REWRITE_TAC [] THEN
     REWRITE_TAC [SUBSET, FORALL_IN_GSPEC] THEN
-    ASM_MESON_TAC [ABELIAN_QUOTIENT_COMMUTATOR])
+    ASM_SMT_TAC [ABELIAN_QUOTIENT_COMMUTATOR])
 
   let IWASAWA_SIMPLE ← prove
    r"!G (s:X->bool) (a:A->X->X) x0 k.
@@ -25217,7 +25049,7 @@ def setupSolvableQuotient [HolBase] (D : GroupTheoryDeps) (BBasics : Basics) (BD
     UNDISCH_TAC (← q r"~(j:A->bool = h)") THEN REWRITE_TAC [] THEN
     MATCH_MP_TAC SUBSET_ANTISYM THEN ASM_REWRITE_TAC [] THEN
     EXPAND_TAC "j" THEN REWRITE_TAC [SUBSET, IN_ELIM_THM] THEN
-    ASM_MESON_TAC [NORMAL_SUBGROUP_IMP_SUBGROUP, SUBGROUP_OF_IMP_SUBSET,
+    ASM_SMT_TAC [NORMAL_SUBGROUP_IMP_SUBGROUP, SUBGROUP_OF_IMP_SUBSET,
                    SUBSET])
 
   -- @@RETURN BEGIN
@@ -25256,7 +25088,7 @@ structure ExactSequences where
 def setupExactSequences [HolBase] (D : GroupTheoryDeps) (BBasics : Basics) (BSubgroupGen1 : SubgroupGen1) (BProdGroup : ProdGroup) (BHomomorphisms : Homomorphisms) (BHomomorphisms1 : Homomorphisms1) (BHomomorphisms2 : Homomorphisms2) (BHomomorphisms3 : Homomorphisms3) (BNormalSubgroups : NormalSubgroups) (BQuotientGroups : QuotientGroups) (BKernelsImages1 : KernelsImages1) (BKernelsImages2 : KernelsImages2) (BTrivialHomomorphisms : TrivialHomomorphisms) :
     ExceptT String IO ExactSequences := do
   -- @@SCOPE BEGIN
-  let { ASM_MESON_TAC, MESON_TAC, SET_TAC, new_definition, .. } := D
+  let { MESON_TAC, SET_TAC, new_definition, .. } := D
   let { CONJ_ASSOC, .. } := D.core1
   let { EXTENSION, FORALL_PAIR_THM, .. } := D.core3
   let { IMAGE_CLAUSES, IMAGE_ID, .. } := D.core4
@@ -25301,7 +25133,7 @@ def setupExactSequences [HolBase] (D : GroupTheoryDeps) (BBasics : Basics) (BSub
         group_image (A,B) f = group_kernel (B,C) g"
    (REWRITE_TAC [short_exact_sequence, group_monomorphism,
                 group_exactness, group_epimorphism] THEN
-    MESON_TAC [])
+    SMT_TAC [])
 
   let GROUP_EXACTNESS_MONOMORPHISM ← prove
    r"!f:(A->B) (g:B->C) A B C.
@@ -25310,7 +25142,7 @@ def setupExactSequences [HolBase] (D : GroupTheoryDeps) (BBasics : Basics) (BSub
              group_homomorphism(A,B) f /\ group_monomorphism (B,C) g)"
    (SIMP_TAC [GROUP_MONOMORPHISM, group_exactness, trivial_group, group_image,
              IMAGE_CLAUSES, group_homomorphism] THEN
-    MESON_TAC [])
+    SMT_TAC [])
 
   let GROUP_EXACTNESS_EPIMORPHISM ← prove
    r"!f:(A->B) (g:B->C) A B C.
@@ -25325,9 +25157,7 @@ def setupExactSequences [HolBase] (D : GroupTheoryDeps) (BBasics : Basics) (BSub
         group_exactness (A,B,C) (f,g) /\
         trivial_group A /\ trivial_group C
         ==> trivial_group B"
-   (REWRITE_TAC [group_exactness] THEN
-    MESON_TAC [GROUP_KERNEL_TO_TRIVIAL_GROUP, GROUP_IMAGE_FROM_TRIVIAL_GROUP,
-              trivial_group])
+   (SMT_TAC [GROUP_IMAGE_FROM_TRIVIAL_GROUP, GROUP_KERNEL_TO_TRIVIAL_GROUP, group_exactness, trivial_group])
 
   let GROUP_EXACTNESS_EPIMORPHISM_EQ_TRIVIALITY ← prove
    r"!(f:A->B) (g:B->C) (h:C->D) A B C D.
@@ -25351,10 +25181,7 @@ def setupExactSequences [HolBase] (D : GroupTheoryDeps) (BBasics : Basics) (BSub
         group_exactness (B,C,D) (g,h) /\
         trivial_group A /\ trivial_group D
         ==> group_isomorphism (B,C) g"
-   (REWRITE_TAC [← GSYM GROUP_MONOMORPHISM_EPIMORPHISM] THEN
-    SIMP_TAC [GROUP_MONOMORPHISM, GROUP_EPIMORPHISM, group_exactness] THEN
-    MESON_TAC [GROUP_IMAGE_FROM_TRIVIAL_GROUP,
-              GROUP_KERNEL_TO_TRIVIAL_GROUP])
+   (SMT_TAC [GROUP_EPIMORPHISM, GROUP_IMAGE_FROM_TRIVIAL_GROUP, GROUP_KERNEL_TO_TRIVIAL_GROUP, GROUP_MONOMORPHISM, GROUP_MONOMORPHISM_EPIMORPHISM, group_exactness])
 
   let GROUP_EXACTNESS_EQ_TRIVIALITY ← prove
    r"!f:(A->B) (g:B->C) (h:C->D) (k:D->E) A B C D E.
@@ -25366,7 +25193,7 @@ def setupExactSequences [HolBase] (D : GroupTheoryDeps) (BBasics : Basics) (BSub
              group_monomorphism (D,E) k)"
    (REWRITE_TAC [group_exactness, GROUP_EPIMORPHISM,
                 GROUP_MONOMORPHISM] THEN
-    ASM_MESON_TAC [trivial_group, GROUP_IMAGE_FROM_TRIVIAL_GROUP,
+    ASM_SMT_TAC [trivial_group, GROUP_IMAGE_FROM_TRIVIAL_GROUP,
                   GROUP_KERNEL_IMAGE_TRIVIAL])
 
   let GROUP_EXACTNESS_IMP_TRIVIALITY ← prove
@@ -25378,7 +25205,7 @@ def setupExactSequences [HolBase] (D : GroupTheoryDeps) (BBasics : Basics) (BSub
         group_isomorphism (D,E) k
         ==> trivial_group C"
    (REWRITE_TAC [← GSYM GROUP_MONOMORPHISM_EPIMORPHISM] THEN
-    MESON_TAC [GROUP_EXACTNESS_EQ_TRIVIALITY])
+    SMT_TAC [GROUP_EXACTNESS_EQ_TRIVIALITY])
 
   let GROUP_EXACTNESS_ISOMORPHISM_EQ_TRIVIALITY ← prove
    r"!(f:A->B) (g:B->C) (h:C->D) (j:D->E) (k:E->G) A B C D E G.
@@ -25400,7 +25227,7 @@ def setupExactSequences [HolBase] (D : GroupTheoryDeps) (BBasics : Basics) (BSub
         ==> (trivial_group H <=> trivial_group G /\ trivial_group K)"
    (REPEAT GEN_TAC THEN REWRITE_TAC [short_exact_sequence, group_exactness] THEN
     STRIP_TAC THEN EQ_TAC THENL
-     [ASM_MESON_TAC [GROUP_MONOMORPHISM_TO_TRIVIAL_GROUP,
+     [ASM_SMT_TAC [GROUP_MONOMORPHISM_TO_TRIVIAL_GROUP,
                      GROUP_EPIMORPHISM_FROM_TRIVIAL_GROUP],
       REWRITE_TAC [trivial_group] THEN STRIP_TAC THEN
       SUBGOAL_THEN
@@ -25424,7 +25251,7 @@ def setupExactSequences [HolBase] (D : GroupTheoryDeps) (BBasics : Basics) (BSub
              group_epimorphism(A,B) f /\ group_monomorphism(E,G) k)"
    (REWRITE_TAC [← GSYM GROUP_MONOMORPHISM_EPIMORPHISM,
                 GROUP_EPIMORPHISM, GROUP_MONOMORPHISM] THEN
-    REWRITE_TAC [group_exactness] THEN MESON_TAC [GROUP_KERNEL_IMAGE_TRIVIAL])
+    REWRITE_TAC [group_exactness] THEN SMT_TAC [GROUP_KERNEL_IMAGE_TRIVIAL])
 
   let SHORT_EXACT_SEQUENCE_NORMAL_SUBGROUP ← prove
    r"!G n:A->bool.
@@ -25698,14 +25525,7 @@ def setupExactSeq [HolBase] (D : GroupTheoryDeps) (BBasics : Basics) (BDerived :
         h INTER k SUBSET {group_id B} /\ group_setmul B h k = group_carrier B
         ==> group_isomorphism(A,subgroup_generated B h) f /\
             group_isomorphism(subgroup_generated B k,C) g"
-   (REWRITE_TAC [short_exact_sequence] THEN REPEAT STRIP_TAC THENL
-     [ASM_MESON_TAC [GROUP_ISOMORPHISM_ONTO_IMAGE], ALL_TAC] THEN
-    SUBGOAL_THEN
-     (← q r"C = subgroup_generated C (group_image(B,C) (g:B->C))")
-    SUBST1_TAC THENL
-     [ASM_MESON_TAC [group_epimorphism, group_image,
-                    SUBGROUP_GENERATED_GROUP_CARRIER],
-      MATCH_MP_TAC SPLITTING_SUBLEMMA_GEN THEN ASM_MESON_TAC []])
+   (SMT_TAC [GROUP_ISOMORPHISM_ONTO_IMAGE, SPLITTING_SUBLEMMA_GEN, SUBGROUP_GENERATED_GROUP_CARRIER, group_epimorphism, group_image, short_exact_sequence])
 
   let SPLITTING_LEMMA_LEFT_GEN ← prove
    r"!(f:A->B) f' (g:B->C) A B C.
@@ -25724,13 +25544,13 @@ def setupExactSeq [HolBase] (D : GroupTheoryDeps) (BBasics : Basics) (BDerived :
           (← q r"B:B group"), (← q r"A:A group")]
           GROUP_SEMIDIRECT_SUM_IM_KER) THEN
     ANTS_TAC THENL
-     [ASM_MESON_TAC [short_exact_sequence, group_exactness], ALL_TAC] THEN
+     [ASM_SMT_TAC [short_exact_sequence, group_exactness], ALL_TAC] THEN
     MAP_EVERY ABBREV_TAC
      [(← q r"h = group_image(A,B) (f:A->B)"), (← q r"k = group_kernel(B,A) (f':B->A)")] THEN
     STRIP_TAC THEN MAP_EVERY EXISTS_TAC [(← q r"h:B->bool"), (← q r"k:B->bool")] THEN
     ASM_REWRITE_TAC [SUBSET_REFL] THEN MATCH_MP_TAC a1 THEN
     CONJ_TAC THENL
-     [ASM_MESON_TAC [NORMAL_SUBGROUP_GROUP_KERNEL,
+     [ASM_SMT_TAC [NORMAL_SUBGROUP_GROUP_KERNEL,
                     short_exact_sequence, group_exactness],
       REWRITE_TAC [normal_subgroup_of] THEN STRIP_TAC THEN
       MATCH_MP_TAC SPLITTING_SUBLEMMA THEN ASM_REWRITE_TAC [SUBSET_REFL]]))
@@ -25792,17 +25612,17 @@ def setupExactSeq [HolBase] (D : GroupTheoryDeps) (BBasics : Basics) (BDerived :
           (← q r"B:B group"), (← q r"C:C group")]
           GROUP_SEMIDIRECT_SUM_KER_IM) THEN
     ANTS_TAC THENL
-     [ASM_MESON_TAC [short_exact_sequence, group_exactness], ALL_TAC] THEN
+     [ASM_SMT_TAC [short_exact_sequence, group_exactness], ALL_TAC] THEN
     MAP_EVERY ABBREV_TAC
      [(← q r"k = group_image(C,B) (g':C->B)"), (← q r"h = group_kernel(B,C) (g:B->C)")] THEN
     STRIP_TAC THEN MAP_EVERY EXISTS_TAC [(← q r"h:B->bool"), (← q r"k:B->bool")] THEN
     ASM_REWRITE_TAC [SUBSET_REFL] THEN MATCH_MP_TAC a1 THEN
     CONJ_TAC THENL
-     [ASM_MESON_TAC [SUBGROUP_GROUP_IMAGE, NORMAL_SUBGROUP_GROUP_KERNEL,
+     [ASM_SMT_TAC [SUBGROUP_GROUP_IMAGE, NORMAL_SUBGROUP_GROUP_KERNEL,
                     short_exact_sequence, group_exactness],
       REWRITE_TAC [normal_subgroup_of] THEN STRIP_TAC THEN
       MATCH_MP_TAC SPLITTING_SUBLEMMA THEN ASM_REWRITE_TAC [SUBSET_REFL] THEN
-      ASM_MESON_TAC [short_exact_sequence, group_exactness]]))
+      ASM_SMT_TAC [short_exact_sequence, group_exactness]]))
 
   let SPLITTING_LEMMA_RIGHT ← prove
    r"!(f:A->B) (g:B->C) g' A B C.
@@ -25865,7 +25685,7 @@ structure FiveLemma where
 def setupFiveLemma [HolBase] (D : GroupTheoryDeps) (BBasics : Basics) (BDerived : Derived) (BHomomorphisms : Homomorphisms) (BHomomorphisms1 : Homomorphisms1) (BHomomorphisms2 : Homomorphisms2) (BIso1 : Iso1) (BKernelsImages1 : KernelsImages1) (BFreeAbelianGroup : FreeAbelianGroup) (BExactSequences : ExactSequences) (BExactSeq : ExactSeq) :
     ExceptT String IO FiveLemma := do
   -- @@SCOPE BEGIN
-  let { ASM_MESON_TAC, FRAG_MODULE, SET_RULE, SET_TAC, TAUT, .. } := D
+  let { FRAG_MODULE, SET_RULE, SET_TAC, TAUT, .. } := D
   let { FORALL_IN_IMAGE, .. } := D.core3
   let { IN_IMAGE, .. } := D.core5
   let { LEFT_IMP_EXISTS_THM, MONO_AND, .. } := D.core6
@@ -25918,7 +25738,7 @@ def setupFiveLemma [HolBase] (D : GroupTheoryDeps) (BBasics : Basics) (BDerived 
       RULE_ASSUM_TAC (REWRITE_RULE [group_homomorphism]) THEN ASM SET_TAC [],
       DISCH_THEN (X_CHOOSE_THEN (← q r"k:D frag->B") STRIP_ASSUME_TAC) THEN
       EXISTS_TAC (← q r"(k:D frag->B) o (h:C->D frag)") THEN
-      CONJ_TAC THENL [ASM_MESON_TAC [GROUP_HOMOMORPHISM_COMPOSE], ALL_TAC] THEN
+      CONJ_TAC THENL [ASM_SMT_TAC [GROUP_HOMOMORPHISM_COMPOSE], ALL_TAC] THEN
       X_GEN_TAC (← q r"c:C") THEN DISCH_TAC THEN
       SUBGOAL_THEN
        (← q r"c = (h':D frag->C) (h c) /\
@@ -25936,7 +25756,7 @@ def setupFiveLemma [HolBase] (D : GroupTheoryDeps) (BBasics : Basics) (BDerived 
       REWRITE_TAC [FORALL_IN_IMAGE, group_div] THEN
       REWRITE_TAC [(← CONJUNCT2 FREE_ABELIAN_GROUP), a2] THEN
       REPEAT STRIP_TAC THEN ASM_SIMP_TAC [] THEN
-      ASM_MESON_TAC [FRAG_OF_IN_FREE_ABELIAN_GROUP]]))
+      ASM_SMT_TAC [FRAG_OF_IN_FREE_ABELIAN_GROUP]]))
 
   let FOUR_LEMMA_MONO ← prove
    r"!(f:A->B) (g:B->C) (h:C->D) (f':A'->B') (g':B'->C') (h':C'->D') a b c d
@@ -25962,7 +25782,7 @@ def setupFiveLemma [HolBase] (D : GroupTheoryDeps) (BBasics : Basics) (BDerived 
      [(← q r"A:A group"), (← q r"B:B group"), (← q r"C:C group"), (← q r"D:D group"),
       (← q r"A':A' group"), (← q r"B':B' group"), (← q r"C':C' group"), (← q r"D':D' group")] THEN
     SUBGOAL_THEN (← q r"(h:C->D) x = group_id D")
-    ASSUME_TAC THENL [ASM SET_TAC [], ALL_TAC] THEN
+    ASSUME_TAC THENL [ASM_SMT_TAC [], ALL_TAC] THEN
     SUBGOAL_THEN (← q r"?y. y IN group_carrier B /\ (g:B->C) y = x")
     STRIP_ASSUME_TAC THENL [ASM SET_TAC [], ALL_TAC] THEN
     SUBGOAL_THEN (← q r"?w. w IN group_carrier A' /\ (f':A'->B') w = (b:B->B') y")
@@ -25999,7 +25819,7 @@ def setupFiveLemma [HolBase] (D : GroupTheoryDeps) (BBasics : Basics) (BDerived 
     STRIP_ASSUME_TAC THENL [ASM SET_TAC [], ALL_TAC] THEN
     ABBREV_TAC (← q r"w =  group_mul B' x (group_inv B' ((b:B->B') z))") THEN
     SUBGOAL_THEN (← q r"(w:B') IN group_carrier B'")
-    STRIP_ASSUME_TAC THENL [ASM_MESON_TAC [GROUP_MUL, GROUP_INV], ALL_TAC] THEN
+    STRIP_ASSUME_TAC THENL [ASM_SMT_TAC [GROUP_MUL, GROUP_INV], ALL_TAC] THEN
     SUBGOAL_THEN (← q r"(g':B'->C') w = group_id C'")
     STRIP_ASSUME_TAC THENL
      [EXPAND_TAC "w" THEN ASM_SIMP_TAC [GROUP_INV, GROUP_MUL_RINV],
@@ -26011,7 +25831,7 @@ def setupFiveLemma [HolBase] (D : GroupTheoryDeps) (BBasics : Basics) (BDerived 
     REWRITE_TAC [IN_IMAGE] THEN
     EXISTS_TAC (← q r"group_mul B ((f:A->B) u) z") THEN ASM_SIMP_TAC [GROUP_MUL] THEN
     SUBGOAL_THEN (← q r"(b:B->B') ((f:A->B) u) = w")
-    SUBST1_TAC THENL [ASM SET_TAC [], ALL_TAC] THEN
+    SUBST1_TAC THENL [ASM_SMT_TAC [], ALL_TAC] THEN
     SUBST1_TAC (← SYM (← ASSUME
      (← q r"group_mul B' x (group_inv B' ((b:B->B') z)) = w"))) THEN
     ASM_SIMP_TAC [← GSYM GROUP_MUL_ASSOC, GROUP_INV,
@@ -26068,7 +25888,7 @@ structure ShortFiveLemma where
 def setupShortFiveLemma [HolBase] (D : GroupTheoryDeps) (BBasics : Basics) (BPow : Pow) (BGroupRule : GroupRule) (BGroupProduct : GroupProduct) (BSubgroups : Subgroups) (BSubgroupGenerated : SubgroupGenerated) (BSubgroupGen1 : SubgroupGen1) (BProdGroup : ProdGroup) (BSumGroup : SumGroup) (BHomomorphisms : Homomorphisms) (BHomomorphisms1 : Homomorphisms1) (BHomomorphisms2 : Homomorphisms2) (BHomomorphisms3 : Homomorphisms3) (BKernelsImages1 : KernelsImages1) (BGroupElementOrder : GroupElementOrder) (BCyclicGroups1 : CyclicGroups1) (BFinitelyGenerated : FinitelyGenerated) (BFinitelyGeneratedAbelian : FinitelyGeneratedAbelian) (BExactSequences : ExactSequences) (BExactSeq : ExactSeq) (BFiveLemma : FiveLemma) :
     ExceptT String IO ShortFiveLemma := do
   -- @@SCOPE BEGIN
-  let { ASM_MESON_TAC, INTEGER_RULE, MESON_TAC, SET_TAC, .. } := D
+  let { INTEGER_RULE, MESON_TAC, SET_TAC, .. } := D
   let { EQ_TRANS, .. } := D.core2
   let { FINITE_SUBSET, FORALL_IN_IMAGE, FORALL_PAIR_THM, FUN_EQ_THM, .. } := D.core3
   let { IMP_CONJ, .. } := D.core4
@@ -26139,7 +25959,7 @@ def setupShortFiveLemma [HolBase] (D : GroupTheoryDeps) (BBasics : Basics) (BPow
     ASM_REWRITE_TAC [GROUP_HOMOMORPHISM_TRIVIAL] THEN
     RULE_ASSUM_TAC (REWRITE_RULE [group_exactness, group_monomorphism,
       trivial_group, group_homomorphism]) THEN
-    ASM SET_TAC [])
+    ASM_SMT_TAC [])
 
   let SHORT_FIVE_LEMMA_EPI ← prove
    r"!(f:A->B) (g:B->C) (f':A'->B') (g':B'->C') a b c A B C A' B' C'.
@@ -26258,7 +26078,7 @@ def setupShortFiveLemma [HolBase] (D : GroupTheoryDeps) (BBasics : Basics) (BPow
       (← q r"D:D group"), (← q r"X:X group")]
      EXACT_SEQUENCE_SUM_LEMMA) THEN
     ASM_REWRITE_TAC [] THEN
-    ANTS_TAC THENL [ASM_MESON_TAC [group_isomorphism], ALL_TAC] THEN
+    ANTS_TAC THENL [ASM_SMT_TAC [group_isomorphism], ALL_TAC] THEN
     DISCH_THEN (MP_TAC o GEN_REWRITE_RULE I [GROUP_ISOMORPHISM_ALT] o
           CONJUNCT1) THEN
     DISCH_THEN (MP_TAC o SPEC (← q r"(l:W->X) x") o MATCH_MP a1) THEN
@@ -26302,13 +26122,13 @@ def setupShortFiveLemma [HolBase] (D : GroupTheoryDeps) (BBasics : Basics) (BPow
       MP_TAC THENL
        [ALL_TAC, RULE_ASSUM_TAC (REWRITE_RULE
          [group_isomorphisms, group_homomorphism, group_exactness]) THEN
-        ASM SET_TAC []],
+        ASM_SMT_TAC []],
       SUBGOAL_THEN
       (← q r"group_mul D ((g:X->D) ((i:A->X) u)) ((g:X->D) (((j:B->X) v))) = k v")
       MP_TAC THENL
        [ALL_TAC, RULE_ASSUM_TAC (REWRITE_RULE
          [group_isomorphisms, group_homomorphism, group_exactness]) THEN
-        ASM SET_TAC []]] THEN
+        ASM_SMT_TAC []]] THEN
     FIRST_X_ASSUM (fun th =>
      wPart (fun t => do rand t) (fun t => do rand (← rand t)) th) THEN
     ASM_REWRITE_TAC [] THEN DISCH_THEN (SUBST1_TAC o SYM) THEN

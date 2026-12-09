@@ -25,6 +25,7 @@ import HolMath.CalcInt       -- calc_int.ml : calculation with integer-valued re
 import HolMath.RealArith     -- realarith.ml: universal real decision procedure
 import HolMath.Real          -- real.ml     : derived properties of the reals
 import HolMath.CalcRat       -- calc_rat.ml : calculation with rational-valued reals
+import HolMath.CalcRatSmt    -- calc_rat.ml : the SMT rule's arithmetic (its end)
 import HolMath.Int           -- int.ml      : the integers, embedded in the reals
 import HolMath.Sets          -- sets.ml     : basic set theory (predicates as sets)
 import HolMath.Iterate       -- iterate.ml  : iterated operations, sums over N and R

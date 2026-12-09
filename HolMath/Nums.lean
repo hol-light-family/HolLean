@@ -420,7 +420,9 @@ def new_specification_core [HolBase] (K : NumeralConsts)
     (l.foldrM (fun t res => if mem t res then none else some (t :: res)) []).isSome
   let specify (name : String) (th : thm) : ExceptT String IO thm := do
     let ntm ← mk_code name
-    let gv ← (genvar (type_of ntm) : IO term)
+    -- The tag argument of the underlying definition is a variable "tag",
+    -- or a variant, distinct from all variables of the theorem.
+    let gv ← liftExcept (do variant (← variables (concl th)) (mk_var "tag" (type_of ntm)))
     let th0 ← CONV_RULE (REWR_CONV HolBase.C.SKOLEM_THM) (← GEN gv th)
     let th1 ← CONV_RULE (thenc_ (RATOR_CONV (REWR_CONV HolBase.C.EXISTS_THM))
                            BETA_CONV) th0

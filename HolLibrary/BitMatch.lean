@@ -185,11 +185,7 @@ def setupDefs [HolBase] (D : BitMatchDeps) :
 
   let pat_thm ← prove r"p = mk_bitpat (n, f) /\ (!a. f a ==> a < 2 EXP n) ==>
   pat_size p = n /\ !s. pat_set p s = f s"
-    (REPEAT DISCH_TAC THEN
-     SUBGOAL_THEN (← q "dest_bitpat (mk_bitpat (n,f)) = (n,f)")
-       (fun th => ASM_REWRITE_TAC [pat_size, pat_set, th]) THEN
-     ASM_REWRITE_TAC [← GSYM (← CONJUNCT2 bitpat)] THEN
-     FIRST_X_ASSUM (ASSUME_TAC o MATCH_MP pat_set_lt))
+    (SMT_TAC [bitpat, pat_set, pat_size])
 
   let NILPAT ← new_definition r"NILPAT = mk_bitpat(0,\s:num. s = 0)"
 
@@ -631,7 +627,7 @@ def setupAnalyze [HolBase] (D : BitMatchDeps) (BDefs : Defs) :
     ExceptT String IO Analyze := do
   -- @@SCOPE BEGIN
   let { ARITH_RULE, ARITH_TAC, DIMINDEX_CONV, DIMINDEX_TAC, ETA_CONV, IMP_REWRITE_TAC,
-        METIS_TAC, NUMBIT_CONV, NUM_ADD_CONV, NUM_LT_CONV, NUM_REDUCE_TAC, mk_numeral,
+        NUMBIT_CONV, NUM_ADD_CONV, NUM_LT_CONV, NUM_REDUCE_TAC, mk_numeral,
         new_definition, .. } := D
   let { ADD, ADD_0, ADD_SYM, DIV_1, DIV_DIV, DIV_LT, DIV_MOD, DIV_MULT_ADD, EVEN_ADD,
         EVEN_DOUBLE, EXP, EXP_2_NE_0, EXP_ADD, LE_SUC_LT, MOD_ADD_MOD, MOD_MOD,
@@ -679,7 +675,7 @@ def setupAnalyze [HolBase] (D : BitMatchDeps) (BDefs : Defs) :
 
   let MATCH_ELSEPATTERN ← prove
    r"_MATCH (e:B) (_ELSEPATTERN (a:A)) = a"
-   (REWRITE_TAC [_MATCH, _ELSEPATTERN] THEN METIS_TAC [])
+   (REWRITE_TAC [_MATCH, _ELSEPATTERN] THEN SMT_TAC [])
 
   let BITMATCH_ELSEPATTERN ← prove
    r"_BITMATCH (e:N word) (_ELSEPATTERN (a:A)) = a"
@@ -1014,7 +1010,7 @@ structure Tree where
 def setupTree [HolBase] (D : BitMatchDeps) (BDefs : Defs) (BAnalyze : Analyze) :
     ExceptT String IO Tree := do
   -- @@SCOPE BEGIN
-  let { IMP_REWRITE_TAC, MESON, METIS_TAC, mk_numeral, new_definition, .. } := D
+  let { IMP_REWRITE_TAC, mk_numeral, new_definition, .. } := D
   let { ADD, DIV_LT, DIV_MULT_ADD, EXP_2_NE_0, MOD_MULT_ADD, _MATCH, o_DEF, .. } := D.core1
   let { VAL_BOUND, WORD_VAL, WORD_VAL_GALOIS, .. } := D.core2
   let { BIT0_WORD1, CONSPAT_pat_set, .. } := BDefs
@@ -1080,7 +1076,7 @@ def setupTree [HolBase] (D : BitMatchDeps) (BDefs : Defs) (BAnalyze : Analyze) :
 
   let MATCH_EQ ← prove
    r"(r:A->B->bool) e = (\y. x = y) ==> _MATCH e r = x"
-   (REWRITE_TAC [_MATCH] THEN DISCH_THEN SUBST1_TAC THEN METIS_TAC [])
+   (REWRITE_TAC [_MATCH] THEN DISCH_THEN SUBST1_TAC THEN SMT_TAC [])
 
   let bitpat_inverts ← new_definition
    r"bitpat_inverts p f (x:A) <=> (!y. pat_set p y ==> f y = x)"
@@ -1104,7 +1100,7 @@ def setupTree [HolBase] (D : BitMatchDeps) (BDefs : Defs) (BAnalyze : Analyze) :
     REWRITE_TAC [WORD_VAL_GALOIS, MOD_MULT_ADD] THEN
     REWRITE_TAC [← GSYM WORD_VAL_GALOIS, WORD_VAL])
 
-  let bitpat_inverts_comp ← MESON [bitpat_inverts, o_DEF]
+  let bitpat_inverts_comp ← SMT [bitpat_inverts, o_DEF]
    (← q r"bitpat_inverts p f (x:A) ==> bitpat_inverts p (g o f) (g x:B)")
 
   let CONSPAT_word1_inverts ←
@@ -1244,7 +1240,7 @@ structure Cases where
 def setupCases [HolBase] (D : BitMatchDeps) (BDefs : Defs) (BAnalyze : Analyze) (BTree : Tree) :
     ExceptT String IO Cases := do
   -- @@SCOPE BEGIN
-  let { MESON, METIS, .. } := D
+  let { MESON, .. } := D
   let { _UNGUARDED_PATTERN, .. } := D.core1
   let { TRIV_CHOOSE, _BITMATCH, .. } := BDefs
   let { BITMATCH_ELSEPATTERN, BITMATCH_SEQPATTERN, dest_word_ty, pat_to_bit, .. } := BAnalyze
@@ -1261,13 +1257,13 @@ def setupCases [HolBase] (D : BitMatchDeps) (BDefs : Defs) (BAnalyze : Analyze) 
      (DISCH_TAC THEN
       ASM_REWRITE_TAC [BITMATCH_SEQPATTERN, _BITMATCH, ← MESON [] (← q "?y:A. x=y")] THEN
       POP_ASSUM (ACCEPT_TAC o MATCH_MP MATCH_EQ)))
-    let th2 ← UNDISCH (← METIS [_UNGUARDED_PATTERN]
+    let th2 ← UNDISCH (← SMT [_UNGUARDED_PATTERN]
       (← q "A ==> (_UNGUARDED_PATTERN A B <=> B)"))
     let th3 ← EQ_MP (← SYM th2) (← ASSUME (← q "B:bool"))
     let th4 ← UNDISCH_ALL (← prove
      r"bitpat_inverts p f (x:A) ==> pat_set p e ==> f e = x"
      (DISCH_THEN (MATCH_ACCEPT_TAC o REWRITE_RULE [bitpat_inverts])))
-    let (thg1, thg2) ← CONJ_PAIR (← UNDISCH (← METIS [_UNGUARDED_PATTERN]
+    let (thg1, thg2) ← CONJ_PAIR (← UNDISCH (← SMT [_UNGUARDED_PATTERN]
       (← q r"_UNGUARDED_PATTERN A B ==> A /\ B")))
     let ex ← q "x:A"
     let ef ← q r"f:num->A"

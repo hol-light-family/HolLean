@@ -223,11 +223,7 @@ def setupBitsize [HolBase] (D : BitsizeDeps) :
 
   let LE_BITSIZE_ALT ← prove
    r"!n k. k <= bitsize n <=> ~(k = 0) ==> 2 EXP k <= 2 * n"
-   (← do
-    pure (REPEAT GEN_TAC THEN REWRITE_TAC [LE_BITSIZE] THEN
-     ASM_CASES_TAC (← q "k = 0") THEN ASM_REWRITE_TAC [] THEN
-     MATCH_MP_TAC (← ARITH_RULE (← q "2 * a = b ==> (a <= n <=> b <= 2 * n)")) THEN
-     REWRITE_TAC [← GSYM (← CONJUNCT2 EXP)] THEN AP_TERM_TAC THEN ASM_ARITH_TAC))
+   (SMT_TAC [EXP, LE_BITSIZE])
 
   let BITSIZE_UNIQUE_EQ ← prove
    r"!n k. bitsize n = k <=>

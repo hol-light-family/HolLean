@@ -247,10 +247,10 @@ def setupINA [HolBase] (D : IntegrationDeps) : ExceptT String IO INA := do
         LAMBDA_BETA, LE_ANTISYM, LE_REFL, LEFT_IMP_EXISTS_THM, MEMBER_NOT_EMPTY,
         MONO_FORALL, NOT_EXISTS_THM, NOT_FORALL_THM, NOT_IMP, NOT_IN_EMPTY, .. } :=
         D.dv.dg.pt.cvx.core3
-  let { REAL_LE_LT, REAL_LE_REFL, REAL_LE_TOTAL, REAL_LE_TRANS, REAL_LT_IMP_LE, REAL_LT_LE,
+  let { REAL_LE_LT, REAL_LE_REFL, REAL_LE_TRANS, REAL_LT_IMP_LE, REAL_LT_LE,
         REAL_LT_MIN, .. } := D.dv.dg.pt.cvx.core4
   let { REAL_MUL_LZERO, REAL_MUL_RZERO, REAL_NOT_LE, REAL_NOT_LT, REAL_POS, REAL_SUB_0,
-        REAL_SUB_LE, REAL_SUB_LT, REAL_SUB_RZERO, RIGHT_OR_DISTRIB, SUBSET, SUBSET_EMPTY,
+        REAL_SUB_LE, REAL_SUB_RZERO, RIGHT_OR_DISTRIB, SUBSET, SUBSET_EMPTY,
         SUBSET_INTER, .. } := D.dv.dg.pt.cvx.core5
   let { o_THM, support, UNIONS_0, UNIONS_INSERT, UNWIND_THM2, .. } := D.dv.dg.pt.cvx.core6
   let { REAL_HALF, .. } := D.dv.dg.pt.cvx.misc
@@ -340,7 +340,7 @@ def setupINA [HolBase] (D : IntegrationDeps) : ExceptT String IO INA := do
       SUBGOAL_THEN
        (← q r"?d. &0 < d /\ ball(x,d) SUBSET ((:real^N) DIFF interval[a,b])")
       STRIP_ASSUME_TAC THENL
-       [ASM_MESON_TAC [closed, OPEN_CONTAINS_BALL, CLOSED_INTERVAL,
+       [ASM_SMT_TAC [closed, OPEN_CONTAINS_BALL, CLOSED_INTERVAL,
                        IN_DIFF, IN_UNIV],
         ALL_TAC] THEN
       DISJ2_TAC THEN MAP_EVERY EXISTS_TAC [← q r"x:real^N", ← q r"min d e"] THEN
@@ -501,11 +501,7 @@ def setupINA [HolBase] (D : IntegrationDeps) : ExceptT String IO INA := do
    r"!a b:real^N.
         (!i. 1 <= i /\ i <= dimindex(:N) ==> a$i < b$i)
         ==> &0 < content(interval[a,b])"
-   (REPEAT STRIP_TAC THEN
-    ASM_SIMP_TAC [CONTENT_CLOSED_INTERVAL, REAL_LT_IMP_LE] THEN
-    MATCH_MP_TAC PRODUCT_POS_LT_NUMSEG THEN
-    ASM_SIMP_TAC [INTERVAL_UPPERBOUND, INTERVAL_LOWERBOUND, REAL_SUB_LT,
-                  REAL_LT_IMP_LE])
+   (SMT_TAC [CONTENT_CLOSED_INTERVAL, PRODUCT_POS_LT_NUMSEG])
 
   let CONTENT_POS_LT_1 ← prove
    r"!a b. drop a < drop b ==> &0 < content(interval[a,b])"
@@ -549,11 +545,7 @@ def setupINA [HolBase] (D : IntegrationDeps) : ExceptT String IO INA := do
   let CONTENT_0_SUBSET_GEN ← prove
    r"!s t:real^N->bool.
       s SUBSET t /\ bounded t /\ content t = &0 ==> content s = &0"
-   (REPEAT GEN_TAC THEN
-    REPEAT (DISCH_THEN (CONJUNCTS_THEN2 ASSUME_TAC MP_TAC)) THEN
-    SUBGOAL_THEN (← q r"bounded(s:real^N->bool)") ASSUME_TAC THENL
-     [ASM_MESON_TAC [BOUNDED_SUBSET], ALL_TAC] THEN
-    ASM_SIMP_TAC [CONTENT_EQ_0_GEN] THEN ASM SET_TAC [])
+   (SMT_TAC [BOUNDED_SUBSET, CONTENT_EQ_0_GEN])
 
   let CONTENT_0_SUBSET ← prove
    r"!s a b:real^N.
@@ -567,9 +559,7 @@ def setupINA [HolBase] (D : IntegrationDeps) : ExceptT String IO INA := do
                 if !i. 1 <= i /\ i <= dimindex(:N) ==> a$i <= b$i
                 then product(1..dimindex(:N)) (\i. b$i - a$i)
                 else &0"
-   (REPEAT GEN_TAC THEN COND_CASES_TAC THEN
-    ASM_SIMP_TAC [CONTENT_EQ_0, CONTENT_CLOSED_INTERVAL] THEN
-    ASM_MESON_TAC [REAL_LE_TOTAL])
+   (SMT_TAC [CONTENT_CLOSED_INTERVAL, CONTENT_EQ_0])
 
   let CONTENT_EQ_0_INTERIOR ← prove
    r"!a b:real^N.
@@ -586,9 +576,7 @@ def setupINA [HolBase] (D : IntegrationDeps) : ExceptT String IO INA := do
    r"!a b:real^N.
         &0 < content(interval[a,b]) <=>
         !i. 1 <= i /\ i <= dimindex(:N) ==> a$i < b$i"
-   (REPEAT GEN_TAC THEN EQ_TAC THEN REWRITE_TAC [CONTENT_POS_LT] THEN
-    REWRITE_TAC [← REAL_ARITH (← q r"&0 < x <=> &0 <= x /\ ~(x = &0)")] THEN
-    REWRITE_TAC [CONTENT_POS_LE, CONTENT_EQ_0] THEN MESON_TAC [REAL_NOT_LE])
+   (SMT_TAC [CONTENT_EQ_0, CONTENT_POS_LT])
 
   let CONTENT_EMPTY ← prove
    r"content {} = &0"
@@ -764,7 +752,7 @@ def setupINB [HolBase] (D : IntegrationDeps) (BINA : INA) : ExceptT String IO IN
         LT_REFL, MEMBER_NOT_EMPTY, MONO_AND, MONO_EXISTS, MONO_FORALL, MONO_OR,
         NOT_EXISTS_THM, NOT_FORALL_THM, NOT_IMP, NOT_IN_EMPTY, NOT_INSERT_EMPTY,
         OR_EXISTS_THM, PAIR_EQ, .. } := D.dv.dg.pt.cvx.core3
-  let { REAL_LE_ANTISYM, REAL_LE_REFL, REAL_LE_TOTAL, REAL_LE_TRANS, REAL_LT_01,
+  let { REAL_LE_REFL, REAL_LE_TOTAL, REAL_LE_TRANS, REAL_LT_01,
         REAL_LT_IMP_LE, .. } := D.dv.dg.pt.cvx.core4
   let { REAL_NOT_LE, REAL_NOT_LT, REAL_POW_2, RIGHT_FORALL_IMP_THM, RIGHT_IMP_EXISTS_THM,
         RIGHT_IMP_FORALL_THM, RIGHT_OR_DISTRIB, SIMPLE_IMAGE, SIMPLE_IMAGE_GEN, SKOLEM_THM,
@@ -864,7 +852,7 @@ def setupINB [HolBase] (D : IntegrationDeps) (BINA : INA) : ExceptT String IO IN
 
   let DIVISION_OF_FINITE ← prove
    r"!s i. s division_of i ==> FINITE s"
-   (MESON_TAC [division_of])
+   (SMT_TAC [division_of])
 
   let DIVISION_OF_SELF ← prove
    r"!a b. ~(interval[a,b] = {}) ==> {interval[a,b]} division_of interval[a,b]"
@@ -910,7 +898,7 @@ def setupINB [HolBase] (D : IntegrationDeps) (BINA : INA) : ExceptT String IO IN
 
   let DIVISION_CONTAINS ← prove
    r"!s i. s division_of i ==> !x. x IN i ==> ?k. x IN k /\ k IN s"
-   (REWRITE_TAC [division_of, EXTENSION, IN_UNIONS] THEN MESON_TAC [])
+   (SMT_TAC [IN_UNIONS, division_of])
 
   let FORALL_IN_DIVISION ← prove
    r"!P d i. d division_of i
@@ -924,7 +912,7 @@ def setupINB [HolBase] (D : IntegrationDeps) (BINA : INA) : ExceptT String IO IN
          ==> ((!x. x IN d ==> P x) <=>
               (!a b. interval [a,b] IN d /\ ~(interval[a,b] = {})
                      ==> P (interval [a,b])))"
-   (REWRITE_TAC [division_of] THEN MESON_TAC [])
+   (SMT_TAC [division_of])
 
   let DIVISION_OF_SUBSET ← prove
    r"!p q:(real^N->bool)->bool.
@@ -936,16 +924,12 @@ def setupINB [HolBase] (D : IntegrationDeps) (BINA : INA) : ExceptT String IO IN
 
   let DIVISION_OF_UNION_SELF ← prove
    r"!p s. p division_of s ==> p division_of (UNIONS p)"
-   (REWRITE_TAC [division_of] THEN MESON_TAC [])
+   (SMT_TAC [division_of])
 
   let DIVISION_OF_CONTENT_0 ← prove
    r"!a b d. content(interval[a,b]) = &0 /\ d division_of interval[a,b]
            ==> !k. k IN d ==> content k = &0"
-   (REPEAT GEN_TAC THEN STRIP_TAC THEN
-    FIRST_ASSUM (fun th => tactic_of do
-      pure (REWRITE_TAC [← MATCH_MP FORALL_IN_DIVISION th])) THEN
-    REWRITE_TAC [← GSYM REAL_LE_ANTISYM, CONTENT_POS_LE] THEN
-    ASM_MESON_TAC [CONTENT_SUBSET, division_of])
+   (SMT_TAC [CONTENT_POS_LE, CONTENT_SUBSET, division_of])
 
   let DIVISION_INTER ← (do
     let lemma ← prove
@@ -976,7 +960,7 @@ def setupINB [HolBase] (D : IntegrationDeps) (BINA : INA) : ExceptT String IO IN
           interior(x2 INTER y2) SUBSET interior(x2) /\
           interior(x2 INTER y2) SUBSET interior(y2)
           ==> interior(x1 INTER y1) INTER interior(x2 INTER y2) = {}")) THEN
-        CONJ_TAC THENL [ASM_MESON_TAC [], ALL_TAC] THEN
+        CONJ_TAC THENL [ASM_SMT_TAC [], ALL_TAC] THEN
         REPEAT CONJ_TAC THEN MATCH_MP_TAC SUBSET_INTERIOR THEN SET_TAC [],
         REWRITE_TAC [← SET_RULE (← q r"UNIONS {x | x IN s /\ ~(x = {})} = UNIONS s")] THEN
         REPEAT (FIRST_X_ASSUM (SUBST_ALL_TAC o SYM)) THEN
@@ -1027,10 +1011,10 @@ def setupINB [HolBase] (D : IntegrationDeps) (BINA : INA) : ExceptT String IO IN
    (REPEAT GEN_TAC THEN REWRITE_TAC [division_of] THEN STRIP_TAC THEN
     ASM_REWRITE_TAC [FINITE_UNION, IN_UNION, EXISTS_OR_THM, ← SET_RULE
      (← q r"UNIONS {x | P x \/ Q x} = UNIONS {x | P x} UNION UNIONS {x | Q x}")] THEN
-    CONJ_TAC THENL [ASM SET_TAC [], ALL_TAC] THEN
+    CONJ_TAC THENL [ASM_SMT_TAC [], ALL_TAC] THEN
     CONJ_TAC THENL [ALL_TAC, ASM SET_TAC []] THEN
     REPEAT STRIP_TAC THENL
-     [ASM SET_TAC [], ALL_TAC, ALL_TAC, ASM SET_TAC []] THEN
+     [ASM_SMT_TAC [], ALL_TAC, ALL_TAC, ASM_SMT_TAC []] THEN
     MATCH_MP_TAC (← SET_RULE
      (← q r"!s' t'. s SUBSET s' /\ t SUBSET t' /\ s' INTER t' = {}
               ==> s INTER t = {}"))
@@ -1040,7 +1024,7 @@ def setupINB [HolBase] (D : IntegrationDeps) (BINA : INA) : ExceptT String IO IN
       MAP_EVERY EXISTS_TAC
        [← q r"interior s2:real^N->bool", ← q r"interior s1:real^N->bool"]] THEN
     REPEAT CONJ_TAC THEN TRY (MATCH_MP_TAC SUBSET_INTERIOR) THEN
-    ASM SET_TAC [])
+    ASM_SMT_TAC [])
 
   let PARTIAL_DIVISION_EXTEND_1 ← (do
     let tac1 :=
@@ -1094,10 +1078,10 @@ def setupINB [HolBase] (D : IntegrationDeps) (BINA : INA) : ExceptT String IO IN
         REWRITE_TAC [SIMPLE_IMAGE, FORALL_AND_THM, FORALL_IN_IMAGE] THEN
         ASM_SIMP_TAC [IN_NUMSEG, INTERVAL_NE_EMPTY, LAMBDA_BETA] THEN
         CONJ_TAC THEN X_GEN_TAC (← q r"l:num") THEN DISCH_TAC THEN
-        (CONJ_TAC THENL [ALL_TAC, MESON_TAC []]) THEN
+        (CONJ_TAC THENL [ALL_TAC, SMT_TAC []]) THEN
         REPEAT STRIP_TAC THEN
         REPEAT (COND_CASES_TAC THEN ASM_SIMP_TAC []) THEN
-        ASM_MESON_TAC [REAL_LE_TRANS],
+        ASM_SMT_TAC [REAL_LE_TRANS],
         REWRITE_TAC [IN_UNION, IMP_CONJ, RIGHT_FORALL_IMP_THM] THEN
         REWRITE_TAC [← SET_RULE
           (← q r"(!y. y IN {f x | x IN s} \/ y IN {g x | x IN s} ==> P y) <=>
@@ -1108,7 +1092,7 @@ def setupINB [HolBase] (D : IntegrationDeps) (BINA : INA) : ExceptT String IO IN
         MATCH_MP_TAC WLOG_LE THEN CONJ_TAC THENL
          [REPEAT GEN_TAC THEN
           REWRITE_TAC [← TAUT (← q r"a ==> b ==> c <=> b ==> a ==> c")] THEN
-          REWRITE_TAC [INTER_ACI, CONJ_ACI] THEN MESON_TAC [],
+          REWRITE_TAC [INTER_ACI, CONJ_ACI] THEN SMT_TAC [],
           ALL_TAC] THEN
         MAP_EVERY X_GEN_TAC [← q r"l:num", ← q r"m:num"] THEN
         DISCH_TAC THEN STRIP_TAC THEN STRIP_TAC THEN
@@ -1131,7 +1115,7 @@ def setupINB [HolBase] (D : IntegrationDeps) (BINA : INA) : ExceptT String IO IN
           ASM_SIMP_TAC [IN_INTERVAL, IN_NUMSEG, LAMBDA_BETA] THEN
           REPEAT CONJ_TAC THEN GEN_TAC THEN DISCH_TAC THEN GEN_TAC THEN
           MATCH_MP_TAC MONO_FORALL THEN GEN_TAC THEN
-          ASM_MESON_TAC [REAL_LE_TRANS],
+          ASM_SMT_TAC [REAL_LE_TRANS],
           ALL_TAC] THEN
         FIRST_ASSUM (MATCH_MP_TAC o MATCH_MP (← SET_RULE
          (← q r"a IN s ==> (c DIFF a) SUBSET UNIONS s ==> c SUBSET UNIONS s"))) THEN
@@ -1149,7 +1133,7 @@ def setupINB [HolBase] (D : IntegrationDeps) (BINA : INA) : ExceptT String IO IN
         FIRST_X_ASSUM (MP_TAC o GEN_REWRITE_RULE I [DE_MORGAN_THM]) THEN
         MATCH_MP_TAC MONO_OR THEN REWRITE_TAC [REAL_NOT_LE] THEN
         REPEAT STRIP_TAC THEN REPEAT (COND_CASES_TAC THEN ASM_SIMP_TAC []) THEN
-        ASM_MESON_TAC [REAL_LT_IMP_LE, REAL_LE_TRANS]]))
+        ASM_SMT_TAC [REAL_LT_IMP_LE, REAL_LE_TRANS]]))
 
   let PARTIAL_DIVISION_EXTEND_INTERVAL ← prove
    r"!p a b:real^N.
@@ -1180,7 +1164,7 @@ def setupINB [HolBase] (D : IntegrationDeps) (BINA : INA) : ExceptT String IO IN
       DISCH_TAC THEN EXISTS_TAC (← q r"(q k) DELETE (k:real^N->bool)") THEN
       MATCH_MP_TAC DIVISION_OF_SUBSET THEN
       EXISTS_TAC (← q r"(q:(real^N->bool)->(real^N->bool)->bool) k") THEN
-      REWRITE_TAC [DELETE_SUBSET] THEN ASM_MESON_TAC [division_of],
+      REWRITE_TAC [DELETE_SUBSET] THEN ASM_SMT_TAC [division_of],
       ALL_TAC] THEN
     DISCH_THEN (X_CHOOSE_TAC (← q r"d:(real^N->bool)->bool")) THEN
     EXISTS_TAC (← q r"(d UNION p):(real^N->bool)->bool") THEN
@@ -1196,12 +1180,12 @@ def setupINB [HolBase] (D : IntegrationDeps) (BINA : INA) : ExceptT String IO IN
       ASM_REWRITE_TAC [] THEN X_GEN_TAC (← q r"k:real^N->bool") THEN DISCH_TAC THEN
       MATCH_MP_TAC (← SET_RULE
        (← q r"UNIONS k = s /\ i IN k ==> UNIONS (k DELETE i) UNION i = s")) THEN
-      ASM_MESON_TAC [division_of],
+      ASM_SMT_TAC [division_of],
       ALL_TAC] THEN
     MATCH_MP_TAC DIVISION_DISJOINT_UNION THEN ASM_REWRITE_TAC [] THEN
     MATCH_MP_TAC INTER_INTERIOR_UNIONS_INTERVALS THEN
     ASM_REWRITE_TAC [OPEN_INTERIOR] THEN
-    CONJ_TAC THENL [ASM_MESON_TAC [division_of], ALL_TAC] THEN
+    CONJ_TAC THENL [ASM_SMT_TAC [division_of], ALL_TAC] THEN
     X_GEN_TAC (← q r"k:real^N->bool") THEN DISCH_TAC THEN
     MATCH_MP_TAC (← SET_RULE
      (← q r"!s. u SUBSET s /\ s INTER t = {} ==> u INTER t = {}")) THEN
@@ -1213,7 +1197,7 @@ def setupINB [HolBase] (D : IntegrationDeps) (BINA : INA) : ExceptT String IO IN
     ONCE_REWRITE_TAC [INTER_COMM] THEN
     MATCH_MP_TAC INTER_INTERIOR_UNIONS_INTERVALS THEN
     REWRITE_TAC [OPEN_INTERIOR, FINITE_DELETE, IN_DELETE] THEN
-    ASM_MESON_TAC [division_of])
+    ASM_SMT_TAC [division_of])
 
   let ELEMENTARY_BOUNDED ← prove
    r"!s. (?p. p division_of s) ==> bounded s"
@@ -1275,11 +1259,11 @@ def setupINB [HolBase] (D : IntegrationDeps) (BINA : INA) : ExceptT String IO IN
              ==> (ab INTER p = uv INTER p)")) THEN
       EXISTS_TAC (← q r"interval[c:real^N,d]") THEN
       ASM_REWRITE_TAC [UNIONS_SUBSET, IN_DELETE] THEN
-      ASM_MESON_TAC [division_of],
+      ASM_SMT_TAC [division_of],
       REWRITE_TAC [INTERIOR_INTER] THEN
       MATCH_MP_TAC INTER_INTERIOR_UNIONS_INTERVALS THEN
       REWRITE_TAC [IN_DELETE, OPEN_INTERIOR, FINITE_DELETE] THEN
-      ASM_MESON_TAC [division_of]])
+      ASM_SMT_TAC [division_of]])
 
   let DIVISION_OF_UNIONS ← prove
    r"!f. FINITE f /\
@@ -1380,7 +1364,7 @@ def setupINB [HolBase] (D : IntegrationDeps) (BINA : INA) : ExceptT String IO IN
     ASM_REWRITE_TAC [] THEN ONCE_REWRITE_TAC [INTER_COMM] THEN
     MATCH_MP_TAC INTER_INTERIOR_UNIONS_INTERVALS THEN
     ASM_REWRITE_TAC [OPEN_INTERIOR] THEN
-    CONJ_TAC THENL [ASM_MESON_TAC [division_of], ALL_TAC] THEN
+    CONJ_TAC THENL [ASM_SMT_TAC [division_of], ALL_TAC] THEN
     X_GEN_TAC (← q r"k:real^N->bool") THEN DISCH_TAC THEN
     ASM_SIMP_TAC [INTERIOR_FINITE_INTERS, FINITE_IMAGE] THEN
     MATCH_MP_TAC (← SET_RULE (← q r"(?x. x IN p /\ f x INTER s = {})
@@ -1390,7 +1374,7 @@ def setupINB [HolBase] (D : IntegrationDeps) (BINA : INA) : ExceptT String IO IN
     ONCE_REWRITE_TAC [INTER_COMM] THEN
     MATCH_MP_TAC INTER_INTERIOR_UNIONS_INTERVALS THEN
     ASM_REWRITE_TAC [OPEN_INTERIOR] THEN REPEAT CONJ_TAC THENL
-     [ASM_MESON_TAC [division_of, FINITE_INSERT, IN_INSERT],
+     [ASM_SMT_TAC [division_of, FINITE_INSERT, IN_INSERT],
       ASM_MESON_TAC [division_of, FINITE_INSERT, IN_INSERT],
       ALL_TAC] THEN
     FIRST_X_ASSUM (MP_TAC o SPEC (← q r"k:real^N->bool")) THEN
@@ -1417,8 +1401,8 @@ def setupINB [HolBase] (D : IntegrationDeps) (BINA : INA) : ExceptT String IO IN
     DISCH_THEN (CONJUNCTS_THEN2 MP_TAC STRIP_ASSUME_TAC) THEN
     DISCH_THEN (X_CHOOSE_TAC (← q r"p:(real^N->bool)->bool")) THEN
     SUBGOAL_THEN (← q r"UNIONS f:real^N->bool = UNIONS p") SUBST1_TAC THENL
-     [ASM_MESON_TAC [division_of], ALL_TAC] THEN
-    MATCH_MP_TAC ELEMENTARY_UNION_INTERVAL THEN ASM_MESON_TAC [division_of])
+     [ASM_SMT_TAC [division_of], ALL_TAC] THEN
+    MATCH_MP_TAC ELEMENTARY_UNION_INTERVAL THEN ASM_SMT_TAC [division_of])
 
   let ELEMENTARY_UNION ← prove
    r"!s t:real^N->bool.
@@ -1428,11 +1412,11 @@ def setupINB [HolBase] (D : IntegrationDeps) (BINA : INA) : ExceptT String IO IN
      (CONJUNCTS_THEN2 (X_CHOOSE_TAC (← q r"p1:(real^N->bool)->bool"))
                       (X_CHOOSE_TAC (← q r"p2:(real^N->bool)->bool"))) THEN
     SUBGOAL_THEN (← q r"s UNION t :real^N->bool = UNIONS p1 UNION UNIONS p2")
-    SUBST1_TAC THENL [ASM_MESON_TAC [division_of], ALL_TAC] THEN
+    SUBST1_TAC THENL [ASM_SMT_TAC [division_of], ALL_TAC] THEN
     REWRITE_TAC [← SET_RULE (← q r"UNIONS p1 UNION UNIONS p2 = UNIONS(p1 UNION p2)")] THEN
     MATCH_MP_TAC ELEMENTARY_UNIONS_INTERVALS THEN
     REWRITE_TAC [IN_UNION, FINITE_UNION] THEN
-    ASM_MESON_TAC [division_of])
+    ASM_SMT_TAC [division_of])
 
   let PARTIAL_DIVISION_EXTEND ← prove
    r"!p q s t:real^N->bool.
@@ -1446,7 +1430,7 @@ def setupINB [HolBase] (D : IntegrationDeps) (BINA : INA) : ExceptT String IO IN
     SUBGOAL_THEN (← q r"?r1. p SUBSET r1 /\ r1 division_of interval[a:real^N,b]")
     STRIP_ASSUME_TAC THENL
      [MATCH_MP_TAC PARTIAL_DIVISION_EXTEND_INTERVAL THEN
-      ASM_MESON_TAC [division_of, SUBSET_TRANS],
+      ASM_SMT_TAC [division_of, SUBSET_TRANS],
       ALL_TAC] THEN
     SUBGOAL_THEN
      (← q r"?r2:(real^N->bool)->bool.
@@ -1465,7 +1449,7 @@ def setupINB [HolBase] (D : IntegrationDeps) (BINA : INA) : ExceptT String IO IN
                   GEN_REWRITE_RULE I [division_of])) THEN
       REPEAT (POP_ASSUM MP_TAC) THEN SET_TAC [],
       MATCH_MP_TAC DIVISION_DISJOINT_UNION THEN ASM_REWRITE_TAC [] THEN
-      CONJ_TAC THENL [ASM_MESON_TAC [division_of], ALL_TAC] THEN
+      CONJ_TAC THENL [ASM_SMT_TAC [division_of], ALL_TAC] THEN
       MATCH_MP_TAC (← SET_RULE
        (← q r"!t'. t SUBSET t' /\ s INTER t' = {} ==> s INTER t = {}")) THEN
       EXISTS_TAC (← q r"interior(UNIONS(r1 DIFF p)):real^N->bool") THEN
@@ -1473,10 +1457,10 @@ def setupINB [HolBase] (D : IntegrationDeps) (BINA : INA) : ExceptT String IO IN
       REPEAT (MATCH_MP_TAC INTER_INTERIOR_UNIONS_INTERVALS THEN
              REWRITE_TAC [OPEN_INTERIOR] THEN
              REPEAT (CONJ_TAC THENL
-              [ASM_MESON_TAC [IN_DIFF, FINITE_DIFF, division_of], ALL_TAC]) THEN
+              [ASM_SMT_TAC [IN_DIFF, FINITE_DIFF, division_of], ALL_TAC]) THEN
              REWRITE_TAC [IN_DIFF] THEN REPEAT STRIP_TAC THEN
              ONCE_REWRITE_TAC [INTER_COMM]) THEN
-      ASM_MESON_TAC [division_of, SUBSET]])
+      ASM_SMT_TAC [division_of, SUBSET]])
 
   let INTERVAL_SUBDIVISION ← prove
    r"!a b c:real^N.
@@ -1746,7 +1730,7 @@ def setupINB [HolBase] (D : IntegrationDeps) (BINA : INA) : ExceptT String IO IN
       MP_TAC THENL
        [ALL_TAC,
         DISCH_TAC THEN
-        CONJ_TAC THENL [ASM SET_TAC [], REPEAT GEN_TAC THEN STRIP_TAC] THEN
+        CONJ_TAC THENL [ASM_SMT_TAC [], REPEAT GEN_TAC THEN STRIP_TAC] THEN
         FIRST_X_ASSUM MATCH_MP_TAC THEN ASM SET_TAC []] THEN
       REWRITE_TAC [IMP_CONJ, RIGHT_FORALL_IMP_THM]] THEN
     FIRST_ASSUM (fun th => tactic_of do
@@ -1762,7 +1746,7 @@ def setupINB [HolBase] (D : IntegrationDeps) (BINA : INA) : ExceptT String IO IN
     (SUBGOAL_THEN
      (← q r"~(interior(interval[a:real^1,b]) = {}) /\
       ~(interior(interval[c:real^1,d]) = {})")
-     MP_TAC THENL [ASM_MESON_TAC [], ALL_TAC]) THEN
+     MP_TAC THENL [ASM_SMT_TAC [], ALL_TAC]) THEN
      ASM_REWRITE_TAC [EQ_INTERVAL_1, ← GSYM INTERIOR_INTER] THEN
     REWRITE_TAC [INTER_INTERVAL_1, INTERIOR_INTERVAL, INTERVAL_EQ_EMPTY_1] THEN
     REWRITE_TAC [LIFT_DROP] THEN ASM_REAL_ARITH_TAC)
@@ -1846,7 +1830,7 @@ def setupINC [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) : ExceptT
         FINITE_SUBSET, FINITE_UNION, FINITE_UNIONS, .. } := D.dv.dg.pt.cvx.core1
   let { FORALL_IN_IMAGE, FORALL_IN_UNIONS, FORALL_PAIR_THM, FUN_EQ_THM, IMP_CONJ,
         IN_ELIM_PAIR_THM, INTER_ACI, INTER_COMM, .. } := D.dv.dg.pt.cvx.core2
-  let { IN_ELIM_THM, IN_IMAGE, IN_INTER, IN_SING, IN_UNION, IN_UNIONS, LEFT_AND_EXISTS_THM,
+  let { IN_ELIM_THM, IN_IMAGE, IN_SING, IN_UNION, IN_UNIONS, LEFT_AND_EXISTS_THM,
         LEFT_IMP_EXISTS_THM, MEMBER_NOT_EMPTY, MONO_AND, MONO_FORALL, NOT_EXISTS_THM,
         NOT_IN_EMPTY, PAIR_EQ, .. } := D.dv.dg.pt.cvx.core3
   let { RIGHT_AND_EXISTS_THM, RIGHT_FORALL_IMP_THM, RIGHT_IMP_EXISTS_THM, SKOLEM_THM,
@@ -1928,8 +1912,7 @@ def setupINC [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) : ExceptT
   let TAGGED_PARTIAL_DIVISION_SUBSET ← prove
    r"!s t i. s tagged_partial_division_of i /\ t SUBSET s
            ==> t tagged_partial_division_of i"
-   (REWRITE_TAC [tagged_partial_division_of] THEN
-    MESON_TAC [FINITE_SUBSET, SUBSET])
+   (SMT_TAC [FINITE_SUBSET, tagged_partial_division_of])
 
   let VSUM_OVER_TAGGED_PARTIAL_DIVISION_LEMMA ← prove
    r"!d:(real^M->bool)->real^N p i.
@@ -1951,7 +1934,7 @@ def setupINC [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) : ExceptT
     ASM_CASES_TAC (← q r"k':real^M->bool = k") THEN
     ASM_REWRITE_TAC [PAIR_EQ, INTER_ACI] THEN
     RULE_ASSUM_TAC (REWRITE_RULE [← GSYM MEMBER_NOT_EMPTY]) THEN
-    ASM_MESON_TAC [])
+    ASM_SMT_TAC [])
 
   let VSUM_OVER_TAGGED_DIVISION_LEMMA ← prove
    r"!d:(real^M->bool)->real^N p i.
@@ -1959,9 +1942,7 @@ def setupINC [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) : ExceptT
         (!u v. ~(interval[u,v] = {}) /\ content(interval[u,v]) = &0
                ==> d(interval[u,v]) = vec 0)
         ==> vsum p (\(x,k). d k) = vsum (IMAGE SND p) d"
-   (REWRITE_TAC [tagged_division_of] THEN REPEAT STRIP_TAC THEN
-    MATCH_MP_TAC VSUM_OVER_TAGGED_PARTIAL_DIVISION_LEMMA THEN
-    EXISTS_TAC (← q r"i:real^M->bool") THEN ASM_REWRITE_TAC [])
+   (SMT_TAC [VSUM_OVER_TAGGED_PARTIAL_DIVISION_LEMMA, tagged_division_of])
 
   let SUM_OVER_TAGGED_PARTIAL_DIVISION_LEMMA ← prove
    r"!d:(real^N->bool)->real p i.
@@ -1983,13 +1964,11 @@ def setupINC [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) : ExceptT
         (!u v. ~(interval[u,v] = {}) /\ content(interval[u,v]) = &0
                ==> d(interval[u,v]) = &0)
         ==> sum p (\(x,k). d k) = sum (IMAGE SND p) d"
-   (REWRITE_TAC [tagged_division_of] THEN REPEAT STRIP_TAC THEN
-    MATCH_MP_TAC SUM_OVER_TAGGED_PARTIAL_DIVISION_LEMMA THEN
-    EXISTS_TAC (← q r"i:real^N->bool") THEN ASM_REWRITE_TAC [])
+   (SMT_TAC [SUM_OVER_TAGGED_PARTIAL_DIVISION_LEMMA, tagged_division_of])
 
   let TAG_IN_INTERVAL ← prove
    r"!p i k. p tagged_division_of i /\ (x,k) IN p ==> x IN i"
-   (REWRITE_TAC [TAGGED_DIVISION_OF] THEN SET_TAC [])
+   (SMT_TAC [TAGGED_DIVISION_OF])
 
   let TAGGED_DIVISION_OF_EMPTY ← prove
    r"{} tagged_division_of {}"
@@ -2029,17 +2008,17 @@ def setupINC [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) : ExceptT
    (REPEAT GEN_TAC THEN REWRITE_TAC [TAGGED_DIVISION_OF] THEN STRIP_TAC THEN
     ASM_REWRITE_TAC [FINITE_UNION, IN_UNION, EXISTS_OR_THM, ← SET_RULE
      (← q r"UNIONS {x | P x \/ Q x} = UNIONS {x | P x} UNION UNIONS {x | Q x}")] THEN
-    CONJ_TAC THENL [ASM SET_TAC [], ALL_TAC] THEN
+    CONJ_TAC THENL [ASM_SMT_TAC [], ALL_TAC] THEN
     REPEAT STRIP_TAC THENL
-     [ASM_MESON_TAC [], ALL_TAC,
-      ONCE_REWRITE_TAC [INTER_COMM], ASM_MESON_TAC []] THEN
+     [ASM_SMT_TAC [], ALL_TAC,
+      ONCE_REWRITE_TAC [INTER_COMM], ASM_SMT_TAC []] THEN
     MATCH_MP_TAC (← SET_RULE
      (← q r"!s' t'. s SUBSET s' /\ t SUBSET t' /\ s' INTER t' = {}
               ==> s INTER t = {}")) THEN
     MAP_EVERY EXISTS_TAC
      [← q r"interior s1:real^N->bool", ← q r"interior s2:real^N->bool"] THEN
     ASM_SIMP_TAC [] THEN CONJ_TAC THEN MATCH_MP_TAC SUBSET_INTERIOR THEN
-    ASM_MESON_TAC [])
+    ASM_SMT_TAC [])
 
   let TAGGED_DIVISION_UNIONS ← (do
     let lemma1 ← prove
@@ -2061,17 +2040,17 @@ def setupINC [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) : ExceptT
       REWRITE_TAC [SUBSET, IN_ELIM_THM, IN_UNIONS, IN_IMAGE] THEN
       SIMP_TAC [FINITE_UNIONS, FINITE_IMAGE, FORALL_IN_IMAGE] THEN
       STRIP_TAC THEN REPEAT CONJ_TAC THENL
-       [ASM_MESON_TAC [], ALL_TAC, ASM_MESON_TAC []] THEN
+       [ASM_SMT_TAC [], ALL_TAC, ASM_MESON_TAC []] THEN
       REPEAT GEN_TAC THEN REWRITE_TAC [lemma1] THEN
       REWRITE_TAC [LEFT_AND_EXISTS_THM] THEN REWRITE_TAC [RIGHT_AND_EXISTS_THM] THEN
       REWRITE_TAC [LEFT_IMP_EXISTS_THM] THEN
       MAP_EVERY X_GEN_TAC [← q r"i1:real^M->bool", ← q r"i2:real^M->bool"] THEN
       ASM_CASES_TAC (← q r"i1 = i2:real^M->bool") THENL
-       [ASM_MESON_TAC [], ALL_TAC] THEN
+       [ASM_SMT_TAC [], ALL_TAC] THEN
       REPEAT STRIP_TAC THEN MATCH_MP_TAC lemma2 THEN
       MAP_EVERY EXISTS_TAC
        [← q r"interior(i1:real^M->bool)", ← q r"interior(i2:real^M->bool)"] THEN
-      ASM_MESON_TAC [SUBSET, SUBSET_INTERIOR]))
+      ASM_SMT_TAC [SUBSET, SUBSET_INTERIOR]))
 
   let TAGGED_PARTIAL_DIVISION_OF_UNION_SELF ← prove
    r"!p s. p tagged_partial_division_of s
@@ -2105,7 +2084,7 @@ def setupINC [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) : ExceptT
    (REWRITE_TAC [tagged_division_of, ← GSYM SUBSET_ANTISYM_EQ] THEN
     REWRITE_TAC [SUBSET, FORALL_IN_UNIONS, IN_ELIM_THM] THEN
     REWRITE_TAC [IN_UNIONS, EXISTS_PAIR_THM, IN_ELIM_THM] THEN
-    REWRITE_TAC [tagged_partial_division_of, SUBSET] THEN MESON_TAC [])
+    REWRITE_TAC [tagged_partial_division_of, SUBSET] THEN SMT_TAC [])
 
   let TAGGED_DIVISION_OF_ANOTHER ← prove
    r"!p s s'.
@@ -2114,12 +2093,12 @@ def setupINC [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) : ExceptT
         (!x. x IN s ==> ?t k. (t,k) IN p /\ x IN k)
         ==> p tagged_division_of s"
    (REWRITE_TAC [TAGGED_DIVISION_OF_ALT, tagged_partial_division_of] THEN
-    SET_TAC [])
+    SMT_TAC [])
 
   let TAGGED_PARTIAL_DIVISION_OF_SUBSET ← prove
    r"!p s t. p tagged_partial_division_of s /\ s SUBSET t
            ==> p tagged_partial_division_of t"
-   (REWRITE_TAC [tagged_partial_division_of] THEN SET_TAC [])
+   (REWRITE_TAC [tagged_partial_division_of] THEN SMT_TAC [])
 
   let TAGGED_DIVISION_OF_NONTRIVIAL ← prove
    r"!s a b:real^N.
@@ -2147,12 +2126,9 @@ def setupINC [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) : ExceptT
   let fine ← new_definition
     r"d fine s <=> !x k. (x,k) IN s ==> k SUBSET d(x)"
 
-  let FINE_INTER ← (do
-    let lemma ← prove
-     r"s SUBSET (t INTER u) <=> s SUBSET t /\ s SUBSET u" (SET_TAC [])
-    prove
-     r"!p d1 d2. (\x. d1(x) INTER d2(x)) fine p <=> d1 fine p /\ d2 fine p"
-     (REWRITE_TAC [fine, IN_INTER, lemma] THEN MESON_TAC []))
+  let FINE_INTER ← prove
+   r"!p d1 d2. (\x. d1(x) INTER d2(x)) fine p <=> d1 fine p /\ d2 fine p"
+   (SMT_TAC [fine])
 
   let FINE_INTERS ← prove
    r"!f s p. (\x. INTERS {f d x | d IN s}) fine p <=>
@@ -2201,7 +2177,7 @@ def setupINC [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) : ExceptT
                     !p. p tagged_division_of interval[a,b] /\ d fine p
                         ==> norm(vsum p (\(x,k). content(k) % f(x)) - y) < e"
    (REWRITE_TAC [has_integral_def, has_integral_compact_interval] THEN
-    MESON_TAC [])
+    SMT_TAC [])
 
   let has_integral_alt ← prove
    r"(f has_integral y) i <=>
@@ -2266,7 +2242,7 @@ def setupINC [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) : ExceptT
     EXISTS_TAC (← q r"UNIONS (IMAGE(p:(real^M->bool)->((real^M#(real^M->bool))->bool))
                       iset)") THEN
     ASM_SIMP_TAC [TAGGED_DIVISION_UNIONS] THEN
-    ASM_MESON_TAC [FINE_UNIONS, IN_IMAGE])
+    ASM_SMT_TAC [FINE_UNIONS, IN_IMAGE])
 
   let DIVISION_OF_CLOSED ← prove
    r"!s i. s division_of i ==> closed i"
@@ -2371,7 +2347,7 @@ def setupIND [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) (BINC : I
       ASM_SIMP_TAC [UNIONS_0, UNIONS_INSERT, NOT_IN_EMPTY, FORALL_IN_INSERT] THEN
       REWRITE_TAC [IMP_IMP] THEN REPEAT GEN_TAC THEN DISCH_THEN (fun th =>
         FIRST_X_ASSUM MATCH_MP_TAC THEN STRIP_ASSUME_TAC th) THEN
-      ASM_REWRITE_TAC [] THEN CONJ_TAC THENL [ASM SET_TAC [], ALL_TAC] THEN
+      ASM_REWRITE_TAC [] THEN CONJ_TAC THENL [ASM_SMT_TAC [], ALL_TAC] THEN
       MATCH_MP_TAC INTER_INTERIOR_UNIONS_INTERVALS THEN
       ASM_REWRITE_TAC [OPEN_INTERIOR] THEN REPEAT STRIP_TAC THEN
       FIRST_X_ASSUM MATCH_MP_TAC THEN ASM_REWRITE_TAC [IN_INSERT] THEN
@@ -2748,7 +2724,7 @@ def setupINE [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) (BINC : I
         ==> (t /\ f1 ==> n1) /\ (t /\ f2 ==> n2) ==> ~(t /\ f0)")) THEN
       CONJ_TAC THENL [SIMP_TAC [fine, SUBSET_INTER], ALL_TAC] THEN
       MATCH_MP_TAC (← REAL_ARITH (← q r"c <= a + b ==> ~(a < c / &2 /\ b < c / &2)")) THEN
-      MESON_TAC [NORM_SUB, NORM_TRIANGLE, ← VECTOR_ARITH
+      SMT_TAC [NORM_SUB, NORM_TRIANGLE, ← VECTOR_ARITH
        (← q r"k1 - k2:real^N = (k1 - x) + (x - k2)")],
       ALL_TAC] THEN
     DISCH_TAC THEN ONCE_REWRITE_TAC [has_integral_alt] THEN
@@ -2770,7 +2746,7 @@ def setupINE [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) (BINC : I
     DISCH_THEN (X_CHOOSE_THEN (← q r"w:real^N") STRIP_ASSUME_TAC) THEN
     DISCH_THEN (X_CHOOSE_THEN (← q r"z:real^N") STRIP_ASSUME_TAC) THEN
     SUBGOAL_THEN (← q r"w:real^N = z:real^N") SUBST_ALL_TAC THEN
-    ASM_MESON_TAC [← NORM_ARITH
+    ASM_SMT_TAC [← NORM_ARITH
      (← q r"~(norm(z - k1) < norm(k1 - k2) / &2 /\
         norm(z - k2) < norm(k1 - k2) / &2)")])
 
@@ -2876,7 +2852,7 @@ def setupINE [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) (BINC : I
      (← q r"(\x. if x IN s then ((h:real^N->real^P) o (f:real^M->real^N)) x else vec 0)
     = h o (\x. if x IN s then f x else vec 0)")
     SUBST1_TAC THENL
-     [REWRITE_TAC [FUN_EQ_THM, o_THM] THEN ASM_MESON_TAC [LINEAR_0], ALL_TAC] THEN
+     [REWRITE_TAC [FUN_EQ_THM, o_THM] THEN ASM_SMT_TAC [LINEAR_0], ALL_TAC] THEN
     ASM_SIMP_TAC [← GSYM LINEAR_SUB] THEN
     MATCH_MP_TAC REAL_LET_TRANS THEN EXISTS_TAC (← q r"B * norm(z - y:real^N)") THEN
     ASM_REWRITE_TAC [] THEN ONCE_REWRITE_TAC [REAL_MUL_SYM] THEN
@@ -3103,7 +3079,7 @@ def setupINE [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) (BINC : I
   let HAS_INTEGRAL_NULL_EQ ← prove
    r"!f a b i. content(interval[a,b]) = &0
              ==> ((f has_integral i) (interval[a,b]) <=> i = vec 0)"
-   (ASM_MESON_TAC [INTEGRAL_UNIQUE, HAS_INTEGRAL_NULL])
+   (SMT_TAC [HAS_INTEGRAL_NULL, INTEGRAL_UNIQUE])
 
   let INTEGRAL_NULL ← prove
    r"!f a b. content(interval[a,b]) = &0
@@ -3235,7 +3211,7 @@ def setupINF [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) (BINC : I
       FIRST_X_ASSUM (X_CHOOSE_THEN (← q r"y:real^N") (MP_TAC o SPEC (← q r"e / &2"))) THEN
       ASM_REWRITE_TAC [REAL_HALF] THEN MATCH_MP_TAC MONO_EXISTS THEN
       X_GEN_TAC (← q r"d:real^M->real^M->bool") THEN
-      REWRITE_TAC [← GSYM dist] THEN MESON_TAC [DIST_TRIANGLE_HALF_L],
+      REWRITE_TAC [← GSYM dist] THEN SMT_TAC [DIST_TRIANGLE_HALF_L],
       ALL_TAC] THEN
     FIRST_X_ASSUM (MP_TAC o GEN (← q r"n:num") o SPEC (← q r"inv(&n + &1)")) THEN
     REWRITE_TAC [REAL_LT_INV_EQ, ← REAL_ARITH (← q r"&0 < &n + &1"), SKOLEM_THM] THEN
@@ -3258,12 +3234,12 @@ def setupINF [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) (BINC : I
       FIRST_X_ASSUM (MP_TAC o GEN_REWRITE_RULE I [REAL_ARCH_INV]) THEN
       MATCH_MP_TAC MONO_EXISTS THEN X_GEN_TAC (← q r"N:num") THEN STRIP_TAC THEN
       MATCH_MP_TAC WLOG_LE THEN CONJ_TAC THENL
-       [MESON_TAC [DIST_SYM], ALL_TAC] THEN
+       [SMT_TAC [DIST_SYM], ALL_TAC] THEN
       MAP_EVERY X_GEN_TAC [← q r"m:num", ← q r"n:num"] THEN REWRITE_TAC [GE] THEN
       REPEAT STRIP_TAC THEN
       MATCH_MP_TAC REAL_LTE_TRANS THEN EXISTS_TAC (← q r"inv(&m + &1)") THEN
       CONJ_TAC THENL
-       [REWRITE_TAC [dist] THEN ASM_MESON_TAC [LE_REFL], ALL_TAC] THEN
+       [REWRITE_TAC [dist] THEN ASM_SMT_TAC [LE_REFL], ALL_TAC] THEN
       MATCH_MP_TAC REAL_LE_TRANS THEN EXISTS_TAC (← q r"inv(&N)") THEN
       ASM_SIMP_TAC [REAL_LT_IMP_LE] THEN MATCH_MP_TAC REAL_LE_INV2 THEN
       REWRITE_TAC [REAL_OF_NUM_ADD, REAL_OF_NUM_LE, REAL_OF_NUM_LT] THEN
@@ -3285,7 +3261,7 @@ def setupINF [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) (BINC : I
     CONJ_TAC THENL
      [REWRITE_TAC [dist] THEN MATCH_MP_TAC REAL_LTE_TRANS THEN
       EXISTS_TAC (← q r"inv(&(N1 + N2) + &1)") THEN CONJ_TAC THENL
-       [FIRST_X_ASSUM MATCH_MP_TAC THEN ASM_MESON_TAC [LE_REFL], ALL_TAC] THEN
+       [FIRST_X_ASSUM MATCH_MP_TAC THEN ASM_SMT_TAC [LE_REFL], ALL_TAC] THEN
       MATCH_MP_TAC REAL_LE_TRANS THEN EXISTS_TAC (← q r"inv(&N1)") THEN
       ASM_SIMP_TAC [REAL_LT_IMP_LE] THEN MATCH_MP_TAC REAL_LE_INV2 THEN
       REWRITE_TAC [REAL_OF_NUM_ADD, REAL_OF_NUM_LE, REAL_OF_NUM_LT] THEN
@@ -3308,7 +3284,7 @@ def setupINF [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) (BINC : I
     (CONJ_TAC THENL
       [ASM_MESON_TAC [REAL_MAX_LE, REAL_LE_MIN, real_ge],  ALL_TAC]) THEN
     REWRITE_TAC [LEFT_AND_FORALL_THM, real_ge] THEN CONJ_TAC THEN
-    MATCH_MP_TAC MONO_FORALL THEN ASM_MESON_TAC [REAL_MAX_LE, REAL_LE_MIN])
+    MATCH_MP_TAC MONO_FORALL THEN ASM_SMT_TAC [REAL_MAX_LE, REAL_LE_MIN])
 
   let CONTENT_SPLIT ← prove
    r"!a b:real^N k.
@@ -3440,7 +3416,7 @@ def setupINF [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) (BINC : I
        REPEAT (MATCH_MP_TAC MONO_FORALL THEN GEN_TAC) THEN
        DISCH_THEN (fun th => STRIP_TAC THEN MP_TAC th) THEN ASM_SIMP_TAC [] THEN
        DISCH_THEN (fun th => STRIP_TAC THEN MP_TAC th) THEN ASM_SIMP_TAC [] THEN
-       ANTS_TAC THENL [ASM_MESON_TAC [PAIR_EQ], ALL_TAC] THEN
+       ANTS_TAC THENL [ASM_SMT_TAC [PAIR_EQ], ALL_TAC] THEN
        MATCH_MP_TAC (← SET_RULE
         (← q r"s SUBSET s' /\ t SUBSET t'
          ==> s' INTER t' = {} ==> s INTER t = {}")) THEN
@@ -3554,7 +3530,7 @@ def setupINF [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) (BINC : I
           MATCH_MP_TAC MONO_FORALL THEN X_GEN_TAC (← q r"kk:real^M->bool") THEN
           DISCH_THEN (fun th => CONJ_TAC THEN STRIP_TAC THEN MP_TAC th) THEN
           (ASM_REWRITE_TAC [] THEN MATCH_MP_TAC MONO_AND THEN CONJ_TAC THENL
-            [SIMP_TAC [IN_INTER, IN_ELIM_THM] THEN ASM_MESON_TAC [], ALL_TAC]) THEN
+            [SIMP_TAC [IN_INTER, IN_ELIM_THM] THEN ASM_SMT_TAC [], ALL_TAC]) THEN
           (MATCH_MP_TAC MONO_AND THEN CONJ_TAC THENL [SET_TAC [], ALL_TAC]) THEN
           ASM_MESON_TAC [INTERVAL_SPLIT],
           DISCH_THEN (fun th => CONJ_TAC THEN MP_TAC th) THEN
@@ -3562,7 +3538,7 @@ def setupINF [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) (BINC : I
            DISCH_THEN (fun th => STRIP_TAC THEN MP_TAC th) THEN ASM_SIMP_TAC [] THEN
            REPEAT (MATCH_MP_TAC MONO_FORALL THEN GEN_TAC) THEN
            DISCH_THEN (fun th => STRIP_TAC THEN MP_TAC th) THEN ASM_SIMP_TAC [] THEN
-           ANTS_TAC THENL [ASM_MESON_TAC [PAIR_EQ], ALL_TAC] THEN
+           ANTS_TAC THENL [ASM_SMT_TAC [PAIR_EQ], ALL_TAC] THEN
            MATCH_MP_TAC (← SET_RULE
             (← q r"s SUBSET s' /\ t SUBSET t'
              ==> s' INTER t' = {} ==> s INTER t = {}")) THEN
@@ -3740,7 +3716,7 @@ def setupING [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) (BINC : I
      (← q r"(?a b:real^M. l = interval[a,b]) /\
     l SUBSET (interval[a,b] INTER {x | x$k <= c}) /\
     l SUBSET (interval[a,b] INTER {x | x$k >= c})")
-    MP_TAC THENL [ASM_MESON_TAC [], ALL_TAC] THEN
+    MP_TAC THENL [ASM_SMT_TAC [], ALL_TAC] THEN
     DISCH_THEN (CONJUNCTS_THEN2 STRIP_ASSUME_TAC MP_TAC) THEN
     ASM_REWRITE_TAC [← SET_RULE
      (← q r"s SUBSET t /\ s SUBSET u <=> s SUBSET (t INTER u)")] THEN
@@ -3942,7 +3918,7 @@ def setupING [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) (BINC : I
      SUBGOAL_THEN
       (← q r"!i. 1 <= i /\ i <= dimindex(:N) ==> (u:real^N)$i <= (v:real^N)$i")
      ASSUME_TAC THENL
-      [REWRITE_TAC [← GSYM INTERVAL_NE_EMPTY] THEN ASM_MESON_TAC [division_of],
+      [REWRITE_TAC [← GSYM INTERVAL_NE_EMPTY] THEN ASM_SMT_TAC [division_of],
        ALL_TAC] THEN
      REWRITE_TAC [INTERVAL_NE_EMPTY] THEN
      DISCH_THEN (CONJUNCTS_THEN2 ASSUME_TAC MP_TAC) THEN
@@ -4020,7 +3996,7 @@ def setupINH [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) (BINC : I
         CONTENT_POS_LE, CONTENT_POS_LT_EQ, INTERVAL_LOWERBOUND, INTERVAL_UPPERBOUND,
         ITERATE_NONZERO_IMAGE_LEMMA, .. } := BINA
   let { DIVISION_OF, division_of, DIVISION_OF_CONTENT_0, DIVISION_OF_FINITE,
-        DIVISION_OF_UNION_SELF, FORALL_IN_DIVISION, GAUGE_TRIVIAL,
+        FORALL_IN_DIVISION, GAUGE_TRIVIAL,
         PARTIAL_DIVISION_EXTEND_INTERVAL, .. } := BINB
   let { DIVISION_OF_TAGGED_DIVISION, has_integral, integrable_on, TAG_IN_INTERVAL,
         TAGGED_DIVISION_OF, TAGGED_DIVISION_OF_FINITE, .. } := BINC
@@ -4032,7 +4008,7 @@ def setupINH [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) (BINC : I
         OPERATIVE_CONTENT, OPERATIVE_EMPTY, OPERATIVE_TRIVIAL, .. } := BING
   let { AND_FORALL_THM, CARD_PSUBSET, CART_EQ, CONTRAPOS_THM, EQ_TRANS, ETA_AX, EXTENSION,
         FINITE_DELETE, .. } := D.dv.dg.pt.cvx.core1
-  let { FORALL_PAIR_THM, FUN_EQ_THM, IMP_CONJ, IMP_IMP, IN_DELETE, IN_DIFF,
+  let { FORALL_PAIR_THM, FUN_EQ_THM, IMP_CONJ, IMP_IMP, IN_DELETE,
         IN_ELIM_PAIR_THM, INTER_ACI, .. } := D.dv.dg.pt.cvx.core2
   let { IN_ELIM_THM, IN_UNIONS, LEFT_IMP_EXISTS_THM, MEMBER_NOT_EMPTY, MONO_FORALL,
         NOT_EXISTS_THM, NOT_FORALL_THM, NOT_IN_EMPTY, OR_EXISTS_THM, PAIR_EQ, REAL_ABS_POS,
@@ -4040,9 +4016,9 @@ def setupINH [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) (BINC : I
   let { REAL_LE_MUL, REAL_LE_MUL2, REAL_LE_REFL, REAL_LE_TRANS, REAL_LT_IMP_LE, .. } :=
         D.dv.dg.pt.cvx.core4
   let { REAL_MUL_AC, REAL_MUL_SYM, REAL_NOT_LT, REAL_SUB_LT, RIGHT_AND_EXISTS_THM,
-        RIGHT_IMP_FORALL_THM, SUBSET_TRANS, .. } := D.dv.dg.pt.cvx.core5
+        RIGHT_IMP_FORALL_THM, .. } := D.dv.dg.pt.cvx.core5
   let { o_DEF, o_THM, sum, SUM_LE, SUM_LMUL, SUM_RMUL, SUM_SUBSET_SIMPLE, SWAP_FORALL_THM,
-        UNIONS_SUBSET, .. } := D.dv.dg.pt.cvx.core6
+        .. } := D.dv.dg.pt.cvx.core6
   let { IN_INTERVAL, INTERVAL_NE_EMPTY, NORM_0, .. } := D.dv.dg.pt.cvx.vec2
   let { NORM_MUL, NORM_POS_LE, NORM_SUB, .. } := D.dv.dg.pt.cvx.vec3
   let { VECTOR_ADD_COMPONENT, VECTOR_MUL_ASSOC, VECTOR_MUL_COMPONENT, VECTOR_SUB_LDISTRIB,
@@ -4070,12 +4046,12 @@ def setupINH [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) (BINC : I
     ASM_REWRITE_TAC [] THEN
     ASM_CASES_TAC (← q r"content(interval[a:real^N,b]) = &0") THENL
      [SUBGOAL_THEN (← q r"iterate op d (f:(real^N->bool)->A) = neutral op")
-       (fun th => ASM_MESON_TAC [th, operative]) THEN
+       (fun th => ASM_SMT_TAC [th, operative]) THEN
       MATCH_MP_TAC (← REWRITE_RULE [RIGHT_IMP_FORALL_THM, IMP_IMP]
        ITERATE_EQ_NEUTRAL) THEN
       FIRST_ASSUM (fun th => tactic_of do
         pure (REWRITE_TAC [← MATCH_MP FORALL_IN_DIVISION th])) THEN
-      ASM_MESON_TAC [operative, DIVISION_OF_CONTENT_0],
+      ASM_SMT_TAC [operative, DIVISION_OF_CONTENT_0],
       ALL_TAC] THEN
     FIRST_ASSUM (MP_TAC o GEN_REWRITE_RULE I [← GSYM CONTENT_LT_NZ]) THEN
     REWRITE_TAC [CONTENT_POS_LT_EQ] THEN STRIP_TAC THEN
@@ -4144,7 +4120,7 @@ def setupINH [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) (BINC : I
           ==> ((u = a /\ v = a \/ u = b /\ v = b \/ u = a /\ v = b) /\
                u <= inv(&2) * (a + b) /\ inv(&2) * (a +  b) <= v <=>
                u = a /\ v = b)")] THEN
-        ASM_MESON_TAC [CART_EQ],
+        ASM_SMT_TAC [CART_EQ],
         ALL_TAC] THEN
       DISCH_THEN (fun th => ASSUME_TAC th THEN MP_TAC th) THEN
       DISCH_THEN (SUBST1_TAC o MATCH_MP (← SET_RULE
@@ -4152,13 +4128,13 @@ def setupINH [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) (BINC : I
       ASM_SIMP_TAC [ITERATE_CLAUSES, FINITE_DELETE, IN_DELETE] THEN
       SUBGOAL_THEN
        (← q r"iterate op (d DELETE interval[a,b]) (f:(real^N->bool)->A) = neutral op")
-       (fun th => ASM_MESON_TAC [th, monoidal]) THEN
+       (fun th => ASM_SMT_TAC [th, monoidal]) THEN
       MATCH_MP_TAC (← REWRITE_RULE [RIGHT_IMP_FORALL_THM, IMP_IMP]
        ITERATE_EQ_NEUTRAL) THEN
       ASM_REWRITE_TAC [] THEN X_GEN_TAC (← q r"l:real^N->bool") THEN
       REWRITE_TAC [IN_DELETE] THEN STRIP_TAC THEN
       SUBGOAL_THEN (← q r"content(l:real^N->bool) = &0")
-       (fun th => ASM_MESON_TAC [th, operative]) THEN
+       (fun th => ASM_SMT_TAC [th, operative]) THEN
       REMOVE_THEN "*" (MP_TAC o SPEC (← q r"l:real^N->bool")) THEN
       ASM_REWRITE_TAC [LEFT_IMP_EXISTS_THM] THEN
       MAP_EVERY X_GEN_TAC [← q r"u:real^N", ← q r"v:real^N"] THEN
@@ -4235,7 +4211,7 @@ def setupINH [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) (BINC : I
     MAP_EVERY EXPAND_TAC ["d1", "d2"] THEN BINOP_TAC THEN
     GEN_REWRITE_TAC (RAND_CONV o RAND_CONV) [← GSYM o_DEF] THEN
     MATCH_MP_TAC ITERATE_NONZERO_IMAGE_LEMMA THEN ASM_REWRITE_TAC [] THEN
-    (CONJ_TAC THENL [ASM_MESON_TAC [OPERATIVE_EMPTY], ALL_TAC] THEN
+    (CONJ_TAC THENL [ASM_SMT_TAC [OPERATIVE_EMPTY], ALL_TAC] THEN
      MAP_EVERY X_GEN_TAC [← q r"l:real^N->bool", ← q r"m:real^N->bool"] THEN STRIP_TAC THEN
      MATCH_MP_TAC (← MESON [OPERATIVE_TRIVIAL]
       (← q r"operative op f /\ (?a b. l = interval[a,b]) /\ content l = &0
@@ -4244,7 +4220,7 @@ def setupINH [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) (BINC : I
       [ALL_TAC, ASM_MESON_TAC [DIVISION_SPLIT_LEFT_INJ,
                                    DIVISION_SPLIT_RIGHT_INJ]] THEN
      SUBGOAL_THEN (← q r"?a b:real^N. m = interval[a,b]") STRIP_ASSUME_TAC THENL
-      [ASM_MESON_TAC [division_of], ALL_TAC] THEN
+      [ASM_SMT_TAC [division_of], ALL_TAC] THEN
      ASM_SIMP_TAC [INTERVAL_SPLIT] THEN MESON_TAC []))
 
   let OPERATIVE_TAGGED_DIVISION ← (do
@@ -4270,20 +4246,14 @@ def setupINH [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) (BINC : I
       REPEAT (MATCH_MP_TAC MONO_FORALL THEN GEN_TAC) THEN REWRITE_TAC [PAIR_EQ] THEN
       DISCH_THEN (fun th => STRIP_TAC THEN MP_TAC th) THEN
       ASM_SIMP_TAC [INTER_ACI] THEN
-      ASM_MESON_TAC [CONTENT_EQ_0_INTERIOR, OPERATIVE_TRIVIAL,
+      ASM_SMT_TAC [CONTENT_EQ_0_INTERIOR, OPERATIVE_TRIVIAL,
                      TAGGED_DIVISION_OF]))
 
-  let ADDITIVE_CONTENT_DIVISION ← (do
-    let mc ← CONJ MONOIDAL_REAL_ADD OPERATIVE_CONTENT
-    let od ← REWRITE_RULE [← TAUT (← q r"a /\ b /\ c ==> d <=> a /\ b ==> c ==> d")]
-                  OPERATIVE_DIVISION
-    let odm ← MATCH_MP od mc
-    prove
-     r"!d a b:real^N.
+  let ADDITIVE_CONTENT_DIVISION ← prove
+   r"!d a b:real^N.
     d division_of interval[a,b]
     ==> sum d content = content(interval[a,b])"
-     (REPEAT GEN_TAC THEN DISCH_THEN (MP_TAC o MATCH_MP odm) THEN
-      REWRITE_TAC [sum]))
+   (SMT_TAC [MONOIDAL_REAL_ADD, OPERATIVE_CONTENT, OPERATIVE_DIVISION, sum])
 
   let ADDITIVE_CONTENT_TAGGED_DIVISION ← (do
     let mc ← CONJ MONOIDAL_REAL_ADD OPERATIVE_CONTENT
@@ -4301,18 +4271,7 @@ def setupINH [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) (BINC : I
    r"!d s a b:real^M.
         d division_of s /\ s SUBSET interval[a,b]
         ==> sum d content <= content(interval[a,b])"
-   (REPEAT STRIP_TAC THEN
-    MP_TAC (← ISPECL [← q r"d:(real^M->bool)->bool", ← q r"a:real^M", ← q r"b:real^M"]
-          PARTIAL_DIVISION_EXTEND_INTERVAL) THEN
-    ANTS_TAC THENL
-     [REWRITE_TAC [UNIONS_SUBSET] THEN
-      ASM_MESON_TAC [division_of, DIVISION_OF_UNION_SELF, SUBSET_TRANS],
-      DISCH_THEN (X_CHOOSE_THEN (← q r"p:(real^M->bool)->bool") STRIP_ASSUME_TAC) THEN
-      MATCH_MP_TAC REAL_LE_TRANS THEN
-      EXISTS_TAC (← q r"sum (p:(real^M->bool)->bool) content") THEN CONJ_TAC THENL
-       [MATCH_MP_TAC SUM_SUBSET_SIMPLE THEN
-        ASM_MESON_TAC [division_of, CONTENT_POS_LE, IN_DIFF],
-        ASM_MESON_TAC [ADDITIVE_CONTENT_DIVISION, REAL_LE_REFL]]])
+   (SMT_TAC [ADDITIVE_CONTENT_DIVISION, CONTENT_POS_LE, PARTIAL_DIVISION_EXTEND_INTERVAL, SUM_SUBSET_SIMPLE, division_of])
 
   let HAS_INTEGRAL_CONST ← prove
    r"!a b:real^M c:real^N.
@@ -4363,7 +4322,7 @@ def setupINH [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) (BINC : I
       MATCH_MP_TAC REAL_LE_MUL2 THEN SIMP_TAC [REAL_ABS_POS, NORM_POS_LE] THEN
       ASM_REWRITE_TAC [] THEN
       MATCH_MP_TAC (← REAL_ARITH (← q r"&0 <= x ==> abs(x) <= x")) THEN
-      ASM_MESON_TAC [DIVISION_OF, CONTENT_POS_LE],
+      ASM_SMT_TAC [DIVISION_OF, CONTENT_POS_LE],
       REWRITE_TAC [SUM_RMUL, ETA_AX] THEN
       ASM_MESON_TAC [ADDITIVE_CONTENT_DIVISION, REAL_LE_REFL, REAL_MUL_SYM]])
 
@@ -4386,7 +4345,7 @@ def setupINH [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) (BINC : I
       MAP_EVERY X_GEN_TAC [← q r"x:real^M", ← q r"l:real^M->bool"] THEN DISCH_TAC THEN
       MATCH_MP_TAC REAL_LE_MUL2 THEN SIMP_TAC [REAL_ABS_POS, NORM_POS_LE] THEN
       CONJ_TAC THENL
-       [ASM_MESON_TAC [TAGGED_DIVISION_OF, CONTENT_POS_LE, REAL_ABS_REFL,
+       [ASM_SMT_TAC [TAGGED_DIVISION_OF, CONTENT_POS_LE, REAL_ABS_REFL,
                        REAL_LE_REFL],
         ASM_MESON_TAC [TAG_IN_INTERVAL]],
       FIRST_ASSUM (fun th => tactic_of do
@@ -4440,7 +4399,7 @@ def setupINH [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) (BINC : I
       ASM_REWRITE_TAC [] THEN DISCH_THEN
        (X_CHOOSE_THEN (← q r"p:(real^M#(real^M->bool)->bool)") STRIP_ASSUME_TAC) THEN
       FIRST_X_ASSUM (MP_TAC o SPEC (← q r"p:(real^M#(real^M->bool)->bool)")) THEN
-      ASM_MESON_TAC [lemma, RSUM_BOUND]))
+      ASM_SMT_TAC [lemma, RSUM_BOUND]))
 
   pure { OPERATIVE_DIVISION, OPERATIVE_TAGGED_DIVISION, ADDITIVE_CONTENT_DIVISION,
          ADDITIVE_CONTENT_TAGGED_DIVISION, SUBADDITIVE_CONTENT_DIVISION, HAS_INTEGRAL_CONST,
@@ -4486,7 +4445,7 @@ def setupINI [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) (BINC : I
   let { HAS_INTEGRAL_CONST, RSUM_DIFF_BOUND, .. } := BINH
   let { ARITH, CONJ_ASSOC, DIMINDEX_1, FORALL_AND_THM, .. } := D.dv.dg.pt.cvx.core1
   let { FORALL_PAIR_THM, GE, IMP_IMP, .. } := D.dv.dg.pt.cvx.core2
-  let { LAMBDA_BETA, LE_REFL, LEFT_IMP_EXISTS_THM, MONO_EXISTS, NOT_EXISTS_THM, REAL_ADD_AC,
+  let { LAMBDA_BETA, LEFT_IMP_EXISTS_THM, MONO_EXISTS, NOT_EXISTS_THM, REAL_ADD_AC,
         REAL_ADD_RID, REAL_ARCH_INV, .. } := D.dv.dg.pt.cvx.core3
   let { REAL_EQ_IMP_LE, REAL_LE_ADD2, REAL_LE_INV2, REAL_LE_LMUL, REAL_LE_RADD,
         REAL_LE_RDIV_EQ, REAL_LE_REFL, REAL_LE_TRANS, REAL_LT_DIV, REAL_LT_IMP_LE,
@@ -4522,7 +4481,7 @@ def setupINI [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) (BINC : I
     FIRST_ASSUM (ASSUME_TAC o MATCH_MP TAGGED_DIVISION_OF_FINITE) THEN
     REPEAT STRIP_TAC THEN ASM_REWRITE_TAC [] THEN
     FIRST_X_ASSUM (MP_TAC o GEN_REWRITE_RULE I [TAGGED_DIVISION_OF]) THEN
-    ASM_MESON_TAC [SUBSET, REAL_LE_LMUL, CONTENT_POS_LE])
+    ASM_SMT_TAC [SUBSET, REAL_LE_LMUL, CONTENT_POS_LE])
 
   let HAS_INTEGRAL_COMPONENT_LE ← prove
    r"!f:real^M->real^N g:real^M->real^N s i j k.
@@ -4592,7 +4551,7 @@ def setupINI [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) (BINC : I
        [← q r"(\x. if x IN s then f x else vec 0):real^M->real^N",
         ← q r"(\x. if x IN s then g x else vec 0):real^M->real^N",
         ← q r"a:real^M", ← q r"b:real^M"] THEN
-      ASM_MESON_TAC [REAL_LE_REFL],
+      ASM_SMT_TAC [REAL_LE_REFL],
       MP_TAC (← ISPECL [← q r"w - j:real^N", ← q r"k:num"] COMPONENT_LE_NORM) THEN
       MP_TAC (← ISPECL [← q r"z - i:real^N", ← q r"k:num"] COMPONENT_LE_NORM) THEN
       ASM_REWRITE_TAC [] THEN
@@ -4607,17 +4566,14 @@ def setupINI [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) (BINC : I
         f integrable_on s /\ g integrable_on s /\
         (!x. x IN s ==> (f x)$k <= (g x)$k)
         ==> (integral s f)$k <= (integral s g)$k"
-   (REPEAT STRIP_TAC THEN MATCH_MP_TAC HAS_INTEGRAL_COMPONENT_LE THEN
-    ASM_MESON_TAC [INTEGRABLE_INTEGRAL])
+   (SMT_TAC [HAS_INTEGRAL_COMPONENT_LE, INTEGRABLE_INTEGRAL])
 
   let HAS_INTEGRAL_DROP_LE ← prove
    r"!f:real^M->real^1 g:real^M->real^1 s i j.
         (f has_integral i) s /\ (g has_integral j) s /\
         (!x. x IN s ==> drop(f x) <= drop(g x))
         ==> drop i <= drop j"
-   (REWRITE_TAC [drop] THEN REPEAT STRIP_TAC THEN
-    MATCH_MP_TAC HAS_INTEGRAL_COMPONENT_LE THEN
-    REWRITE_TAC [DIMINDEX_1, LE_REFL] THEN ASM_MESON_TAC [])
+   (SMT_TAC [DIMINDEX_1, HAS_INTEGRAL_COMPONENT_LE, drop])
 
   let INTEGRAL_DROP_LE ← prove
    r"!f:real^M->real^1 g:real^M->real^1 s.
@@ -4653,9 +4609,7 @@ def setupINI [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) (BINC : I
         (f has_integral i) s /\
         (!x. x IN s ==> &0 <= drop(f x))
         ==> &0 <= drop i"
-   (REWRITE_TAC [drop] THEN REPEAT STRIP_TAC THEN
-    MATCH_MP_TAC HAS_INTEGRAL_COMPONENT_POS THEN
-    REWRITE_TAC [DIMINDEX_1, LE_REFL] THEN ASM_MESON_TAC [])
+   (SMT_TAC [DIMINDEX_1, HAS_INTEGRAL_COMPONENT_POS, drop])
 
   let INTEGRAL_DROP_POS ← prove
    r"!f:real^M->real^1 s.
@@ -4682,9 +4636,7 @@ def setupINI [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) (BINC : I
         (f has_integral i) s /\
         (!x. x IN s ==> drop(f x) <= &0)
         ==> drop i <= &0"
-   (REWRITE_TAC [drop] THEN REPEAT STRIP_TAC THEN
-    MATCH_MP_TAC HAS_INTEGRAL_COMPONENT_NEG THEN
-    REWRITE_TAC [DIMINDEX_1, LE_REFL] THEN ASM_MESON_TAC [])
+   (SMT_TAC [DIMINDEX_1, HAS_INTEGRAL_COMPONENT_NEG, drop])
 
   let HAS_INTEGRAL_COMPONENT_LBOUND ← prove
    r"!f:real^M->real^N a b i k.
@@ -4719,18 +4671,14 @@ def setupINI [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) (BINC : I
         f integrable_on interval[a,b] /\ 1 <= k /\ k <= dimindex(:N) /\
         (!x. x IN interval[a,b] ==> B <= f(x)$k)
         ==> B * content(interval[a,b]) <= (integral(interval[a,b]) f)$k"
-   (REPEAT STRIP_TAC THEN MATCH_MP_TAC HAS_INTEGRAL_COMPONENT_LBOUND THEN
-    EXISTS_TAC (← q r"f:real^M->real^N") THEN
-    ASM_REWRITE_TAC [← GSYM HAS_INTEGRAL_INTEGRAL])
+   (SMT_TAC [HAS_INTEGRAL_COMPONENT_LBOUND, HAS_INTEGRAL_INTEGRAL])
 
   let INTEGRAL_COMPONENT_UBOUND ← prove
    r"!f:real^M->real^N a b k.
         f integrable_on interval[a,b] /\ 1 <= k /\ k <= dimindex(:N) /\
         (!x. x IN interval[a,b] ==> f(x)$k <= B)
         ==> (integral(interval[a,b]) f)$k <= B * content(interval[a,b])"
-   (REPEAT STRIP_TAC THEN MATCH_MP_TAC HAS_INTEGRAL_COMPONENT_UBOUND THEN
-    EXISTS_TAC (← q r"f:real^M->real^N") THEN
-    ASM_REWRITE_TAC [← GSYM HAS_INTEGRAL_INTEGRAL])
+   (SMT_TAC [HAS_INTEGRAL_COMPONENT_UBOUND, HAS_INTEGRAL_INTEGRAL])
 
   let INTEGRABLE_UNIFORM_LIMIT ← (do
     let lemma ← prove
@@ -5002,7 +4950,7 @@ def setupINJ [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) (BINC : I
     SUBGOAL_THEN (← q r"1..dimindex(:N) = k INSERT ((1..dimindex(:N)) DELETE k)")
     SUBST1_TAC THENL
      [REWRITE_TAC [EXTENSION, IN_INSERT, IN_DELETE, IN_NUMSEG] THEN
-      ASM_MESON_TAC [],
+      ASM_SMT_TAC [],
       ALL_TAC] THEN
     SIMP_TAC [PRODUCT_CLAUSES, FINITE_NUMSEG, FINITE_DELETE, IN_DELETE] THEN
     ASM_SIMP_TAC [INTERVAL_LOWERBOUND, INTERVAL_UPPERBOUND, REAL_LT_IMP_LE,
@@ -5123,7 +5071,7 @@ def setupINJ [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) (BINC : I
         elc 2) THEN ASM_REWRITE_TAC [] THEN
       MATCH_MP_TAC (← SET_RULE
         (← q r"u SUBSET s /\ u SUBSET t ==> s INTER t = {} ==> u = {}")) THEN
-      CONJ_TAC THEN MATCH_MP_TAC SUBSET_INTERIOR THEN ASM SET_TAC [],
+      CONJ_TAC THEN MATCH_MP_TAC SUBSET_INTERIOR THEN ASM_SMT_TAC [],
       ALL_TAC] THEN
     REWRITE_TAC [o_DEF] THEN DISCH_THEN (SUBST1_TAC o SYM) THEN
     MATCH_MP_TAC REAL_LET_TRANS THEN
@@ -5160,7 +5108,7 @@ def setupINJ [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) (BINC : I
         GEN_REWRITE_TAC LAND_CONV [tagged_division_of] THEN
         DISCH_THEN (CONJUNCTS_THEN2 ASSUME_TAC (SUBST1_TAC o SYM)) THEN
         FIRST_ASSUM (MATCH_MP_TAC o REWRITE_RULE [IMP_IMP]) THEN
-        ASM_MESON_TAC [tagged_partial_division_of]] THEN
+        ASM_SMT_TAC [tagged_partial_division_of]] THEN
       GEN_TAC THEN GEN_TAC THEN GEN_TAC THEN
       MATCH_MP_TAC FINITE_INDUCT_STRONG THEN CONJ_TAC THENL
        [DISCH_THEN (K ALL_TAC) THEN
@@ -5185,7 +5133,7 @@ def setupINJ [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) (BINC : I
         REWRITE_TAC [IN_ELIM_THM, IN_INSERT, PAIR_EQ] THEN MESON_TAC [],
         ALL_TAC] THEN
       SUBGOAL_THEN (← q r"?u v:real^N. k = interval[u,v]") MP_TAC THENL
-       [ASM_MESON_TAC [IN_INSERT, tagged_partial_division_of], ALL_TAC] THEN
+       [ASM_SMT_TAC [IN_INSERT, tagged_partial_division_of], ALL_TAC] THEN
       DISCH_THEN (REPEAT_TCL CHOOSE_THEN SUBST_ALL_TAC) THEN
       ASM_CASES_TAC (← q r"interval[u,v] SUBSET ((d:real^N->real^N->bool) x)") THENL
        [EXISTS_TAC (← q r"{(x:real^N,interval[u:real^N,v])} UNION q1") THEN CONJ_TAC THENL
@@ -5218,9 +5166,9 @@ def setupINJ [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) (BINC : I
        REWRITE_TAC [IN_INSERT, FINITE_INSERT, PAIR_EQ] THEN
        STRIP_TAC THEN ASM_SIMP_TAC [FINITE_IMAGE] THEN CONJ_TAC THENL
         [REWRITE_TAC [INTERIOR_CLOSED_INTERVAL, OPEN_INTERVAL], ALL_TAC] THEN
-       CONJ_TAC THENL [ASM_MESON_TAC [], ALL_TAC] THEN
+       CONJ_TAC THENL [ASM_SMT_TAC [], ALL_TAC] THEN
        REPEAT STRIP_TAC THEN FIRST_X_ASSUM MATCH_MP_TAC THEN
-       ASM_MESON_TAC [])))
+       ASM_SMT_TAC [])))
 
   pure { negligible, VSUM_NONZERO_IMAGE_LEMMA, INTERVAL_DOUBLESPLIT, DIVISION_DOUBLESPLIT,
          CONTENT_DOUBLESPLIT, NEGLIGIBLE_STANDARD_HYPERPLANE, TAGGED_DIVISION_FINER }
@@ -5271,10 +5219,10 @@ def setupINK [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) (BINC : I
   let { gauge, .. } := BINB
   let { fine, has_integral, has_integral_alt, integrable_on, integral, TAGGED_DIVISION_OF,
         TAGGED_DIVISION_OF_FINITE, .. } := BINC
-  let { HAS_INTEGRAL_0, HAS_INTEGRAL_ADD, HAS_INTEGRAL_EQ, INTEGRAL_0, INTEGRAL_UNIQUE, .. }
+  let { HAS_INTEGRAL_ADD, HAS_INTEGRAL_EQ, INTEGRAL_0, INTEGRAL_UNIQUE, .. }
         := BINE
   let { negligible, NEGLIGIBLE_STANDARD_HYPERPLANE, TAGGED_DIVISION_FINER, .. } := BINJ
-  let { AND_FORALL_THM, ARITH, DIMINDEX_GE_1, EMPTY_SUBSET, EQ_IMP, EQ_TRANS, ETA_AX,
+  let { AND_FORALL_THM, ARITH, DIMINDEX_GE_1, EMPTY_SUBSET, EQ_IMP, ETA_AX,
         EXISTS_IN_IMAGE, EXISTS_PAIR_THM, FINITE_IMAGE, FINITE_INDUCT_STRONG, FINITE_NUMSEG,
         FORALL_AND_THM, .. } := D.dv.dg.pt.cvx.core1
   let { FORALL_IN_IMAGE, FORALL_PAIR_THM, IMAGE_EQ_EMPTY, IMP_CONJ, IN_DIFF,
@@ -5292,7 +5240,7 @@ def setupINK [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) (BINC : I
   let { o_DEF, real_abs, real_div, SUM_LE_NUMSEG, SUM_LMUL, SUM_POS_LE, UNIONS_0,
         UNIONS_INSERT, .. } := D.dv.dg.pt.cvx.core6
   let { DROP_CMUL, DROP_VEC, IN_INTERVAL, NORM_0, .. } := D.dv.dg.pt.cvx.vec2
-  let { NORM_LIFT, NORM_MUL, NORM_POS_LE, NORM_SUB, .. } := D.dv.dg.pt.cvx.vec3
+  let { NORM_LIFT, NORM_MUL, NORM_POS_LE, .. } := D.dv.dg.pt.cvx.vec3
   let { VECTOR_ADD_LID, VECTOR_MUL_RZERO, VECTOR_SUB_EQ, VECTOR_SUB_REFL, VECTOR_SUB_RZERO,
         VSUM_CLAUSES, .. } := D.dv.dg.pt.cvx.vec4
   let { ASM_MESON_TAC, MESON_TAC, REAL_ARITH, REAL_ARITH_TAC, REAL_RAT_REDUCE_CONV,
@@ -5355,7 +5303,7 @@ def setupINK [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) (BINC : I
       DISCH_THEN (X_CHOOSE_THEN (← q r"d:num->real^M->real^M->bool") STRIP_ASSUME_TAC) THEN
       EXISTS_TAC (← q r"\x. (d:num->real^M->real^M->bool)
                   (num_of_int(int_of_real(floor(norm(f x:real^N))))) x") THEN
-      CONJ_TAC THENL [REWRITE_TAC [gauge] THEN ASM_MESON_TAC [gauge], ALL_TAC] THEN
+      CONJ_TAC THENL [REWRITE_TAC [gauge] THEN ASM_SMT_TAC [gauge], ALL_TAC] THEN
       X_GEN_TAC (← q r"p:real^M#(real^M->bool)->bool") THEN STRIP_TAC THEN
       FIRST_ASSUM (ASSUME_TAC o MATCH_MP TAGGED_DIVISION_OF_FINITE) THEN
       ASM_CASES_TAC (← q r"p:real^M#(real^M->bool)->bool = {}") THEN
@@ -5444,7 +5392,7 @@ def setupINK [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) (BINC : I
         MATCH_MP_TAC REAL_LE_TRANS THEN
         EXISTS_TAC (← q r"norm((f:real^M->real^N) x)") THEN ASM_REWRITE_TAC [] THEN
         MATCH_MP_TAC (← REAL_ARITH (← q r"x <= n ==> x <= n + &1")) THEN
-        ASM_MESON_TAC [],
+        ASM_SMT_TAC [],
         ALL_TAC] THEN
       ASM_CASES_TAC (← q r"(x:real^M) IN s") THEN ASM_SIMP_TAC [indicator] THEN
       REWRITE_TAC [DROP_VEC, REAL_MUL_RZERO, NORM_0,
@@ -5512,11 +5460,7 @@ def setupINK [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) (BINC : I
    r"!f:real^M->real^N g s t y.
         negligible s /\ (!x. x IN (t DIFF s) ==> g x = f x)
         ==> ((f has_integral y) t <=> (g has_integral y) t)"
-   (REPEAT STRIP_TAC THEN EQ_TAC THEN DISCH_TAC THEN
-    MATCH_MP_TAC HAS_INTEGRAL_SPIKE THENL
-     [EXISTS_TAC (← q r"f:real^M->real^N"), EXISTS_TAC (← q r"g:real^M->real^N")] THEN
-    EXISTS_TAC (← q r"s:real^M->bool") THEN ASM_REWRITE_TAC [] THEN
-    ASM_MESON_TAC [NORM_SUB])
+   (SMT_TAC [HAS_INTEGRAL_SPIKE])
 
   let INTEGRABLE_SPIKE ← prove
    r"!f:real^M->real^N g s t.
@@ -5530,7 +5474,7 @@ def setupINK [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) (BINC : I
    r"!f:real^M->real^N g s t.
         negligible s /\ (!x. x IN t DIFF s ==> g x = f x)
         ==> (f integrable_on t <=> g integrable_on t)"
-   (MESON_TAC [INTEGRABLE_SPIKE])
+   (SMT_TAC [INTEGRABLE_SPIKE])
 
   let INTEGRAL_SPIKE ← prove
    r"!f:real^M->real^N g s t.
@@ -5543,12 +5487,7 @@ def setupINK [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) (BINC : I
   let NEGLIGIBLE_SUBSET ← prove
    r"!s:real^N->bool t:real^N->bool.
         negligible s /\ t SUBSET s ==> negligible t"
-   (REPEAT STRIP_TAC THEN REWRITE_TAC [negligible] THEN
-    MAP_EVERY X_GEN_TAC [← q r"a:real^N", ← q r"b:real^N"] THEN
-    MATCH_MP_TAC HAS_INTEGRAL_SPIKE THEN
-    MAP_EVERY EXISTS_TAC [← q r"(\x. vec 0):real^N->real^1", ← q r"s:real^N->bool"] THEN
-    ASM_REWRITE_TAC [HAS_INTEGRAL_0] THEN
-    REWRITE_TAC [indicator] THEN ASM SET_TAC [])
+   (SMT_TAC [HAS_INTEGRAL_SPIKE, indicator, negligible])
 
   let NEGLIGIBLE_DIFF ← prove
    r"!s t:real^N->bool. negligible s ==> negligible(s DIFF t)"
@@ -5631,7 +5570,7 @@ def setupINK [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) (BINC : I
    r"!f:real^M->real^N g s y.
         FINITE s /\ (!x. x IN (t DIFF s) ==> g x = f x)
         ==> ((f has_integral y) t <=> (g has_integral y) t)"
-   (MESON_TAC [HAS_INTEGRAL_SPIKE_FINITE])
+   (SMT_TAC [HAS_INTEGRAL_SPIKE_FINITE])
 
   let INTEGRABLE_SPIKE_FINITE ← prove
    r"!f:real^M->real^N g s.
@@ -5650,11 +5589,7 @@ def setupINK [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) (BINC : I
 
   let INTEGRAL_EQ_0 ← prove
    r"!f:real^M->real^N s. (!x. x IN s ==> f x = vec 0) ==> integral s f = vec 0"
-   (REPEAT STRIP_TAC THEN MATCH_MP_TAC EQ_TRANS THEN
-    EXISTS_TAC (← q r"integral s ((\x. vec 0):real^M->real^N)") THEN
-    CONJ_TAC THENL
-     [MATCH_MP_TAC INTEGRAL_EQ THEN ASM_REWRITE_TAC [],
-      REWRITE_TAC [INTEGRAL_0]])
+   (SMT_TAC [INTEGRAL_0, INTEGRAL_EQ])
 
   let NEGLIGIBLE_FRONTIER_INTERVAL ← prove
    r"!a b:real^N. negligible(interval[a,b] DIFF interval(a,b))"
@@ -5675,18 +5610,14 @@ def setupINK [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) (BINC : I
         (!x. x IN interval(a,b) ==> g x = f x) /\
         (f has_integral y) (interval[a,b])
         ==> (g has_integral y) (interval[a,b])"
-   (REPEAT GEN_TAC THEN REWRITE_TAC [IMP_CONJ] THEN DISCH_TAC THEN
-    MATCH_MP_TAC (← REWRITE_RULE [← TAUT (← q r"a /\ b /\ c ==> d <=> a /\ b ==> c ==> d")]
-                             HAS_INTEGRAL_SPIKE) THEN
-    EXISTS_TAC (← q r"interval[a:real^M,b] DIFF interval(a,b)") THEN
-    REWRITE_TAC [NEGLIGIBLE_FRONTIER_INTERVAL] THEN ASM SET_TAC [])
+   (SMT_TAC [HAS_INTEGRAL_SPIKE, NEGLIGIBLE_FRONTIER_INTERVAL])
 
   let HAS_INTEGRAL_SPIKE_INTERIOR_EQ ← prove
    r"!f:real^M->real^N g a b y.
         (!x. x IN interval(a,b) ==> g x = f x)
         ==> ((f has_integral y) (interval[a,b]) <=>
              (g has_integral y) (interval[a,b]))"
-   (MESON_TAC [HAS_INTEGRAL_SPIKE_INTERIOR])
+   (SMT_TAC [HAS_INTEGRAL_SPIKE_INTERIOR])
 
   let INTEGRABLE_SPIKE_INTERIOR ← prove
    r"!f:real^M->real^N g a b.
@@ -5801,9 +5732,7 @@ def setupINL [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) (BINC : I
   let OPERATIVE_DIVISION_AND ← prove
    r"!P d a b. operative(/\) P /\ d division_of interval[a,b]
              ==> ((!i. i IN d ==> P i) <=> P(interval[a,b]))"
-   (REPEAT GEN_TAC THEN DISCH_THEN (ASSUME_TAC o CONJ MONOIDAL_AND) THEN
-    FIRST_ASSUM (MP_TAC o MATCH_MP OPERATIVE_DIVISION) THEN
-    ASM_MESON_TAC [ITERATE_AND, DIVISION_OF_FINITE])
+   (SMT_TAC [DIVISION_OF_FINITE, ITERATE_AND, MONOIDAL_AND, OPERATIVE_DIVISION])
 
   let OPERATIVE_APPROXIMABLE ← prove
    r"!f:real^M->real^N e.
@@ -5828,7 +5757,7 @@ def setupINL [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) (BINC : I
      [GEN_TAC THEN STRIP_TAC THEN REWRITE_TAC [] THEN
       COND_CASES_TAC THEN ASM_REWRITE_TAC [VECTOR_SUB_REFL, NORM_0] THEN
       RULE_ASSUM_TAC (REWRITE_RULE [IN_INTER, IN_ELIM_THM]) THEN
-      ASM_MESON_TAC [← REAL_ARITH (← q r"x <= c \/ x >= c")],
+      ASM_SMT_TAC [← REAL_ARITH (← q r"x <= c \/ x >= c")],
       ALL_TAC] THEN
     SUBGOAL_THEN
      (← q r"(\x:real^M. if x$k = c then f x else if x$k <= c then g1 x else g2 x)
@@ -5946,7 +5875,7 @@ def setupINL [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) (BINC : I
         UNDISCH_TAC (← q r"drop c <= drop a") THEN REWRITE_TAC [drop] THEN
         REAL_ARITH_TAC,
         REWRITE_TAC [CONTENT_EQ_0_1] THEN
-        DISCH_THEN (ANTE_RES_THEN SUBST1_TAC) THEN ASM_MESON_TAC [monoidal]],
+        DISCH_THEN (ANTE_RES_THEN SUBST1_TAC) THEN ASM_SMT_TAC [monoidal]],
       ALL_TAC] THEN
     DISJ_CASES_TAC (← REAL_ARITH (← q r"drop b <= drop c \/ drop c < drop b")) THENL
      [SUBGOAL_THEN
@@ -5962,7 +5891,7 @@ def setupINL [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) (BINC : I
         UNDISCH_TAC (← q r"drop b <= drop c") THEN REWRITE_TAC [drop] THEN
         REAL_ARITH_TAC,
         REWRITE_TAC [CONTENT_EQ_0_1] THEN
-        DISCH_THEN (ANTE_RES_THEN SUBST1_TAC) THEN ASM_MESON_TAC [monoidal]],
+        DISCH_THEN (ANTE_RES_THEN SUBST1_TAC) THEN ASM_SMT_TAC [monoidal]],
       ALL_TAC] THEN
     SUBGOAL_THEN
      (← q r"(lambda i. if i = 1 then min (drop b) (drop c) else b$i) = c /\
@@ -6027,7 +5956,7 @@ def setupINL [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) (BINC : I
     DISCH_THEN (SUBST1_TAC o SYM) THEN
     FIRST_ASSUM (ASSUME_TAC o MATCH_MP DIVISION_OF_FINITE) THEN
     ASM_SIMP_TAC [← GSYM VSUM] THEN MATCH_MP_TAC VSUM_EQ THEN
-    ASM_MESON_TAC [division_of, MEMBER_NOT_EMPTY])
+    ASM_SMT_TAC [division_of, MEMBER_NOT_EMPTY])
 
   let ADDITIVE_TAGGED_DIVISION_1 ← prove
    r"!f:real^1->real^N p a b.
@@ -6065,7 +5994,7 @@ def setupINL [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) (BINC : I
     FIRST_ASSUM (ASSUME_TAC o MATCH_MP TAGGED_DIVISION_OF_FINITE) THEN
     ASM_SIMP_TAC [← GSYM VSUM] THEN MATCH_MP_TAC VSUM_EQ THEN
     REWRITE_TAC [FORALL_PAIR_THM] THEN
-    ASM_MESON_TAC [TAGGED_DIVISION_OF, MEMBER_NOT_EMPTY])
+    ASM_SMT_TAC [TAGGED_DIVISION_OF, MEMBER_NOT_EMPTY])
 
   let HAS_INTEGRAL_FACTOR_CONTENT ← prove
    r"!f:real^M->real^N i a b.
@@ -6081,7 +6010,7 @@ def setupINL [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) (BINC : I
        VSUM_CONTENT_NULL) THEN
       ASM_SIMP_TAC [HAS_INTEGRAL_NULL_EQ, VECTOR_SUB_LZERO, NORM_NEG] THEN
       DISCH_TAC THEN REWRITE_TAC [REAL_MUL_RZERO, NORM_LE_0] THEN
-      ASM_MESON_TAC [FINE_DIVISION_EXISTS, GAUGE_TRIVIAL, REAL_LT_01],
+      ASM_SMT_TAC [FINE_DIVISION_EXISTS, GAUGE_TRIVIAL, REAL_LT_01],
       ALL_TAC] THEN
     REWRITE_TAC [has_integral] THEN EQ_TAC THEN DISCH_TAC THEN
     X_GEN_TAC (← q r"e:real") THEN DISCH_TAC THENL
@@ -6139,7 +6068,7 @@ def setupINL [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) (BINC : I
     ASM_REWRITE_TAC [] THEN
     REPEAT (COND_CASES_TAC THEN
      ASM_REWRITE_TAC [lifted, ← distinctness "option", ← injectivity "option"]) THEN
-    ASM_MESON_TAC [INTEGRABLE_INTEGRAL, HAS_INTEGRAL_UNIQUE, integrable_on,
+    ASM_SMT_TAC [INTEGRABLE_INTEGRAL, HAS_INTEGRAL_UNIQUE, integrable_on,
                    INTEGRAL_UNIQUE])
 
   let INTEGRAL_COMBINE ← prove
@@ -6331,9 +6260,7 @@ def setupINM [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) (BINC : I
      ==> !x. x IN interval[a,b]
              ==> ((\u. integral (interval[a,u]) f) has_vector_derivative f(x))
                  (at x within interval[a,b])"
-   (REPEAT STRIP_TAC THEN
-    MATCH_MP_TAC INTEGRAL_HAS_VECTOR_DERIVATIVE_POINTWISE THEN
-    ASM_MESON_TAC [INTEGRABLE_CONTINUOUS, CONTINUOUS_ON_EQ_CONTINUOUS_WITHIN])
+   (SMT_TAC [CONTINUOUS_ON_EQ_CONTINUOUS_WITHIN, INTEGRABLE_CONTINUOUS, INTEGRAL_HAS_VECTOR_DERIVATIVE_POINTWISE])
 
   let ANTIDERIVATIVE_CONTINUOUS ← prove
    r"!f:real^1->real^N a b.
@@ -6413,7 +6340,7 @@ def setupINM [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) (BINC : I
     SUBGOAL_THEN (← q r"((g:real^M->real^N) has_integral (vec 0)) k")
      (fun th => MESON_TAC [th, integrable_on, INTEGRAL_UNIQUE]) THEN
     SUBGOAL_THEN (← q r"?u v:real^M. k = interval[u,v]") MP_TAC THENL
-     [ASM_MESON_TAC [division_of], ALL_TAC] THEN
+     [ASM_SMT_TAC [division_of], ALL_TAC] THEN
     DISCH_THEN (REPEAT_TCL CHOOSE_THEN SUBST_ALL_TAC) THEN
     MATCH_MP_TAC HAS_INTEGRAL_SPIKE_INTERIOR THEN
     EXISTS_TAC (← q r"(\x. vec 0):real^M->real^N") THEN
@@ -6975,7 +6902,7 @@ def setupINO [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) (BINC : I
                         interval[u,v]")
         (REPEAT_TCL CHOOSE_THEN
           (fun th => SUBST_ALL_TAC th THEN ASSUME_TAC th)) THENL
-          [ASM_MESON_TAC [], ALL_TAC] THEN
+          [ASM_SMT_TAC [], ALL_TAC] THEN
         FIRST_X_ASSUM (MP_TAC o GEN_REWRITE_RULE I [TAGGED_DIVISION_OF]) THEN
         REWRITE_TAC [TAGGED_DIVISION_OF, IMP_CONJ, RIGHT_FORALL_IMP_THM] THEN
         REWRITE_TAC [lemma0] THEN REWRITE_TAC [IMP_IMP, ← GSYM CONJ_ASSOC] THEN
@@ -7014,7 +6941,7 @@ def setupINO [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) (BINC : I
         ASM_REWRITE_TAC [] THEN
         DISCH_THEN (MP_TAC o SPECL [← q r"x2:real^M", ← q r"k2:real^M->bool"]) THEN
         ASM_REWRITE_TAC [] THEN ANTS_TAC THENL
-         [ASM_MESON_TAC [PAIR_EQ], ALL_TAC] THEN
+         [ASM_SMT_TAC [PAIR_EQ], ALL_TAC] THEN
         MATCH_MP_TAC (← SET_RULE
          (← q r"interior(IMAGE f s) SUBSET IMAGE f (interior s) /\
           interior(IMAGE f t) SUBSET IMAGE f (interior t) /\
@@ -7022,7 +6949,7 @@ def setupINO [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) (BINC : I
           ==> interior s INTER interior t = {}
               ==> interior(IMAGE f s) INTER interior(IMAGE f t) = {}")) THEN
         REPEAT CONJ_TAC THEN TRY (MATCH_MP_TAC INTERIOR_IMAGE_SUBSET) THEN
-        ASM_MESON_TAC [],
+        ASM_SMT_TAC [],
         ALL_TAC] THEN
       W (fun (_, w) => tactic_of do
         let t ← liftExcept (lhand (← liftExcept (rand (← liftExcept
@@ -7047,7 +6974,7 @@ def setupINO [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) (BINC : I
       AP_THM_TAC THEN AP_TERM_TAC THEN MATCH_MP_TAC VSUM_EQ THEN
       REWRITE_TAC [FORALL_PAIR_THM, VECTOR_MUL_ASSOC] THEN
       REPEAT STRIP_TAC THEN AP_THM_TAC THEN AP_TERM_TAC THEN
-      ASM_MESON_TAC [TAGGED_DIVISION_OF]))
+      ASM_SMT_TAC [TAGGED_DIVISION_OF]))
 
   let HAS_INTEGRAL_TWIDDLE_GEN ← prove
    r"!f:real^N->real^P (g:real^M->real^N) h r i s.
@@ -7073,7 +7000,7 @@ def setupINO [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) (BINC : I
     MAP_EVERY X_GEN_TAC [← q r"a:real^M", ← q r"b:real^M"] THEN DISCH_TAC THEN
     SUBGOAL_THEN
      (← q r"?a' b'. IMAGE (g:real^M->real^N) (interval[a,b]) = interval[a',b']")
-    STRIP_ASSUME_TAC THENL [ASM_MESON_TAC [], ALL_TAC] THEN
+    STRIP_ASSUME_TAC THENL [ASM_SMT_TAC [], ALL_TAC] THEN
     FIRST_X_ASSUM (MP_TAC o SPECL [← q r"a':real^N", ← q r"b':real^N"]) THEN
     ANTS_TAC THENL [ASM SET_TAC [], ALL_TAC] THEN
     DISCH_THEN (X_CHOOSE_THEN (← q r"z:real^P") STRIP_ASSUME_TAC) THEN
@@ -7113,9 +7040,9 @@ def setupINO [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) (BINC : I
     SIMP_TAC [CART_EQ, LAMBDA_BETA] THEN ANTS_TAC THENL
      [REPEAT CONJ_TAC THENL
        [IMP_REWRITE_TAC [LAMBDA_BETA] THEN REWRITE_TAC [← GSYM IN_NUMSEG] THEN
-        ASM_MESON_TAC [PERMUTES_INVERSES, PERMUTES_IN_IMAGE],
+        ASM_SMT_TAC [PERMUTES_INVERSES, PERMUTES_IN_IMAGE],
         IMP_REWRITE_TAC [LAMBDA_BETA] THEN REWRITE_TAC [← GSYM IN_NUMSEG] THEN
-        ASM_MESON_TAC [PERMUTES_INVERSES, PERMUTES_IN_IMAGE],
+        ASM_SMT_TAC [PERMUTES_INVERSES, PERMUTES_IN_IMAGE],
         GEN_TAC THEN MATCH_MP_TAC LINEAR_CONTINUOUS_AT THEN
         SIMP_TAC [linear, CART_EQ, LAMBDA_BETA, VECTOR_MUL_COMPONENT,
                   VECTOR_ADD_COMPONENT],
@@ -7140,7 +7067,7 @@ def setupINO [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) (BINC : I
       SIMP_TAC [PAIR_EQ, LAMBDA_BETA, CART_EQ] THEN
       IMP_REWRITE_TAC [LAMBDA_BETA] THEN
       REWRITE_TAC [← GSYM IN_NUMSEG] THEN
-      ASM_MESON_TAC [PERMUTES_INVERSES, PERMUTES_IN_IMAGE]])
+      ASM_SMT_TAC [PERMUTES_INVERSES, PERMUTES_IN_IMAGE]])
 
   let HAS_INTEGRAL_TWIZZLE ← prove
    r"!f:real^N->real^P s:real^M->bool y p.
@@ -7171,7 +7098,7 @@ def setupINO [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) (BINC : I
           MATCH_MP SUM_PERMUTE o MATCH_MP PERMUTES_INVERSE) THEN
         ONCE_ASM_REWRITE_TAC [] THEN SIMP_TAC [o_DEF],
         REWRITE_TAC [← GSYM IN_NUMSEG] THEN
-        ASM_MESON_TAC [PERMUTES_INVERSES, PERMUTES_IN_IMAGE]],
+        ASM_SMT_TAC [PERMUTES_INVERSES, PERMUTES_IN_IMAGE]],
       MATCH_MP_TAC MONO_EXISTS THEN X_GEN_TAC (← q r"z:real^P") THEN
       MATCH_MP_TAC MONO_AND THEN REWRITE_TAC []] THEN
     DISCH_THEN (MP_TAC o MATCH_MP (← ONCE_REWRITE_RULE [IMP_CONJ]
@@ -7184,7 +7111,7 @@ def setupINO [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) (BINC : I
       ==> (f x IN IMAGE f s <=> x IN s)")) THEN
     SIMP_TAC [CART_EQ, LAMBDA_BETA] THEN
     ONCE_ASM_REWRITE_TAC [] THEN REWRITE_TAC [← GSYM IN_NUMSEG] THEN
-    ASM_MESON_TAC [PERMUTES_INVERSES, PERMUTES_IN_IMAGE])
+    ASM_SMT_TAC [PERMUTES_INVERSES, PERMUTES_IN_IMAGE])
 
   let HAS_INTEGRAL_TWIZZLE_EQ ← prove
    r"!f:real^N->real^P s:real^M->bool y p.
@@ -7192,7 +7119,7 @@ def setupINO [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) (BINC : I
         ==> ((f has_integral y) (IMAGE (\x. lambda i. x$p i) s) <=>
              ((\x. f(lambda i. x$p i)) has_integral y) s)"
    (REPEAT STRIP_TAC THEN EQ_TAC THENL
-     [ASM_MESON_TAC [HAS_INTEGRAL_TWIZZLE], ALL_TAC] THEN
+     [ASM_SMT_TAC [HAS_INTEGRAL_TWIZZLE], ALL_TAC] THEN
     MP_TAC (← ISPECL
      [← q r"(f:real^N->real^P) o ((\x. lambda i. x$p i):real^M->real^N)",
       ← q r"IMAGE ((\x. lambda i. x$p i):real^M->real^N) s",
@@ -7208,7 +7135,7 @@ def setupINO [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) (BINC : I
       SIMP_TAC [CART_EQ, FUN_EQ_THM, LAMBDA_BETA]] THEN
     IMP_REWRITE_TAC [LAMBDA_BETA] THEN
     REWRITE_TAC [← GSYM IN_NUMSEG] THEN
-    ASM_MESON_TAC [PERMUTES_INVERSES, PERMUTES_IN_IMAGE])
+    ASM_SMT_TAC [PERMUTES_INVERSES, PERMUTES_IN_IMAGE])
 
   let INTEGRABLE_TWIZZLE_EQ ← prove
    r"!f:real^N->real^P s:real^M->bool p.
@@ -7393,7 +7320,7 @@ def setupINO [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) (BINC : I
         (!k. 1 <= k /\ k <= dimindex(:M) ==>  ~(m k = &0))
         ==> (\x:real^M. f(lambda k. m k * x$k)) integrable_on
             (IMAGE (\x. lambda k. inv(m k) * x$k) (interval[a,b]))"
-   (REWRITE_TAC [integrable_on] THEN MESON_TAC [HAS_INTEGRAL_STRETCH])
+   (SMT_TAC [HAS_INTEGRAL_STRETCH, integrable_on])
 
   let HAS_INTEGRAL_REFLECT_LEMMA ← (do
     let ra ← REAL_ARITH (← q r"~(-- &1 = &0)")
@@ -7514,7 +7441,6 @@ def setupINP [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) (BINC : I
         D.dv.dg.pt.cvx.core2
   let { IN_ELIM_THM, IN_IMAGE, LAMBDA_BETA, LE_REFL, LE_TRANS, LEFT_IMP_EXISTS_THM, PAIR_EQ,
         .. } := D.dv.dg.pt.cvx.core3
-  let { REAL_LE_REFL, .. } := D.dv.dg.pt.cvx.core4
   let { RIGHT_FORALL_IMP_THM, RIGHT_IMP_EXISTS_THM, SKOLEM_THM, SUBSET, .. } :=
         D.dv.dg.pt.cvx.core5
   let { SUBSET_UNIV, .. } := D.dv.dg.pt.cvx.core6
@@ -7534,7 +7460,7 @@ def setupINP [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) (BINC : I
      r"!f s. (!x y. x IN s /\ y IN s /\ f x = f y ==> x = y) /\
            FINITE s /\ CARD(IMAGE f s) <= n
            ==> CARD(s) <= n"
-     (MESON_TAC [CARD_IMAGE_INJ])
+     (SMT_TAC [CARD_IMAGE_INJ])
     prove
      r"!d s:real^N->bool x.
         d division_of s
@@ -7542,7 +7468,7 @@ def setupINP [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) (BINC : I
             <= 2 EXP (dimindex(:N))"
      (REPEAT STRIP_TAC THEN
       SUBGOAL_THEN (← q r"!k. k IN d ==> ?a b:real^N. interval[a,b] = k") MP_TAC THENL
-       [ASM_MESON_TAC [division_of], ALL_TAC] THEN
+       [ASM_SMT_TAC [division_of], ALL_TAC] THEN
       REWRITE_TAC [RIGHT_IMP_EXISTS_THM, SKOLEM_THM, LEFT_IMP_EXISTS_THM] THEN
       MAP_EVERY X_GEN_TAC
        [← q r"A:(real^N->bool)->real^N", ← q r"B:(real^N->bool)->real^N"] THEN
@@ -7551,7 +7477,7 @@ def setupINP [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) (BINC : I
        lemma) THEN
       REPEAT CONJ_TAC THENL
        [ALL_TAC,
-        MATCH_MP_TAC FINITE_RESTRICT THEN ASM_MESON_TAC [division_of],
+        MATCH_MP_TAC FINITE_RESTRICT THEN ASM_SMT_TAC [division_of],
         MATCH_MP_TAC LE_TRANS THEN EXISTS_TAC (← q r"CARD(:bool^N)") THEN CONJ_TAC THENL
          [MATCH_MP_TAC CARD_SUBSET THEN REWRITE_TAC [SUBSET_UNIV] THEN
           SIMP_TAC [FINITE_CART_UNIV, FINITE_BOOL],
@@ -7582,7 +7508,7 @@ def setupINP [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) (BINC : I
      r"!f s. (!x y. x IN s /\ y IN s /\ f x = f y ==> x = y) /\
            FINITE s /\ CARD(IMAGE f s) <= n
            ==> CARD(s) <= n"
-     (MESON_TAC [CARD_IMAGE_INJ])
+     (SMT_TAC [CARD_IMAGE_INJ])
     prove
      r"!p s:real^N->bool y.
         p tagged_partial_division_of s
@@ -7603,10 +7529,10 @@ def setupINP [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) (BINC : I
         ASM_REWRITE_TAC [PAIR_EQ] THEN
         MATCH_MP_TAC (← TAUT (← q r"~q ==> (~p ==> q) ==> p")) THEN
         REWRITE_TAC [INTER_ACI] THEN
-        ASM_MESON_TAC [CONTENT_EQ_0_INTERIOR, tagged_partial_division_of],
+        ASM_SMT_TAC [CONTENT_EQ_0_INTERIOR, tagged_partial_division_of],
         MATCH_MP_TAC FINITE_SUBSET THEN
         EXISTS_TAC (← q r"p:real^N#(real^N->bool)->bool") THEN CONJ_TAC THENL
-         [ASM_MESON_TAC [tagged_partial_division_of], SET_TAC []],
+         [ASM_SMT_TAC [tagged_partial_division_of], SET_TAC []],
         FIRST_ASSUM (MP_TAC o MATCH_MP PARTIAL_DIVISION_OF_TAGGED_DIVISION) THEN
         DISCH_THEN (MP_TAC o SPEC (← q r"y:real^N") o
           MATCH_MP DIVISION_COMMON_POINT_BOUND) THEN
@@ -7615,7 +7541,7 @@ def setupINP [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) (BINC : I
          [REWRITE_TAC [SUBSET, FORALL_IN_IMAGE, FORALL_IN_GSPEC] THEN
           REWRITE_TAC [IN_ELIM_THM, IN_IMAGE, EXISTS_PAIR_THM] THEN MESON_TAC [],
           MATCH_MP_TAC FINITE_RESTRICT THEN MATCH_MP_TAC FINITE_IMAGE THEN
-          ASM_MESON_TAC [tagged_partial_division_of]]]))
+          ASM_SMT_TAC [tagged_partial_division_of]]]))
 
   let TAGGED_PARTIAL_DIVISION_COMMON_TAGS ← prove
    r"!p s:real^N->bool x.
@@ -7627,10 +7553,10 @@ def setupINP [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) (BINC : I
     MATCH_MP_TAC (← REWRITE_RULE [IMP_CONJ] LE_TRANS) THEN
     MATCH_MP_TAC CARD_SUBSET THEN CONJ_TAC THENL
      [REWRITE_TAC [SUBSET, FORALL_IN_GSPEC, IN_ELIM_PAIR_THM] THEN
-      ASM_MESON_TAC [tagged_partial_division_of],
+      ASM_SMT_TAC [tagged_partial_division_of],
       MATCH_MP_TAC FINITE_SUBSET THEN
       EXISTS_TAC (← q r"p:real^N#(real^N->bool)->bool") THEN CONJ_TAC THENL
-       [ASM_MESON_TAC [tagged_partial_division_of], SET_TAC []]])
+       [ASM_SMT_TAC [tagged_partial_division_of], SET_TAC []]])
 
   let HAS_INTEGRAL_DROP_POS_AE ← prove
    r"!f:real^M->real^1 s t i.
@@ -7659,16 +7585,7 @@ def setupINP [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) (BINC : I
         1 <= k /\ k <= dimindex(:N) /\
         (!x. x IN t ==> &0 <= f(x)$k)
         ==> i$k <= j$k"
-   (REPEAT GEN_TAC THEN ONCE_REWRITE_TAC [← GSYM HAS_INTEGRAL_RESTRICT_UNIV] THEN
-    STRIP_TAC THEN MATCH_MP_TAC HAS_INTEGRAL_COMPONENT_LE THEN
-    MAP_EVERY EXISTS_TAC
-     [← q r"(\x. if x IN s then f x else vec 0):real^M->real^N",
-      ← q r"(\x. if x IN t then f x else vec 0):real^M->real^N",
-      ← q r"(:real^M)"] THEN
-    ASM_REWRITE_TAC [] THEN
-    REPEAT STRIP_TAC THEN
-    REPEAT (COND_CASES_TAC THEN ASM_REWRITE_TAC [REAL_LE_REFL]) THEN
-    ASM_SIMP_TAC [VEC_COMPONENT] THEN ASM SET_TAC [])
+   (SMT_TAC [HAS_INTEGRAL_COMPONENT_LE, HAS_INTEGRAL_RESTRICT_UNIV, VEC_COMPONENT])
 
   let INTEGRAL_SUBSET_COMPONENT_LE ← prove
    r"!f:real^M->real^N s t k.
@@ -7676,17 +7593,14 @@ def setupINP [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) (BINC : I
         1 <= k /\ k <= dimindex(:N) /\
         (!x. x IN t ==> &0 <= f(x)$k)
         ==> (integral s f)$k <= (integral t f)$k"
-   (REPEAT STRIP_TAC THEN MATCH_MP_TAC HAS_INTEGRAL_SUBSET_COMPONENT_LE THEN
-    ASM_MESON_TAC [INTEGRABLE_INTEGRAL])
+   (SMT_TAC [HAS_INTEGRAL_SUBSET_COMPONENT_LE, INTEGRABLE_INTEGRAL])
 
   let HAS_INTEGRAL_SUBSET_DROP_LE ← prove
    r"!f:real^M->real^1 s t i j.
         s SUBSET t /\ (f has_integral i) s /\ (f has_integral j) t /\
         (!x. x IN t ==> &0 <= drop(f x))
         ==> drop i <= drop j"
-   (REWRITE_TAC [drop] THEN REPEAT STRIP_TAC THEN
-    MATCH_MP_TAC HAS_INTEGRAL_SUBSET_COMPONENT_LE THEN
-    REWRITE_TAC [DIMINDEX_1, LE_REFL] THEN ASM_MESON_TAC [])
+   (SMT_TAC [DIMINDEX_1, HAS_INTEGRAL_SUBSET_COMPONENT_LE, drop])
 
   let INTEGRAL_SUBSET_DROP_LE ← prove
    r"!f:real^M->real^1 s t.
@@ -7807,7 +7721,7 @@ def setupINQ [HolBase] (D : IntegrationDeps) (BINA : INA) (BINC : INC) (BINE : I
     GEN_TAC THEN EQ_TAC THENL
      [ALL_TAC, MESON_TAC [INTEGRAL_UNIQUE, integrable_on]] THEN
     DISCH_TAC THEN CONJ_TAC THENL
-     [ALL_TAC, ASM_MESON_TAC [INTEGRAL_UNIQUE]] THEN
+     [ALL_TAC, ASM_SMT_TAC [INTEGRAL_UNIQUE]] THEN
     MAP_EVERY X_GEN_TAC [← q r"a:real^M", ← q r"b:real^M"] THEN
     POP_ASSUM (MP_TAC o (fun th => MATCH_MP th REAL_LT_01)) THEN
     DISCH_THEN (X_CHOOSE_THEN (← q r"B:real") STRIP_ASSUME_TAC) THEN
@@ -7852,7 +7766,7 @@ def setupINQ [HolBase] (D : IntegrationDeps) (BINA : INA) (BINC : INC) (BINE : I
       X_GEN_TAC (← q r"e:real") THEN DISCH_TAC THEN
       FIRST_X_ASSUM (MP_TAC o SPEC (← q r"e / &2")) THEN ASM_REWRITE_TAC [REAL_HALF] THEN
       MATCH_MP_TAC MONO_EXISTS THEN X_GEN_TAC (← q r"B:real") THEN
-      MESON_TAC [← NORM_ARITH (← q r"norm(a - y) < e / &2 /\ norm(b - y) < e / &2
+      SMT_TAC [← NORM_ARITH (← q r"norm(a - y) < e / &2 /\ norm(b - y) < e / &2
                           ==> norm(a - b) < e")],
       ALL_TAC] THEN
     DISCH_TAC THEN
@@ -8077,14 +7991,14 @@ def setupINQ [HolBase] (D : IntegrationDeps) (BINA : INA) (BINC : INC) (BINE : I
        (fun th => SIMP_TAC [th, IN_ELIM_THM]) THENL
        [X_GEN_TAC (← q r"s:num->bool") THEN DISCH_TAC THEN
         SUBGOAL_THEN (← q r"FINITE(s:num->bool)") ASSUME_TAC THENL
-         [ASM_MESON_TAC [FINITE_NUMSEG, FINITE_SUBSET], ALL_TAC] THEN
+         [ASM_SMT_TAC [FINITE_NUMSEG, FINITE_SUBSET], ALL_TAC] THEN
         COND_CASES_TAC THENL
          [ASM_SIMP_TAC [CARD_CLAUSES, FINITE_RESTRICT, ← SET_RULE
            (← q r"P a ==> {x | x IN a INSERT s /\ P x} =
                   a INSERT {x | x IN s /\ P x}")] THEN
           REWRITE_TAC [IN_ELIM_THM] THEN COND_CASES_TAC THEN
           ASM_REWRITE_TAC [real_pow] THEN
-          SUBGOAL_THEN (← q r"~(SUC m IN 1..m)") (fun th => ASM SET_TAC [th]) THEN
+          SUBGOAL_THEN (← q r"~(SUC m IN 1..m)") (fun th => ASM_SMT_TAC [th]) THEN
           REWRITE_TAC [IN_NUMSEG] THEN ARITH_TAC,
           ASM_SIMP_TAC [REAL_MUL_LID, ← SET_RULE
            (← q r"~(P a) ==> {x | x IN a INSERT s /\ P x} = {x | x IN s /\ P x}")]],
@@ -8094,7 +8008,7 @@ def setupINQ [HolBase] (D : IntegrationDeps) (BINA : INA) (BINC : INC) (BINE : I
         ← q r"(c:real^M)$SUC m", ← q r"SUC m"]
            INTEGRAL_SPLIT_SIGNED) THEN
       ANTS_TAC THENL
-       [ASM_MESON_TAC [← ARITH_RULE (← q r"1 <= SUC n"), INTEGRABLE_ON_SUBINTERVAL,
+       [ASM_SMT_TAC [← ARITH_RULE (← q r"1 <= SUC n"), INTEGRABLE_ON_SUBINTERVAL,
                        SUBSET_UNIV],
         DISCH_THEN SUBST1_TAC] THEN
       REWRITE_TAC [VSUM_LMUL, ← GSYM VECTOR_MUL_ASSOC] THEN
@@ -8227,7 +8141,7 @@ def setupINQ [HolBase] (D : IntegrationDeps) (BINA : INA) (BINC : INC) (BINE : I
       ← q r"c:real^M"]
           INTEGRAL_INTERVALS_INCLUSION_EXCLUSION) THEN
     ASM_REWRITE_TAC [ENDS_IN_INTERVAL] THEN ANTS_TAC THENL
-     [ASM_MESON_TAC [ENDS_IN_INTERVAL, MEMBER_NOT_EMPTY], ALL_TAC] THEN
+     [ASM_SMT_TAC [ENDS_IN_INTERVAL, MEMBER_NOT_EMPTY], ALL_TAC] THEN
     DISCH_THEN SUBST1_TAC THEN MATCH_MP_TAC VSUM_EQ THEN
     X_GEN_TAC (← q r"s:num->bool") THEN REWRITE_TAC [IN_ELIM_THM] THEN STRIP_TAC THEN
     ASM_CASES_TAC (← q r"?k. k IN s /\ (c:real^M)$k = (b:real^M)$k") THENL
@@ -8450,7 +8364,7 @@ def setupINR [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) (BINC : I
     CONJ_TAC THEN MATCH_MP_TAC SUM_LE THEN
     REWRITE_TAC [FORALL_PAIR_THM] THEN REPEAT STRIP_TAC THEN
     ASM_REWRITE_TAC [] THEN MATCH_MP_TAC REAL_LE_LMUL THEN
-    ASM_MESON_TAC [TAGGED_DIVISION_OF, CONTENT_POS_LE, SUBSET])
+    ASM_SMT_TAC [TAGGED_DIVISION_OF, CONTENT_POS_LE, SUBSET])
 
   let INTEGRABLE_STRADDLE ← (do
     let lemma ← prove
@@ -8499,7 +8413,7 @@ def setupINR [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) (BINC : I
           ← q r"integral(interval[a:real^N,b])
          (\x. if x IN s then (h:real^N->real^1) x else vec 0:real^1)"] THEN
         ASM_SIMP_TAC [INTEGRABLE_INTEGRAL] THEN
-        CONJ_TAC THENL [ALL_TAC, ASM_MESON_TAC [REAL_LE_REFL]] THEN
+        CONJ_TAC THENL [ALL_TAC, ASM_SMT_TAC [REAL_LE_REFL]] THEN
         ABBREV_TAC (← q r"c:real^N = lambda i. min ((a:real^N)$i) (--(max B1 B2))") THEN
         ABBREV_TAC (← q r"d:real^N = lambda i. max ((b:real^N)$i) (max B1 B2)") THEN
         REMOVE_THEN "H" (MP_TAC o SPECL [← q r"c:real^N", ← q r"d:real^N"]) THEN
@@ -8937,7 +8851,7 @@ def setupINS [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) (BINC : I
   let { REAL_INV_MUL, REAL_LET_TRANS, REAL_LT_DIV, REAL_LT_IMP_LE, REAL_LT_LDIV_EQ,
         REAL_LT_MUL, .. } := D.dv.dg.pt.cvx.core4
   let { REAL_MUL_ASSOC, RIGHT_FORALL_IMP_THM, RIGHT_IMP_EXISTS_THM, RIGHT_IMP_FORALL_THM,
-        SIMPLE_IMAGE, SKOLEM_THM, SUBSET, SUBSET_INTER, SUBSET_REFL, SUBSET_TRANS, .. } :=
+        SIMPLE_IMAGE, SKOLEM_THM, SUBSET, SUBSET_INTER, SUBSET_TRANS, .. } :=
         D.dv.dg.pt.cvx.core5
   let { o_DEF, o_THM, real_div, SUM_CONST, UNIONS_SUBSET, UNIONS_UNION, .. } :=
         D.dv.dg.pt.cvx.core6
@@ -8973,7 +8887,7 @@ def setupINS [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) (BINC : I
     SUBGOAL_THEN (← q r"?u v:real^M x y:real^M.
                 k1 = interval[u,v] /\ k2 = interval[x,y]")
      (REPEAT_TCL CHOOSE_THEN (CONJUNCTS_THEN SUBST_ALL_TAC))
-    THENL [ASM_MESON_TAC [division_of], ALL_TAC] THEN
+    THENL [ASM_SMT_TAC [division_of], ALL_TAC] THEN
     FIRST_ASSUM (MP_TAC o elc 2 o
                 GEN_REWRITE_RULE I [division_of]) THEN
     DISCH_THEN (MP_TAC o SPECL
@@ -9004,15 +8918,13 @@ def setupINS [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) (BINC : I
       pure (REWRITE_TAC [← MATCH_MP FORALL_IN_DIVISION th])) THEN
     REPEAT STRIP_TAC THEN MATCH_MP_TAC INTEGRABLE_ON_SUBINTERVAL THEN
     EXISTS_TAC (← q r"s:real^M->bool") THEN ASM_REWRITE_TAC [] THEN
-    ASM_MESON_TAC [division_of, SUBSET_TRANS])
+    ASM_SMT_TAC [division_of, SUBSET_TRANS])
 
   let INTEGRAL_COMBINE_DIVISION_TOPDOWN ← prove
    r"!f:real^M->real^N d s.
         f integrable_on s /\ d division_of s
         ==> integral s f = vsum d (\i. integral i f)"
-   (REPEAT STRIP_TAC THEN MATCH_MP_TAC INTEGRAL_UNIQUE THEN
-    MATCH_MP_TAC HAS_INTEGRAL_COMBINE_DIVISION_TOPDOWN THEN
-    EXISTS_TAC (← q r"s:real^M->bool") THEN ASM_REWRITE_TAC [SUBSET_REFL])
+   (SMT_TAC [HAS_INTEGRAL_COMBINE_DIVISION_TOPDOWN, INTEGRAL_UNIQUE])
 
   let INTEGRABLE_COMBINE_DIVISION ← prove
    r"!f d s.
@@ -9030,7 +8942,7 @@ def setupINS [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) (BINC : I
     FIRST_ASSUM (fun th => tactic_of do
       pure (REWRITE_TAC [← MATCH_MP FORALL_IN_DIVISION th])) THEN
     REPEAT STRIP_TAC THEN MATCH_MP_TAC INTEGRABLE_ON_SUBINTERVAL THEN
-    ASM_MESON_TAC [division_of, UNIONS_SUBSET])
+    ASM_SMT_TAC [division_of, UNIONS_SUBSET])
 
   let HAS_INTEGRAL_COMBINE_TAGGED_DIVISION ← prove
    r"!f:real^M->real^N s p i.
@@ -9078,15 +8990,13 @@ def setupINS [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) (BINC : I
    (REPEAT STRIP_TAC THEN
     MATCH_MP_TAC HAS_INTEGRAL_COMBINE_TAGGED_DIVISION THEN
     ASM_REWRITE_TAC [← GSYM HAS_INTEGRAL_INTEGRAL] THEN
-    ASM_MESON_TAC [INTEGRABLE_SUBINTERVAL, TAGGED_DIVISION_OF])
+    ASM_SMT_TAC [INTEGRABLE_SUBINTERVAL, TAGGED_DIVISION_OF])
 
   let INTEGRAL_COMBINE_TAGGED_DIVISION_TOPDOWN ← prove
    r"!f:real^M->real^N a b p.
         f integrable_on interval[a,b] /\ p tagged_division_of interval[a,b]
         ==> integral (interval[a,b]) f = vsum p (\(x,k). integral k f)"
-   (REPEAT STRIP_TAC THEN MATCH_MP_TAC INTEGRAL_UNIQUE THEN
-    MATCH_MP_TAC HAS_INTEGRAL_COMBINE_TAGGED_DIVISION_TOPDOWN THEN
-    ASM_REWRITE_TAC [])
+   (SMT_TAC [HAS_INTEGRAL_COMBINE_TAGGED_DIVISION_TOPDOWN, INTEGRAL_UNIQUE])
 
   let HENSTOCK_LEMMA_PART1 ← (do
     let lemma ← prove
@@ -9114,10 +9024,10 @@ def setupINS [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) (BINC : I
         REWRITE_TAC [SUBSET, FORALL_IN_UNIONS] THEN
         REWRITE_TAC [IMP_CONJ, RIGHT_FORALL_IMP_THM, FORALL_IN_IMAGE] THEN
         REWRITE_TAC [FORALL_PAIR_THM] THEN
-        ASM_MESON_TAC [tagged_partial_division_of, SUBSET],
+        ASM_SMT_TAC [tagged_partial_division_of, SUBSET],
         ALL_TAC] THEN
       SUBGOAL_THEN (← q r"FINITE(p:(real^M#(real^M->bool))->bool)") ASSUME_TAC THENL
-       [ASM_MESON_TAC [tagged_partial_division_of], ALL_TAC] THEN
+       [ASM_SMT_TAC [tagged_partial_division_of], ALL_TAC] THEN
       DISCH_THEN (X_CHOOSE_THEN (← q r"q:(real^M->bool)->bool") STRIP_ASSUME_TAC) THEN
       FIRST_X_ASSUM (MP_TAC o MATCH_MP (← SET_RULE
        (← q r"s SUBSET t ==> t = s UNION (t DIFF s)"))) THEN
@@ -9126,7 +9036,7 @@ def setupINS [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) (BINC : I
       ASSUME_TAC THENL [EXPAND_TAC "r" THEN SET_TAC [], ALL_TAC] THEN
       DISCH_THEN SUBST_ALL_TAC THEN
       SUBGOAL_THEN (← q r"FINITE(r:(real^M->bool)->bool)") ASSUME_TAC THENL
-       [ASM_MESON_TAC [division_of, FINITE_UNION], ALL_TAC] THEN
+       [ASM_SMT_TAC [division_of, FINITE_UNION], ALL_TAC] THEN
       SUBGOAL_THEN
        (← q r"!i. i IN r
         ==> ?p. p tagged_division_of i /\ d fine p /\
@@ -9136,12 +9046,12 @@ def setupINS [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) (BINC : I
       MP_TAC THENL
        [X_GEN_TAC (← q r"i:real^M->bool") THEN DISCH_TAC THEN
         SUBGOAL_THEN (← q r"(i:real^M->bool) SUBSET interval[a,b]") ASSUME_TAC THENL
-         [ASM_MESON_TAC [division_of, IN_UNION], ALL_TAC] THEN
+         [ASM_SMT_TAC [division_of, IN_UNION], ALL_TAC] THEN
         SUBGOAL_THEN (← q r"?u v:real^M. i = interval[u,v]")
          (REPEAT_TCL CHOOSE_THEN SUBST_ALL_TAC)
-        THENL [ASM_MESON_TAC [division_of, IN_UNION], ALL_TAC] THEN
+        THENL [ASM_SMT_TAC [division_of, IN_UNION], ALL_TAC] THEN
         SUBGOAL_THEN (← q r"(f:real^M->real^N) integrable_on interval[u,v]") MP_TAC THENL
-         [ASM_MESON_TAC [INTEGRABLE_SUBINTERVAL], ALL_TAC] THEN
+         [ASM_SMT_TAC [INTEGRABLE_SUBINTERVAL], ALL_TAC] THEN
         DISCH_THEN (MP_TAC o MATCH_MP INTEGRABLE_INTEGRAL) THEN
         REWRITE_TAC [has_integral] THEN
         DISCH_THEN (MP_TAC o SPEC (← q r"k / (&(CARD(r:(real^M->bool)->bool)) + &1)")) THEN
@@ -9173,30 +9083,30 @@ def setupINS [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) (BINC : I
                     GEN_REWRITE_RULE I [division_of]) THEN
         REWRITE_TAC [UNIONS_UNION] THEN
         MATCH_MP_TAC TAGGED_DIVISION_UNION THEN CONJ_TAC THENL
-         [ASM_MESON_TAC [TAGGED_PARTIAL_DIVISION_OF_UNION_SELF], ALL_TAC] THEN
+         [ASM_SMT_TAC [TAGGED_PARTIAL_DIVISION_OF_UNION_SELF], ALL_TAC] THEN
         CONJ_TAC THENL
          [ONCE_REWRITE_TAC [SIMPLE_IMAGE] THEN
           MATCH_MP_TAC TAGGED_DIVISION_UNIONS THEN
           FIRST_ASSUM (MP_TAC o GEN_REWRITE_RULE I [division_of]) THEN
-          SIMP_TAC [FINITE_UNION, IN_UNION] THEN ASM_MESON_TAC [],
+          SIMP_TAC [FINITE_UNION, IN_UNION] THEN ASM_SMT_TAC [],
           ALL_TAC] THEN
         MATCH_MP_TAC INTER_INTERIOR_UNIONS_INTERVALS THEN
         REWRITE_TAC [OPEN_INTERIOR] THEN
         REPEAT (CONJ_TAC THENL
-                [ASM_MESON_TAC [division_of, FINITE_UNION, IN_UNION], ALL_TAC]) THEN
+                [ASM_SMT_TAC [division_of, FINITE_UNION, IN_UNION], ALL_TAC]) THEN
         X_GEN_TAC (← q r"k:real^M->bool") THEN DISCH_TAC THEN
         ONCE_REWRITE_TAC [INTER_COMM] THEN
         MATCH_MP_TAC INTER_INTERIOR_UNIONS_INTERVALS THEN
         REWRITE_TAC [FORALL_IN_IMAGE, FORALL_PAIR_THM, OPEN_INTERIOR] THEN
         REPEAT (CONJ_TAC THENL
-         [ASM_MESON_TAC [tagged_partial_division_of, FINITE_IMAGE], ALL_TAC]) THEN
+         [ASM_SMT_TAC [tagged_partial_division_of, FINITE_IMAGE], ALL_TAC]) THEN
         REPEAT STRIP_TAC THEN
         FIRST_ASSUM (MP_TAC o GEN_REWRITE_RULE I [division_of]) THEN
         DISCH_THEN (MATCH_MP_TAC o elc 2) THEN
         FIRST_X_ASSUM (MP_TAC o GEN_REWRITE_RULE I [EXTENSION]) THEN
         REWRITE_TAC [NOT_IN_EMPTY, ← GSYM NOT_EXISTS_THM] THEN
         ASM_REWRITE_TAC [EXISTS_PAIR_THM, IN_IMAGE, IN_INTER, IN_UNION] THEN
-        ASM_MESON_TAC [],
+        ASM_SMT_TAC [],
         ALL_TAC] THEN
       SUBGOAL_THEN
        (← q r"vsum (p UNION UNIONS {q i | i IN r}) (\(x,k). content k % f x) =
@@ -9206,7 +9116,7 @@ def setupINS [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) (BINC : I
        [MATCH_MP_TAC VSUM_UNION_NONZERO THEN ASM_REWRITE_TAC [] THEN
         ONCE_REWRITE_TAC [SIMPLE_IMAGE] THEN
         ASM_SIMP_TAC [FINITE_UNIONS, FINITE_IMAGE, FORALL_IN_IMAGE] THEN
-        CONJ_TAC THENL [ASM_MESON_TAC [TAGGED_DIVISION_OF_FINITE], ALL_TAC] THEN
+        CONJ_TAC THENL [ASM_SMT_TAC [TAGGED_DIVISION_OF_FINITE], ALL_TAC] THEN
         REWRITE_TAC [IN_INTER] THEN ONCE_REWRITE_TAC [CONJ_SYM] THEN
         REWRITE_TAC [IMP_CONJ, FORALL_IN_UNIONS, FORALL_IN_IMAGE] THEN
         REWRITE_TAC [FORALL_PAIR_THM, FORALL_IN_IMAGE, RIGHT_FORALL_IMP_THM] THEN
@@ -9214,32 +9124,32 @@ def setupINS [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) (BINC : I
         MAP_EVERY X_GEN_TAC [← q r"x:real^M", ← q r"l:real^M->bool"] THEN
         DISCH_TAC THEN
         SUBGOAL_THEN (← q r"(l:real^M->bool) SUBSET k") ASSUME_TAC THENL
-         [ASM_MESON_TAC [TAGGED_DIVISION_OF], ALL_TAC] THEN DISCH_TAC THEN
+         [ASM_SMT_TAC [TAGGED_DIVISION_OF], ALL_TAC] THEN DISCH_TAC THEN
         FIRST_ASSUM (MP_TAC o GEN_REWRITE_RULE I [division_of]) THEN
         DISCH_THEN (MP_TAC o SPECL [← q r"k:real^M->bool", ← q r"l:real^M->bool"] o
                    elc 2) THEN
         ANTS_TAC THENL
          [ASM_REWRITE_TAC [IN_UNION, IN_IMAGE, EXISTS_PAIR_THM] THEN
-          CONJ_TAC THENL [ASM_MESON_TAC [], ALL_TAC] THEN
+          CONJ_TAC THENL [ASM_SMT_TAC [], ALL_TAC] THEN
           DISCH_THEN (SUBST_ALL_TAC o SYM) THEN
           FIRST_X_ASSUM (MP_TAC o GEN_REWRITE_RULE I [EXTENSION]) THEN
           REWRITE_TAC [NOT_IN_EMPTY, ← GSYM NOT_EXISTS_THM] THEN
           ASM_REWRITE_TAC [EXISTS_PAIR_THM, IN_IMAGE, IN_INTER, IN_UNION] THEN
-          ASM_MESON_TAC [],
+          ASM_SMT_TAC [],
           ALL_TAC] THEN
         ASM_SIMP_TAC [SUBSET_INTERIOR, ← SET_RULE (← q r"s SUBSET t ==> t INTER s = s")] THEN
         SUBGOAL_THEN (← q r"?u v:real^M. l = interval[u,v]")
          (fun th => tactic_of do
            pure (REPEAT_TCL CHOOSE_THEN SUBST1_TAC th THEN
                  SIMP_TAC [VECTOR_MUL_LZERO, ← GSYM CONTENT_EQ_0_INTERIOR])) THEN
-        ASM_MESON_TAC [tagged_partial_division_of],
+        ASM_SMT_TAC [tagged_partial_division_of],
         ALL_TAC] THEN
       W (MP_TAC o PART_MATCH (lhand o rand) VSUM_UNIONS_NONZERO o
         rand o lhand o rand o lhand o lhand o snd) THEN
       ANTS_TAC THENL
        [ONCE_REWRITE_TAC [SIMPLE_IMAGE] THEN ASM_SIMP_TAC [FINITE_IMAGE] THEN
         REWRITE_TAC [IMP_CONJ, FORALL_IN_IMAGE, RIGHT_FORALL_IMP_THM] THEN
-        CONJ_TAC THENL [ASM_MESON_TAC [TAGGED_DIVISION_OF, IN_UNION], ALL_TAC] THEN
+        CONJ_TAC THENL [ASM_SMT_TAC [TAGGED_DIVISION_OF, IN_UNION], ALL_TAC] THEN
         X_GEN_TAC (← q r"k:real^M->bool") THEN DISCH_TAC THEN
         X_GEN_TAC (← q r"l:real^M->bool") THEN DISCH_TAC THEN
         DISCH_TAC THEN REWRITE_TAC [FORALL_PAIR_THM] THEN
@@ -9248,18 +9158,18 @@ def setupINS [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) (BINC : I
         REWRITE_TAC [VECTOR_MUL_EQ_0] THEN DISJ1_TAC THEN
         SUBGOAL_THEN (← q r"?u v:real^M. m = interval[u,v]")
          (REPEAT_TCL CHOOSE_THEN SUBST_ALL_TAC)
-        THENL [ASM_MESON_TAC [TAGGED_DIVISION_OF, IN_UNION], ALL_TAC] THEN
+        THENL [ASM_SMT_TAC [TAGGED_DIVISION_OF, IN_UNION], ALL_TAC] THEN
         REWRITE_TAC [CONTENT_EQ_0_INTERIOR] THEN
         MATCH_MP_TAC (← SET_RULE (← q r"!t. s SUBSET t /\ t = {} ==> s = {}")) THEN
         EXISTS_TAC (← q r"interior(k INTER l:real^M->bool)") THEN CONJ_TAC THENL
          [MATCH_MP_TAC SUBSET_INTERIOR THEN REWRITE_TAC [SUBSET_INTER] THEN
-          ASM_MESON_TAC [TAGGED_DIVISION_OF],
+          ASM_SMT_TAC [TAGGED_DIVISION_OF],
           ALL_TAC] THEN
         FIRST_ASSUM (MP_TAC o GEN_REWRITE_RULE I [division_of]) THEN
         REWRITE_TAC [INTERIOR_INTER] THEN
         DISCH_THEN (MATCH_MP_TAC o SPECL [← q r"k:real^M->bool", ← q r"l:real^M->bool"] o
                    elc 2) THEN
-        REWRITE_TAC [IN_IMAGE, EXISTS_PAIR_THM, IN_UNION] THEN ASM_MESON_TAC [],
+        REWRITE_TAC [IN_IMAGE, EXISTS_PAIR_THM, IN_UNION] THEN ASM_SMT_TAC [],
         ALL_TAC] THEN
       DISCH_THEN SUBST1_TAC THEN ONCE_REWRITE_TAC [SIMPLE_IMAGE] THEN
       W (MP_TAC o PART_MATCH (lhand o rand) VSUM_IMAGE_NONZERO o
@@ -9275,7 +9185,7 @@ def setupINS [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) (BINC : I
                 ANTS_TAC THENL [ASM_REWRITE_TAC [], ALL_TAC] THEN
                 MP_TAC (← SPEC (← q r"k:real^M->bool") th) THEN
                 ANTS_TAC THENL [ASM_REWRITE_TAC [], ALL_TAC])) THEN
-        ASM_REWRITE_TAC [tagged_division_of] THEN ASM_MESON_TAC [],
+        ASM_REWRITE_TAC [tagged_division_of] THEN ASM_SMT_TAC [],
         ALL_TAC] THEN
       DISCH_THEN SUBST1_TAC THEN
       SUBGOAL_THEN
@@ -9349,7 +9259,7 @@ def setupINS [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) (BINC : I
    (REPEAT STRIP_TAC THEN REWRITE_TAC [LAMBDA_PAIR] THEN
     MATCH_MP_TAC VSUM_NORM_ALLSUBSETS_BOUND THEN
     REWRITE_TAC [LAMBDA_PAIR_THM] THEN
-    CONJ_TAC THENL [ASM_MESON_TAC [tagged_partial_division_of], ALL_TAC] THEN
+    CONJ_TAC THENL [ASM_SMT_TAC [tagged_partial_division_of], ALL_TAC] THEN
     X_GEN_TAC (← q r"q:(real^M#(real^M->bool))->bool") THEN DISCH_TAC THEN
     MATCH_MP_TAC (← REWRITE_RULE [RIGHT_IMP_FORALL_THM, IMP_IMP]
       HENSTOCK_LEMMA_PART1) THEN
@@ -9436,7 +9346,7 @@ def setupINT [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) (BINC : I
   let { dist, VECTOR_SUB_LDISTRIB, VSUM_EQ, VSUM_SUB, .. } := D.dv.dg.pt.cvx.vec4
   let { EVENTUALLY_SEQUENTIALLY, TRIVIAL_LIMIT_SEQUENTIALLY, .. } := D.dv.dg.pt.cvx.met
   let { LIM_CONST, LIM_SEQUENTIALLY, .. } := D.dv.dg.pt.cvx.top4
-  let { ARITH_RULE, ARITH_TAC, ASM_MESON_TAC, MESON_TAC, NORM_ARITH, REAL_ARITH, REAL_FIELD,
+  let { ARITH_RULE, ARITH_TAC, MESON_TAC, NORM_ARITH, REAL_ARITH, REAL_FIELD,
         REAL_RAT_REDUCE_CONV, .. } := D.dv.dg.pt.cvx
   let { LE_0, LT, TRANSITIVE_STEPWISE_LE, .. } := D.dv.dg.qsession
   let { LIM_DROP_LBOUND, .. } := D.dv.qtopology2
@@ -9537,7 +9447,7 @@ def setupINT [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) (BINC : I
           ASM_SIMP_TAC [← REAL_ARITH (← q r"f <= g ==> abs(f - g) = g - f")] THEN
           DISCH_THEN (X_CHOOSE_TAC (← q r"N:num")) THEN
           EXISTS_TAC (← q r"N + r:num") THEN CONJ_TAC THENL [ARITH_TAC, ALL_TAC] THEN
-          ASM_MESON_TAC [← ARITH_RULE (← q r"N + r:num <= k ==> N <= k")],
+          ASM_SMT_TAC [← ARITH_RULE (← q r"N + r:num <= k ==> N <= k")],
           ALL_TAC] THEN
         GEN_REWRITE_TAC (LAND_CONV o ONCE_DEPTH_CONV) [RIGHT_IMP_EXISTS_THM] THEN
         REWRITE_TAC [SKOLEM_THM] THEN
@@ -9583,11 +9493,11 @@ def setupINT [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) (BINC : I
             REWRITE_TAC [REAL_ABS_POS, NORM_POS_LE] THEN
             REWRITE_TAC [NORM_1, DROP_SUB] THEN
             REWRITE_TAC [← REAL_ARITH (← q r"abs(x) <= x <=> &0 <= x")] THEN CONJ_TAC THENL
-             [ASM_MESON_TAC [CONTENT_POS_LE, TAGGED_DIVISION_OF], ALL_TAC] THEN
+             [ASM_SMT_TAC [CONTENT_POS_LE, TAGGED_DIVISION_OF], ALL_TAC] THEN
             MATCH_MP_TAC (← REAL_ARITH
              (← q r"&0 <= g - f /\ g - f < e ==> abs(g - f) <= e")) THEN
             CONJ_TAC THEN FIRST_X_ASSUM MATCH_MP_TAC THEN
-            REWRITE_TAC [LE_REFL] THEN ASM_MESON_TAC [TAGGED_DIVISION_OF, SUBSET],
+            REWRITE_TAC [LE_REFL] THEN ASM_SMT_TAC [TAGGED_DIVISION_OF, SUBSET],
             ALL_TAC] THEN
           REWRITE_TAC [LAMBDA_PAIR, SUM_RMUL] THEN REWRITE_TAC [LAMBDA_PAIR_THM] THEN
           FIRST_ASSUM (fun th => tactic_of do
@@ -9638,7 +9548,7 @@ def setupINT [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) (BINC : I
            [MATCH_MP_TAC TAGGED_PARTIAL_DIVISION_SUBSET THEN
             EXISTS_TAC (← q r"p:(real^N#(real^N->bool))->bool") THEN
             SIMP_TAC [SUBSET, FORALL_PAIR_THM, IN_ELIM_PAIR_THM] THEN
-            ASM_MESON_TAC [tagged_division_of],
+            ASM_SMT_TAC [tagged_division_of],
             ALL_TAC] THEN
           FIRST_X_ASSUM (MP_TAC o GEN_REWRITE_RULE I [fine]) THEN
           EXPAND_TAC "d" THEN REWRITE_TAC [fine, IN_ELIM_PAIR_THM] THEN MESON_TAC [],
@@ -9656,23 +9566,23 @@ def setupINT [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) (BINC : I
           ASM_REWRITE_TAC [FORALL_PAIR_THM] THEN
           MAP_EVERY X_GEN_TAC [← q r"x:real^N", ← q r"i:real^N->bool"] THEN DISCH_TAC THEN
           (SUBGOAL_THEN (← q r"i SUBSET interval[a:real^N,b]") ASSUME_TAC THENL
-            [ASM_MESON_TAC [TAGGED_DIVISION_OF], ALL_TAC] THEN
+            [ASM_SMT_TAC [TAGGED_DIVISION_OF], ALL_TAC] THEN
            SUBGOAL_THEN (← q r"?u v:real^N. i = interval[u,v]")
             (REPEAT_TCL CHOOSE_THEN SUBST_ALL_TAC)
-           THENL [ASM_MESON_TAC [TAGGED_DIVISION_OF], ALL_TAC]) THEN
+           THENL [ASM_SMT_TAC [TAGGED_DIVISION_OF], ALL_TAC]) THEN
           MATCH_MP_TAC INTEGRAL_DROP_LE THEN
           REPEAT (CONJ_TAC THENL
-           [ASM_MESON_TAC [INTEGRABLE_SUBINTERVAL], ALL_TAC]) THEN
+           [ASM_SMT_TAC [INTEGRABLE_SUBINTERVAL], ALL_TAC]) THEN
           X_GEN_TAC (← q r"y:real^N") THEN DISCH_TAC THEN
           MP_TAC (← ISPEC
             (← q r"\m n:num. drop (f m (y:real^N)) <= drop (f n y)")
             TRANSITIVE_STEPWISE_LE) THEN
           REWRITE_TAC [REAL_LE_TRANS, REAL_LE_REFL] THEN
-          (ANTS_TAC THENL [ASM_MESON_TAC [SUBSET], ALL_TAC]) THEN
+          (ANTS_TAC THENL [ASM_SMT_TAC [SUBSET], ALL_TAC]) THEN
           DISCH_THEN MATCH_MP_TAC THEN FIRST_X_ASSUM MATCH_MP_TAC THEN
-          ASM_MESON_TAC [TAGGED_DIVISION_OF, SUBSET]],
+          ASM_SMT_TAC [TAGGED_DIVISION_OF, SUBSET]],
         ALL_TAC] THEN
-      CONJ_TAC THENL [ASM_MESON_TAC [integrable_on], ALL_TAC] THEN
+      CONJ_TAC THENL [ASM_SMT_TAC [integrable_on], ALL_TAC] THEN
       FIRST_ASSUM (SUBST1_TAC o MATCH_MP INTEGRAL_UNIQUE) THEN
       ASM_REWRITE_TAC []))
 
@@ -9821,7 +9731,7 @@ def setupINU [HolBase] (D : IntegrationDeps) (BINC : INC) (BINE : INE) (BINI : I
          ALL_TAC] THEN
       SUBGOAL_THEN (← q r"((g:real^N->real^1) has_integral i) s") ASSUME_TAC THENL
        [ALL_TAC,
-        CONJ_TAC THENL [ASM_MESON_TAC [integrable_on], ALL_TAC] THEN
+        CONJ_TAC THENL [ASM_SMT_TAC [integrable_on], ALL_TAC] THEN
         FIRST_ASSUM (SUBST1_TAC o MATCH_MP INTEGRAL_UNIQUE) THEN
         ASM_REWRITE_TAC []] THEN
       REWRITE_TAC [HAS_INTEGRAL_ALT] THEN
@@ -9902,7 +9812,7 @@ def setupINU [HolBase] (D : IntegrationDeps) (BINC : INC) (BINE : INE) (BINI : I
             (← q r"\m n:num. drop (f m (x:real^N)) <= drop (f n x)")
             TRANSITIVE_STEPWISE_LE) THEN
         REWRITE_TAC [REAL_LE_REFL, REAL_LE_TRANS] THEN
-        ANTS_TAC THENL [ASM_MESON_TAC [], ALL_TAC] THEN
+        ANTS_TAC THENL [ASM_SMT_TAC [], ALL_TAC] THEN
         DISCH_THEN MATCH_MP_TAC THEN ARITH_TAC,
         ALL_TAC] THEN
       MATCH_MP_TAC REAL_LE_TRANS THEN
@@ -10165,7 +10075,7 @@ def setupINV [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) (BINC : I
         REWRITE_TAC [NORM_MUL, DROP_CMUL] THEN
         MATCH_MP_TAC REAL_LE_MUL2 THEN REWRITE_TAC [REAL_ABS_POS, NORM_POS_LE] THEN
         REWRITE_TAC [← REAL_ARITH (← q r"abs x <= x <=> &0 <= x")] THEN
-        ASM_MESON_TAC [CONTENT_POS_LE, TAGGED_DIVISION_OF, SUBSET],
+        ASM_SMT_TAC [CONTENT_POS_LE, TAGGED_DIVISION_OF, SUBSET],
         ALL_TAC] THEN
       REPEAT GEN_TAC THEN REWRITE_TAC [CONJ_ASSOC] THEN
       DISCH_THEN (CONJUNCTS_THEN2 MP_TAC ASSUME_TAC) THEN
@@ -10560,11 +10470,11 @@ def setupINW [HolBase] (D : IntegrationDeps) (BINB : INB) : ExceptT String IO IN
     ASM_REWRITE_TAC [] THEN
     MATCH_MP_TAC (← REWRITE_RULE [IMP_CONJ] REAL_LE_TRANS) THEN
     MATCH_MP_TAC SUM_LE THEN
-    CONJ_TAC THENL [ASM_MESON_TAC [division_of], ALL_TAC] THEN FIRST_ASSUM
+    CONJ_TAC THENL [ASM_SMT_TAC [division_of], ALL_TAC] THEN FIRST_ASSUM
      (fun th => tactic_of do
        pure (ONCE_REWRITE_TAC [← MATCH_MP FORALL_IN_DIVISION_NONEMPTY th])) THEN
     REPEAT STRIP_TAC THEN REWRITE_TAC [] THEN FIRST_X_ASSUM MATCH_MP_TAC THEN
-    ASM_MESON_TAC [division_of, SUBSET_TRANS])
+    ASM_SMT_TAC [division_of, SUBSET_TRANS])
 
   let HAS_BOUNDED_SETVARIATION_ON_EQ ← prove
    r"!f g:(real^M->bool)->real^N s.
@@ -10572,10 +10482,7 @@ def setupINW [HolBase] (D : IntegrationDeps) (BINB : INB) : ExceptT String IO IN
                ==> f(interval[a,b]) = g(interval[a,b])) /\
         f has_bounded_setvariation_on s
         ==> g has_bounded_setvariation_on s"
-   (REPEAT GEN_TAC THEN DISCH_THEN (CONJUNCTS_THEN2 ASSUME_TAC MP_TAC) THEN
-    MATCH_MP_TAC (← ONCE_REWRITE_RULE [IMP_CONJ_ALT]
-      HAS_BOUNDED_SETVARIATION_COMPARISON) THEN
-    ASM_SIMP_TAC [REAL_LE_REFL])
+   (SMT_TAC [HAS_BOUNDED_SETVARIATION_COMPARISON])
 
   let SET_VARIATION_EQ ← prove
    r"!f g:(real^M->bool)->real^N s.
@@ -10591,7 +10498,7 @@ def setupINW [HolBase] (D : IntegrationDeps) (BINB : INB) : ExceptT String IO IN
       pure (GEN_REWRITE_TAC I [← MATCH_MP FORALL_IN_DIVISION_NONEMPTY th])) THEN
     REPEAT STRIP_TAC THEN REWRITE_TAC [] THEN AP_TERM_TAC THEN
     FIRST_X_ASSUM MATCH_MP_TAC THEN
-    ASM_MESON_TAC [division_of, SUBSET_TRANS])
+    ASM_SMT_TAC [division_of, SUBSET_TRANS])
 
   let HAS_BOUNDED_SETVARIATION_ON_COMPONENTWISE ← prove
    r"!f:(real^M->bool)->real^N s.
@@ -10658,9 +10565,9 @@ def setupINW [HolBase] (D : IntegrationDeps) (BINB : INB) : ExceptT String IO IN
     STRIP_TAC THEN ASM_REWRITE_TAC [] THENL
      [EXISTS_TAC (← q r"IMAGE (ms':(real^M->bool)->real^M->bool) d"),
       EXISTS_TAC (← q r"IMAGE (ms:(real^M->bool)->real^M->bool) d")] THEN
-    (CONJ_TAC THENL [ASM_MESON_TAC [], ALL_TAC] THEN
+    (CONJ_TAC THENL [ASM_SMT_TAC [], ALL_TAC] THEN
      W (MP_TAC o PART_MATCH (lhand o rand) SUM_IMAGE o rand o snd) THEN
-     ANTS_TAC THENL [ASM_MESON_TAC [], DISCH_THEN SUBST1_TAC]) THEN
+     ANTS_TAC THENL [ASM_SMT_TAC [], DISCH_THEN SUBST1_TAC]) THEN
     MATCH_MP_TAC SUM_EQ THEN REWRITE_TAC [o_THM] THEN FIRST_ASSUM
      (fun th => tactic_of do
        pure (REWRITE_TAC [← MATCH_MP FORALL_IN_DIVISION_NONEMPTY th])) THEN
@@ -10669,7 +10576,7 @@ def setupINW [HolBase] (D : IntegrationDeps) (BINB : INB) : ExceptT String IO IN
     SUBGOAL_THEN (← q r"?a' b':real^M. ~(interval[a',b'] = {}) /\
                         ms' (interval[a:real^M,b]) = interval[a',b']")
     STRIP_ASSUME_TAC THENL [ASM_MESON_TAC [], ALL_TAC] THEN
-    ASM_REWRITE_TAC [] THEN ASM_MESON_TAC [])
+    ASM_REWRITE_TAC [] THEN ASM_SMT_TAC [])
 
   let HAS_BOUNDED_SETVARIATION_ON_ELEMENTARY ← prove
    r"!f:(real^M->bool)->real^N s.
@@ -10710,10 +10617,7 @@ def setupINW [HolBase] (D : IntegrationDeps) (BINB : INB) : ExceptT String IO IN
    r"!f:(real^M->bool)->real^N s t.
         f has_bounded_setvariation_on s /\ t SUBSET s
         ==> f has_bounded_setvariation_on t"
-   (REPEAT GEN_TAC THEN
-    DISCH_THEN (CONJUNCTS_THEN2 MP_TAC ASSUME_TAC) THEN
-    REWRITE_TAC [has_bounded_setvariation_on] THEN
-    MATCH_MP_TAC MONO_EXISTS THEN ASM_MESON_TAC [SUBSET_TRANS])
+   (SMT_TAC [has_bounded_setvariation_on])
 
   let HAS_BOUNDED_SETVARIATION_ON_IMP_BOUNDED_ON_SUBINTERVALS ← prove
    r"!f:(real^M->bool)->real^N s.
@@ -10903,7 +10807,7 @@ def setupINX [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) (BINW : I
   let { NORM_EQ_0, .. } := D.dv.dg.pt.cvx.vec2
   let { NORM_MUL, NORM_POS_LE, NORM_TRIANGLE, .. } := D.dv.dg.pt.cvx.vec3
   let { VECTOR_MUL_LZERO, VSUM_CLAUSES, .. } := D.dv.dg.pt.cvx.vec4
-  let { ASM_MESON_TAC, MESON_TAC, NORM_ARITH, REAL_ARITH, SET_RULE, SET_TAC, .. } :=
+  let { ASM_MESON_TAC, MESON_TAC, NORM_ARITH, REAL_ARITH, SET_RULE, .. } :=
         D.dv.dg.pt.cvx
   let { NORM_PASTECART_LE, .. } := D.dv.qvec
   let { sup, SUP_SING, .. } := D.qsession
@@ -10985,7 +10889,7 @@ def setupINX [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) (BINW : I
      [SUBGOAL_THEN
        (← q r"!k. k IN d ==> k SUBSET s /\ ?u v:real^M. k = interval[u,v]")
       MP_TAC THENL
-       [RULE_ASSUM_TAC (REWRITE_RULE [division_of]) THEN ASM SET_TAC [],
+       [RULE_ASSUM_TAC (REWRITE_RULE [division_of]) THEN ASM_SMT_TAC [],
         ALL_TAC] THEN
       SUBGOAL_THEN (← q r"FINITE(d:(real^M->bool)->bool)") MP_TAC THENL
        [ASM_MESON_TAC [DIVISION_OF_FINITE],
@@ -11010,7 +10914,7 @@ def setupINX [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) (BINW : I
                           ← q r"u:real^M", ← q r"v:real^M"]
           UNION_INTERVAL_SUBSET_INTERVAL) THEN
         ANTS_TAC THENL [ASM_MESON_TAC [], ALL_TAC] THEN
-        REPEAT (MATCH_MP_TAC MONO_EXISTS THEN GEN_TAC) THEN ASM SET_TAC []],
+        REPEAT (MATCH_MP_TAC MONO_EXISTS THEN GEN_TAC) THEN ASM_SMT_TAC []],
       MP_TAC (← ISPECL [← q r"u:real^M", ← q r"v:real^M"] ELEMENTARY_INTERVAL) THEN
       DISCH_THEN (X_CHOOSE_TAC (← q r"d':(real^M->bool)->bool")) THEN
       MP_TAC (← ISPECL
@@ -11018,7 +10922,7 @@ def setupINX [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) (BINW : I
         ← q r"t:real^M->bool", ← q r"interval[u:real^M,v]"]
           PARTIAL_DIVISION_EXTEND) THEN
       ASM_REWRITE_TAC [] THEN
-      ANTS_TAC THENL [ASM_MESON_TAC [division_of], ALL_TAC] THEN
+      ANTS_TAC THENL [ASM_SMT_TAC [division_of], ALL_TAC] THEN
       DISCH_THEN (X_CHOOSE_THEN (← q r"d'':(real^M->bool)->bool") STRIP_ASSUME_TAC) THEN
       TRANS_TAC REAL_LE_TRANS
        (← q r"sum d'' (\k. norm((f:(real^M->bool)->real^N) k))") THEN
@@ -11054,8 +10958,7 @@ def setupINX [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) (BINW : I
                  ==> sum d (\k. norm(f k)) <= set_variation s f) /\
             (!B. (!d. d division_of s ==> sum d (\k. norm(f k)) <= B)
                  ==> set_variation s f <= B)"
-   (SIMP_TAC [← GSYM SET_VARIATION_ELEMENTARY_LEMMA] THEN
-    MESON_TAC [HAS_BOUNDED_SETVARIATION_WORKS])
+   (SMT_TAC [HAS_BOUNDED_SETVARIATION_WORKS, SET_VARIATION_ELEMENTARY_LEMMA])
 
   let HAS_BOUNDED_SETVARIATION_WORKS_ON_INTERVAL ← prove
    r"!f:(real^M->bool)->real^N a b.
@@ -11072,29 +10975,28 @@ def setupINX [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) (BINW : I
         f has_bounded_setvariation_on s /\
         (!d t. d division_of t /\ t SUBSET s ==> sum d (\k. norm(f k)) <= B)
         ==> set_variation s f <= B"
-   (MESON_TAC [HAS_BOUNDED_SETVARIATION_WORKS])
+   (SMT_TAC [HAS_BOUNDED_SETVARIATION_WORKS])
 
   let SET_VARIATION_UBOUND_ON_INTERVAL ← prove
    r"!f:(real^M->bool)->real^N a b B.
         f has_bounded_setvariation_on interval[a,b] /\
         (!d. d division_of interval[a,b] ==> sum d (\k. norm(f k)) <= B)
         ==> set_variation (interval[a,b]) f <= B"
-   (SIMP_TAC [← GSYM SET_VARIATION_ELEMENTARY_LEMMA, ELEMENTARY_INTERVAL] THEN
-    MESON_TAC [SET_VARIATION_UBOUND])
+   (SMT_TAC [ELEMENTARY_INTERVAL, SET_VARIATION_ELEMENTARY_LEMMA, SET_VARIATION_UBOUND])
 
   let SET_VARIATION_LBOUND ← prove
    r"!f:(real^M->bool)->real^N s B.
         f has_bounded_setvariation_on s /\
         (?d t. d division_of t /\ t SUBSET s /\ B <= sum d (\k. norm(f k)))
         ==> B <= set_variation s f"
-   (MESON_TAC [HAS_BOUNDED_SETVARIATION_WORKS, REAL_LE_TRANS])
+   (SMT_TAC [HAS_BOUNDED_SETVARIATION_WORKS])
 
   let SET_VARIATION_LBOUND_ON_INTERVAL ← prove
    r"!f:(real^M->bool)->real^N a b B.
         f has_bounded_setvariation_on interval[a,b] /\
         (?d. d division_of interval[a,b] /\ B <= sum d (\k. norm(f k)))
         ==> B <= set_variation (interval[a,b]) f"
-   (MESON_TAC [HAS_BOUNDED_SETVARIATION_WORKS_ON_INTERVAL, REAL_LE_TRANS])
+   (SMT_TAC [HAS_BOUNDED_SETVARIATION_WORKS_ON_INTERVAL])
 
   let SET_VARIATION ← prove
    r"!f:(real^M->bool)->real^N s d t.
@@ -11107,7 +11009,7 @@ def setupINX [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) (BINW : I
         f has_bounded_setvariation_on interval[a,b] /\
         d division_of interval[a,b]
         ==> sum d (\k. norm(f k)) <= set_variation (interval[a,b]) f"
-   (MESON_TAC [HAS_BOUNDED_SETVARIATION_WORKS_ON_INTERVAL])
+   (SMT_TAC [HAS_BOUNDED_SETVARIATION_WORKS_ON_INTERVAL])
 
   let SET_VARIATION_POS_LE ← prove
    r"!f:(real^M->bool)->real^N s.
@@ -11144,7 +11046,7 @@ def setupINX [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) (BINW : I
                ==> norm(g(interval[a,b])) <= norm(f(interval[a,b])))
         ==> set_variation s g <= set_variation s f"
    (REPEAT STRIP_TAC THEN MATCH_MP_TAC SET_VARIATION_UBOUND THEN CONJ_TAC THENL
-     [ASM_MESON_TAC [HAS_BOUNDED_SETVARIATION_COMPARISON], ALL_TAC] THEN
+     [ASM_SMT_TAC [HAS_BOUNDED_SETVARIATION_COMPARISON], ALL_TAC] THEN
     FIRST_ASSUM (MP_TAC o CONJUNCT1 o MATCH_MP
      HAS_BOUNDED_SETVARIATION_WORKS) THEN
      REPEAT (MATCH_MP_TAC MONO_FORALL THEN GEN_TAC) THEN
@@ -11152,22 +11054,18 @@ def setupINX [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) (BINW : I
     ASM_REWRITE_TAC [] THEN
     MATCH_MP_TAC (← REWRITE_RULE [IMP_CONJ] REAL_LE_TRANS) THEN
     MATCH_MP_TAC SUM_LE THEN
-    CONJ_TAC THENL [ASM_MESON_TAC [division_of], ALL_TAC] THEN FIRST_ASSUM
+    CONJ_TAC THENL [ASM_SMT_TAC [division_of], ALL_TAC] THEN FIRST_ASSUM
      (fun th => tactic_of do
        pure (ONCE_REWRITE_TAC [← MATCH_MP FORALL_IN_DIVISION_NONEMPTY th])) THEN
     REPEAT STRIP_TAC THEN REWRITE_TAC [] THEN FIRST_X_ASSUM MATCH_MP_TAC THEN
-    ASM_MESON_TAC [division_of, SUBSET_TRANS])
+    ASM_SMT_TAC [division_of, SUBSET_TRANS])
 
   let SET_VARIATION_GE_FUNCTION ← prove
    r"!f:(real^M->bool)->real^N s a b.
         f has_bounded_setvariation_on s /\
         interval[a,b] SUBSET s /\ ~(interval[a,b] = {})
         ==> norm(f(interval[a,b])) <= set_variation s f"
-   (REPEAT STRIP_TAC THEN MATCH_MP_TAC SET_VARIATION_LBOUND THEN
-    ASM_REWRITE_TAC [] THEN EXISTS_TAC (← q r"{interval[a:real^M,b]}") THEN
-    EXISTS_TAC (← q r"interval[a:real^M,b]") THEN
-    ASM_REWRITE_TAC [SUM_SING, REAL_LE_REFL] THEN
-    ASM_SIMP_TAC [DIVISION_OF_SELF])
+   (SMT_TAC [DIVISION_OF_SELF, SET_VARIATION_LBOUND, SUM_SING])
 
   let SET_VARIATION_ON_NULL ← prove
    r"!f:(real^M->bool)->real^N s.
@@ -11186,7 +11084,7 @@ def setupINX [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) (BINW : I
       REPEAT STRIP_TAC THEN FIRST_X_ASSUM MATCH_MP_TAC THEN
       MATCH_MP_TAC CONTENT_0_SUBSET_GEN THEN
       EXISTS_TAC (← q r"s:real^M->bool") THEN ASM_REWRITE_TAC [] THEN
-      ASM_MESON_TAC [division_of, SUBSET_TRANS],
+      ASM_SMT_TAC [division_of, SUBSET_TRANS],
       MATCH_MP_TAC SET_VARIATION_POS_LE THEN
       ASM_SIMP_TAC [HAS_BOUNDED_SETVARIATION_ON_NULL]])
 
@@ -11401,7 +11299,7 @@ def setupINY [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) (BINF : I
         FIRST_X_ASSUM MATCH_MP_TAC THEN ASM_SIMP_TAC [← GSYM INTERVAL_SPLIT] THENL
          [MATCH_MP_TAC DIVISION_SPLIT_RIGHT_INJ,
           MATCH_MP_TAC DIVISION_SPLIT_LEFT_INJ] THEN
-        ASM_MESON_TAC [],
+        ASM_SMT_TAC [],
         DISCH_THEN (CONJUNCTS_THEN SUBST1_TAC)] THEN
       MATCH_MP_TAC REAL_LE_TRANS THEN
       EXISTS_TAC
@@ -11447,18 +11345,18 @@ def setupINY [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) (BINF : I
           REWRITE_TAC [SUBSET, IN_INTER, IN_ELIM_THM] THEN REAL_ARITH_TAC],
         MATCH_MP_TAC (← REAL_ARITH (← q r"x = y ==> x <= b ==> y <= b")) THEN
         MATCH_MP_TAC SUM_UNION_NONZERO THEN
-        REPEAT (CONJ_TAC THENL [ASM_MESON_TAC [DIVISION_OF_FINITE], ALL_TAC]) THEN
+        REPEAT (CONJ_TAC THENL [ASM_SMT_TAC [DIVISION_OF_FINITE], ALL_TAC]) THEN
         X_GEN_TAC (← q r"k:real^M->bool") THEN REWRITE_TAC [IN_INTER] THEN STRIP_TAC THEN
         SUBGOAL_THEN (← q r"?u v:real^M. k = interval[u,v]")
           (REPEAT_TCL CHOOSE_THEN SUBST_ALL_TAC)
-        THENL [ASM_MESON_TAC [division_of], ALL_TAC] THEN
+        THENL [ASM_SMT_TAC [division_of], ALL_TAC] THEN
         FIRST_X_ASSUM MATCH_MP_TAC THEN MATCH_MP_TAC CONTENT_0_SUBSET_GEN THEN
         EXISTS_TAC (← q r"interval[a,b] INTER {x:real^M | x$k = c}") THEN CONJ_TAC THENL
          [MATCH_MP_TAC SUBSET_TRANS THEN
           EXISTS_TAC (← q r"(interval[a,b] INTER {x:real^M | x$k <= c}) INTER
                     (interval[a,b] INTER {x:real^M | x$k >= c})") THEN
           CONJ_TAC THENL
-           [ONCE_REWRITE_TAC [SUBSET_INTER] THEN ASM_MESON_TAC [division_of],
+           [ONCE_REWRITE_TAC [SUBSET_INTER] THEN ASM_SMT_TAC [division_of],
             REWRITE_TAC [← SET_RULE
               (← q r"(s INTER t) INTER (s INTER u) = s INTER t INTER u")] THEN
             SIMP_TAC [SUBSET, IN_INTER, IN_ELIM_THM] THEN REAL_ARITH_TAC],
@@ -11590,7 +11488,7 @@ def setupINY [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) (BINF : I
       ASM_SIMP_TAC [ITERATE_CLAUSES, MONOIDAL_LIFTED, NEUTRAL_LIFTED] THEN
       REWRITE_TAC [← injectivity "option"] THEN REPEAT GEN_TAC THEN
       STRIP_TAC THEN GEN_TAC THEN COND_CASES_TAC THEN
-      REWRITE_TAC [lifted, ← distinctness "option"] THEN ASM_MESON_TAC [lemma0])
+      REWRITE_TAC [lifted, ← distinctness "option"] THEN ASM_SMT_TAC [lemma0])
     prove
      r"!f:(real^M->bool)->real^N a b d.
         operative (+) f /\ d division_of interval[a,b] /\
@@ -11744,8 +11642,7 @@ def setupINZ [HolBase] (D : IntegrationDeps) (BINB : INB) (BINE : INE) (BINK : I
   let { INTEGRAL_NORM_BOUND_INTEGRAL, .. } := BINV
   let { has_bounded_setvariation_on, .. } := BINW
   let { COND_RAND, .. } := D.dv.dg.pt.cvx.core1
-  let { MONO_AND, .. } := D.dv.dg.pt.cvx.core3
-  let { REAL_EQ_IMP_LE, REAL_LE_REFL, REAL_LE_TRANS, .. } := D.dv.dg.pt.cvx.core4
+  let { REAL_EQ_IMP_LE, REAL_LE_TRANS, .. } := D.dv.dg.pt.cvx.core4
   let { SUBSET_TRANS, .. } := D.dv.dg.pt.cvx.core5
   let { o_THM, SUM_LE, SUM_SUB, .. } := D.dv.dg.pt.cvx.core6
   let { DROP_VSUM, LIFT_CMUL, LIFT_DROP, LIFT_NUM, NORM_0, .. } := D.dv.dg.pt.cvx.vec2
@@ -11798,9 +11695,7 @@ def setupINZ [HolBase] (D : IntegrationDeps) (BINB : INB) (BINE : INE) (BINK : I
    r"!f:real^M->real^N s.
         f absolutely_integrable_on s
         ==> norm(integral s f) <= drop(integral s (\x. lift(norm(f x))))"
-   (REWRITE_TAC [absolutely_integrable_on] THEN
-    REPEAT STRIP_TAC THEN MATCH_MP_TAC INTEGRAL_NORM_BOUND_INTEGRAL THEN
-    ASM_REWRITE_TAC [LIFT_DROP, REAL_LE_REFL])
+   (SMT_TAC [INTEGRAL_NORM_BOUND_INTEGRAL, LIFT_DROP, absolutely_integrable_on])
 
   let ABSOLUTELY_INTEGRABLE_ON_NULL ← prove
    r"!f a b. content(interval[a,b]) = &0
@@ -11862,8 +11757,7 @@ def setupINZ [HolBase] (D : IntegrationDeps) (BINB : INB) (BINE : INE) (BINK : I
         f absolutely_integrable_on interval[a,c] /\
         f absolutely_integrable_on interval[c,b]
         ==> f absolutely_integrable_on interval[a,b]"
-   (REWRITE_TAC [absolutely_integrable_on] THEN
-    MESON_TAC [INTEGRABLE_COMBINE])
+   (SMT_TAC [INTEGRABLE_COMBINE, absolutely_integrable_on])
 
   let ABSOLUTELY_INTEGRABLE_ON_NEGLIGIBLE ← prove
    r"!f:real^M->real^N s. negligible s ==> f absolutely_integrable_on s"
@@ -11873,10 +11767,7 @@ def setupINZ [HolBase] (D : IntegrationDeps) (BINB : INB) (BINE : INE) (BINK : I
    r"!f:real^M->real^N g s t.
         negligible s /\ (!x. x IN t DIFF s ==> g x = f x)
         ==> f absolutely_integrable_on t ==> g absolutely_integrable_on t"
-   (REPEAT GEN_TAC THEN STRIP_TAC THEN
-    REWRITE_TAC [absolutely_integrable_on] THEN MATCH_MP_TAC MONO_AND THEN
-    CONJ_TAC THEN MATCH_MP_TAC INTEGRABLE_SPIKE THEN
-    EXISTS_TAC (← q r"s:real^M->bool") THEN ASM_SIMP_TAC [])
+   (SMT_TAC [INTEGRABLE_SPIKE, absolutely_integrable_on])
 
   let ABSOLUTELY_INTEGRABLE_SPIKE_EQ ← prove
    r"!f:real^M->real^N g s t.
@@ -11905,11 +11796,7 @@ def setupINZ [HolBase] (D : IntegrationDeps) (BINB : INB) (BINE : INE) (BINK : I
    r"!f:real^M->real^N g s.
         (!x. x IN s ==> f x = g x) /\ f absolutely_integrable_on s
         ==> g absolutely_integrable_on s"
-   (REWRITE_TAC [absolutely_integrable_on] THEN REPEAT STRIP_TAC THEN
-    MATCH_MP_TAC INTEGRABLE_EQ THENL
-     [EXISTS_TAC (← q r"f:real^M->real^N"),
-      EXISTS_TAC (← q r"\x. lift(norm((f:real^M->real^N) x))")] THEN
-    ASM_SIMP_TAC [])
+   (SMT_TAC [INTEGRABLE_EQ, absolutely_integrable_on])
 
   let ABSOLUTELY_INTEGRABLE_TWIZZLE_EQ ← prove
    r"!f:real^N->real^P s:real^M->bool p.
@@ -11959,7 +11846,7 @@ def setupINZ [HolBase] (D : IntegrationDeps) (BINB : INB) (BINE : INE) (BINK : I
     X_GEN_TAC (← q r"d:(real^M->bool)->bool") THEN
     X_GEN_TAC (← q r"t:real^M->bool") THEN STRIP_TAC THEN
     SUBGOAL_THEN (← q r"(UNIONS d:real^M->bool) SUBSET s") ASSUME_TAC THENL
-     [ASM_MESON_TAC [SUBSET_TRANS, division_of], ALL_TAC] THEN
+     [ASM_SMT_TAC [SUBSET_TRANS, division_of], ALL_TAC] THEN
     MATCH_MP_TAC REAL_LE_TRANS THEN
     EXISTS_TAC
      (← q r"drop(integral (UNIONS d) (\x. lift(norm((f:real^M->real^N) x))))") THEN
@@ -11970,7 +11857,7 @@ def setupINZ [HolBase] (D : IntegrationDeps) (BINB : INB) (BINE : INE) (BINK : I
        [MATCH_MP_TAC INTEGRABLE_ON_SUBDIVISION THEN
         EXISTS_TAC (← q r"s:real^M->bool") THEN
         EXISTS_TAC (← q r"d:(real^M->bool)->bool") THEN CONJ_TAC THENL
-         [ASM_MESON_TAC [DIVISION_OF_SUBSET, division_of], ALL_TAC] THEN
+         [ASM_SMT_TAC [DIVISION_OF_SUBSET, division_of], ALL_TAC] THEN
         ASM_REWRITE_TAC [],
         ALL_TAC] THEN
       MATCH_MP_TAC ABSOLUTELY_INTEGRABLE_IMP_INTEGRABLE THEN
@@ -11987,7 +11874,7 @@ def setupINZ [HolBase] (D : IntegrationDeps) (BINB : INB) (BINE : INE) (BINK : I
       MAP_EVERY X_GEN_TAC [← q r"a:real^M", ← q r"b:real^M"] THEN DISCH_TAC THEN
       MATCH_MP_TAC ABSOLUTELY_INTEGRABLE_LE THEN
       MATCH_MP_TAC ABSOLUTELY_INTEGRABLE_ON_SUBINTERVAL THEN
-      EXISTS_TAC (← q r"s:real^M->bool") THEN ASM_MESON_TAC [division_of, SUBSET_TRANS],
+      EXISTS_TAC (← q r"s:real^M->bool") THEN ASM_SMT_TAC [division_of, SUBSET_TRANS],
       MATCH_MP_TAC REAL_EQ_IMP_LE THEN AP_TERM_TAC THEN
       CONV_TAC SYM_CONV THEN MATCH_MP_TAC INTEGRAL_COMBINE_DIVISION_TOPDOWN THEN
       CONJ_TAC THENL [ALL_TAC, ASM_MESON_TAC [DIVISION_OF_UNION_SELF]] THEN
@@ -12179,7 +12066,7 @@ def setupINAA [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) (BINC : 
         STRIP_TAC THEN FIRST_X_ASSUM SUBST_ALL_TAC THEN
         ASM_SIMP_TAC [IN_INTER] THEN CONJ_TAC THENL
          [MATCH_MP_TAC (← SET_RULE (← q r"l SUBSET s ==> (k INTER l) SUBSET s")) THEN
-          ASM_MESON_TAC [],
+          ASM_SMT_TAC [],
           ALL_TAC] THEN
         FIRST_X_ASSUM (MP_TAC o SPECL [← q r"x:real^M", ← q r"l:real^M->bool"]) THEN
         ASM_REWRITE_TAC [] THEN STRIP_TAC THEN ASM_REWRITE_TAC [] THEN
@@ -12224,7 +12111,7 @@ def setupINAA [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) (BINC : 
        [REWRITE_TAC [UNIONS_SUBSET, IN_ELIM_THM] THEN
         REPEAT STRIP_TAC THEN ASM_REWRITE_TAC [] THEN
         MATCH_MP_TAC (← SET_RULE (← q r"i SUBSET s ==> (i INTER k) SUBSET s")) THEN
-        ASM_MESON_TAC [division_of],
+        ASM_SMT_TAC [division_of],
         ALL_TAC] THEN
       REWRITE_TAC [SUBSET] THEN X_GEN_TAC (← q r"y:real^M") THEN DISCH_TAC THEN
       REWRITE_TAC [IN_UNIONS, IN_ELIM_THM] THEN
@@ -12252,11 +12139,11 @@ def setupINAA [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) (BINC : 
       REWRITE_TAC [← GSYM MEMBER_NOT_EMPTY] THEN
       EXISTS_TAC (← q r"y:real^M") THEN ASM_REWRITE_TAC [INTER, IN_ELIM_THM] THEN
       UNDISCH_TAC (← q r"(\x:real^M. ball (x,k x)) fine p") THEN
-      REWRITE_TAC [fine, SUBSET] THEN ASM_MESON_TAC [],
+      REWRITE_TAC [fine, SUBSET] THEN ASM_SMT_TAC [],
       ALL_TAC] THEN
     FIRST_X_ASSUM (MP_TAC o SPEC (← q r"p':(real^M#(real^M->bool))->bool")) THEN
     ASM_REWRITE_TAC [] THEN
-    ANTS_TAC THENL [ASM_MESON_TAC [tagged_division_of], ALL_TAC] THEN
+    ANTS_TAC THENL [ASM_SMT_TAC [tagged_division_of], ALL_TAC] THEN
     FIRST_ASSUM (ASSUME_TAC o MATCH_MP TAGGED_DIVISION_OF_FINITE) THEN
     REWRITE_TAC [LAMBDA_PAIR] THEN DISCH_THEN (MP_TAC o MATCH_MP lemma) THEN
     ASM_SIMP_TAC [DROP_VSUM, o_DEF, SUM_SUB, DROP_SUB, NORM_1] THEN
@@ -12272,7 +12159,7 @@ def setupINAA [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) (BINC : 
                         ← q r"p':(real^M#(real^M->bool))->bool",
                         ← q r"interval[a:real^M,b]"] SUM_OVER_TAGGED_DIVISION_LEMMA) THEN
       ASM_SIMP_TAC [INTEGRAL_NULL, NORM_0] THEN DISCH_THEN SUBST1_TAC THEN
-      FIRST_X_ASSUM MATCH_MP_TAC THEN ASM_MESON_TAC [DIVISION_OF_TAGGED_DIVISION],
+      FIRST_X_ASSUM MATCH_MP_TAC THEN ASM_SMT_TAC [DIVISION_OF_TAGGED_DIVISION],
       ALL_TAC] THEN
     SUBGOAL_THEN
      (← q r"p' = {x:real^M,(i INTER l:real^M->bool) |
@@ -12291,7 +12178,7 @@ def setupINAA [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) (BINC : 
       X_GEN_TAC (← q r"l:real^M->bool") THEN REWRITE_TAC [] THEN
       ASM_CASES_TAC (← q r"k:real^M->bool = i INTER l") THEN ASM_REWRITE_TAC [] THEN
       ASM_REWRITE_TAC [IN_INTER, ← GSYM MEMBER_NOT_EMPTY] THEN
-      EQ_TAC THENL [ASM_MESON_TAC [TAGGED_DIVISION_OF], ALL_TAC] THEN
+      EQ_TAC THENL [ASM_SMT_TAC [TAGGED_DIVISION_OF], ALL_TAC] THEN
       REPEAT (DISCH_THEN (CONJUNCTS_THEN2 ASSUME_TAC MP_TAC)) THEN
       DISCH_THEN (X_CHOOSE_THEN (← q r"y:real^M") STRIP_ASSUME_TAC) THEN
       ASM_REWRITE_TAC [] THEN
@@ -12301,7 +12188,7 @@ def setupINAA [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) (BINC : 
       REWRITE_TAC [← GSYM MEMBER_NOT_EMPTY] THEN
       EXISTS_TAC (← q r"y:real^M") THEN ASM_REWRITE_TAC [INTER, IN_ELIM_THM] THEN
       UNDISCH_TAC (← q r"(\x:real^M. ball (x,k x)) fine p") THEN
-      REWRITE_TAC [fine, SUBSET] THEN ASM_MESON_TAC [],
+      REWRITE_TAC [fine, SUBSET] THEN ASM_SMT_TAC [],
       ALL_TAC] THEN
     CONJ_TAC THENL
      [MP_TAC (← ISPECL
@@ -12389,7 +12276,7 @@ def setupINAA [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) (BINC : 
               division_of interval[a:real^M,b]")) THEN
         REWRITE_TAC [division_of] THEN DISCH_THEN (MP_TAC o elc 2) THEN
         DISCH_THEN (MP_TAC o SPECL [← q r"k1:real^M->bool", ← q r"k2:real^M->bool"]) THEN
-        ASM_REWRITE_TAC [] THEN ASM_MESON_TAC [],
+        ASM_REWRITE_TAC [] THEN ASM_SMT_TAC [],
         ALL_TAC] THEN
       DISCH_THEN SUBST1_TAC THEN
       GEN_REWRITE_TAC (RAND_CONV o RAND_CONV) [← GSYM ETA_AX] THEN
@@ -12427,7 +12314,7 @@ def setupINAA [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) (BINC : 
           interior(k1 INTER k2) = {}
           ==> interior(k INTER k2) = {}")) THEN
         CONJ_TAC THENL
-         [MATCH_MP_TAC SUBSET_INTERIOR THEN ASM SET_TAC [], ALL_TAC] THEN
+         [MATCH_MP_TAC SUBSET_INTERIOR THEN ASM_SMT_TAC [], ALL_TAC] THEN
         MP_TAC (← MATCH_MP DIVISION_OF_TAGGED_DIVISION
            (← ASSUME (← q r"p tagged_division_of interval[a:real^M,b]"))) THEN
         REWRITE_TAC [division_of] THEN
@@ -12436,9 +12323,9 @@ def setupINAA [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) (BINC : 
         ASM_REWRITE_TAC []] THEN
       SUBGOAL_THEN (← q r"?u v:real^M. k = interval[u,v]")
        (REPEAT_TCL CHOOSE_THEN SUBST_ALL_TAC)
-      THENL [ASM_MESON_TAC [division_of], ALL_TAC] THEN
+      THENL [ASM_SMT_TAC [division_of], ALL_TAC] THEN
       SUBGOAL_THEN (← q r"interval[u:real^M,v] SUBSET interval[a,b]") ASSUME_TAC THENL
-       [ASM_MESON_TAC [division_of], ALL_TAC] THEN
+       [ASM_SMT_TAC [division_of], ALL_TAC] THEN
       ABBREV_TAC (← q r"d' =
         {interval[u,v] INTER l |l|
                 l IN IMAGE SND (p:(real^M#(real^M->bool))->bool) /\
@@ -12464,10 +12351,10 @@ def setupINAA [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) (BINC : 
       CONJ_TAC THENL
        [MATCH_MP_TAC REAL_EQ_IMP_LE THEN AP_TERM_TAC THEN
         MATCH_MP_TAC INTEGRAL_COMBINE_DIVISION_TOPDOWN THEN
-        ASM_MESON_TAC [INTEGRABLE_ON_SUBINTERVAL],
+        ASM_SMT_TAC [INTEGRABLE_ON_SUBINTERVAL],
         ALL_TAC] THEN
       MATCH_MP_TAC VSUM_NORM_LE THEN
-      REWRITE_TAC [REAL_LE_REFL] THEN ASM_MESON_TAC [division_of],
+      REWRITE_TAC [REAL_LE_REFL] THEN ASM_SMT_TAC [division_of],
       ALL_TAC] THEN
     REMOVE_THEN "p'" SUBST_ALL_TAC THEN
     MATCH_MP_TAC EQ_TRANS THEN
@@ -12484,7 +12371,7 @@ def setupINAA [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) (BINC : 
       MATCH_MP_TAC (← TAUT (← q r"(a <=> b) ==> a /\ ~b ==> c")) THEN
       REWRITE_TAC [IN_ELIM_THM] THEN
       REPEAT (AP_TERM_TAC THEN ABS_TAC) THEN
-      REWRITE_TAC [PAIR_EQ] THEN ASM_MESON_TAC [],
+      REWRITE_TAC [PAIR_EQ] THEN ASM_SMT_TAC [],
       ALL_TAC] THEN
     SUBGOAL_THEN
      (← q r"{x,i INTER l | x,l IN (p:(real^M#(real^M->bool))->bool) /\ i IN d} =
@@ -12537,7 +12424,7 @@ def setupINAA [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) (BINC : 
       DISCH_THEN (MP_TAC o SPECL
        [← q r"x2:real^M", ← q r"l1:real^M->bool", ← q r"x2:real^M",
         ← q r"l2:real^M->bool"]) THEN
-      ASM_REWRITE_TAC [PAIR_EQ] THEN ASM_MESON_TAC [],
+      ASM_REWRITE_TAC [PAIR_EQ] THEN ASM_SMT_TAC [],
       ALL_TAC] THEN
     DISCH_THEN SUBST1_TAC THEN
     GEN_REWRITE_TAC (LAND_CONV o RAND_CONV) [← GSYM ETA_AX] THEN
@@ -12549,7 +12436,7 @@ def setupINAA [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) (BINC : 
     AP_THM_TAC THEN AP_TERM_TAC THEN
     SUBGOAL_THEN (← q r"?u v:real^M. l = interval[u,v]")
      (REPEAT_TCL CHOOSE_THEN SUBST_ALL_TAC)
-    THENL [ASM_MESON_TAC [TAGGED_DIVISION_OF], ALL_TAC] THEN
+    THENL [ASM_SMT_TAC [TAGGED_DIVISION_OF], ALL_TAC] THEN
     MATCH_MP_TAC EQ_TRANS THEN
     EXISTS_TAC (← q r"sum d (\k. content(k INTER interval[u:real^M,v]))") THEN
     CONJ_TAC THENL
@@ -12557,7 +12444,7 @@ def setupINAA [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) (BINC : 
       X_GEN_TAC (← q r"k:real^M->bool") THEN DISCH_TAC THEN
       SUBGOAL_THEN (← q r"?w z:real^M. k = interval[w,z]")
         (REPEAT_TCL CHOOSE_THEN SUBST_ALL_TAC)
-      THENL [ASM_MESON_TAC [division_of], ALL_TAC] THEN
+      THENL [ASM_SMT_TAC [division_of], ALL_TAC] THEN
       REWRITE_TAC [INTER_INTERVAL, CONTENT_POS_LE],
       ALL_TAC] THEN
     MATCH_MP_TAC EQ_TRANS THEN
@@ -12579,14 +12466,14 @@ def setupINAA [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) (BINC : 
         interior(k1 INTER k2) = {}
         ==> interior(k2 INTER i) = {}")) THEN
       CONJ_TAC THENL
-       [MATCH_MP_TAC SUBSET_INTERIOR THEN ASM SET_TAC [], ALL_TAC] THEN
+       [MATCH_MP_TAC SUBSET_INTERIOR THEN ASM_SMT_TAC [], ALL_TAC] THEN
       FIRST_ASSUM (MP_TAC o GEN_REWRITE_RULE I [division_of]) THEN
       DISCH_THEN (MP_TAC o elc 2) THEN
       REWRITE_TAC [INTERIOR_INTER] THEN DISCH_THEN MATCH_MP_TAC THEN
       ASM_REWRITE_TAC [],
       ALL_TAC] THEN
     SUBGOAL_THEN (← q r"interval[u:real^M,v] SUBSET interval[a,b]") ASSUME_TAC THENL
-     [ASM_MESON_TAC [TAGGED_DIVISION_OF], ALL_TAC] THEN
+     [ASM_SMT_TAC [TAGGED_DIVISION_OF], ALL_TAC] THEN
     MATCH_MP_TAC EQ_TRANS THEN
     EXISTS_TAC (← q r"sum {k INTER interval[u:real^M,v] |k|
                       k IN d /\ ~(k INTER interval[u,v] = {})} content") THEN
@@ -12773,7 +12660,7 @@ def setupINAB [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) (BINC : 
     REMOVE_THEN "*" (MP_TAC o SPEC (← q r"p:(real^M#(real^M->bool)->bool)")) THEN
     REMOVE_THEN "+" (MP_TAC o SPEC (← q r"p:(real^M#(real^M->bool)->bool)")) THEN
     ASM_REWRITE_TAC [] THEN ANTS_TAC THENL
-     [ASM_MESON_TAC [tagged_division_of], ALL_TAC] THEN
+     [ASM_SMT_TAC [tagged_division_of], ALL_TAC] THEN
     REWRITE_TAC [NORM_1, DROP_SUB] THEN
     REWRITE_TAC [LAMBDA_PAIR] THEN DISCH_THEN (MP_TAC o MATCH_MP lemma) THEN
     FIRST_ASSUM (ASSUME_TAC o MATCH_MP TAGGED_DIVISION_OF_FINITE) THEN
@@ -12786,7 +12673,7 @@ def setupINAB [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) (BINC : 
               ==> di < i + e")) THEN
     CONJ_TAC THENL
      [MATCH_MP_TAC SUM_EQ THEN REWRITE_TAC [FORALL_PAIR_THM, real_abs] THEN
-      ASM_MESON_TAC [CONTENT_POS_LE, TAGGED_DIVISION_OF],
+      ASM_SMT_TAC [CONTENT_POS_LE, TAGGED_DIVISION_OF],
       ALL_TAC] THEN
     SUBGOAL_THEN
      (← q r"sum p (\(x:real^M,k). norm(integral k f)) =
@@ -12798,7 +12685,7 @@ def setupINAB [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) (BINC : 
       ALL_TAC] THEN
     FIRST_X_ASSUM MATCH_MP_TAC THEN
     MATCH_MP_TAC PARTIAL_DIVISION_OF_TAGGED_DIVISION THEN
-    EXISTS_TAC (← q r"interval[a:real^M,b]") THEN ASM_MESON_TAC [tagged_division_of])
+    EXISTS_TAC (← q r"interval[a:real^M,b]") THEN ASM_SMT_TAC [tagged_division_of])
 
   let ABSOLUTELY_INTEGRABLE_BOUNDED_SETVARIATION_UNIV_EQ ← prove
    r"!f:real^M->real^N.
@@ -12903,7 +12790,7 @@ def setupINAB [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) (BINC : 
         MATCH_MP_TAC (← NORM_ARITH
          (← q r"x = norm u ==> abs(x - norm v) <= norm(u - v:real^N)")) THEN
         REWRITE_TAC [NORM_MUL, real_abs] THEN
-        ASM_MESON_TAC [CONTENT_POS_LE, TAGGED_DIVISION_OF],
+        ASM_SMT_TAC [CONTENT_POS_LE, TAGGED_DIVISION_OF],
         ALL_TAC] THEN
       ONCE_REWRITE_TAC [← GSYM NORM_LIFT] THEN
       ASM_SIMP_TAC [LIFT_SUB, LIFT_SUM] THEN
@@ -13671,7 +13558,7 @@ def setupINAE [HolBase] (D : IntegrationDeps) (BINC : INC) (BINE : INE) (BINZ : 
   let { DROP_VSUM, EXISTS_LIFT, LIFT_DROP, LINEAR_LIFT_COMPONENT, NORM_1, .. } :=
         D.dv.dg.pt.cvx.vec2
   let { NORM_LE_L1, NORM_LIFT, .. } := D.dv.dg.pt.cvx.vec3
-  let { MESON, MESON_TAC, .. } := D.dv.dg.pt.cvx
+  let { MESON, .. } := D.dv.dg.pt.cvx
   let { LINEAR_ID, .. } := D.dv.dg.qvec
   let { LINEAR_VMUL_DROP, .. } := D.dv.qvec
   -- @@SCOPE END
@@ -13713,7 +13600,7 @@ def setupINAE [HolBase] (D : IntegrationDeps) (BINC : INC) (BINE : INE) (BINZ : 
         f integrable_on s /\
         1 <= i /\ i <= dimindex(:N)
         ==> (\x. lift(f x$i)) integrable_on s"
-   (MESON_TAC [INTEGRABLE_COMPONENTWISE])
+   (SMT_TAC [INTEGRABLE_COMPONENTWISE])
 
   let LIFT_INTEGRAL_COMPONENT ← prove
    r"!f:real^M->real^N.
@@ -13768,7 +13655,7 @@ def setupINAE [HolBase] (D : IntegrationDeps) (BINC : INC) (BINE : INE) (BINZ : 
         f absolutely_integrable_on s /\
         1 <= i /\ i <= dimindex(:N)
         ==> (\x. lift(f x$i)) absolutely_integrable_on s"
-   (MESON_TAC [ABSOLUTELY_INTEGRABLE_COMPONENTWISE])
+   (SMT_TAC [ABSOLUTELY_INTEGRABLE_COMPONENTWISE])
 
   pure { HAS_INTEGRAL_COMPONENTWISE, INTEGRABLE_COMPONENTWISE, INTEGRABLE_LIFT_COMPONENT,
          LIFT_INTEGRAL_COMPONENT, INTEGRAL_COMPONENT, ABSOLUTELY_INTEGRABLE_COMPONENTWISE,
@@ -14008,7 +13895,7 @@ def setupINAF [HolBase] (D : IntegrationDeps) (BINI : INI) (BINU : INU) (BINV : 
           ONCE_REWRITE_TAC [SIMPLE_IMAGE_GEN] THEN CONJ_TAC THENL
            [MATCH_MP_TAC IMAGE_SUBSET THEN
             REWRITE_TAC [SUBSET, IN_NUMSEG, IN_ELIM_THM] THEN ARITH_TAC,
-            REWRITE_TAC [FORALL_IN_IMAGE, IN_ELIM_THM] THEN ASM_MESON_TAC []],
+            REWRITE_TAC [FORALL_IN_IMAGE, IN_ELIM_THM] THEN ASM_SMT_TAC []],
           ALL_TAC] THEN
         specRandRand SUP THEN ANTS_TAC THENL
          [REWRITE_TAC [IMAGE_EQ_EMPTY, ← SET_RULE (← q r"{x | x IN s} = s")] THEN
@@ -14075,7 +13962,7 @@ def setupINAF [HolBase] (D : IntegrationDeps) (BINI : INI) (BINU : INU) (BINV : 
         MATCH_MP_TAC (← REAL_ARITH (← q r"&0 < e /\ x <= e / &2 ==> x < e")) THEN
         ASM_REWRITE_TAC [] THEN MATCH_MP_TAC REAL_INF_ASCLOSE THEN
         REWRITE_TAC [IMAGE_EQ_EMPTY, FORALL_IN_IMAGE, IN_ELIM_THM] THEN
-        CONJ_TAC THENL [ALL_TAC, ASM_MESON_TAC [LE_TRANS, REAL_LT_IMP_LE]] THEN
+        CONJ_TAC THENL [ALL_TAC, ASM_SMT_TAC [LE_TRANS, REAL_LT_IMP_LE]] THEN
         REWRITE_TAC [EXTENSION, NOT_IN_EMPTY, IN_ELIM_THM, NOT_FORALL_THM] THEN
         MESON_TAC [LE_REFL],
         ALL_TAC] THEN
@@ -14123,7 +14010,7 @@ def setupINAF [HolBase] (D : IntegrationDeps) (BINI : INI) (BINU : INU) (BINV : 
         MATCH_MP_TAC (← REAL_ARITH (← q r"&0 < e /\ x <= e / &2 ==> x < e")) THEN
         ASM_REWRITE_TAC [] THEN MATCH_MP_TAC REAL_SUP_ASCLOSE THEN
         REWRITE_TAC [IMAGE_EQ_EMPTY, FORALL_IN_IMAGE, IN_ELIM_THM] THEN
-        CONJ_TAC THENL [ALL_TAC, ASM_MESON_TAC [LE_TRANS, REAL_LT_IMP_LE]] THEN
+        CONJ_TAC THENL [ALL_TAC, ASM_SMT_TAC [LE_TRANS, REAL_LT_IMP_LE]] THEN
         REWRITE_TAC [EXTENSION, NOT_IN_EMPTY, IN_ELIM_THM, NOT_FORALL_THM] THEN
         MESON_TAC [LE_REFL],
         ALL_TAC] THEN
@@ -14149,10 +14036,10 @@ def setupINAF [HolBase] (D : IntegrationDeps) (BINI : INI) (BINU : INU) (BINV : 
     EXISTS_TAC (← q r"N1 + N2:num") THEN X_GEN_TAC (← q r"n:num") THEN DISCH_TAC THEN
     REMOVE_THEN "N1" (MP_TAC o SPEC (← q r"n:num")) THEN
     ANTS_TAC THENL
-     [ASM_MESON_TAC [← ARITH_RULE (← q r"N1 + N2 <= n ==> N1:num <= n")], ALL_TAC] THEN
+     [ASM_SMT_TAC [← ARITH_RULE (← q r"N1 + N2 <= n ==> N1:num <= n")], ALL_TAC] THEN
     REMOVE_THEN "N2" (MP_TAC o SPEC (← q r"n:num")) THEN
     ANTS_TAC THENL
-     [ASM_MESON_TAC [← ARITH_RULE (← q r"N1 + N2 <= n ==> N2:num <= n")], ALL_TAC] THEN
+     [ASM_SMT_TAC [← ARITH_RULE (← q r"N1 + N2 <= n ==> N2:num <= n")], ALL_TAC] THEN
     REWRITE_TAC [dist, NORM_1, DROP_SUB, LIFT_DROP] THEN
     MATCH_MP_TAC (← REAL_ARITH
      (← q r"i0 <= i /\ i <= i1
@@ -14244,7 +14131,7 @@ def setupINAG [HolBase] (D : IntegrationDeps) (BINC : INC) (BINE : INE) (BINI : 
   let { FORALL_IN_IMAGE, IMAGE_SUBSET, IMP_CONJ, IMP_CONJ_ALT, IMP_IMP, IN_DIFF, .. } :=
         D.dv.dg.pt.cvx.core2
   let { IN_ELIM_THM, IN_IMAGE, IN_NUMSEG, IN_SING, IN_UNIONS, IN_UNIV, LAMBDA_BETA, LE_1,
-        LE_REFL, MONO_AND, MONO_EXISTS, MONO_FORALL, NOT_FORALL_THM, NOT_IN_EMPTY,
+        MONO_AND, MONO_EXISTS, MONO_FORALL, NOT_FORALL_THM, NOT_IN_EMPTY,
         REAL_ARCH_INV, .. } := D.dv.dg.pt.cvx.core3
   let { REAL_LE_ADD, REAL_LE_ANTISYM, REAL_LE_LDIV_EQ, REAL_LE_MUL, REAL_LE_REFL,
         REAL_LE_TRANS, REAL_LT_IMP_LE, .. } := D.dv.dg.pt.cvx.core4
@@ -14422,7 +14309,7 @@ def setupINAG [HolBase] (D : IntegrationDeps) (BINC : INC) (BINE : INE) (BINI : 
       DISCH_TAC THEN EXISTS_TAC (← q r"N:num") THEN X_GEN_TAC (← q r"n:num") THEN
       DISCH_TAC THEN REWRITE_TAC [IN_NUMSEG, LE_0] THEN
       REPEAT (COND_CASES_TAC THEN ASM_REWRITE_TAC [DIST_REFL]) THEN
-      ASM SET_TAC []])
+      ASM_SMT_TAC []])
 
   let NEGLIGIBLE_ON_UNIV ← prove
    r"!s. negligible s <=> (indicator s has_integral vec 0) (:real^N)"
@@ -14488,7 +14375,7 @@ def setupINAG [HolBase] (D : IntegrationDeps) (BINC : INC) (BINE : INE) (BINI : 
         REWRITE_TAC [IN_ELIM_THM, IN_UNIV] THEN MATCH_MP_TAC MONO_EXISTS THEN
         X_GEN_TAC (← q r"m:num") THEN DISCH_TAC THEN
         X_GEN_TAC (← q r"n:num") THEN DISCH_TAC THEN
-        REWRITE_TAC [UNIONS_GSPEC, IN_ELIM_THM] THEN ASM_MESON_TAC [],
+        REWRITE_TAC [UNIONS_GSPEC, IN_ELIM_THM] THEN ASM_SMT_TAC [],
         EXISTS_TAC (← q r"0") THEN X_GEN_TAC (← q r"n:num") THEN DISCH_TAC THEN
         ASM_REWRITE_TAC [] THEN
         FIRST_X_ASSUM (MP_TAC o GEN_REWRITE_RULE (RAND_CONV o RAND_CONV)
@@ -14574,7 +14461,7 @@ def setupINAG [HolBase] (D : IntegrationDeps) (BINC : INC) (BINE : INE) (BINI : 
     DISCH_THEN (SUBST1_TAC o SYM) THEN
     SUBGOAL_THEN (← q r"(f:real^M->real^N) integrable_on interval[a,b]")
     ASSUME_TAC THENL
-     [ASM_MESON_TAC [ENDS_IN_INTERVAL, integrable_on], ALL_TAC] THEN
+     [ASM_SMT_TAC [ENDS_IN_INTERVAL, integrable_on], ALL_TAC] THEN
     SUBGOAL_THEN
      (← q r"!u v. u IN interval[a,b] /\ v IN interval[a,b]
           ==> ((f:real^M->real^N) has_integral (vec 0)) (interval[u,v])")
@@ -14671,17 +14558,14 @@ def setupINAG [HolBase] (D : IntegrationDeps) (BINC : INC) (BINE : INE) (BINI : 
         f integrable_on s /\ g integrable_on s /\
         (!x. x IN s DIFF t ==> (f x)$k <= (g x)$k)
         ==> (integral s f)$k <= (integral s g)$k"
-   (REPEAT STRIP_TAC THEN MATCH_MP_TAC HAS_INTEGRAL_COMPONENT_LE_AE THEN
-    ASM_MESON_TAC [INTEGRABLE_INTEGRAL])
+   (SMT_TAC [HAS_INTEGRAL_COMPONENT_LE_AE, INTEGRABLE_INTEGRAL])
 
   let HAS_INTEGRAL_DROP_LE_AE ← prove
    r"!f:real^M->real^1 g:real^M->real^1 s i j t.
         (f has_integral i) s /\ (g has_integral j) s /\
         negligible t /\ (!x. x IN s DIFF t ==> drop(f x) <= drop(g x))
         ==> drop i <= drop j"
-   (REWRITE_TAC [drop] THEN REPEAT STRIP_TAC THEN
-    MATCH_MP_TAC HAS_INTEGRAL_COMPONENT_LE_AE THEN
-    REWRITE_TAC [DIMINDEX_1, LE_REFL] THEN ASM_MESON_TAC [])
+   (SMT_TAC [DIMINDEX_1, HAS_INTEGRAL_COMPONENT_LE_AE, drop])
 
   let INTEGRAL_DROP_LE_AE ← prove
    r"!f:real^M->real^1 g:real^M->real^1 s t.
@@ -15353,7 +15237,7 @@ def setupINAI [HolBase] (D : IntegrationDeps) (BINE : INE) (BINI : INI) (BINP : 
         D.dv.dg.pt.cvx.met
   let { LIM_NORM, LIM_SEQUENTIALLY, LIM_SUBSEQUENCE, .. } := D.dv.dg.pt.cvx.top4
   let { bounded, .. } := D.dv.dg.pt.cvx.top5
-  let { ARITH_TAC, ASM_ARITH_TAC, ASM_MESON_TAC, basic_ss, GEN_SIMPLIFY_CONV, MESON_TAC,
+  let { ARITH_TAC, ASM_ARITH_TAC, basic_ss, GEN_SIMPLIFY_CONV, MESON_TAC,
         NORM_ARITH, REAL_ARITH, SET_RULE, TOP_DEPTH_SQCONV, .. } := D.dv.dg.pt.cvx
   let { EVENTUALLY_AND, .. } := D.dv.dg.qmetric
   let { SUBSET_NUMSEG, .. } := D.dv.dg.qsession
@@ -15413,7 +15297,7 @@ def setupINAI [HolBase] (D : IntegrationDeps) (BINE : INE) (BINI : INI) (BINP : 
         ONCE_REWRITE_TAC [SIMPLE_IMAGE_GEN] THEN
         REWRITE_TAC [FORALL_IN_IMAGE, EXISTS_IN_IMAGE, IMAGE_EQ_EMPTY] THEN
         REWRITE_TAC [IN_ELIM_THM, EXTENSION, NOT_IN_EMPTY] THEN
-        ANTS_TAC THENL [ASM_MESON_TAC [LE_REFL], ALL_TAC] THEN
+        ANTS_TAC THENL [ASM_SMT_TAC [LE_REFL], ALL_TAC] THEN
         DISCH_THEN (CONJUNCTS_THEN2 ASSUME_TAC (MP_TAC o SPEC (← q r"i + e:real"))) THEN
         ASM_SIMP_TAC [← REAL_ARITH (← q r"&0 < e ==> ~(i + e <= i)")] THEN
         REWRITE_TAC [NOT_FORALL_THM, NOT_IMP, REAL_NOT_LE] THEN
@@ -15428,7 +15312,7 @@ def setupINAI [HolBase] (D : IntegrationDeps) (BINE : INE) (BINI : INI) (BINP : 
           ONCE_REWRITE_TAC [SIMPLE_IMAGE_GEN] THEN CONJ_TAC THENL
            [MATCH_MP_TAC IMAGE_SUBSET THEN
             REWRITE_TAC [SUBSET, IN_NUMSEG, IN_ELIM_THM] THEN ARITH_TAC,
-            REWRITE_TAC [FORALL_IN_IMAGE, IN_ELIM_THM] THEN ASM_MESON_TAC []],
+            REWRITE_TAC [FORALL_IN_IMAGE, IN_ELIM_THM] THEN ASM_SMT_TAC []],
           ALL_TAC] THEN
         W (fun (_, w) => tactic_of do
           let t ← liftExcept (rand (← liftExcept (lhand w)))
@@ -15501,7 +15385,7 @@ def setupINAI [HolBase] (D : IntegrationDeps) (BINE : INE) (BINI : INI) (BINP : 
         GEN_REWRITE_TAC RAND_CONV [← GSYM INF_SING] THEN
         MATCH_MP_TAC  REAL_LE_INF_SUBSET THEN
         REWRITE_TAC [NOT_INSERT_EMPTY, SING_SUBSET, FORALL_IN_GSPEC] THEN
-        CONJ_TAC THENL [REWRITE_TAC [IN_ELIM_THM], ASM_MESON_TAC []] THEN
+        CONJ_TAC THENL [REWRITE_TAC [IN_ELIM_THM], ASM_SMT_TAC []] THEN
         MESON_TAC [LE_REFL, REAL_LE_REFL]],
       REWRITE_TAC [FORALL_AND_THM] THEN STRIP_TAC] THEN
     ANTS_TAC THENL
@@ -15515,7 +15399,7 @@ def setupINAI [HolBase] (D : IntegrationDeps) (BINE : INE) (BINI : INI) (BINP : 
          [MESON_TAC [LT_REFL],
           MATCH_MP_TAC IMAGE_SUBSET THEN
           REWRITE_TAC [SUBSET, IN_ELIM_THM] THEN ARITH_TAC,
-          ASM_MESON_TAC []],
+          ASM_SMT_TAC []],
         X_GEN_TAC (← q r"x:real^N") THEN DISCH_TAC THEN
         FIRST_X_ASSUM (MP_TAC o SPEC (← q r"x:real^N")) THEN
         ASM_REWRITE_TAC [LIM_SEQUENTIALLY] THEN DISCH_TAC THEN
@@ -15532,7 +15416,7 @@ def setupINAI [HolBase] (D : IntegrationDeps) (BINE : INE) (BINI : INI) (BINP : 
         CONJ_TAC THENL [MESON_TAC [LE_REFL], GEN_TAC THEN DISCH_TAC] THEN
         MATCH_MP_TAC (← REAL_ARITH
          (← q r"abs(h - g) < e / &2 ==> g - e / &2 <= h /\ h <= g + e / &2")) THEN
-        FIRST_X_ASSUM MATCH_MP_TAC THEN ASM_MESON_TAC [LE_TRANS],
+        FIRST_X_ASSUM MATCH_MP_TAC THEN ASM_SMT_TAC [LE_TRANS],
         REWRITE_TAC [bounded, FORALL_IN_GSPEC] THEN EXISTS_TAC (← q r"B:real") THEN
         REPEAT STRIP_TAC THEN REWRITE_TAC [NORM_REAL, ← GSYM drop] THEN
         MATCH_MP_TAC (← REAL_ARITH (← q r"&0 <= x /\ x <= b ==> abs x <= b")) THEN
@@ -15769,7 +15653,7 @@ def setupINAJ [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) (BINC : 
        [REPEAT CONJ_TAC THENL
          [FIRST_X_ASSUM (MP_TAC o GEN_REWRITE_RULE I [tagged_division_of]) THEN
           REWRITE_TAC [tagged_partial_division_of] THEN
-          ASM_REWRITE_TAC [] THEN SET_TAC [],
+          ASM_REWRITE_TAC [] THEN SMT_TAC [],
           FIRST_X_ASSUM (MP_TAC o GEN_REWRITE_RULE I [fine]) THEN
           REWRITE_TAC [fine, IN_ELIM_PAIR_THM] THEN SET_TAC [],
           SIMP_TAC [SUBSET, FORALL_IN_IMAGE, FORALL_IN_GSPEC]],
@@ -15804,7 +15688,7 @@ def setupINAJ [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) (BINC : 
       REWRITE_TAC [← NORM_ARITH (← q r"norm(a - (b - c):real^N) = norm(b - c - a)")] THEN
       MAP_EVERY X_GEN_TAC [← q r"x:real^1", ← q r"k:real^1->bool"] THEN STRIP_TAC THEN
       SUBGOAL_THEN (← q r"?u v:real^1. k = interval[u,v] /\ x IN interval[u,v]")
-      MP_TAC THENL [ASM_MESON_TAC [TAGGED_DIVISION_OF], ALL_TAC] THEN
+      MP_TAC THENL [ASM_SMT_TAC [TAGGED_DIVISION_OF], ALL_TAC] THEN
       DISCH_THEN (REPEAT_TCL CHOOSE_THEN
        (CONJUNCTS_THEN2 SUBST_ALL_TAC MP_TAC)) THEN
       REWRITE_TAC [IN_INTERVAL_1] THEN DISCH_THEN (fun th => tactic_of do
@@ -15813,9 +15697,9 @@ def setupINAJ [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) (BINC : 
       DISCH_TAC THEN REMOVE_THEN "D" (MP_TAC o SPEC (← q r"x:real^1")) THEN
       ASM_REWRITE_TAC [] THEN
       SUBGOAL_THEN (← q r"interval[u:real^1,v] SUBSET interval[a,b]") ASSUME_TAC THENL
-       [ASM_MESON_TAC [TAGGED_DIVISION_OF], ALL_TAC] THEN
+       [ASM_SMT_TAC [TAGGED_DIVISION_OF], ALL_TAC] THEN
       ASM_REWRITE_TAC [IN_DIFF] THEN
-      ANTS_TAC THENL [ASM_MESON_TAC [SUBSET, IN_INTERVAL_1], ALL_TAC] THEN
+      ANTS_TAC THENL [ASM_SMT_TAC [SUBSET, IN_INTERVAL_1], ALL_TAC] THEN
       DISCH_THEN (fun th => tactic_of do
         pure (MP_TAC (← ISPEC (← q r"u:real^1") th) THEN
               MP_TAC (← ISPEC (← q r"v:real^1") th))) THEN
@@ -15828,7 +15712,7 @@ def setupINAJ [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) (BINC : 
       ASM_REWRITE_TAC [dist, ENDS_IN_INTERVAL, INTERVAL_NE_EMPTY_1] THEN
       ASM_SIMP_TAC [REAL_LT_IMP_LE, NORM_SUB] THEN DISCH_TAC THEN DISCH_TAC THEN
       REPEAT (ANTS_TAC THENL
-       [ASM_MESON_TAC [ENDS_IN_INTERVAL, SUBSET, INTERVAL_NE_EMPTY_1,
+       [ASM_SMT_TAC [ENDS_IN_INTERVAL, SUBSET, INTERVAL_NE_EMPTY_1,
                        REAL_LT_IMP_LE],
         ONCE_REWRITE_TAC [← TAUT (← q r"p ==> q ==> r <=> q ==> p ==> r")]]) THEN
       REWRITE_TAC [IMP_IMP, DROP_SUB, VECTOR_SUB_RDISTRIB] THEN
@@ -15842,11 +15726,11 @@ def setupINAJ [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) (BINC : 
                     ← REAL_ARITH (← q r"b <= a ==> abs(a - b) = a - b")] THEN
       REAL_ARITH_TAC,
       MATCH_MP_TAC SUM_SUBSET_SIMPLE THEN ASM_REWRITE_TAC [] THEN
-      CONJ_TAC THENL [ASM SET_TAC [], REWRITE_TAC [FORALL_PAIR_THM]] THEN
+      CONJ_TAC THENL [ASM_SMT_TAC [], REWRITE_TAC [FORALL_PAIR_THM]] THEN
       REWRITE_TAC [IN_DIFF, IN_ELIM_PAIR_THM] THEN
       MAP_EVERY X_GEN_TAC [← q r"x:real^1", ← q r"k:real^1->bool"] THEN STRIP_TAC THEN
       SUBGOAL_THEN (← q r"?u v:real^1. k = interval[u,v] /\ x IN interval[u,v]")
-      MP_TAC THENL [ASM_MESON_TAC [TAGGED_DIVISION_OF], ALL_TAC] THEN
+      MP_TAC THENL [ASM_SMT_TAC [TAGGED_DIVISION_OF], ALL_TAC] THEN
       DISCH_THEN (REPEAT_TCL CHOOSE_THEN
        (CONJUNCTS_THEN2 SUBST_ALL_TAC MP_TAC)) THEN
       REWRITE_TAC [IN_INTERVAL_1, o_THM] THEN
@@ -15931,7 +15815,7 @@ def setupINAJ [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) (BINC : 
       MAP_EVERY X_GEN_TAC [← q r"x:real^1", ← q r"k:real^1->bool"] THEN DISCH_TAC THEN
       SUBGOAL_THEN (← q r"?u v:real^1. k = interval[u,v] /\ x IN interval[u,v]")
       STRIP_ASSUME_TAC THENL
-       [ASM_MESON_TAC [tagged_partial_division_of], ALL_TAC] THEN
+       [ASM_SMT_TAC [tagged_partial_division_of], ALL_TAC] THEN
       ASM_REWRITE_TAC [CONTENT_EQ_0_1] THEN
       FIRST_X_ASSUM (MP_TAC o GEN_REWRITE_RULE I [IN_INTERVAL_1]) THEN
       DISCH_THEN (MP_TAC o MATCH_MP REAL_LE_TRANS) THEN
@@ -15940,7 +15824,7 @@ def setupINAJ [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) (BINC : 
       DISCH_TAC THEN ASM_REWRITE_TAC [REAL_LT_LE, DROP_EQ] THEN
       REWRITE_TAC [← VECTOR_ARITH (← q r"--(x - y):real^N = vec 0 <=> x = y")] THEN
       FIRST_ASSUM (MP_TAC o GEN_REWRITE_RULE I [SUBSET]) THEN
-      REWRITE_TAC [FORALL_IN_IMAGE, FORALL_PAIR_THM] THEN ASM SET_TAC [],
+      REWRITE_TAC [FORALL_IN_IMAGE, FORALL_PAIR_THM] THEN ASM_SMT_TAC [],
       ALL_TAC] THEN
     MATCH_MP_TAC REAL_LET_TRANS THEN EXISTS_TAC
      (← q r"sum {(x,k:real^1->bool) | (x,k) IN p /\ x IN IMAGE (r:num->real^1) t /\
@@ -15951,14 +15835,14 @@ def setupINAJ [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) (BINC : 
       ASM_REWRITE_TAC [FORALL_IN_GSPEC, IMP_CONJ] THEN
       MAP_EVERY X_GEN_TAC [← q r"x:real^1", ← q r"k:real^1->bool"] THEN DISCH_TAC THEN
       SUBGOAL_THEN (← q r"?u v:real^1. k = interval[u,v] /\ x IN interval[u,v]")
-      MP_TAC THENL [ASM_MESON_TAC [tagged_partial_division_of], ALL_TAC] THEN
+      MP_TAC THENL [ASM_SMT_TAC [tagged_partial_division_of], ALL_TAC] THEN
       DISCH_THEN (REPEAT_TCL CHOOSE_THEN
         (CONJUNCTS_THEN2 SUBST_ALL_TAC MP_TAC)) THEN
       SIMP_TAC [CONTENT_EQ_0_1, REAL_NOT_LE, REAL_LT_IMP_LE, IN_INTERVAL_1,
                 INTERVAL_LOWERBOUND_1, INTERVAL_UPPERBOUND_1] THEN
       REPEAT STRIP_TAC THEN
       REMOVE_THEN "E" (MP_TAC o SPEC (← q r"x:real^1")) THEN ANTS_TAC THENL
-       [ASM_MESON_TAC [tagged_partial_division_of, SUBSET], ALL_TAC] THEN
+       [ASM_SMT_TAC [tagged_partial_division_of, SUBSET], ALL_TAC] THEN
       DISCH_THEN (fun th => tactic_of do
         pure (MP_TAC (← ISPEC (← q r"u:real^1") th) THEN
               MP_TAC (← ISPEC (← q r"v:real^1") th))) THEN
@@ -15971,9 +15855,9 @@ def setupINAJ [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) (BINC : 
       ASM_REWRITE_TAC [dist, ENDS_IN_INTERVAL, INTERVAL_NE_EMPTY_1] THEN
       ASM_SIMP_TAC [REAL_LT_IMP_LE, NORM_SUB] THEN DISCH_TAC THEN DISCH_TAC THEN
       SUBGOAL_THEN (← q r"interval[u:real^1,v] SUBSET interval[a,b]") ASSUME_TAC THENL
-       [ASM_MESON_TAC [tagged_partial_division_of], ALL_TAC] THEN
+       [ASM_SMT_TAC [tagged_partial_division_of], ALL_TAC] THEN
       REPEAT (ANTS_TAC THENL
-       [ASM_MESON_TAC [ENDS_IN_INTERVAL, SUBSET, INTERVAL_NE_EMPTY_1,
+       [ASM_SMT_TAC [ENDS_IN_INTERVAL, SUBSET, INTERVAL_NE_EMPTY_1,
                        REAL_LT_IMP_LE],
         ONCE_REWRITE_TAC [← TAUT (← q r"p ==> q ==> r <=> q ==> p ==> r")]]) THEN
       REWRITE_TAC [REAL_POW_ADD, real_div, REAL_INV_MUL] THEN NORM_ARITH_TAC,
@@ -15999,7 +15883,7 @@ def setupINAJ [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) (BINC : 
       X_GEN_TAC (← q r"x:real^1") THEN DISCH_TAC THEN REWRITE_TAC [] THEN
       MATCH_MP_TAC SUM_EQ_SUPERSET THEN
       ASM_REWRITE_TAC [SUBSET, FORALL_IN_GSPEC, IMP_CONJ] THEN
-      REWRITE_TAC [IN_ELIM_THM, PAIR_EQ] THEN ASM_MESON_TAC [],
+      REWRITE_TAC [IN_ELIM_THM, PAIR_EQ] THEN ASM_SMT_TAC [],
       ALL_TAC] THEN
     ASM_SIMP_TAC [SUM_CONST] THEN
     REWRITE_TAC [SUM_RMUL, NORM_1, DROP_SUB, REAL_MUL_ASSOC] THEN
@@ -16023,7 +15907,7 @@ def setupINAJ [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) (BINC : 
       REPEAT STRIP_TAC THEN REWRITE_TAC [REAL_ENTIRE] THEN
       DISJ1_TAC THEN AP_TERM_TAC THEN
       MATCH_MP_TAC (← MESON [CARD_CLAUSES] (← q r"s = {} ==> CARD s = 0")) THEN
-      ASM SET_TAC [],
+      ASM_SMT_TAC [],
       ALL_TAC] THEN
     MATCH_MP_TAC REAL_LE_TRANS THEN EXISTS_TAC
      (← q r"sum (IMAGE (r:num->real^1) t INTER
@@ -16038,7 +15922,7 @@ def setupINAJ [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) (BINC : 
       GEN_REWRITE_TAC RAND_CONV [← ARITH_RULE (← q r"2 = 2 EXP 1")] THEN
       GEN_REWRITE_TAC (RAND_CONV o RAND_CONV) [← GSYM DIMINDEX_1] THEN
       MATCH_MP_TAC TAGGED_PARTIAL_DIVISION_COMMON_TAGS THEN
-      ASM_MESON_TAC [tagged_division_of],
+      ASM_SMT_TAC [tagged_division_of],
       ALL_TAC] THEN
     REWRITE_TAC [real_div, SUM_LMUL, ← REAL_ARITH (← q r"&2 * x <= &4 <=> x <= &2"),
                  REAL_INV_POW] THEN
@@ -16060,7 +15944,7 @@ def setupINAJ [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) (BINC : 
     EXISTS_TAC (← q r"sum(0..m) (\n. inv(&2) pow n)") THEN CONJ_TAC THENL
      [MATCH_MP_TAC SUM_SUBSET THEN
       ASM_SIMP_TAC [FINITE_IMAGE, FINITE_INTER, FINITE_NUMSEG] THEN
-      SIMP_TAC [REAL_LE_INV_EQ, REAL_POW_LE, REAL_POS] THEN ASM SET_TAC [],
+      SIMP_TAC [REAL_LE_INV_EQ, REAL_POW_LE, REAL_POS] THEN ASM_SMT_TAC [],
       REWRITE_TAC [SUM_GP, LT, SUB_0] THEN
       CONV_TAC REAL_RAT_REDUCE_CONV THEN
       REWRITE_TAC [← REAL_ARITH (← q r"(&1 - x) / (&1 / &2) <= &2 <=> &0 <= x")] THEN
@@ -16277,7 +16161,7 @@ def setupINAK [HolBase] (D : IntegrationDeps) (BINA : INA) (BINC : INC) (BINE : 
     MATCH_MP_TAC HAS_DERIVATIVE_WITHIN_SUBSET THEN
     EXISTS_TAC (← q r"s:real^M->bool") THEN REWRITE_TAC [SUBSET, FORALL_IN_IMAGE] THEN
     REWRITE_TAC [IN_INTERVAL_1, ← GSYM FORALL_DROP, DROP_VEC] THEN
-    CONJ_TAC THENL [ALL_TAC, ASM_MESON_TAC [CONVEX_ALT]] THEN
+    CONJ_TAC THENL [ALL_TAC, ASM_SMT_TAC [CONVEX_ALT]] THEN
     FIRST_X_ASSUM MATCH_MP_TAC THEN
     FIRST_X_ASSUM (MP_TAC o GEN_REWRITE_RULE I [IN_DIFF]) THEN
     SIMP_TAC [IN_ELIM_THM, IN_DIFF] THEN REWRITE_TAC [SUBSET, FORALL_IN_IMAGE] THEN
@@ -16616,7 +16500,7 @@ def setupINAL [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) (BINC : 
           MATCH_MP_TAC MONO_FORALL THEN X_GEN_TAC (← q r"kk:real^M->bool") THEN
           DISCH_THEN (fun th => CONJ_TAC THEN STRIP_TAC THEN MP_TAC th) THEN
           (ASM_REWRITE_TAC [] THEN MATCH_MP_TAC MONO_AND THEN CONJ_TAC THENL
-            [SIMP_TAC [IN_INTER, IN_ELIM_THM] THEN ASM_MESON_TAC [], ALL_TAC]) THEN
+            [SIMP_TAC [IN_INTER, IN_ELIM_THM] THEN ASM_SMT_TAC [], ALL_TAC]) THEN
           (MATCH_MP_TAC MONO_AND THEN CONJ_TAC THENL [SET_TAC [], ALL_TAC]) THEN
           ASM_MESON_TAC [INTERVAL_SPLIT],
           DISCH_THEN (fun th => CONJ_TAC THEN MP_TAC th) THEN
@@ -16624,7 +16508,7 @@ def setupINAL [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) (BINC : 
            DISCH_THEN (fun th => STRIP_TAC THEN MP_TAC th) THEN ASM_SIMP_TAC [] THEN
            REPEAT (MATCH_MP_TAC MONO_FORALL THEN GEN_TAC) THEN
            DISCH_THEN (fun th => STRIP_TAC THEN MP_TAC th) THEN ASM_SIMP_TAC [] THEN
-           ANTS_TAC THENL [ASM_MESON_TAC [PAIR_EQ], ALL_TAC] THEN
+           ANTS_TAC THENL [ASM_SMT_TAC [PAIR_EQ], ALL_TAC] THEN
            MATCH_MP_TAC (← SET_RULE
             (← q r"s SUBSET s' /\ t SUBSET t'
          ==> s' INTER t' = {} ==> s INTER t = {}")) THEN
@@ -16696,7 +16580,7 @@ def setupINAL [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) (BINC : 
       MATCH_MP_TAC VSUM_EQ_0 THEN REWRITE_TAC [FORALL_PAIR_THM] THEN
       REPEAT STRIP_TAC THEN REWRITE_TAC [VECTOR_MUL_EQ_0] THEN DISJ1_TAC THEN
       RULE_ASSUM_TAC (REWRITE_RULE [TAGGED_DIVISION_OF]) THEN
-      ASM_MESON_TAC [CONTENT_EQ_0_INTERIOR, SUBSET_INTERIOR,
+      ASM_SMT_TAC [CONTENT_EQ_0_INTERIOR, SUBSET_INTERIOR,
                      ← SET_RULE (← q r"s = {} <=> s SUBSET {}")],
       ALL_TAC] THEN
     MAP_EVERY X_GEN_TAC [← q r"a:real^M", ← q r"b:real^M", ← q r"c:real", ← q r"k:num"] THEN
@@ -16718,7 +16602,7 @@ def setupINAL [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) (BINC : 
      DISCH_THEN (fun th => STRIP_TAC THEN MP_TAC th) THEN ANTS_TAC THENL
       [ASM_REWRITE_TAC [] THEN MATCH_MP_TAC TAGGED_PARTIAL_DIVISION_OF_SUBSET THEN
        RULE_ASSUM_TAC (REWRITE_RULE [tagged_division_of]) THEN
-       ASM_MESON_TAC [INTER_SUBSET],
+       ASM_SMT_TAC [INTER_SUBSET],
        ALL_TAC] THEN
      MATCH_MP_TAC (← NORM_ARITH
       (← q r"&0 < e /\ x:real^N = y ==> norm(x) <= e / &2 ==> norm(y) < e")) THEN
@@ -16834,7 +16718,7 @@ def setupINAM [HolBase] (D : IntegrationDeps) (BINB : INB) (BINC : INC) (BIND : 
         MAP_EVERY X_GEN_TAC [← q r"x:real^M", ← q r"k:real^M->bool"] THEN DISCH_TAC THEN
         MATCH_MP_TAC LIM_CMUL THEN FIRST_X_ASSUM MATCH_MP_TAC THEN
         FIRST_X_ASSUM (MP_TAC o GEN_REWRITE_RULE I [TAGGED_DIVISION_OF]) THEN
-        ASM_SIMP_TAC [SUBSET] THEN ASM_MESON_TAC [],
+        ASM_SIMP_TAC [SUBSET] THEN ASM_SMT_TAC [],
         REWRITE_TAC [cauchy] THEN DISCH_THEN (MP_TAC o SPEC (← q r"e / &3")) THEN
         ANTS_TAC THENL [ASM_REAL_ARITH_TAC, ALL_TAC] THEN
         REWRITE_TAC [IMP_IMP, RIGHT_IMP_FORALL_THM, GE] THEN
@@ -16849,7 +16733,7 @@ def setupINAM [HolBase] (D : IntegrationDeps) (BINB : INB) (BINC : INC) (BIND : 
       REWRITE_TAC [← GSYM CONVERGENT_EQ_CAUCHY] THEN
       DISCH_THEN (X_CHOOSE_TAC (← q r"l:real^N")) THEN
       SUBGOAL_THEN (← q r"((g:real^M->real^N) has_integral l) (interval[a,b])")
-       (fun th => ASM_MESON_TAC [th, integrable_on, INTEGRAL_UNIQUE]) THEN
+       (fun th => ASM_SMT_TAC [th, integrable_on, INTEGRAL_UNIQUE]) THEN
       REWRITE_TAC [has_integral] THEN X_GEN_TAC (← q r"e:real") THEN DISCH_TAC THEN
       FIRST_ASSUM (MP_TAC o GEN_REWRITE_RULE I [equiintegrable_on]) THEN
       REWRITE_TAC [IMP_CONJ, RIGHT_FORALL_IMP_THM, FORALL_IN_GSPEC, IN_UNIV] THEN
@@ -16876,7 +16760,7 @@ def setupINAM [HolBase] (D : IntegrationDeps) (BINB : INB) (BINC : INC) (BIND : 
       MAP_EVERY X_GEN_TAC [← q r"x:real^M", ← q r"k:real^M->bool"] THEN DISCH_TAC THEN
       MATCH_MP_TAC LIM_CMUL THEN FIRST_X_ASSUM MATCH_MP_TAC THEN
       FIRST_X_ASSUM (MP_TAC o GEN_REWRITE_RULE I [TAGGED_DIVISION_OF]) THEN
-      ASM_SIMP_TAC [SUBSET] THEN ASM_MESON_TAC []])
+      ASM_SIMP_TAC [SUBSET] THEN ASM_SMT_TAC []])
 
   let EQUIINTEGRABLE_SUBSET ← prove
    r"!fs gs s.
@@ -17098,7 +16982,7 @@ def setupINAM [HolBase] (D : IntegrationDeps) (BINB : INB) (BINC : INC) (BIND : 
     MAP_EVERY X_GEN_TAC [← q r"x:real^M", ← q r"k:real^M->bool"] THEN DISCH_TAC THEN
     AP_TERM_TAC THEN CONV_TAC SYM_CONV THEN MATCH_MP_TAC INTEGRAL_CMUL THEN
     RULE_ASSUM_TAC (REWRITE_RULE [TAGGED_DIVISION_OF]) THEN
-    ASM_MESON_TAC [INTEGRABLE_SUBINTERVAL])
+    ASM_SMT_TAC [INTEGRABLE_SUBINTERVAL])
 
   pure { EQUIINTEGRABLE_LIMIT, EQUIINTEGRABLE_SUBSET, EQUIINTEGRABLE_UNION,
          EQUIINTEGRABLE_EQ, EQUIINTEGRABLE_CMUL, EQUIINTEGRABLE_ADD, EQUIINTEGRABLE_NEG,
@@ -17160,7 +17044,7 @@ def setupINAN [HolBase] (D : IntegrationDeps) (BINB : INB) (BINC : INC) (BINI : 
     FIRST_ASSUM (MP_TAC o GEN_REWRITE_RULE I [equiintegrable_on]) THEN
     REWRITE_TAC [equiintegrable_on, IN_ELIM_THM] THEN REPEAT GEN_TAC THEN
     STRIP_TAC THEN CONJ_TAC THENL
-     [ASM_MESON_TAC [INTEGRABLE_UNIFORM_LIMIT, REAL_LT_IMP_LE], ALL_TAC] THEN
+     [ASM_SMT_TAC [INTEGRABLE_UNIFORM_LIMIT, REAL_LT_IMP_LE], ALL_TAC] THEN
     X_GEN_TAC (← q r"e:real") THEN DISCH_TAC THEN
     FIRST_X_ASSUM (MP_TAC o SPEC (← q r"e / &2")) THEN ASM_REWRITE_TAC [REAL_HALF] THEN
     MATCH_MP_TAC MONO_EXISTS THEN X_GEN_TAC (← q r"d:real^M->real^M->bool") THEN
@@ -17196,7 +17080,7 @@ def setupINAN [HolBase] (D : IntegrationDeps) (BINB : INB) (BINC : INC) (BINI : 
                       ← q r"a:real^M", ← q r"b:real^M"] EQUIINTEGRABLE_LIMIT) THEN
     ANTS_TAC THENL
      [ASM_REWRITE_TAC [] THEN MATCH_MP_TAC EQUIINTEGRABLE_SUBSET THEN
-      EXISTS_TAC (← q r"fs:(real^M->real^N)->bool") THEN ASM SET_TAC [],
+      EXISTS_TAC (← q r"fs:(real^M->real^N)->bool") THEN ASM_SMT_TAC [],
       DISCH_THEN (CONJUNCTS_THEN2 ASSUME_TAC (LABEL_TAC "*"))] THEN
     SUBGOAL_THEN
      (← q r"((\n. vsum p (\(x,k:real^M->bool).
@@ -17213,7 +17097,7 @@ def setupINAN [HolBase] (D : IntegrationDeps) (BINB : INB) (BINC : INC) (BINI : 
       MAP_EVERY X_GEN_TAC [← q r"x:real^M", ← q r"k:real^M->bool"] THEN DISCH_TAC THEN
       MATCH_MP_TAC LIM_CMUL THEN FIRST_X_ASSUM MATCH_MP_TAC THEN
       FIRST_X_ASSUM (MP_TAC o GEN_REWRITE_RULE I [TAGGED_DIVISION_OF]) THEN
-      ASM_SIMP_TAC [SUBSET] THEN ASM_MESON_TAC [],
+      ASM_SIMP_TAC [SUBSET] THEN ASM_SMT_TAC [],
       ALL_TAC] THEN
     REMOVE_THEN "*" (MP_TAC o REWRITE_RULE [LIM_SEQUENTIALLY]) THEN
     DISCH_THEN (MP_TAC o SPEC (← q r"e / &4")) THEN
@@ -17278,7 +17162,7 @@ def setupINAN [HolBase] (D : IntegrationDeps) (BINB : INB) (BINC : INC) (BINI : 
             REWRITE_TAC [UNWIND_THM1] THEN
             SUBGOAL_THEN (← q r"?u v:real^M. k = interval[u,v]")
              (REPEAT_TCL CHOOSE_THEN SUBST_ALL_TAC)
-            THENL [ASM_MESON_TAC [TAGGED_DIVISION_OF], ALL_TAC] THEN
+            THENL [ASM_SMT_TAC [TAGGED_DIVISION_OF], ALL_TAC] THEN
             ASM_MESON_TAC [VECTOR_NEG_NEG]],
           MAP_EVERY X_GEN_TAC [← q r"x:real^M", ← q r"k:real^M->bool"] THEN DISCH_TAC THEN
           MAP_EVERY X_GEN_TAC [← q r"y:real^M", ← q r"l:real^M->bool"] THEN DISCH_TAC THEN
@@ -17286,7 +17170,7 @@ def setupINAN [HolBase] (D : IntegrationDeps) (BINB : INB) (BINC : INC) (BINI : 
            [← q r"x:real^M", ← q r"k:real^M->bool",
             ← q r"y:real^M", ← q r"l:real^M->bool"]) THEN
           ASM_REWRITE_TAC [] THEN MATCH_MP_TAC MONO_IMP THEN
-          CONJ_TAC THENL [MESON_TAC [PAIR_EQ], ALL_TAC] THEN
+          CONJ_TAC THENL [SMT_TAC [PAIR_EQ], ALL_TAC] THEN
           REWRITE_TAC [INTERIOR_NEGATIONS] THEN
           MATCH_MP_TAC (← SET_RULE
            (← q r"(!x. f(f x) = x)
@@ -17335,7 +17219,7 @@ def setupINAN [HolBase] (D : IntegrationDeps) (BINB : INB) (BINC : INC) (BINI : 
           MAP_EVERY X_GEN_TAC [← q r"x:real^M", ← q r"k:real^M->bool"] THEN DISCH_TAC THEN
           SUBGOAL_THEN (← q r"?u v:real^M. k = interval[u,v]")
            (REPEAT_TCL CHOOSE_THEN SUBST_ALL_TAC)
-          THENL [ASM_MESON_TAC [TAGGED_DIVISION_OF], ALL_TAC] THEN
+          THENL [ASM_SMT_TAC [TAGGED_DIVISION_OF], ALL_TAC] THEN
           AP_THM_TAC THEN AP_TERM_TAC THEN
           SUBGOAL_THEN (← q r"(--):real^M->real^M = (\x. --(&1) % x + vec 0)") SUBST1_TAC
           THENL [REWRITE_TAC [FUN_EQ_THM] THEN VECTOR_ARITH_TAC, ALL_TAC] THEN
@@ -17439,10 +17323,10 @@ def setupINAO [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) (BINF : 
                        else interval_upperbound k$j)]") THEN
       SUBGOAL_THEN (← q r"!k. k IN d ==> k SUBSET interval[a:real^M,b]")
       ASSUME_TAC THENL
-       [RULE_ASSUM_TAC (REWRITE_RULE [division_of]) THEN ASM SET_TAC [],
+       [RULE_ASSUM_TAC (REWRITE_RULE [division_of]) THEN ASM_SMT_TAC [],
         ALL_TAC] THEN
       SUBGOAL_THEN (← q r"!k:real^M->bool. k IN d ==> ~(k = {})") ASSUME_TAC THENL
-       [ASM_MESON_TAC [division_of], ALL_TAC] THEN
+       [ASM_SMT_TAC [division_of], ALL_TAC] THEN
       SUBGOAL_THEN
        (← q r"(!k. k IN d ==> ~((extend:(real^M->bool)->(real^M->bool)) k = {})) /\
       (!k. k IN d ==> extend k SUBSET interval[a,b])")
@@ -17573,7 +17457,7 @@ def setupINAO [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) (BINF : 
         DISCH_TAC THENL
          [CONJ_TAC THENL [ASM SET_TAC [], ASM_SIMP_TAC []] THEN
           EXPAND_TAC "extend" THEN REWRITE_TAC [] THEN MESON_TAC [],
-          ASM_MESON_TAC [],
+          ASM_SMT_TAC [],
           ASM_SIMP_TAC []]])
     prove
      r"!d a b:real^M s i c.
@@ -17592,7 +17476,7 @@ def setupINAO [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) (BINF : 
         DISCH_TAC THEN REWRITE_TAC [real_div, REAL_ENTIRE] THEN DISJ1_TAC THEN
         MATCH_MP_TAC CONTENT_0_SUBSET THEN
         MAP_EVERY EXISTS_TAC [← q r"a:real^M", ← q r"b:real^M"] THEN
-        ASM_MESON_TAC [division_of, SUBSET_TRANS],
+        ASM_SMT_TAC [division_of, SUBSET_TRANS],
         ALL_TAC] THEN
       FIRST_ASSUM (MP_TAC o GEN_REWRITE_RULE I [← GSYM CONTENT_LT_NZ]) THEN
       DISCH_THEN (fun th => ASSUME_TAC th THEN MP_TAC th) THEN
@@ -17635,14 +17519,14 @@ def setupINAO [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) (BINF : 
               pure (REWRITE_TAC [← MATCH_MP FORALL_IN_DIVISION th])) THEN
             MAP_EVERY X_GEN_TAC [← q r"u:real^M", ← q r"v:real^M"] THEN
             REPEAT DISCH_TAC THEN ASM_REWRITE_TAC [] THEN CONJ_TAC THENL
-             [REWRITE_TAC [IN_ELIM_THM, SUBSET, IN_UNIONS] THEN ASM_MESON_TAC [],
+             [REWRITE_TAC [IN_ELIM_THM, SUBSET, IN_UNIONS] THEN ASM_SMT_TAC [],
               ASM_SIMP_TAC [INTERVAL_SPLIT] THEN MESON_TAC []],
             X_GEN_TAC (← q r"k:real^M->bool") THEN REPEAT DISCH_TAC THEN
             X_GEN_TAC (← q r"l:real^M->bool") THEN REPEAT DISCH_TAC THEN
             FIRST_X_ASSUM (MP_TAC o GEN_REWRITE_RULE I [division_of]) THEN
             DISCH_THEN (MP_TAC o SPECL [← q r"k:real^M->bool", ← q r"l:real^M->bool"] o
               elc 2) THEN
-            ANTS_TAC THENL [ASM_MESON_TAC [], ALL_TAC] THEN
+            ANTS_TAC THENL [ASM_SMT_TAC [], ALL_TAC] THEN
             MATCH_MP_TAC (← SET_RULE
              (← q r"s SUBSET s' /\ t SUBSET t'
           ==> s' INTER t' = {} ==> s INTER t = {}")) THEN
@@ -17650,7 +17534,7 @@ def setupINAO [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) (BINF : 
           REWRITE_TAC [UNIONS_SUBSET, FORALL_IN_GSPEC, IMP_CONJ] THEN
           X_GEN_TAC (← q r"k:real^M->bool") THEN REPEAT DISCH_TAC THEN
           SUBGOAL_THEN (← q r"k SUBSET interval[a:real^M,b]") MP_TAC THENL
-           [ASM_MESON_TAC [division_of, SUBSET_TRANS], ALL_TAC] THEN
+           [ASM_SMT_TAC [division_of, SUBSET_TRANS], ALL_TAC] THEN
           MATCH_MP_TAC (← SET_RULE
            (← q r"i INTER h SUBSET j ==> k SUBSET i ==> k INTER h SUBSET j")) THEN
           ASM_SIMP_TAC [INTERVAL_SPLIT, SUBSET_INTERVAL, LAMBDA_BETA] THEN
@@ -17688,7 +17572,7 @@ def setupINAO [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) (BINF : 
            STRIP_TAC THEN
            REWRITE_TAC [real_div, REAL_ENTIRE] THEN DISJ1_TAC THEN
            (MATCH_MP_TAC DIVISION_SPLIT_LEFT_INJ ORELSE
-            MATCH_MP_TAC DIVISION_SPLIT_RIGHT_INJ) THEN ASM_MESON_TAC [],
+            MATCH_MP_TAC DIVISION_SPLIT_RIGHT_INJ) THEN ASM_SMT_TAC [],
            DISCH_THEN (SUBST1_TAC o SYM) THEN CONV_TAC SYM_CONV THEN
            MATCH_MP_TAC SUM_SUPERSET THEN CONJ_TAC THENL [SET_TAC [], ALL_TAC] THEN
            GEN_TAC THEN DISCH_THEN (MP_TAC o MATCH_MP (← SET_RULE
@@ -17710,7 +17594,7 @@ def setupINAO [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) (BINF : 
              (← q r"k INTER {x | P x} = k <=> (!x. x IN k ==> P x)")] THEN
             X_GEN_TAC (← q r"x:real^M") THEN DISCH_TAC THEN
             SUBGOAL_THEN (← q r"x IN interval[a:real^M,b]") MP_TAC THENL
-             [ASM_MESON_TAC [SUBSET, division_of], ALL_TAC] THEN
+             [ASM_SMT_TAC [SUBSET, division_of], ALL_TAC] THEN
             ASM_SIMP_TAC [IN_INTERVAL],
             MATCH_MP_TAC (← REAL_ARITH (← q r"&0 <= y /\ x <= y ==> x <= &2 * y")) THEN
             REWRITE_TAC [CONTENT_POS_LE] THEN MATCH_MP_TAC CONTENT_SUBSET THEN
@@ -17734,7 +17618,7 @@ def setupINAO [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) (BINF : 
         MAP_EVERY X_GEN_TAC [← q r"u:real^M", ← q r"v:real^M"] THEN DISCH_TAC THEN
         SUBGOAL_THEN
          (← q r"~(interval[u:real^M,v] = {}) /\ interval[u,v] SUBSET interval[a,b]")
-        MP_TAC THENL [ASM_MESON_TAC [division_of, SUBSET_TRANS], ALL_TAC] THEN
+        MP_TAC THENL [ASM_SMT_TAC [division_of, SUBSET_TRANS], ALL_TAC] THEN
         SIMP_TAC [INTERVAL_NE_EMPTY, SUBSET_INTERVAL, IMP_CONJ] THEN
         REPEAT STRIP_TAC THEN REWRITE_TAC [o_THM] THEN
         MATCH_MP_TAC (← REAL_ARITH
@@ -17760,7 +17644,7 @@ def setupINAO [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) (BINF : 
       ~(interval[(lambda j. if j = i then c else a$j):real^M,b] = {})")
         MP_TAC THENL
          [SIMP_TAC [INTERVAL_NE_EMPTY, LAMBDA_BETA] THEN
-          ASM_MESON_TAC [REAL_LT_IMP_LE, REAL_LE_REFL],
+          ASM_SMT_TAC [REAL_LT_IMP_LE, REAL_LE_REFL],
           ALL_TAC] THEN
         SIMP_TAC [content] THEN
         SIMP_TAC [INTERVAL_NE_EMPTY, INTERVAL_UPPERBOUND, INTERVAL_LOWERBOUND] THEN
@@ -17856,9 +17740,9 @@ def setupINAP [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) (BINC : 
       SUBGOAL_THEN
        (← q r"?u v:real^M. k = interval[u,v] /\ interval[u,v] SUBSET interval[a,b]")
       STRIP_ASSUME_TAC THENL
-       [ASM_MESON_TAC [tagged_partial_division_of], ALL_TAC] THEN
+       [ASM_SMT_TAC [tagged_partial_division_of], ALL_TAC] THEN
       ASM_REWRITE_TAC [NORM_EQ_0] THEN MATCH_MP_TAC INTEGRAL_NULL THEN
-      ASM_MESON_TAC [CONTENT_0_SUBSET],
+      ASM_SMT_TAC [CONTENT_0_SUBSET],
       ALL_TAC] THEN
     FIRST_ASSUM (MP_TAC o GEN_REWRITE_RULE I [← GSYM CONTENT_LT_NZ]) THEN
     DISCH_THEN (fun th => ASSUME_TAC th THEN MP_TAC th) THEN
@@ -17932,14 +17816,14 @@ def setupINAP [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) (BINC : 
       SIMP_TAC [IN_INTERVAL, SUBSET_INTERVAL, REAL_LE_REFL],
       ALL_TAC] THEN
     SUBGOAL_THEN (← q r"FINITE(p:(real^M#(real^M->bool))->bool)") ASSUME_TAC THENL
-     [ASM_MESON_TAC [tagged_partial_division_of], ALL_TAC] THEN
+     [ASM_SMT_TAC [tagged_partial_division_of], ALL_TAC] THEN
     MP_TAC (← ASSUME (← q r"(g:real^M->real^M->bool) fine p")) THEN
     EXPAND_TAC "g" THEN REWRITE_TAC [FINE_INTER] THEN
     DISCH_THEN (CONJUNCTS_THEN2 ASSUME_TAC (LABEL_TAC "F")) THEN
     FIRST_X_ASSUM (MP_TAC o SPEC (← q r"p:(real^M#(real^M->bool))->bool")) THEN
     DISCH_THEN (MP_TAC o SPEC (← q r"h:real^M->real^N")) THEN
     ANTS_TAC THENL
-     [ASM_MESON_TAC [TAGGED_PARTIAL_DIVISION_OF_SUBSET], ALL_TAC] THEN
+     [ASM_SMT_TAC [TAGGED_PARTIAL_DIVISION_OF_SUBSET], ALL_TAC] THEN
     MATCH_MP_TAC (← REAL_ARITH
      (← q r"x - y <= e / &2 ==> y < e / &2 ==> x < e")) THEN
     ASM_SIMP_TAC [← GSYM SUM_SUB] THEN
@@ -17967,11 +17851,11 @@ def setupINAP [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) (BINC : 
       REWRITE_TAC [← REAL_ARITH (← q r"a * b * content k / d = content k * (a * b) / d"),
                    NORM_MUL] THEN
       SUBGOAL_THEN (← q r"&0 < content(k:real^M->bool)") ASSUME_TAC THENL
-       [ASM_MESON_TAC [CONTENT_LT_NZ, tagged_partial_division_of], ALL_TAC] THEN
+       [ASM_SMT_TAC [CONTENT_LT_NZ, tagged_partial_division_of], ALL_TAC] THEN
       ASM_SIMP_TAC [real_abs, REAL_LT_IMP_LE, REAL_LE_LMUL_EQ] THEN
       MATCH_MP_TAC (← REAL_ARITH (← q r"x + &1 <= y ==> x <= y")) THEN
       SUBGOAL_THEN (← q r"?u v. k = interval[u:real^M,v]") MP_TAC THENL
-       [ASM_MESON_TAC [tagged_partial_division_of], ALL_TAC] THEN
+       [ASM_SMT_TAC [tagged_partial_division_of], ALL_TAC] THEN
       DISCH_THEN (REPEAT_TCL CHOOSE_THEN SUBST_ALL_TAC) THEN
       MP_TAC (← ISPECL [← q r"u:real^M", ← q r"v:real^M"] CONTENT_POS_LT_EQ) THEN
       ASM_SIMP_TAC [INTERVAL_UPPERBOUND, INTERVAL_LOWERBOUND, REAL_LT_IMP_LE] THEN
@@ -18012,7 +17896,7 @@ def setupINAP [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) (BINC : 
         CONJ_TAC THENL [NORM_ARITH_TAC, ALL_TAC] THEN
         MATCH_MP_TAC (← REAL_ARITH (← q r"x <= y ==> x + &1 <= abs(y + &1)")) THEN
         FIRST_X_ASSUM MATCH_MP_TAC THEN
-        ASM_MESON_TAC [tagged_partial_division_of, SUBSET]],
+        ASM_SMT_TAC [tagged_partial_division_of, SUBSET]],
       ALL_TAC] THEN
     FIRST_ASSUM (MP_TAC o MATCH_MP TAGGED_PARTIAL_DIVISION_OF_UNION_SELF) THEN
     DISCH_THEN (MP_TAC o MATCH_MP (← REWRITE_RULE [IMP_CONJ]
@@ -18031,9 +17915,9 @@ def setupINAP [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) (BINC : 
     RULE_ASSUM_TAC (REWRITE_RULE [IN_INTERVAL]) THEN ASM_SIMP_TAC [] THEN
     REPEAT CONJ_TAC THENL
      [MATCH_MP_TAC DIVISION_OF_TAGGED_DIVISION THEN
-      ASM_MESON_TAC [TAGGED_PARTIAL_DIVISION_OF_UNION_SELF],
+      ASM_SMT_TAC [TAGGED_PARTIAL_DIVISION_OF_UNION_SELF],
       REWRITE_TAC [UNIONS_SUBSET, FORALL_IN_IMAGE, FORALL_PAIR_THM] THEN
-      ASM_MESON_TAC [tagged_partial_division_of],
+      ASM_SMT_TAC [tagged_partial_division_of],
       ASM_REWRITE_TAC [FORALL_IN_IMAGE, FORALL_PAIR_THM]])
 
   pure { BOUNDED_EQUIINTEGRAL_OVER_THIN_TAGGED_PARTIAL_DIVISION }
@@ -18085,7 +17969,7 @@ def setupINAQ [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) (BINC : 
         VSUM_EQ_0, VSUM_SUB, VSUM_SUPERSET, .. } := D.dv.dg.pt.cvx.vec4
   let { CONNECTED_IVT_COMPONENT, .. } := D.dv.dg.pt.cvx.top2
   let { SUBSET_INTERIOR, .. } := D.dv.dg.pt.cvx.top5
-  let { ASM_MESON_TAC, ASM_REAL_ARITH_TAC, MESON, MESON_TAC, NORM_ARITH, REAL_ARITH,
+  let { ASM_REAL_ARITH_TAC, MESON, MESON_TAC, NORM_ARITH, REAL_ARITH,
         REAL_ARITH_TAC, SET_RULE, SET_TAC, VECTOR_ARITH, VECTOR_ARITH_TAC, .. } :=
         D.dv.dg.pt.cvx
   let { CONVEX_CONNECTED, CONVEX_INTERVAL, .. } := D.dv.dg.qconvex
@@ -18195,7 +18079,7 @@ def setupINAQ [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) (BINC : 
             MAP_EVERY X_GEN_TAC [← q r"x:real^M", ← q r"k:real^M->bool"] THEN DISCH_TAC THEN
             COND_CASES_TAC THEN ASM_REWRITE_TAC [VECTOR_MUL_RZERO] THEN
             SUBGOAL_THEN (← q r"(x:real^M) IN interval[a,b]") MP_TAC THENL
-             [ASM_MESON_TAC [TAGGED_DIVISION_OF, SUBSET], ALL_TAC] THEN
+             [ASM_SMT_TAC [TAGGED_DIVISION_OF, SUBSET], ALL_TAC] THEN
             REWRITE_TAC [IN_INTERVAL] THEN
             DISCH_THEN (MP_TAC o SPEC (← q r"i:num")) THEN ASM_REWRITE_TAC [] THEN
             ASM_REAL_ARITH_TAC,
@@ -18212,7 +18096,7 @@ def setupINAQ [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) (BINC : 
            [MATCH_MP_TAC VSUM_EQ THEN REWRITE_TAC [FORALL_PAIR_THM] THEN
             MAP_EVERY X_GEN_TAC [← q r"x:real^M", ← q r"k:real^M->bool"] THEN DISCH_TAC THEN
             SUBGOAL_THEN (← q r"(x:real^M) IN interval[a,b]") MP_TAC THENL
-             [ASM_MESON_TAC [TAGGED_DIVISION_OF, SUBSET], ALL_TAC] THEN
+             [ASM_SMT_TAC [TAGGED_DIVISION_OF, SUBSET], ALL_TAC] THEN
             REWRITE_TAC [IN_INTERVAL] THEN
             DISCH_THEN (MP_TAC o SPEC (← q r"i:num")) THEN ASM_REWRITE_TAC [] THEN
             STRIP_TAC THEN ASM_REWRITE_TAC [] THEN
@@ -18235,18 +18119,18 @@ def setupINAQ [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) (BINC : 
             INTEGRAL_COMBINE_TAGGED_DIVISION_TOPDOWN) THEN
       ASM_SIMP_TAC [] THEN DISCH_THEN SUBST1_TAC THEN
       SUBGOAL_THEN (← q r"FINITE(p:(real^M#(real^M->bool))->bool)") ASSUME_TAC THENL
-       [ASM_MESON_TAC [TAGGED_DIVISION_OF], ALL_TAC] THEN
+       [ASM_SMT_TAC [TAGGED_DIVISION_OF], ALL_TAC] THEN
       SUBGOAL_THEN (← q r"q SUBSET (p:(real^M#(real^M->bool))->bool)") ASSUME_TAC THENL
        [EXPAND_TAC "q" THEN SIMP_TAC [SUBSET, FORALL_PAIR_THM, IN_ELIM_PAIR_THM],
         ALL_TAC] THEN
       SUBGOAL_THEN (← q r"FINITE(q:(real^M#(real^M->bool))->bool)") ASSUME_TAC THENL
-       [ASM_MESON_TAC [FINITE_SUBSET], ALL_TAC] THEN
+       [ASM_SMT_TAC [FINITE_SUBSET], ALL_TAC] THEN
       ASM_SIMP_TAC [← GSYM VSUM_SUB] THEN ONCE_REWRITE_TAC [LAMBDA_PAIR_THM] THEN
       REWRITE_TAC [] THEN
       SUBGOAL_THEN (← q r"q tagged_partial_division_of interval[a:real^M,b] /\
                 g0 fine q /\ g1 fine q")
       STRIP_ASSUME_TAC THENL
-       [ASM_MESON_TAC [TAGGED_PARTIAL_DIVISION_SUBSET, tagged_division_of,
+       [ASM_SMT_TAC [TAGGED_PARTIAL_DIVISION_SUBSET, tagged_division_of,
                        FINE_SUBSET],
         ALL_TAC] THEN
       MATCH_MP_TAC (← MESON [] (← q r"!q. vsum p s = vsum q s /\ norm(vsum q s) < e
@@ -18257,7 +18141,7 @@ def setupINAQ [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) (BINC : 
         MAP_EVERY X_GEN_TAC [← q r"x:real^M", ← q r"k:real^M->bool"] THEN
         DISCH_THEN (CONJUNCTS_THEN2 ASSUME_TAC MP_TAC) THEN ASM_REWRITE_TAC [] THEN
         SUBGOAL_THEN (← q r"(x:real^M) IN k") ASSUME_TAC THENL
-         [ASM_MESON_TAC [TAGGED_DIVISION_OF], ALL_TAC] THEN
+         [ASM_SMT_TAC [TAGGED_DIVISION_OF], ALL_TAC] THEN
         DISCH_THEN (fun th => ASSUME_TAC th THEN MP_TAC th) THEN
         REWRITE_TAC [EXTENSION] THEN DISCH_THEN (MP_TAC o SPEC (← q r"x:real^M")) THEN
         REWRITE_TAC [IN_INTER, NOT_IN_EMPTY] THEN ASM_REWRITE_TAC [] THEN
@@ -18290,11 +18174,11 @@ def setupINAQ [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) (BINC : 
        [EXPAND_TAC "r" THEN SIMP_TAC [SUBSET, FORALL_PAIR_THM, IN_ELIM_PAIR_THM],
         ALL_TAC] THEN
       SUBGOAL_THEN (← q r"FINITE(r:(real^M#(real^M->bool))->bool)") ASSUME_TAC THENL
-       [ASM_MESON_TAC [FINITE_SUBSET], ALL_TAC] THEN
+       [ASM_SMT_TAC [FINITE_SUBSET], ALL_TAC] THEN
       SUBGOAL_THEN (← q r"r tagged_partial_division_of interval[a:real^M,b] /\
                 g0 fine r /\ g1 fine r")
       STRIP_ASSUME_TAC THENL
-       [ASM_MESON_TAC [TAGGED_PARTIAL_DIVISION_SUBSET, FINE_SUBSET],
+       [ASM_SMT_TAC [TAGGED_PARTIAL_DIVISION_SUBSET, FINE_SUBSET],
         ALL_TAC] THEN
       MATCH_MP_TAC (← MESON [] (← q r"!r. vsum q s = vsum r s /\ norm(vsum r s) <= e
                             ==> norm(vsum q s:real^N) <= e")) THEN
@@ -18304,13 +18188,13 @@ def setupINAQ [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) (BINC : 
         MAP_EVERY X_GEN_TAC [← q r"x:real^M", ← q r"k:real^M->bool"] THEN
         DISCH_THEN (CONJUNCTS_THEN2 ASSUME_TAC MP_TAC) THEN ASM_REWRITE_TAC [] THEN
         SUBGOAL_THEN (← q r"(x:real^M) IN k") ASSUME_TAC THENL
-         [ASM_MESON_TAC [tagged_partial_division_of], ALL_TAC] THEN
+         [ASM_SMT_TAC [tagged_partial_division_of], ALL_TAC] THEN
         DISCH_THEN (fun th => ASSUME_TAC th THEN MP_TAC th) THEN
         REWRITE_TAC [SUBSET] THEN DISCH_THEN (MP_TAC o SPEC (← q r"x:real^M")) THEN
         ASM_REWRITE_TAC [IN_ELIM_THM] THEN DISCH_TAC THEN ASM_REWRITE_TAC [] THEN
         REWRITE_TAC [← VECTOR_ARITH (← q r"c - i - (c - j):real^N = j - i")] THEN
         REWRITE_TAC [VECTOR_SUB_EQ] THEN MATCH_MP_TAC INTEGRAL_EQ THEN
-        ASM SET_TAC [],
+        ASM_SMT_TAC [],
         ALL_TAC] THEN
       W (MP_TAC o PART_MATCH (lhand o rand) VSUM_NORM o lhand o snd) THEN
       ASM_REWRITE_TAC [] THEN
@@ -18331,7 +18215,7 @@ def setupINAQ [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) (BINC : 
       SUBGOAL_THEN
        (← q r"FINITE(s:(real^M#(real^M->bool))->bool) /\
     FINITE(t:(real^M#(real^M->bool))->bool)")
-      STRIP_ASSUME_TAC THENL [ASM_MESON_TAC [FINITE_SUBSET], ALL_TAC] THEN
+      STRIP_ASSUME_TAC THENL [ASM_SMT_TAC [FINITE_SUBSET], ALL_TAC] THEN
       SUBGOAL_THEN (← q r"DISJOINT (s:(real^M#(real^M->bool))->bool) t") ASSUME_TAC THENL
        [MAP_EVERY EXPAND_TAC ["s", "t"] THEN
         REWRITE_TAC [EXTENSION, DISJOINT, IN_INTER, FORALL_PAIR_THM,
@@ -18364,7 +18248,7 @@ def setupINAQ [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) (BINC : 
                 t tagged_partial_division_of interval[a:real^M,b] /\
                 g0 fine s /\ g1 fine s /\ g0 fine t /\ g1 fine t")
       STRIP_ASSUME_TAC THENL
-       [ASM_MESON_TAC [TAGGED_PARTIAL_DIVISION_SUBSET, FINE_SUBSET],
+       [ASM_SMT_TAC [TAGGED_PARTIAL_DIVISION_SUBSET, FINE_SUBSET],
         ALL_TAC] THEN
       MATCH_MP_TAC REAL_LE_TRANS THEN EXISTS_TAC
        (← q r"(sum s (\(x:real^M,k). norm(integral k (h:real^M->real^N))) +
@@ -18390,11 +18274,11 @@ def setupINAQ [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) (BINC : 
               ← q r"y:real^M", ← q r"l:real^M->bool", ← q r"i:num", ← q r"c:real"]
              TAGGED_DIVISION_SPLIT_LEFT_INJ) THEN
             ASM_REWRITE_TAC [] THEN ANTS_TAC THENL
-             [ASM_MESON_TAC [TAGGED_PARTIAL_DIVISION_OF_UNION_SELF], ALL_TAC] THEN
+             [ASM_SMT_TAC [TAGGED_PARTIAL_DIVISION_OF_UNION_SELF], ALL_TAC] THEN
             REWRITE_TAC [NORM_EQ_0] THEN
             SUBGOAL_THEN (← q r"?u v:real^M. l = interval[u,v]")
              (REPEAT_TCL CHOOSE_THEN SUBST1_TAC)
-            THENL [ASM_MESON_TAC [tagged_partial_division_of], ALL_TAC] THEN
+            THENL [ASM_SMT_TAC [tagged_partial_division_of], ALL_TAC] THEN
             ASM_SIMP_TAC [INTERVAL_SPLIT, INTEGRAL_NULL],
             DISCH_THEN SUBST1_TAC THEN
             ASM_SIMP_TAC [← GSYM SUM_ADD] THEN MATCH_MP_TAC SUM_LE THEN
@@ -18418,11 +18302,11 @@ def setupINAQ [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) (BINC : 
               ← q r"y:real^M", ← q r"l:real^M->bool", ← q r"i:num", ← q r"c:real"]
              TAGGED_DIVISION_SPLIT_RIGHT_INJ) THEN
             ASM_REWRITE_TAC [] THEN ANTS_TAC THENL
-             [ASM_MESON_TAC [TAGGED_PARTIAL_DIVISION_OF_UNION_SELF], ALL_TAC] THEN
+             [ASM_SMT_TAC [TAGGED_PARTIAL_DIVISION_OF_UNION_SELF], ALL_TAC] THEN
             REWRITE_TAC [NORM_EQ_0] THEN
             SUBGOAL_THEN (← q r"?u v:real^M. l = interval[u,v]")
              (REPEAT_TCL CHOOSE_THEN SUBST1_TAC)
-            THENL [ASM_MESON_TAC [tagged_partial_division_of], ALL_TAC] THEN
+            THENL [ASM_SMT_TAC [tagged_partial_division_of], ALL_TAC] THEN
             ASM_SIMP_TAC [INTERVAL_SPLIT, INTEGRAL_NULL],
             DISCH_THEN SUBST1_TAC THEN
             ASM_SIMP_TAC [← GSYM SUM_ADD] THEN MATCH_MP_TAC SUM_LE THEN
@@ -18437,11 +18321,11 @@ def setupINAQ [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) (BINC : 
             ONCE_REWRITE_TAC [← SET_RULE (← q r"{x | P x} INTER s = s INTER {x | P x}")] THEN
             SUBGOAL_THEN (← q r"?u v:real^M. k = interval[u,v]")
              (REPEAT_TCL CHOOSE_THEN SUBST_ALL_TAC)
-            THENL [ASM_MESON_TAC [tagged_partial_division_of], ALL_TAC] THEN
+            THENL [ASM_SMT_TAC [tagged_partial_division_of], ALL_TAC] THEN
             ASM_SIMP_TAC [INTERVAL_SPLIT] THEN MATCH_MP_TAC INTEGRAL_SPLIT THEN
             ASM_REWRITE_TAC [] THEN MATCH_MP_TAC INTEGRABLE_ON_SUBINTERVAL THEN
             EXISTS_TAC (← q r"interval[a:real^M,b]") THEN
-            ASM_SIMP_TAC [] THEN ASM_MESON_TAC [tagged_partial_division_of]]],
+            ASM_SIMP_TAC [] THEN ASM_SMT_TAC [tagged_partial_division_of]]],
         ALL_TAC] THEN
       SUBGOAL_THEN
        (← q r"!x:real^M k. (x,k) IN r ==> ~(k INTER {x:real^M | x$i = c} = {})")
@@ -18452,10 +18336,10 @@ def setupINAQ [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) (BINC : 
         REWRITE_TAC [IN_ELIM_THM, NOT_IN_EMPTY, IN_INTER, NOT_IMP] THEN
         DISCH_TAC THEN MATCH_MP_TAC CONNECTED_IVT_COMPONENT THEN
         REWRITE_TAC [RIGHT_EXISTS_AND_THM] THEN
-        CONJ_TAC THENL [ALL_TAC, ASM_MESON_TAC [REAL_LE_TOTAL]] THEN
+        CONJ_TAC THENL [ALL_TAC, ASM_SMT_TAC [REAL_LE_TOTAL]] THEN
         SUBGOAL_THEN (← q r"?u v:real^M. k = interval[u,v]")
          (REPEAT_TCL CHOOSE_THEN SUBST_ALL_TAC)
-        THENL [ASM_MESON_TAC [TAGGED_DIVISION_OF], ALL_TAC] THEN
+        THENL [ASM_SMT_TAC [TAGGED_DIVISION_OF], ALL_TAC] THEN
         MATCH_MP_TAC CONVEX_CONNECTED THEN REWRITE_TAC [CONVEX_INTERVAL],
         ALL_TAC] THEN
       MATCH_MP_TAC (← REAL_ARITH
@@ -18470,7 +18354,7 @@ def setupINAQ [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) (BINC : 
            [X_GEN_TAC (← q r"j:num") THEN COND_CASES_TAC THEN
             ASM_SIMP_TAC [REAL_LT_IMP_LE, REAL_LE_REFL],
             EXPAND_TAC "s" THEN REWRITE_TAC [IN_ELIM_PAIR_THM] THEN
-            ASM_MESON_TAC []],
+            ASM_SMT_TAC []],
           REPEAT CONJ_TAC THENL
            [X_GEN_TAC (← q r"j:num") THEN COND_CASES_TAC THEN
             ASM_SIMP_TAC [REAL_LT_IMP_LE, REAL_LE_REFL],
@@ -18482,7 +18366,7 @@ def setupINAQ [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) (BINC : 
             DISCH_TAC THEN MATCH_MP_TAC (← SET_RULE
             (← q r"~(k INTER t = {}) /\ t SUBSET s ==> ~((k INTER s) INTER t = {})")) THEN
             SIMP_TAC [SUBSET, IN_ELIM_THM, REAL_LE_REFL] THEN
-            FIRST_X_ASSUM MATCH_MP_TAC THEN ASM_MESON_TAC []]],
+            FIRST_X_ASSUM MATCH_MP_TAC THEN ASM_SMT_TAC []]],
         MATCH_MP_TAC (← REAL_ARITH
          (← q r"x < e / &3 /\ y < e / &12 /\ z < e / &12 ==> x + y + z <= e / &2")) THEN
         REPEAT CONJ_TAC THEN FIRST_X_ASSUM MATCH_MP_TAC THEN ASM_REWRITE_TAC [] THEN
@@ -18492,7 +18376,7 @@ def setupINAQ [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) (BINC : 
            [X_GEN_TAC (← q r"j:num") THEN COND_CASES_TAC THEN
             ASM_SIMP_TAC [REAL_LT_IMP_LE, REAL_LE_REFL],
             EXPAND_TAC "t" THEN REWRITE_TAC [IN_ELIM_PAIR_THM] THEN
-            ASM_MESON_TAC []],
+            ASM_SMT_TAC []],
           REPEAT CONJ_TAC THENL
            [X_GEN_TAC (← q r"j:num") THEN COND_CASES_TAC THEN
             ASM_SIMP_TAC [REAL_LT_IMP_LE, REAL_LE_REFL],
@@ -18504,7 +18388,7 @@ def setupINAQ [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) (BINC : 
             DISCH_TAC THEN MATCH_MP_TAC (← SET_RULE
             (← q r"~(k INTER t = {}) /\ t SUBSET s ==> ~((k INTER s) INTER t = {})")) THEN
             SIMP_TAC [SUBSET, IN_ELIM_THM, REAL_LE_REFL, real_ge] THEN
-            FIRST_X_ASSUM MATCH_MP_TAC THEN ASM_MESON_TAC []]]] THEN
+            FIRST_X_ASSUM MATCH_MP_TAC THEN ASM_SMT_TAC []]]] THEN
       REWRITE_TAC [tagged_partial_division_of] THEN
       (MATCH_MP_TAC MONO_AND THEN SIMP_TAC [FINITE_IMAGE] THEN
        MATCH_MP_TAC MONO_AND THEN
@@ -18561,7 +18445,7 @@ def setupINAR [HolBase] (D : IntegrationDeps) (BINAL : INAL) (BINAM : INAM) (BIN
   let { IN_INTERVAL, NORM_0, .. } := D.dv.dg.pt.cvx.vec2
   let { NORM_POS_LE, .. } := D.dv.dg.pt.cvx.vec3
   let { VECTOR_NEG_COMPONENT, VECTOR_NEG_NEG, .. } := D.dv.dg.pt.cvx.vec4
-  let { ARITH_RULE, ASM_ARITH_TAC, ASM_MESON_TAC, MESON, REAL_ARITH, SET_RULE, SET_TAC,
+  let { ARITH_RULE, ASM_ARITH_TAC, MESON, REAL_ARITH, SET_RULE, SET_TAC,
         VECTOR_ARITH_TAC, .. } := D.dv.dg.pt.cvx
   let { IN_INTERVAL_REFLECT, .. } := D.qvec
   -- @@SCOPE END
@@ -18730,7 +18614,7 @@ def setupINAR [HolBase] (D : IntegrationDeps) (BINAL : INAL) (BINAM : INAM) (BIN
        [DISJ2_TAC THEN
         MAP_EVERY EXISTS_TAC [← q r"c:real^M", ← q r"d:real^M"] THEN REWRITE_TAC [],
         REWRITE_TAC [FUN_EQ_THM, LE] THEN
-        ASM_MESON_TAC [← ARITH_RULE (← q r"1 <= SUC n")]],
+        ASM_SMT_TAC [← ARITH_RULE (← q r"1 <= SUC n")]],
       DISCH_THEN (MP_TAC o SPEC (← q r"dimindex(:M)")) THEN
       REWRITE_TAC [IN_INTERVAL, LE_REFL] THEN
       MATCH_MP_TAC (← REWRITE_RULE [IMP_CONJ_ALT] EQUIINTEGRABLE_SUBSET) THEN
@@ -18812,7 +18696,7 @@ def setupINAR [HolBase] (D : IntegrationDeps) (BINAL : INAL) (BINAM : INAM) (BIN
        [DISJ2_TAC THEN
         MAP_EVERY EXISTS_TAC [← q r"c:real^M", ← q r"d:real^M"] THEN REWRITE_TAC [],
         REWRITE_TAC [FUN_EQ_THM, LE] THEN
-        ASM_MESON_TAC [← ARITH_RULE (← q r"1 <= SUC n")]],
+        ASM_SMT_TAC [← ARITH_RULE (← q r"1 <= SUC n")]],
       DISCH_THEN (MP_TAC o SPEC (← q r"dimindex(:M)")) THEN
       REWRITE_TAC [IN_INTERVAL, LE_REFL] THEN
       MATCH_MP_TAC (← REWRITE_RULE [IMP_CONJ_ALT] EQUIINTEGRABLE_SUBSET) THEN
@@ -19151,7 +19035,7 @@ def setupINAS [HolBase] (D : IntegrationDeps) (BINE : INE) (BINJ : INJ) (BINK : 
           INTEGRABLE_SUBINTERVAL))] THEN
       FIRST_X_ASSUM (MP_TAC o GEN_REWRITE_RULE I [SUBSET]) THEN
       REWRITE_TAC [FORALL_IN_IMAGE, IN_INTERVAL_1, SUBSET] THEN
-      ASM_MESON_TAC [REAL_LE_REFL, REAL_LE_TRANS]])
+      ASM_SMT_TAC [REAL_LE_REFL, REAL_LE_TRANS]])
 
   pure { INDEFINITE_INTEGRAL_CONTINUOUS, INDEFINITE_INTEGRAL_CONTINUOUS_RIGHT,
          INDEFINITE_INTEGRAL_CONTINUOUS_LEFT, INDEFINITE_INTEGRAL_UNIFORMLY_CONTINUOUS,
@@ -19307,7 +19191,7 @@ def setupINAT [HolBase] (D : IntegrationDeps) (BINA : INA) (BINC : INC) (BINE : 
        (← q r"(!x. P x <=> Q x)
       ==> !x. (if P x then f x else b) = (if Q x then f x else b)")) THEN
       X_GEN_TAC (← q r"x:real^1") THEN REWRITE_TAC [← GSYM REAL_NOT_LE, ← GSYM drop] THEN
-      ASM_MESON_TAC [REAL_LE_TOTAL, REAL_LT_ANTISYM, REAL_LE_TRANS, LIFT_DROP])
+      ASM_SMT_TAC [REAL_LE_TOTAL, REAL_LT_ANTISYM, REAL_LE_TRANS, LIFT_DROP])
     let lemma3 ← prove
      r"!f:real^1->real^N g a b.
           f integrable_on interval[a,b] /\
@@ -19405,7 +19289,7 @@ def setupINAT [HolBase] (D : IntegrationDeps) (BINA : INA) (BINC : INC) (BINE : 
             REWRITE_TAC [FUN_EQ_THM] THEN
             X_GEN_TAC (← q r"x:real^1") THEN
             REWRITE_TAC [← GSYM REAL_NOT_LE, ← GSYM drop] THEN
-            ASM_MESON_TAC [REAL_LE_TOTAL, REAL_LT_ANTISYM,
+            ASM_SMT_TAC [REAL_LE_TOTAL, REAL_LT_ANTISYM,
                            REAL_LE_TRANS, LIFT_DROP],
             REWRITE_TAC [EXTENSION, IN_UNIV, NOT_IN_EMPTY, IN_ELIM_THM] THEN
             DISCH_THEN (DISJ_CASES_THEN2 ASSUME_TAC MP_TAC) THENL
@@ -19564,7 +19448,7 @@ def setupINAT [HolBase] (D : IntegrationDeps) (BINA : INA) (BINC : INC) (BINE : 
           AP_THM_TAC THEN AP_TERM_TAC THEN
           RULE_ASSUM_TAC (REWRITE_RULE
            [IN_INTERVAL_1, INTERVAL_EQ_EMPTY_1, REAL_NOT_LT]) THEN
-          ASM_MESON_TAC [REAL_LE_ANTISYM, REAL_LE_TRANS, REAL_LE_TOTAL],
+          ASM_SMT_TAC [REAL_LE_ANTISYM, REAL_LE_TRANS, REAL_LE_TOTAL],
           ALL_TAC] THEN
         EXISTS_TAC (← q r"a:real^1") THEN ASM_REWRITE_TAC [ENDS_IN_INTERVAL] THEN
         MATCH_MP_TAC HAS_INTEGRAL_EQ THEN
@@ -19685,11 +19569,7 @@ def setupINAU [HolBase] (D : IntegrationDeps) (BINA : INA) (BINC : INC) (BINE : 
                 integral (interval[a,b]) (\x. g x % f x) =
                  g(a) % integral (interval[a,c]) f +
                  g(b) % integral (interval[c,b]) f"
-   (REPEAT GEN_TAC THEN
-    DISCH_THEN (MP_TAC o MATCH_MP SECOND_MEAN_VALUE_THEOREM_FULL) THEN
-    MATCH_MP_TAC MONO_EXISTS THEN X_GEN_TAC (← q r"c:real^1") THEN
-    REPEAT STRIP_TAC THEN ASM_REWRITE_TAC [] THEN
-    FIRST_X_ASSUM (SUBST1_TAC o MATCH_MP INTEGRAL_UNIQUE) THEN REWRITE_TAC [])
+   (SMT_TAC [INTEGRAL_UNIQUE, SECOND_MEAN_VALUE_THEOREM_FULL])
 
   let SECOND_MEAN_VALUE_THEOREM_GEN_FULL ← prove
    r"!f:real^1->real^1 g a b u v.
@@ -19720,9 +19600,9 @@ def setupINAU [HolBase] (D : IntegrationDeps) (BINA : INA) (BINC : INC) (BINE : 
     ASM_REWRITE_TAC [VECTOR_MUL_LZERO, VECTOR_ADD_LID] THEN ANTS_TAC THENL
      [MAP_EVERY X_GEN_TAC [← q r"x:real^1", ← q r"y:real^1"] THEN
       ASM_CASES_TAC (← q r"x:real^1 = a") THEN ASM_REWRITE_TAC [] THENL
-       [ASM_MESON_TAC [REAL_LE_REFL, INTERVAL_CASES_1], ALL_TAC] THEN
+       [ASM_SMT_TAC [REAL_LE_REFL, INTERVAL_CASES_1], ALL_TAC] THEN
       ASM_CASES_TAC (← q r"y:real^1 = b") THEN ASM_REWRITE_TAC [] THENL
-       [ASM_MESON_TAC [REAL_LE_REFL, INTERVAL_CASES_1], ALL_TAC] THEN
+       [ASM_SMT_TAC [REAL_LE_REFL, INTERVAL_CASES_1], ALL_TAC] THEN
       REPEAT (COND_CASES_TAC THEN ASM_SIMP_TAC []) THEN
       RULE_ASSUM_TAC (REWRITE_RULE [← GSYM DROP_EQ]) THEN
       REWRITE_TAC [IN_INTERVAL_1] THEN ASM_REAL_ARITH_TAC,
@@ -19777,11 +19657,7 @@ def setupINAU [HolBase] (D : IntegrationDeps) (BINA : INA) (BINC : INC) (BINE : 
         ==> ?c. c IN interval [a,b] /\
                 integral (interval[a,b]) (\x. g x % f x) =
                 g(b) % integral (interval[c,b]) f"
-   (REPEAT GEN_TAC THEN
-    DISCH_THEN (MP_TAC o MATCH_MP SECOND_MEAN_VALUE_THEOREM_BONNET_FULL) THEN
-    MATCH_MP_TAC MONO_EXISTS THEN X_GEN_TAC (← q r"c:real^1") THEN
-    REPEAT STRIP_TAC THEN ASM_REWRITE_TAC [] THEN
-    FIRST_X_ASSUM (SUBST1_TAC o MATCH_MP INTEGRAL_UNIQUE) THEN REWRITE_TAC [])
+   (SMT_TAC [INTEGRAL_UNIQUE, SECOND_MEAN_VALUE_THEOREM_BONNET_FULL])
 
   let INTEGRABLE_INCREASING_PRODUCT ← prove
    r"!f:real^1->real^N g a b.
@@ -20189,9 +20065,7 @@ def setupINAV [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) (BINW : 
                       ==> sum d (\k. norm(f(interval_upperbound k) -
                                      f(interval_lowerbound k))) <= B)
                   ==> vector_variation (interval[a,b]) f <= B)"
-   (REPEAT GEN_TAC THEN DISCH_TAC THEN
-    MATCH_MP_TAC HAS_BOUNDED_VARIATION_WORKS_ON_ELEMENTARY THEN
-    ASM_MESON_TAC [ELEMENTARY_INTERVAL])
+   (SMT_TAC [ELEMENTARY_INTERVAL, HAS_BOUNDED_VARIATION_WORKS_ON_ELEMENTARY])
 
   let HAS_BOUNDED_VECTOR_VARIATION_ON_INTERVAL_GEN ← prove
    r"!f:real^1->real^N s c.
@@ -20211,9 +20085,7 @@ def setupINAV [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) (BINW : 
              !a b. interval[a,b] SUBSET s
                    ==> f has_bounded_variation_on interval[a,b] /\
                        vector_variation (interval[a,b]) f <= c)"
-   (REWRITE_TAC [HAS_BOUNDED_VECTOR_VARIATION_ON_INTERVAL] THEN
-    ASM_SIMP_TAC [HAS_BOUNDED_VECTOR_VARIATION_ON_INTERVAL_GEN] THEN
-    MESON_TAC [])
+   (SMT_TAC [HAS_BOUNDED_VECTOR_VARIATION_ON_INTERVAL, HAS_BOUNDED_VECTOR_VARIATION_ON_INTERVAL_GEN])
 
   let HAS_BOUNDED_VARIATION_ON_EQ ← prove
    r"!f g:real^1->real^N s.
@@ -20225,7 +20097,7 @@ def setupINAV [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) (BINW : 
     MATCH_MP_TAC (← REWRITE_RULE [IMP_CONJ] HAS_BOUNDED_SETVARIATION_ON_EQ) THEN
     SIMP_TAC [INTERVAL_UPPERBOUND, INTERVAL_LOWERBOUND,
               ← GSYM INTERVAL_NE_EMPTY] THEN
-    ASM_MESON_TAC [ENDS_IN_INTERVAL, SUBSET])
+    ASM_SMT_TAC [ENDS_IN_INTERVAL, SUBSET])
 
   let VECTOR_VARIATION_EQ ← prove
    r"!f g:real^1->real^N s.
@@ -20235,7 +20107,7 @@ def setupINAV [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) (BINW : 
     MATCH_MP_TAC SET_VARIATION_EQ THEN
     SIMP_TAC [INTERVAL_UPPERBOUND, INTERVAL_LOWERBOUND,
               ← GSYM INTERVAL_NE_EMPTY] THEN
-    ASM_MESON_TAC [ENDS_IN_INTERVAL, SUBSET])
+    ASM_SMT_TAC [ENDS_IN_INTERVAL, SUBSET])
 
   let HAS_BOUNDED_VARIATION_ISOMETRIC ← prove
    r"!f g:real^1->real^N s.
@@ -20313,7 +20185,7 @@ def setupINAV [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) (BINW : 
       MAP_EVERY X_GEN_TAC [← q r"a:real^1", ← q r"b:real^1"] THEN STRIP_TAC THEN
       FIRST_X_ASSUM (MP_TAC o SPECL [← q r"a:real^1", ← q r"b:real^1"]) THEN
       ASM_REWRITE_TAC [] THEN STRIP_TAC THEN ASM_REWRITE_TAC [] THEN
-      ASM_MESON_TAC [IMAGE_EQ_EMPTY],
+      ASM_SMT_TAC [IMAGE_EQ_EMPTY],
       ALL_TAC] THEN
     REWRITE_TAC [] THEN GEN_REWRITE_TAC LAND_CONV [AND_FORALL_THM] THEN
     DISCH_THEN (fun th => tactic_of do
@@ -20365,7 +20237,7 @@ def setupINAV [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) (BINW : 
       REWRITE_TAC [FORALL_DROP, LIFT_DROP] THEN ASM_MESON_TAC [],
       ASM_SIMP_TAC [INTERVAL_LOWERBOUND_NONEMPTY,
                     INTERVAL_UPPERBOUND_NONEMPTY] THEN
-      ASM_MESON_TAC [ENDS_IN_INTERVAL, SUBSET]])
+      ASM_SMT_TAC [ENDS_IN_INTERVAL, SUBSET]])
 
   let HAS_BOUNDED_VARIATION_ON_LIFT_ABS ← prove
    r"!f:real^1->real.
@@ -20398,7 +20270,7 @@ def setupINAV [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) (BINW : 
       REWRITE_TAC [FORALL_DROP, LIFT_DROP] THEN ASM_MESON_TAC [],
       ASM_SIMP_TAC [INTERVAL_LOWERBOUND_NONEMPTY,
                     INTERVAL_UPPERBOUND_NONEMPTY] THEN
-      ASM_MESON_TAC [ENDS_IN_INTERVAL, SUBSET]])
+      ASM_SMT_TAC [ENDS_IN_INTERVAL, SUBSET]])
 
   let VECTOR_VARIATION_COMPONENT_LE ← prove
    r"!f:real^1->real^N s i.
@@ -20727,7 +20599,7 @@ def setupINAW [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) (BINW : 
     ASM_SIMP_TAC [← GSYM dist, DIST_PASTECART_LE, SUM_LE] THEN
     ASM_SIMP_TAC [SUM_ADD] THEN MATCH_MP_TAC REAL_LE_ADD2 THEN
     CONJ_TAC THEN REWRITE_TAC [dist] THEN
-    ASM_MESON_TAC [HAS_BOUNDED_VARIATION_WORKS])
+    ASM_SMT_TAC [HAS_BOUNDED_VARIATION_WORKS])
 
   let BOUNDED_VARIATION_FROM_PASTECART ← prove
    r"!f:real^1->real^N g:real^1->real^P s.
@@ -20837,7 +20709,7 @@ def setupINAW [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) (BINW : 
                              f(interval_lowerbound k)))") THEN
     CONJ_TAC THENL
      [ALL_TAC,
-      MATCH_MP_TAC REAL_LE_ADD2 THEN ASM_MESON_TAC [REAL_LE_LMUL_EQ]] THEN
+      MATCH_MP_TAC REAL_LE_ADD2 THEN ASM_SMT_TAC [REAL_LE_LMUL_EQ]] THEN
     FIRST_ASSUM (ASSUME_TAC o MATCH_MP DIVISION_OF_FINITE) THEN
     ASM_SIMP_TAC [← GSYM SUM_LMUL, ← GSYM SUM_ADD] THEN
     MATCH_MP_TAC SUM_LE THEN ASM_REWRITE_TAC [] THEN
@@ -20860,8 +20732,8 @@ def setupINAW [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) (BINW : 
     MATCH_MP_TAC REAL_LE_RMUL THEN REWRITE_TAC [NORM_POS_LE] THEN
     MATCH_MP_TAC REAL_LT_IMP_LE THEN FIRST_X_ASSUM MATCH_MP_TAC THEN
     (SUBGOAL_THEN (← q r"interval[u:real^1,v] SUBSET s") MP_TAC THENL
-     [ASM_MESON_TAC [division_of, SUBSET_TRANS], ALL_TAC]) THEN
-    ASM_MESON_TAC [SUBSET, ENDS_IN_INTERVAL])
+     [ASM_SMT_TAC [division_of, SUBSET_TRANS], ALL_TAC]) THEN
+    ASM_SMT_TAC [SUBSET, ENDS_IN_INTERVAL])
 
   let HAS_BOUNDED_VARIATION_ON_MUL ← prove
    r"!f g:real^1->real^N s.
@@ -21227,7 +21099,7 @@ def setupINAX [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) (BINF : 
             REPEAT STRIP_TAC THEN FIRST_X_ASSUM (MP_TAC o MATCH_MP (← SET_RULE
              (← q r"~(s SUBSET t) ==> s SUBSET closure t
                 ==> ?x. x IN (closure t DIFF t) /\ x IN s"))) THEN
-            ANTS_TAC THENL [ASM_MESON_TAC [division_of, SUBSET], ALL_TAC] THEN
+            ANTS_TAC THENL [ASM_SMT_TAC [division_of, SUBSET], ALL_TAC] THEN
             REWRITE_TAC [frontier] THEN
             MP_TAC (← ISPEC (← q r"s:real^1->bool") INTERIOR_SUBSET) THEN ASM SET_TAC [],
             TRANS_TAC LE_TRANS (← q r"CARD(frontier s:real^1->bool) * 2") THEN
@@ -21301,7 +21173,7 @@ def setupINAX [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) (BINF : 
        [FIRST_X_ASSUM (MATCH_MP_TAC o MATCH_MP (← SET_RULE
          (← q r"s INTER t = {} ==> u SUBSET s /\ u SUBSET t ==> u = {}"))) THEN
         CONJ_TAC THEN MATCH_MP_TAC SUBSET_INTERIOR THEN
-        RULE_ASSUM_TAC (REWRITE_RULE [division_of]) THEN ASM SET_TAC [],
+        RULE_ASSUM_TAC (REWRITE_RULE [division_of]) THEN ASM_SMT_TAC [],
         REWRITE_TAC [INTERIOR_INTERVAL, INTERVAL_EQ_EMPTY_1] THEN
         RULE_ASSUM_TAC (REWRITE_RULE [INTERVAL_NE_EMPTY_1]) THEN
         ASM_REWRITE_TAC [← GSYM REAL_LE_ANTISYM]]])
@@ -21450,7 +21322,7 @@ def setupINAY [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) (BINAV :
       (!s t. P s /\ Q t ==> R s t)
       ==> !s t. (P s \/ P t) /\ (Q s \/ Q t) ==> R s t")) THEN
       REPEAT CONJ_TAC THENL
-       [MESON_TAC [REAL_ADD_SYM, UNION_COMM, INTER_COMM],
+       [SMT_TAC [REAL_ADD_SYM, UNION_COMM, INTER_COMM],
         REPEAT STRIP_TAC THEN UNDISCH_TAC (← q r"~(t:real^1->bool = {})") THEN
         GEN_REWRITE_TAC LAND_CONV [← GSYM MEMBER_NOT_EMPTY] THEN
         DISCH_THEN (X_CHOOSE_TAC (← q r"q:real^1")) THEN
@@ -21555,16 +21427,16 @@ def setupINAY [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) (BINAV :
        REPEAT (DISCH_THEN (CONJUNCTS_THEN2 ASSUME_TAC MP_TAC)) THEN
        DISCH_THEN (MP_TAC o AP_TERM (← q r"interior:(real^1->bool)->real^1->bool")) THEN
        SUBGOAL_THEN (← q r"interior i INTER interior j:real^1->bool = {}") MP_TAC THENL
-        [ASM_MESON_TAC [division_of], REWRITE_TAC [IMP_IMP]] THEN
+        [ASM_SMT_TAC [division_of], REWRITE_TAC [IMP_IMP]] THEN
        DISCH_THEN (MP_TAC o MATCH_MP (← SET_RULE
         (← q r"i INTER j = {} /\ i' = j'
        ==> (i' SUBSET i \/ i' = {}) /\ (j' SUBSET j \/ j' = {})
        ==> i' = {}"))) THEN
-       ANTS_TAC THENL [ASM_MESON_TAC [SUBSET_INTERIOR], ALL_TAC] THEN
+       ANTS_TAC THENL [ASM_SMT_TAC [SUBSET_INTERIOR], ALL_TAC] THEN
        MATCH_MP_TAC (← SET_RULE
         (← q r"~(s = {}) /\ (interior s = {} /\ ~(s = {}) ==> P)
        ==> interior s = {} ==> P")) THEN
-       CONJ_TAC THENL [ASM_MESON_TAC [], ALL_TAC] THEN
+       CONJ_TAC THENL [ASM_SMT_TAC [], ALL_TAC] THEN
        FIRST_X_ASSUM (MP_TAC o SPEC (← q r"i:real^1->bool")) THEN
        ASM_REWRITE_TAC [] THEN DISCH_THEN
         (REPEAT_TCL CONJUNCTS_THEN ASSUME_TAC o CONJUNCT2 o CONJUNCT2) THEN
@@ -21589,11 +21461,11 @@ def setupINAY [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) (BINAV :
     X_GEN_TAC (← q r"j:real^1->bool") THEN REPEAT DISCH_TAC THEN
     FIRST_X_ASSUM (STRIP_ASSUME_TAC o GEN_REWRITE_RULE I [division_of]) THEN
     FIRST_X_ASSUM (MP_TAC o SPECL [← q r"i:real^1->bool", ← q r"j:real^1->bool"]) THEN
-    ASM_REWRITE_TAC [] THEN (ANTS_TAC THENL [ASM_MESON_TAC [], ALL_TAC]) THEN
+    ASM_REWRITE_TAC [] THEN (ANTS_TAC THENL [ASM_SMT_TAC [], ALL_TAC]) THEN
     MATCH_MP_TAC (← SET_RULE
      (← q r"(s' SUBSET s \/ s' = {}) /\ (t' SUBSET t \/ t' = {})
     ==> s INTER t = {} ==> s' INTER t' = {}")) THEN
-    ASM_MESON_TAC [SUBSET_INTERIOR]))
+    ASM_SMT_TAC [SUBSET_INTERIOR]))
 
   let HAS_BOUNDED_VARIATION_ON_SPLIT ← prove
    r"!f:real^1->real^N s a.
@@ -21651,7 +21523,7 @@ def setupINAY [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) (BINAV :
        [REWRITE_TAC [← SET_RULE (← q r"{x | x IN s /\ P x} = s INTER {x | P x}")] THEN
         CONJ_TAC THEN MATCH_MP_TAC IS_INTERVAL_INTER THEN
         ASM_REWRITE_TAC [] THEN REWRITE_TAC [IS_INTERVAL_1_CASES] THEN
-        MESON_TAC [],
+        SMT_TAC [],
         CONJ_TAC THENL
          [REWRITE_TAC [← SET_RULE
            (← q r"{x | x IN s /\ P x} INTER {x | x IN s /\ Q x} = {} <=>
@@ -21748,7 +21620,7 @@ def setupINAZ [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) (BINAV :
   let { IN_INTERVAL_1, INTERVAL_EQ_EMPTY_1, INTERVAL_NE_EMPTY_1,
         INTERVAL_SUBSET_IS_INTERVAL, IS_INTERVAL_1, .. } := D.dv.dg.pt.cvx.top4
   let { SEGMENT_1, SEGMENT_SYM, .. } := D.dv.dg.pt.cvx.top5
-  let { ASM_REAL_ARITH_TAC, MESON_TAC, REAL_ARITH, REAL_ARITH_TAC, SET_RULE, SET_TAC, .. }
+  let { ASM_REAL_ARITH_TAC, REAL_ARITH, REAL_ARITH_TAC, SET_RULE, SET_TAC, .. }
         := D.dv.dg.pt.cvx
   let { CONVEX_INTER, .. } := D.dv.dg.pt.qcvx2
   let { IS_INTERVAL_CONVEX_1, .. } := D.dv.dg.pt.qcvx3
@@ -21774,7 +21646,7 @@ def setupINAZ [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) (BINAV :
        [REWRITE_TAC [← SET_RULE (← q r"{x | x IN s /\ P x} = s INTER {x | P x}")] THEN
         MATCH_MP_TAC IS_INTERVAL_INTER THEN
         ASM_REWRITE_TAC [] THEN REWRITE_TAC [IS_INTERVAL_1_CASES] THEN
-        REWRITE_TAC [EXISTS_DROP] THEN MESON_TAC [],
+        REWRITE_TAC [EXISTS_DROP] THEN SMT_TAC [],
         FIRST_X_ASSUM (MATCH_MP_TAC o MATCH_MP
            (← REWRITE_RULE [IMP_CONJ] HAS_BOUNDED_VARIATION_ON_SUBSET)) THEN
         SET_TAC []],
@@ -21809,7 +21681,7 @@ def setupINAZ [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) (BINAV :
        [REWRITE_TAC [← SET_RULE (← q r"{x | x IN s /\ P x} = s INTER {x | P x}")] THEN
         MATCH_MP_TAC IS_INTERVAL_INTER THEN
         ASM_REWRITE_TAC [] THEN REWRITE_TAC [IS_INTERVAL_1_CASES] THEN
-        REWRITE_TAC [EXISTS_DROP] THEN MESON_TAC [],
+        REWRITE_TAC [EXISTS_DROP] THEN SMT_TAC [],
         FIRST_X_ASSUM (MATCH_MP_TAC o MATCH_MP
            (← REWRITE_RULE [IMP_CONJ] HAS_BOUNDED_VARIATION_ON_SUBSET)) THEN
         SET_TAC []],
@@ -22046,7 +21918,7 @@ def setupINBA [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) (BINH : 
         TRANS_TAC SUBSET_TRANS (← q r"t:real^1->bool") THEN ASM_REWRITE_TAC [] THEN
         TRANS_TAC SUBSET_TRANS (← q r"UNIONS d:real^1->bool") THEN CONJ_TAC THENL
          [MATCH_MP_TAC SUBSET_UNIONS THEN ASM SET_TAC [],
-          ASM_MESON_TAC [division_of, SUBSET_REFL]]],
+          ASM_SMT_TAC [division_of, SUBSET_REFL]]],
       MATCH_MP_TAC (← REAL_ARITH (← q r"y:real = x ==> x <= b ==> y <= b")) THEN
       MATCH_MP_TAC SUM_SUPERSET THEN EXPAND_TAC "d'" THEN
       REWRITE_TAC [SUBSET_RESTRICT, IN_ELIM_THM, ← TAUT
@@ -22083,7 +21955,7 @@ def setupINBA [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) (BINH : 
         pure (REWRITE_TAC [← MATCH_MP FORALL_IN_DIVISION_NONEMPTY th])) THEN
       SIMP_TAC [INTERVAL_LOWERBOUND_NONEMPTY, INTERVAL_UPPERBOUND_NONEMPTY] THEN
       REWRITE_TAC [IN_INTER] THEN
-      ASM_MESON_TAC [division_of, ENDS_IN_INTERVAL, SUBSET, INTERVAL_NE_EMPTY_1],
+      ASM_SMT_TAC [division_of, ENDS_IN_INTERVAL, SUBSET, INTERVAL_NE_EMPTY_1],
       EXPAND_TAC "d" THEN REWRITE_TAC [FORALL_IN_IMAGE, IN_INTER] THEN
       STRIP_TAC] THEN
     SUBGOAL_THEN
@@ -22201,13 +22073,13 @@ def setupINBA [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) (BINH : 
       pure (REWRITE_TAC [← MATCH_MP FORALL_IN_DIVISION th])) THEN
     MAP_EVERY X_GEN_TAC [← q r"u:real^1", ← q r"v:real^1"] THEN DISCH_TAC THEN
     SUBGOAL_THEN (← q r"~(interval[u:real^1,v] = {})") ASSUME_TAC THENL
-     [ASM_MESON_TAC [division_of], ALL_TAC] THEN
+     [ASM_SMT_TAC [division_of], ALL_TAC] THEN
      RULE_ASSUM_TAC (REWRITE_RULE [INTERVAL_EQ_EMPTY_1, REAL_NOT_LT]) THEN
     ASM_SIMP_TAC [DROP_SUB, INTERVAL_LOWERBOUND_1, INTERVAL_UPPERBOUND_1] THEN
     MATCH_MP_TAC (← REAL_ARITH (← q r"x <= y ==> abs(y - x) = y - x")) THEN
     FIRST_X_ASSUM MATCH_MP_TAC THEN REWRITE_TAC [IN_INTERVAL_1] THEN
     SUBGOAL_THEN (← q r"interval[u:real^1,v] SUBSET interval[a,b]") MP_TAC THENL
-     [ASM_MESON_TAC [division_of], REWRITE_TAC [SUBSET_INTERVAL_1]] THEN
+     [ASM_SMT_TAC [division_of], REWRITE_TAC [SUBSET_INTERVAL_1]] THEN
     ASM_REAL_ARITH_TAC)
 
   let DECREASING_VECTOR_VARIATION ← prove
@@ -22227,11 +22099,7 @@ def setupINBA [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) (BINH : 
   let VECTOR_VARIATION_ID ← prove
    r"!a b. vector_variation (interval[a,b]) (\x. x) =
          if interval[a,b] = {} then &0 else drop b - drop a"
-   (REPEAT GEN_TAC THEN COND_CASES_TAC THEN
-    ASM_REWRITE_TAC [VECTOR_VARIATION_ON_EMPTY] THEN
-    W (MP_TAC o PART_MATCH (lhand o rand) INCREASING_VECTOR_VARIATION o
-      lhand o snd) THEN
-    ASM_SIMP_TAC [])
+   (SMT_TAC [INCREASING_VECTOR_VARIATION, VECTOR_VARIATION_ON_EMPTY])
 
   pure { HAS_BOUNDED_VARIATION_NONTRIVIAL, INCREASING_BOUNDED_VARIATION_GEN,
          DECREASING_BOUNDED_VARIATION_GEN, INCREASING_BOUNDED_VARIATION,
@@ -22538,7 +22406,7 @@ def setupINBB [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) (BINW : 
         pure (GEN_REWRITE_TAC I [← MATCH_MP FORALL_IN_DIVISION th])) THEN
       MAP_EVERY X_GEN_TAC [← q r"u:real^1", ← q r"v:real^1"] THEN DISCH_TAC THEN
       SUBGOAL_THEN (← q r"drop u <= drop v") ASSUME_TAC THENL
-       [ASM_MESON_TAC [INTERVAL_NE_EMPTY_1, division_of], ALL_TAC] THEN
+       [ASM_SMT_TAC [INTERVAL_NE_EMPTY_1, division_of], ALL_TAC] THEN
       ASM_REWRITE_TAC [o_THM, REFLECT_INTERVAL] THEN
       ASM_SIMP_TAC [INTERVAL_UPPERBOUND_1, INTERVAL_LOWERBOUND_1,
                     DROP_NEG, REAL_LE_NEG2] THEN
@@ -22659,7 +22527,7 @@ def setupINBC [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) (BINAV :
      [← q r"D:(real^1->bool)->bool", ← q r"UNIONS D:real^1->bool"] o CONJUNCT1) THEN
     ANTS_TAC THENL
      [REWRITE_TAC [division_of, UNIONS_SUBSET, ← GSYM CONJ_ASSOC] THEN
-      CONJ_TAC THENL [ASM_MESON_TAC [FINITE_IMAGE, division_of], ALL_TAC] THEN
+      CONJ_TAC THENL [ASM_SMT_TAC [FINITE_IMAGE, division_of], ALL_TAC] THEN
       EXPAND_TAC "D" THEN
       REWRITE_TAC [IMP_CONJ, RIGHT_FORALL_IMP_THM, FORALL_IN_IMAGE] THEN
       FIRST_ASSUM (fun th => tactic_of do
@@ -22699,7 +22567,7 @@ def setupINBC [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) (BINAV :
           REPEAT (DISCH_THEN (fun th => tactic_of do
             pure (STRIP_ASSUME_TAC (← REWRITE_RULE [SUBSET]
               (← CONJUNCT1 th))))) THEN
-          ASM_MESON_TAC [ENDS_IN_INTERVAL],
+          ASM_SMT_TAC [ENDS_IN_INTERVAL],
           FIRST_ASSUM (MP_TAC o elc 2 o REWRITE_RULE [division_of]) THEN
           DISCH_THEN (MP_TAC o SPECL
              [← q r"interval[u:real^1,v]", ← q r"interval[x:real^1,y]"]) THEN
@@ -22726,7 +22594,7 @@ def setupINBC [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) (BINAV :
       W (MP_TAC o PART_MATCH (lhs o rand) SUM_IMAGE_NONZERO o
         lhand o lhand o snd) THEN
       REWRITE_TAC [] THEN ANTS_TAC THENL
-       [CONJ_TAC THENL [ASM_MESON_TAC [FINITE_IMAGE, division_of], ALL_TAC] THEN
+       [CONJ_TAC THENL [ASM_SMT_TAC [FINITE_IMAGE, division_of], ALL_TAC] THEN
         REWRITE_TAC [IMP_CONJ, RIGHT_FORALL_IMP_THM, FORALL_IN_IMAGE] THEN
         FIRST_ASSUM (fun th => tactic_of do
           pure (ONCE_REWRITE_TAC [← MATCH_MP FORALL_IN_DIVISION_NONEMPTY th])) THEN
@@ -22747,7 +22615,7 @@ def setupINBC [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) (BINAV :
           REPEAT (DISCH_THEN (fun th => tactic_of do
             pure (STRIP_ASSUME_TAC (← REWRITE_RULE [SUBSET]
               (← CONJUNCT1 th))))) THEN
-          ASM_MESON_TAC [ENDS_IN_INTERVAL],
+          ASM_SMT_TAC [ENDS_IN_INTERVAL],
           ASM_REWRITE_TAC [EQ_INTERVAL] THEN
           RULE_ASSUM_TAC (REWRITE_RULE [INTERVAL_NE_EMPTY_1]) THEN
           ASM_SIMP_TAC [INTERVAL_LOWERBOUND_NONEMPTY, INTERVAL_NE_EMPTY_1,
@@ -22765,7 +22633,7 @@ def setupINBC [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) (BINAV :
           ASM_CASES_TAC (← q r"(f:real^1->real^1) y = f x") THEN ASM_REWRITE_TAC [] THEN
           REWRITE_TAC [INTERIOR_INTERVAL, DISJOINT_INTERVAL_1] THEN
           ASM_SIMP_TAC [← REAL_ARITH (← q r"x <= y ==> (y <= x <=> x = y)"), DROP_EQ] THEN
-          ASM_MESON_TAC []],
+          ASM_SMT_TAC []],
         DISCH_THEN SUBST1_TAC THEN MATCH_MP_TAC (← REAL_ARITH
          (← q r"x = y ==> x <= a ==> y <= a")) THEN
         MATCH_MP_TAC SUM_EQ THEN
@@ -23058,7 +22926,7 @@ def setupINBD [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) (BINH : 
   let { BOUNDED_POS, BOUNDED_SUBSET, .. } := D.dv.dg.pt.cvx.top1
   let { IN_INTERVAL_1, INTERVAL_EQ_EMPTY_1, INTERVAL_NE_EMPTY_1, .. } := D.dv.dg.pt.cvx.top4
   let { SEGMENT_1, .. } := D.dv.dg.pt.cvx.top5
-  let { ASM_MESON_TAC, ASM_REAL_ARITH_TAC, MESON, MESON_TAC, NORM_ARITH, REAL_ARITH,
+  let { ASM_MESON_TAC, ASM_REAL_ARITH_TAC, MESON, NORM_ARITH, REAL_ARITH,
         REAL_ARITH_TAC, SET_RULE, SET_TAC, VECTOR_ARITH, .. } := D.dv.dg.pt.cvx
   let { BOUNDED_INTERVAL, .. } := D.dv.dg.pt.qtop
   let { BOUNDED_UNION, .. } := D.dv.dg.qtopology1
@@ -23182,7 +23050,7 @@ def setupINBD [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) (BINH : 
                     ==> norm(f x - f y) <= B * norm(x - y)))"
    (REPEAT STRIP_TAC THEN EQ_TAC THEN STRIP_TAC THEN
     REWRITE_TAC [FORALL_LIFT] THEN MATCH_MP_TAC REAL_WLOG_LE THEN
-    (CONJ_TAC THENL [MESON_TAC [NORM_SUB, REAL_ABS_SUB], ALL_TAC]) THEN
+    (CONJ_TAC THENL [SMT_TAC [NORM_SUB, REAL_ABS_SUB], ALL_TAC]) THEN
     REWRITE_TAC [FORALL_DROP, LIFT_DROP] THEN
     MAP_EVERY X_GEN_TAC [← q r"x:real^1", ← q r"y:real^1"] THEN
     REWRITE_TAC [IN_INTERVAL_1] THEN REPEAT STRIP_TAC THENL
@@ -23289,7 +23157,7 @@ def setupINBD [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) (BINH : 
         ASM_REWRITE_TAC [] THEN
         REWRITE_TAC [← SET_RULE (← q r"{x | x IN s /\ P x} = s INTER {x | P x}")] THEN
         MATCH_MP_TAC IS_INTERVAL_INTER THEN ASM_REWRITE_TAC [] THEN
-        REWRITE_TAC [IS_INTERVAL_1_CASES, real_ge] THEN MESON_TAC [],
+        REWRITE_TAC [IS_INTERVAL_1_CASES, real_ge] THEN SMT_TAC [],
         MATCH_MP_TAC IMAGE_SUBSET THEN
         SIMP_TAC [SUBSET, IN_ELIM_THM, IN_UNION] THEN REAL_ARITH_TAC],
       REWRITE_TAC [BOUNDED_POS, FORALL_IN_IMAGE] THEN
@@ -23313,7 +23181,7 @@ def setupINBD [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) (BINH : 
     REPEAT (ANTS_TAC THENL
      [CONJ_TAC THENL [MATCH_MP_TAC DIVISION_OF_SUBSET, ASM SET_TAC []] THEN
       EXISTS_TAC (← q r"d:(real^1->bool)->bool") THEN
-      CONJ_TAC THENL [ASM_MESON_TAC [DIVISION_OF_UNION_SELF], ASM SET_TAC []],
+      CONJ_TAC THENL [ASM_SMT_TAC [DIVISION_OF_UNION_SELF], ASM_SMT_TAC []],
       ONCE_REWRITE_TAC [← TAUT (← q r"p ==> q ==> r <=> q ==> p ==> r")]]) THEN
     FIRST_ASSUM (ASSUME_TAC o MATCH_MP DIVISION_OF_FINITE) THEN
     MATCH_MP_TAC (← REAL_ARITH
@@ -23354,7 +23222,7 @@ def setupINBD [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) (BINH : 
       SUBST1_TAC (← MESON [EXP_1, DIMINDEX_1] (← q r"2 = 2 EXP dimindex(:1)")) THEN
       CONJ_TAC THENL
        [ALL_TAC,
-        MATCH_MP_TAC DIVISION_COMMON_POINT_BOUND THEN ASM_MESON_TAC []] THEN
+        MATCH_MP_TAC DIVISION_COMMON_POINT_BOUND THEN ASM_SMT_TAC []] THEN
       GEN_REWRITE_TAC I [SUBSET] THEN MAP_EVERY EXPAND_TAC ["dl", "dr"] THEN
       SIMP_TAC [IN_DIFF, IMP_CONJ, IN_ELIM_THM, IN_UNION] THEN
       FIRST_ASSUM (fun th => tactic_of do
@@ -23363,7 +23231,7 @@ def setupINBD [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) (BINH : 
       REWRITE_TAC [← SET_RULE (← q r"{x | x IN s /\ P x} = s INTER {x | P x}")] THEN
       MAP_EVERY X_GEN_TAC [← q r"u:real^1", ← q r"v:real^1"] THEN STRIP_TAC THEN
       SUBGOAL_THEN (← q r"interval[u:real^1,v] SUBSET s") ASSUME_TAC THENL
-       [ASM_MESON_TAC [division_of, SUBSET], ASM_REWRITE_TAC [SUBSET_INTER]] THEN
+       [ASM_SMT_TAC [division_of, SUBSET], ASM_REWRITE_TAC [SUBSET_INTER]] THEN
       REWRITE_TAC [CONTENT_EQ_0_1, IN_INTERVAL_1, SUBSET, IN_ELIM_THM] THEN
       REWRITE_TAC [LIFT_DROP] THEN REAL_ARITH_TAC,
       ALL_TAC] THEN
@@ -23376,7 +23244,7 @@ def setupINBD [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) (BINH : 
       SIMP_TAC [INTERVAL_LOWERBOUND_NONEMPTY, INTERVAL_UPPERBOUND_NONEMPTY] THEN
       REPEAT STRIP_TAC THEN MATCH_MP_TAC (← NORM_ARITH
        (← q r"norm(x:real^N) <= d /\ norm y <= d ==> norm(x - y) <= &2 * d")) THEN
-      ASM_MESON_TAC [division_of, SUBSET, ENDS_IN_INTERVAL],
+      ASM_SMT_TAC [division_of, SUBSET, ENDS_IN_INTERVAL],
       ASM_SIMP_TAC [REAL_MUL_ASSOC, REAL_LE_RMUL_EQ] THEN
       REWRITE_TAC [← REAL_ARITH (← q r"x * &2 <= &4 <=> x <= &2")] THEN
       ASM_REWRITE_TAC [REAL_OF_NUM_LE]])
@@ -23510,18 +23378,18 @@ def setupINBE [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) (BINW : 
       MAP_EVERY X_GEN_TAC [← q r"a:real^1", ← q r"b:real^1"] THEN STRIP_TAC THEN
       MATCH_MP_TAC LIM_NORM THEN MATCH_MP_TAC LIM_SUB THEN
       SUBGOAL_THEN (← q r"interval[a:real^1,b] SUBSET s") ASSUME_TAC THENL
-       [RULE_ASSUM_TAC (REWRITE_RULE [division_of]) THEN ASM SET_TAC [],
+       [RULE_ASSUM_TAC (REWRITE_RULE [division_of]) THEN ASM_SMT_TAC [],
         ALL_TAC] THEN
       CONJ_TAC THENL
        [SUBGOAL_THEN (← q r"(f:real^1->real^N) continuous (at b within s)") MP_TAC THENL
          [FIRST_ASSUM (MATCH_MP_TAC o GEN_REWRITE_RULE I
            [CONTINUOUS_ON_EQ_CONTINUOUS_WITHIN]) THEN
-          ASM_MESON_TAC [ENDS_IN_INTERVAL, SUBSET],
+          ASM_SMT_TAC [ENDS_IN_INTERVAL, SUBSET],
           ALL_TAC],
         SUBGOAL_THEN (← q r"(f:real^1->real^N) continuous (at a within s)") MP_TAC THENL
          [FIRST_ASSUM (MATCH_MP_TAC o GEN_REWRITE_RULE I
            [CONTINUOUS_ON_EQ_CONTINUOUS_WITHIN]) THEN
-          ASM_MESON_TAC [ENDS_IN_INTERVAL, SUBSET],
+          ASM_SMT_TAC [ENDS_IN_INTERVAL, SUBSET],
           ALL_TAC]] THEN
       REWRITE_TAC [CONTINUOUS_WITHIN_SEQUENTIALLY, o_DEF] THEN
       DISCH_THEN MATCH_MP_TAC THEN
@@ -24231,7 +24099,7 @@ def setupINBF [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) (BINAV :
      [← MESON [VECTOR_NEG_NEG] (← q r"(!x:real^1. P x) <=> (!x. P (--x))")] THEN
     REWRITE_TAC [← NORM_ARITH (← q r"dist(--x:real^1,--y) = dist(x,y)")] THEN
     REWRITE_TAC [IN_ELIM_THM, VECTOR_NEG_NEG, DROP_NEG, REAL_LE_NEG2] THEN
-    REWRITE_TAC [IN_IMAGE] THEN MESON_TAC [])
+    REWRITE_TAC [IN_IMAGE] THEN SMT_TAC [])
 
   let DECREASING_RIGHT_LIMIT_1_GEN ← prove
    r"!f s a B.
@@ -25274,7 +25142,7 @@ def setupINBI [HolBase] (D : IntegrationDeps) (BINAV : INAV) (BINAW : INAW) (BIN
       CONJ_TAC THENL [ASM_MESON_TAC [REAL_LE_TRANS], ALL_TAC] THEN
       REWRITE_TAC [DROP_EQ] THEN DISCH_TAC THEN
       SUBGOAL_THEN (← q r"l c = (f:real^1->real^1) c /\ r c = f c") ASSUME_TAC THENL
-       [ASM_MESON_TAC [REAL_LE_ANTISYM, DROP_EQ], ALL_TAC] THEN
+       [ASM_SMT_TAC [REAL_LE_ANTISYM, DROP_EQ], ALL_TAC] THEN
       FIRST_X_ASSUM (MP_TAC o GEN_REWRITE_RULE RAND_CONV [CONTINUOUS_AT]) THEN
       REWRITE_TAC [] THEN
       SUBGOAL_THEN
@@ -25438,7 +25306,7 @@ def setupINBJ [HolBase] (D : IntegrationDeps) (BINA : INA) (BINC : INC) (BINE : 
   let { bilinear, VECTOR_MUL_LID, VECTOR_SUB_RDISTRIB, .. } := D.dv.dg.pt.cvx.vec4
   let { CONTINUOUS_ON_SUBSET, .. } := D.dv.dg.pt.cvx.top3
   let { INTERVAL_NE_EMPTY_1, .. } := D.dv.dg.pt.cvx.top4
-  let { ASM_MESON_TAC, ASM_REAL_ARITH_TAC, MESON, MESON_TAC, SET_TAC, VECTOR_ARITH, .. } :=
+  let { ASM_MESON_TAC, ASM_REAL_ARITH_TAC, MESON_TAC, SET_TAC, VECTOR_ARITH, .. } :=
         D.dv.dg.pt.cvx
   let { SUBSET_INTERVAL_1, .. } := D.dv.dg.qtopology2
   let { BILINEAR_DROP_MUL, .. } := D.dv.qvec
@@ -25464,9 +25332,9 @@ def setupINBJ [HolBase] (D : IntegrationDeps) (BINA : INA) (BINC : INC) (BINE : 
                         ← q r"\x. vector_derivative (f:real^1->real^N) (at x)",
                         ← q r"s:real^1->bool", ← q r"a:real^1", ← q r"b:real^1"]
         FUNDAMENTAL_THEOREM_OF_CALCULUS_STRONG) THEN
-      ASM_MESON_TAC [VECTOR_DERIVATIVE_WORKS, integrable_on,
+      ASM_SMT_TAC [VECTOR_DERIVATIVE_WORKS, integrable_on,
                      HAS_VECTOR_DERIVATIVE_AT_WITHIN],
-      MATCH_MP_TAC (← MESON [HAS_BOUNDED_SETVARIATION_ON_EQ]
+      MATCH_MP_TAC (← SMT [HAS_BOUNDED_SETVARIATION_ON_EQ]
        (← q r"(!a b. ~(interval[a,b] = {}) /\ interval[a,b] SUBSET s
                ==> f(interval[a,b]) = g(interval[a,b]))
       ==> (f has_bounded_setvariation_on s <=>
@@ -25505,7 +25373,7 @@ def setupINBJ [HolBase] (D : IntegrationDeps) (BINA : INA) (BINC : INC) (BINE : 
                       ← q r"\x. vector_derivative (f:real^1->real^N) (at x)",
                       ← q r"s:real^1->bool", ← q r"a:real^1", ← q r"b:real^1"]
       FUNDAMENTAL_THEOREM_OF_CALCULUS_STRONG) THEN
-    ASM_MESON_TAC [VECTOR_DERIVATIVE_WORKS, integrable_on,
+    ASM_SMT_TAC [VECTOR_DERIVATIVE_WORKS, integrable_on,
                    HAS_VECTOR_DERIVATIVE_AT_WITHIN])
 
   let VECTOR_VARIATION_INTEGRAL_NORM_DERIVATIVE ← prove
@@ -25588,11 +25456,7 @@ def setupINBJ [HolBase] (D : IntegrationDeps) (BINA : INA) (BINC : INC) (BINE : 
         f integrable_on interval[a,b] /\
         g has_bounded_variation_on interval[a,b]
         ==> (\x. op (f x) (g x)) integrable_on interval[a,b]"
-   (REPEAT STRIP_TAC THEN MP_TAC (← ISPECL
-     [← q r"\x y. (op:real^M->real^N->real^P) y x",
-      ← q r"f:real^1->real^M", ← q r"g:real^1->real^N",
-      ← q r"a:real^1", ← q r"b:real^1"] INTEGRABLE_BOUNDED_VARIATION_BILINEAR_LMUL) THEN
-    ASM_REWRITE_TAC [BILINEAR_SWAP])
+   (SMT_TAC [BILINEAR_SWAP, INTEGRABLE_BOUNDED_VARIATION_BILINEAR_LMUL])
 
   let INTEGRABLE_BOUNDED_VARIATION ← prove
    r"!f:real^1->real^N a b.
@@ -25697,7 +25561,7 @@ def setupINBK [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) (BINAV :
   let { IN_INTERVAL_1, INTERVAL_EQ_EMPTY_1, INTERVAL_NE_EMPTY_1, IS_INTERVAL_1,
         IS_INTERVAL_COMPACT, .. } := D.dv.dg.pt.cvx.top4
   let { SEGMENT_1, SEGMENT_SYM, .. } := D.dv.dg.pt.cvx.top5
-  let { ASM_MESON_TAC, ASM_REAL_ARITH_TAC, MESON_TAC, NORM_ARITH, REAL_ARITH, SET_RULE,
+  let { ASM_MESON_TAC, ASM_REAL_ARITH_TAC, NORM_ARITH, REAL_ARITH, SET_RULE,
         SET_TAC, .. } := D.dv.dg.pt.cvx
   let { REAL_WLOG_LT, .. } := D.dv.dg.pt.qses
   let { COMPACT_CONVEX_HULL, CONVEX_CONTAINS_SEGMENT, CONVEX_CONVEX_HULL,
@@ -25770,7 +25634,7 @@ def setupINBK [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) (BINAV :
         ASM_REWRITE_TAC [] THEN DISCH_TAC] THEN
       REPLICATE_TAC 2 (MATCH_MP_TAC (← TAUT (← q r"p /\ (p ==> q) ==> p /\ q")) THEN
        CONJ_TAC THENL
-        [ASM_MESON_TAC [SUBSET, ENDS_IN_INTERVAL, INTERVAL_NE_EMPTY_1,
+        [ASM_SMT_TAC [SUBSET, ENDS_IN_INTERVAL, INTERVAL_NE_EMPTY_1,
                         REAL_LT_IMP_LE],
          DISCH_TAC]) THEN
       ASM_SIMP_TAC [VECTOR_VARIATION_MONOTONE] THEN
@@ -25862,7 +25726,7 @@ def setupINBK [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) (BINAV :
       ALL_TAC] THEN
     REWRITE_TAC [FORALL_LIFT] THEN MATCH_MP_TAC REAL_WLOG_LT THEN
     ASM_REWRITE_TAC [FORALL_DROP, LIFT_DROP, DIST_REFL] THEN
-    CONJ_TAC THENL [MESON_TAC [DIST_SYM], ALL_TAC] THEN
+    CONJ_TAC THENL [SMT_TAC [DIST_SYM], ALL_TAC] THEN
     MAP_EVERY X_GEN_TAC [← q r"u:real^1", ← q r"v:real^1"] THEN
     REWRITE_TAC [DIST_REAL, ← GSYM drop] THEN REPEAT STRIP_TAC THEN
     SUBGOAL_THEN
@@ -26542,7 +26406,7 @@ def setupINBN [HolBase] (D : IntegrationDeps) (BINBI : INBI) : ExceptT String IO
      [REPEAT STRIP_TAC THEN EXPAND_TAC "g" THEN REWRITE_TAC [LIFT_DROP] THEN
       MATCH_MP_TAC REAL_SUP_LE_SUBSET THEN REWRITE_TAC [FORALL_IN_GSPEC] THEN
       CONJ_TAC THENL [ASM SET_TAC [], REWRITE_TAC [SUBSET, IN_ELIM_THM]] THEN
-      CONJ_TAC THENL [ASM_MESON_TAC [REAL_LE_TRANS], ALL_TAC] THEN
+      CONJ_TAC THENL [ASM_SMT_TAC [REAL_LE_TRANS], ALL_TAC] THEN
       EXISTS_TAC (← q r"k:real") THEN X_GEN_TAC (← q r"a:real^1") THEN STRIP_TAC THEN
       MATCH_MP_TAC (← ISPEC (← q r"sequentially") LIM_DROP_UBOUND) THEN
       EXISTS_TAC (← q r"\n:num. (f:num->real^1->real^1) (r n) a") THEN
@@ -26550,14 +26414,14 @@ def setupINBN [HolBase] (D : IntegrationDeps) (BINBI : INBI) : ExceptT String IO
       MATCH_MP_TAC ALWAYS_EVENTUALLY THEN REWRITE_TAC [] THEN GEN_TAC THEN
       MATCH_MP_TAC (← REAL_ARITH
         (← q r"abs(drop x) <= norm x /\ norm x <= k ==> drop x <= k")) THEN
-      REWRITE_TAC [drop, COMPONENT_LE_NORM] THEN ASM SET_TAC [],
+      REWRITE_TAC [drop, COMPONENT_LE_NORM] THEN ASM_SMT_TAC [],
       ALL_TAC] THEN
     SUBGOAL_THEN (← q r"!x. x IN t ==> (h:real^1->real^1) x = g x") ASSUME_TAC THENL
      [REPEAT STRIP_TAC THEN EXPAND_TAC "g" THEN
       REWRITE_TAC [← GSYM DROP_EQ, LIFT_DROP] THEN CONV_TAC SYM_CONV THEN
       MATCH_MP_TAC REAL_SUP_UNIQUE THEN
       REWRITE_TAC [FORALL_IN_GSPEC, EXISTS_IN_GSPEC] THEN
-      ASM_MESON_TAC [REAL_LE_REFL],
+      ASM_SMT_TAC [REAL_LE_REFL],
       ALL_TAC] THEN
     ABBREV_TAC (← q r"d = {x | x IN s /\ ~((g:real^1->real^1) continuous at x)}") THEN
     SUBGOAL_THEN (← q r"COUNTABLE(d:real^1->bool)") ASSUME_TAC THENL
@@ -26593,7 +26457,7 @@ def setupINBN [HolBase] (D : IntegrationDeps) (BINBI : INBI) : ExceptT String IO
       SUBGOAL_THEN
        (← q r"((\n:num. (f:num->real^1->real^1) (r n) a) --> g a) sequentially /\
       ((\n:num. (f:num->real^1->real^1) (r n) b) --> g b) sequentially")
-      MP_TAC THENL [ASM_MESON_TAC [], ALL_TAC] THEN
+      MP_TAC THENL [ASM_SMT_TAC [], ALL_TAC] THEN
       REWRITE_TAC [tendsto, AND_FORALL_THM] THEN
       DISCH_THEN (MP_TAC o SPEC (← q r"e / &2")) THEN
       ASM_REWRITE_TAC [REAL_HALF, ← GSYM EVENTUALLY_AND] THEN
@@ -26634,7 +26498,7 @@ def setupINBN [HolBase] (D : IntegrationDeps) (BINBI : INBI) : ExceptT String IO
       ASM_CASES_TAC (← q r"(x:real^1) IN d UNION frontier s") THEN ASM_SIMP_TAC [] THEN
       SUBGOAL_THEN
        (← q r"?l. ((\n. (f:num->real^1->real^1) (r n) x) --> l) sequentially")
-      MP_TAC THENL [ASM SET_TAC [], MATCH_MP_TAC MONO_EXISTS] THEN
+      MP_TAC THENL [ASM_SMT_TAC [], MATCH_MP_TAC MONO_EXISTS] THEN
       X_GEN_TAC (← q r"l:real^1") THEN
       DISCH_THEN (MP_TAC o SPEC (← q r"q:num->num") o
          MATCH_MP (← REWRITE_RULE [IMP_CONJ_ALT] LIM_SUBSEQUENCE)) THEN
@@ -26886,7 +26750,7 @@ def setupINBP [HolBase] (D : IntegrationDeps) (BINBF : INBF) : ExceptT String IO
         IS_INTERVAL_INTERVAL, LIMPT_APPROACHABLE, .. } := D.dv.dg.pt.cvx.top4
   let { frontier, OPEN_INTERIOR, OPEN_INTERVAL, SEGMENT_1, TRIVIAL_LIMIT_WITHIN,
         UNIONS_COMPONENTS, .. } := D.dv.dg.pt.cvx.top5
-  let { ASM_MESON_TAC, ASM_REAL_ARITH_TAC, MESON_TAC, REAL_ARITH, REAL_ARITH_TAC, SET_RULE,
+  let { ASM_MESON_TAC, ASM_REAL_ARITH_TAC, REAL_ARITH, REAL_ARITH_TAC, SET_RULE,
         SET_TAC, .. } := D.dv.dg.pt.cvx
   let { REAL_WLOG_LT, .. } := D.dv.dg.pt.qses
   let { FINITE_IMP_COUNTABLE, .. } := D.dv.dg.pt.qcard
@@ -27193,7 +27057,7 @@ def setupINBP [HolBase] (D : IntegrationDeps) (BINBF : INBF) : ExceptT String IO
     SIMP_TAC [EQ_INTERVAL, INTERVAL_EQ_EMPTY_1, IN_ELIM_THM] THEN
     ANTS_TAC THENL
      [REWRITE_TAC [FORALL_LIFT] THEN MATCH_MP_TAC REAL_WLOG_LT THEN
-      REPEAT (CONJ_TAC THENL [MESON_TAC [], ALL_TAC]) THEN
+      REPEAT (CONJ_TAC THENL [SMT_TAC [], ALL_TAC]) THEN
       REWRITE_TAC [FORALL_DROP, LIFT_DROP] THEN
       MAP_EVERY X_GEN_TAC [← q r"x:real^1", ← q r"y:real^1"] THEN REPEAT STRIP_TAC THENL
        [ASM_REAL_ARITH_TAC, ALL_TAC] THEN
@@ -27251,7 +27115,7 @@ def setupINBQ [HolBase] (D : IntegrationDeps) (BINC : INC) (BINE : INE) (BINI : 
   let { CONTINUOUS_ON_SUBSET, .. } := D.dv.dg.pt.cvx.top3
   let { IN_INTERVAL_1, INTERVAL_EQ_EMPTY_1, INTERVAL_SUBSET_IS_INTERVAL, .. } :=
         D.dv.dg.pt.cvx.top4
-  let { ASM_MESON_TAC, ASM_REAL_ARITH_TAC, MESON_TAC, REAL_ARITH, REAL_ARITH_TAC,
+  let { ASM_REAL_ARITH_TAC, REAL_ARITH, REAL_ARITH_TAC,
         REAL_RAT_REDUCE_CONV, SET_RULE, .. } := D.dv.dg.pt.cvx
   let { DROP_NEG, .. } := D.dv.dg.pt.qvec
   let { CONVEX_INTERVAL, IS_INTERVAL_CONNECTED_1, .. } := D.dv.dg.qconvex
@@ -27277,7 +27141,7 @@ def setupINBQ [HolBase] (D : IntegrationDeps) (BINC : INC) (BINE : INE) (BINI : 
     ASM_SIMP_TAC [INTEGRABLE_INCREASING_1,
                   INDEFINITE_INTEGRAL_CONTINUOUS_RIGHT] THEN
     REWRITE_TAC [FORALL_LIFT] THEN MATCH_MP_TAC REAL_WLOG_LE THEN
-    CONJ_TAC THENL [MESON_TAC [REAL_ADD_SYM, MIDPOINT_SYM], ALL_TAC] THEN
+    CONJ_TAC THENL [SMT_TAC [REAL_ADD_SYM, MIDPOINT_SYM], ALL_TAC] THEN
     REWRITE_TAC [FORALL_DROP, LIFT_DROP, IN_INTERVAL_1] THEN
     MAP_EVERY X_GEN_TAC [← q r"x:real^1", ← q r"y:real^1"] THEN REPEAT STRIP_TAC THEN
     MP_TAC (← ISPECL
@@ -27342,7 +27206,7 @@ def setupINBQ [HolBase] (D : IntegrationDeps) (BINC : INC) (BINE : INE) (BINI : 
     ASM_REWRITE_TAC [LEFT_IMP_EXISTS_THM, o_DEF, LIFT_DROP, ETA_AX] THEN
     MAP_EVERY X_GEN_TAC [← q r"l:real^1->real^1", ← q r"r:real^1->real^1"] THEN
     STRIP_TAC THEN EXISTS_TAC (← q r"l:real^1->real^1") THEN CONJ_TAC THENL
-     [ASM_MESON_TAC [REAL_LE_TRANS, REAL_LE_LT, DROP_EQ], ALL_TAC] THEN
+     [ASM_SMT_TAC [REAL_LE_TRANS, REAL_LE_LT, DROP_EQ], ALL_TAC] THEN
     MAP_EVERY X_GEN_TAC [← q r"a:real^1", ← q r"b:real^1"] THEN STRIP_TAC THEN
     MATCH_MP_TAC FUNDAMENTAL_THEOREM_OF_CALCULUS_STRONG THEN
     MP_TAC (← ISPECL [← q r"(drop o f):real^1->real", ← q r"s:real^1->bool"]
@@ -27478,11 +27342,11 @@ def setupINBR [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) (BINW : 
     ASM_REWRITE_TAC [] THEN
     MATCH_MP_TAC (← REWRITE_RULE [IMP_CONJ] REAL_LET_TRANS) THEN
     MATCH_MP_TAC SUM_LE THEN
-    CONJ_TAC THENL [ASM_MESON_TAC [division_of], ALL_TAC] THEN FIRST_ASSUM
+    CONJ_TAC THENL [ASM_SMT_TAC [division_of], ALL_TAC] THEN FIRST_ASSUM
      (fun th => tactic_of do
         pure (ONCE_REWRITE_TAC [← MATCH_MP FORALL_IN_DIVISION_NONEMPTY th])) THEN
     REPEAT STRIP_TAC THEN REWRITE_TAC [] THEN FIRST_X_ASSUM MATCH_MP_TAC THEN
-    ASM_MESON_TAC [division_of, SUBSET_TRANS])
+    ASM_SMT_TAC [division_of, SUBSET_TRANS])
 
   let ABSOLUTELY_SETCONTINUOUS_ON_EQ ← prove
    r"!f g:(real^M->bool)->real^N s.
@@ -27490,10 +27354,7 @@ def setupINBR [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) (BINW : 
                ==> f(interval[a,b]) = g(interval[a,b])) /\
         f absolutely_setcontinuous_on s
         ==> g absolutely_setcontinuous_on s"
-   (REPEAT GEN_TAC THEN DISCH_THEN (CONJUNCTS_THEN2 ASSUME_TAC MP_TAC) THEN
-    MATCH_MP_TAC (← ONCE_REWRITE_RULE [IMP_CONJ_ALT]
-      ABSOLUTELY_SETCONTINUOUS_COMPARISON) THEN
-    ASM_SIMP_TAC [REAL_LE_REFL])
+   (SMT_TAC [ABSOLUTELY_SETCONTINUOUS_COMPARISON])
 
   let ABSOLUTELY_SETCONTINUOUS_ON_COMPONENTWISE ← prove
    r"!f:(real^M->bool)->real^N s.
@@ -27512,7 +27373,7 @@ def setupINBR [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) (BINW : 
       DISCH_THEN (fun th => STRIP_TAC THEN MP_TAC th) THEN ASM_REWRITE_TAC [] THEN
       MATCH_MP_TAC (← REWRITE_RULE [IMP_CONJ] REAL_LET_TRANS) THEN
       MATCH_MP_TAC SUM_LE THEN REWRITE_TAC [COMPONENT_LE_NORM] THEN
-      ASM_MESON_TAC [division_of],
+      ASM_SMT_TAC [division_of],
       GEN_REWRITE_TAC (LAND_CONV o ONCE_DEPTH_CONV) [RIGHT_IMP_FORALL_THM] THEN
       ONCE_REWRITE_TAC [SWAP_FORALL_THM] THEN
       DISCH_TAC THEN X_GEN_TAC (← q r"e:real") THEN STRIP_TAC THEN
@@ -27616,10 +27477,7 @@ def setupINBR [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) (BINW : 
    r"!f:(real^M->bool)->real^N s t.
         f absolutely_setcontinuous_on s /\ t SUBSET s
         ==> f absolutely_setcontinuous_on t"
-   (REPEAT GEN_TAC THEN
-    DISCH_THEN (CONJUNCTS_THEN2 MP_TAC ASSUME_TAC) THEN
-    REWRITE_TAC [absolutely_setcontinuous_on] THEN
-    ASM_MESON_TAC [SUBSET_TRANS])
+   (SMT_TAC [absolutely_setcontinuous_on])
 
   let ABSOLUTELY_SETCONTINUOUS_ON_NORM ← prove
    r"!f:(real^M->bool)->real^N s.
@@ -27645,7 +27503,7 @@ def setupINBR [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) (BINW : 
     ASM_SIMP_TAC [REAL_LT_RDIV_EQ, ← GSYM SUM_RMUL] THEN
     MATCH_MP_TAC (← REWRITE_RULE [IMP_CONJ] REAL_LET_TRANS) THEN
     MATCH_MP_TAC SUM_LE THEN REWRITE_TAC [o_THM] THEN
-    ASM_MESON_TAC [division_of, REAL_MUL_SYM])
+    ASM_SMT_TAC [division_of, REAL_MUL_SYM])
 
   let ABSOLUTELY_SETCONTINUOUS_ON_0 ← prove
    r"!s:real^N->bool. (\x. vec 0) absolutely_setcontinuous_on s"
@@ -27883,7 +27741,7 @@ def setupINBS [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) (BINC : 
         FIRST_X_ASSUM MATCH_MP_TAC THEN ASM_SIMP_TAC [← GSYM INTERVAL_SPLIT] THENL
          [MATCH_MP_TAC DIVISION_SPLIT_RIGHT_INJ,
           MATCH_MP_TAC DIVISION_SPLIT_LEFT_INJ] THEN
-        ASM_MESON_TAC [],
+        ASM_SMT_TAC [],
         DISCH_THEN (CONJUNCTS_THEN SUBST1_TAC)] THEN
       MATCH_MP_TAC REAL_LE_TRANS THEN
       EXISTS_TAC
@@ -27910,7 +27768,7 @@ def setupINBS [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) (BINC : 
         REMOVE_THEN "L" MATCH_MP_TAC THEN
         EXISTS_TAC (← q r"t INTER {x:real^M | x$k >= c}")] THEN
       ASM_SIMP_TAC [DIVISION_SPLIT] THEN
-      (CONJ_TAC THENL [ASM SET_TAC [], ALL_TAC]) THEN
+      (CONJ_TAC THENL [ASM_SMT_TAC [], ALL_TAC]) THEN
       FIRST_X_ASSUM (MATCH_MP_TAC o MATCH_MP
        (← REWRITE_RULE [IMP_CONJ_ALT] REAL_LET_TRANS)) THEN
       MATCH_MP_TAC REAL_LE_TRANS THENL
@@ -27919,7 +27777,7 @@ def setupINBS [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) (BINC : 
                       content")] THEN
       (CONJ_TAC THENL
         [MATCH_MP_TAC SUM_SUBSET_SIMPLE THEN REPEAT CONJ_TAC THENL
-          [ASM_MESON_TAC [division_of, FINITE_IMAGE],
+          [ASM_SMT_TAC [division_of, FINITE_IMAGE],
            SET_TAC [],
            REWRITE_TAC [IMP_CONJ, FORALL_IN_IMAGE, IN_DIFF] THEN
            FIRST_ASSUM (fun th => tactic_of do pure (GEN_REWRITE_TAC I
@@ -27932,7 +27790,7 @@ def setupINBS [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) (BINC : 
                           DIVISION_SPLIT_RIGHT_INJ],
            DISCH_THEN SUBST1_TAC] THEN
          MATCH_MP_TAC SUM_LE THEN
-         CONJ_TAC THENL [ASM_MESON_TAC [DIVISION_OF_FINITE], ALL_TAC] THEN
+         CONJ_TAC THENL [ASM_SMT_TAC [DIVISION_OF_FINITE], ALL_TAC] THEN
          FIRST_ASSUM (fun th => tactic_of do pure (GEN_REWRITE_TAC I
             [← MATCH_MP FORALL_IN_DIVISION_NONEMPTY th])) THEN
          ASM_SIMP_TAC [o_DEF, INTERVAL_SPLIT] THEN
@@ -27980,13 +27838,13 @@ def setupINBS [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) (BINC : 
      (← q r"sum d (\k. sum D (\l. norm((f:(real^M->bool)->real^N) (k INTER l))))") THEN
     CONJ_TAC THENL
      [MATCH_MP_TAC SUM_LE THEN
-      CONJ_TAC THENL [ASM_MESON_TAC [division_of], REWRITE_TAC []] THEN
+      CONJ_TAC THENL [ASM_SMT_TAC [division_of], REWRITE_TAC []] THEN
       FIRST_ASSUM
        (fun th => tactic_of do
           pure (ONCE_REWRITE_TAC [← MATCH_MP FORALL_IN_DIVISION_NONEMPTY th])) THEN
       MAP_EVERY X_GEN_TAC [← q r"c:real^M", ← q r"d:real^M"] THEN STRIP_TAC THEN
       W (MP_TAC o PART_MATCH (rand o rand) VSUM_NORM o rand o snd) THEN
-      ANTS_TAC THENL [ASM_MESON_TAC [division_of], REWRITE_TAC []] THEN
+      ANTS_TAC THENL [ASM_SMT_TAC [division_of], REWRITE_TAC []] THEN
       MATCH_MP_TAC (← REWRITE_RULE [IMP_CONJ] REAL_LE_TRANS) THEN
       FIRST_ASSUM (MP_TAC o MATCH_MP (← ONCE_REWRITE_RULE
        [← TAUT (← q r"a /\ b /\ c ==> d <=> b ==> a /\ c ==> d")]
@@ -28002,7 +27860,7 @@ def setupINBS [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) (BINC : 
            DIVISION_INTER) THEN
         ASM_SIMP_TAC [DIVISION_OF_SELF] THEN
         MATCH_MP_TAC EQ_IMP THEN AP_TERM_TAC THEN
-        RULE_ASSUM_TAC (REWRITE_RULE [division_of]) THEN ASM SET_TAC [],
+        RULE_ASSUM_TAC (REWRITE_RULE [division_of]) THEN ASM_SMT_TAC [],
         DISCH_THEN (SUBST1_TAC o SYM)] THEN
       REWRITE_TAC [← SET_RULE
       (← q r"{f x y |x,y| x IN {a} /\ y IN s /\ P x y} =
@@ -28011,12 +27869,12 @@ def setupINBS [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) (BINC : 
       W (MP_TAC o PART_MATCH (rand o rand) VSUM o lhand o snd) THEN ANTS_TAC THENL
        [ONCE_REWRITE_TAC [SIMPLE_IMAGE_GEN] THEN
         MATCH_MP_TAC FINITE_IMAGE THEN MATCH_MP_TAC FINITE_RESTRICT THEN
-        ASM_MESON_TAC [division_of],
+        ASM_SMT_TAC [division_of],
         DISCH_THEN (SUBST1_TAC o SYM)] THEN
       GEN_REWRITE_TAC (RAND_CONV o RAND_CONV) [← GSYM o_DEF] THEN
       W (MP_TAC o PART_MATCH (rand o rand) VSUM_IMAGE_NONZERO o rand o snd) THEN
       REWRITE_TAC [] THEN ANTS_TAC THENL
-       [CONJ_TAC THENL [ASM_MESON_TAC [division_of], ALL_TAC] THEN
+       [CONJ_TAC THENL [ASM_SMT_TAC [division_of], ALL_TAC] THEN
         REWRITE_TAC [IMP_CONJ, RIGHT_FORALL_IMP_THM] THEN FIRST_ASSUM
           (fun th => tactic_of do pure (GEN_REWRITE_TAC I
             [← MATCH_MP FORALL_IN_DIVISION_NONEMPTY th])) THEN
@@ -28031,7 +27889,7 @@ def setupINBS [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) (BINC : 
         [← q r"interval[u:real^M,v]", ← q r"interval[w:real^M,x]"] o elc 2) THEN
         ASM_REWRITE_TAC [← GSYM INTERIOR_INTER] THEN DISCH_TAC THEN
         REWRITE_TAC [INTER_INTERVAL] THEN
-        MATCH_MP_TAC (← MESON [operative, NEUTRAL_VECTOR_ADD]
+        MATCH_MP_TAC (← SMT [operative, NEUTRAL_VECTOR_ADD]
          (← q r"operative (+) f /\ content(interval[a,b]) = &0
         ==> (f:(real^M->bool)->real^N) (interval[a,b]) = vec 0")) THEN
         ASM_REWRITE_TAC [CONTENT_EQ_0_INTERIOR] THEN
@@ -28039,22 +27897,22 @@ def setupINBS [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) (BINC : 
         FIRST_X_ASSUM (MATCH_MP_TAC o MATCH_MP (← SET_RULE
           (← q r"interior s = {}
          ==> interior t SUBSET interior s ==> interior t = {}"))) THEN
-        MATCH_MP_TAC SUBSET_INTERIOR THEN ASM SET_TAC [],
+        MATCH_MP_TAC SUBSET_INTERIOR THEN ASM_SMT_TAC [],
         DISCH_THEN (SUBST1_TAC o SYM) THEN REWRITE_TAC [← GSYM SIMPLE_IMAGE] THEN
         CONV_TAC SYM_CONV THEN MATCH_MP_TAC VSUM_EQ_SUPERSET THEN
         REWRITE_TAC [IMP_CONJ, FORALL_IN_GSPEC] THEN REPEAT CONJ_TAC THENL
          [ONCE_REWRITE_TAC [SIMPLE_IMAGE_GEN] THEN
           MATCH_MP_TAC FINITE_IMAGE THEN MATCH_MP_TAC FINITE_RESTRICT THEN
-          ASM_MESON_TAC [division_of],
+          ASM_SMT_TAC [division_of],
           SET_TAC [],
           MATCH_MP_TAC (← SET_RULE
            (← q r"(!x. x IN s /\ ~P x ==> Q x)
           ==> !x. x IN s ==> ~(f x IN {f y | y IN s /\ P y}) ==> Q x")) THEN
-          SIMP_TAC [] THEN ASM_MESON_TAC [OPERATIVE_EMPTY, NEUTRAL_VECTOR_ADD]]],
+          SIMP_TAC [] THEN ASM_SMT_TAC [OPERATIVE_EMPTY, NEUTRAL_VECTOR_ADD]]],
       W (MP_TAC o PART_MATCH (lhand o rand) SUM_SWAP o lhand o snd) THEN
-      ANTS_TAC THENL [ASM_MESON_TAC [division_of], DISCH_THEN SUBST1_TAC] THEN
+      ANTS_TAC THENL [ASM_SMT_TAC [division_of], DISCH_THEN SUBST1_TAC] THEN
       MATCH_MP_TAC SUM_BOUND THEN
-      CONJ_TAC THENL [ASM_MESON_TAC [division_of], REWRITE_TAC []] THEN FIRST_ASSUM
+      CONJ_TAC THENL [ASM_SMT_TAC [division_of], REWRITE_TAC []] THEN FIRST_ASSUM
        (fun th => tactic_of do pure (GEN_REWRITE_TAC I
                     [← MATCH_MP FORALL_IN_DIVISION_NONEMPTY th])) THEN
       MAP_EVERY X_GEN_TAC [← q r"u:real^M", ← q r"v:real^M"] THEN STRIP_TAC THEN
@@ -28104,7 +27962,7 @@ def setupINBS [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) (BINC : 
         REWRITE_TAC [o_ASSOC] THEN
         W (MP_TAC o PART_MATCH (rand o rand) SUM_IMAGE_NONZERO o lhand o snd) THEN
         REWRITE_TAC [] THEN ANTS_TAC THENL
-         [CONJ_TAC THENL [ASM_MESON_TAC [division_of], ALL_TAC] THEN
+         [CONJ_TAC THENL [ASM_SMT_TAC [division_of], ALL_TAC] THEN
           REWRITE_TAC [IMP_CONJ, RIGHT_FORALL_IMP_THM] THEN FIRST_ASSUM
             (fun th => tactic_of do pure (GEN_REWRITE_TAC I
               [← MATCH_MP FORALL_IN_DIVISION_NONEMPTY th])) THEN
@@ -28120,7 +27978,7 @@ def setupINBS [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) (BINC : 
             elc 2) THEN
           ASM_REWRITE_TAC [← GSYM INTERIOR_INTER] THEN DISCH_TAC THEN
           REWRITE_TAC [INTER_INTERVAL] THEN
-          MATCH_MP_TAC (← MESON [operative, NEUTRAL_VECTOR_ADD]
+          MATCH_MP_TAC (← SMT [operative, NEUTRAL_VECTOR_ADD]
            (← q r"operative (+) f /\ content(interval[a,b]) = &0
           ==> (f:(real^M->bool)->real^N) (interval[a,b]) = vec 0")) THEN
           ASM_REWRITE_TAC [CONTENT_EQ_0_INTERIOR] THEN
@@ -28128,7 +27986,7 @@ def setupINBS [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) (BINC : 
           FIRST_X_ASSUM (MATCH_MP_TAC o MATCH_MP (← SET_RULE
             (← q r"interior s = {}
            ==> interior t SUBSET interior s ==> interior t = {}"))) THEN
-          MATCH_MP_TAC SUBSET_INTERIOR THEN ASM SET_TAC [],
+          MATCH_MP_TAC SUBSET_INTERIOR THEN ASM_SMT_TAC [],
           DISCH_THEN (SUBST1_TAC o SYM) THEN
           FIRST_X_ASSUM (MATCH_MP_TAC o MATCH_MP (← REAL_ARITH
            (← q r"x < &1 ==> x = y ==> y <= &1"))) THEN
@@ -28137,8 +27995,8 @@ def setupINBS [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) (BINC : 
           REWRITE_TAC [IMP_CONJ, FORALL_IN_IMAGE, NORM_EQ_0] THEN
           X_GEN_TAC (← q r"k:real^M->bool") THEN
           ASM_CASES_TAC (← q r"k INTER interval[u:real^M,v] = {}") THENL
-           [ASM_MESON_TAC [OPERATIVE_EMPTY, NEUTRAL_VECTOR_ADD],
-            ASM SET_TAC []]]]])
+           [ASM_SMT_TAC [OPERATIVE_EMPTY, NEUTRAL_VECTOR_ADD],
+            ASM_SMT_TAC []]]]])
 
   pure { OPERATIVE_ABSOLUTELY_SETCONTINUOUS_ON, ABSOLUTELY_SETCONTINUOUS_ON_DIVISION,
          ABSOLUTELY_SETCONTINUOUS_ON_IMP_HAS_BOUNDED_SETVARIATION_ON }
@@ -28243,7 +28101,7 @@ def setupINBT [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) (BINAV :
     MATCH_MP_TAC (← REWRITE_RULE [IMP_CONJ] ABSOLUTELY_SETCONTINUOUS_ON_EQ) THEN
     SIMP_TAC [INTERVAL_UPPERBOUND, INTERVAL_LOWERBOUND,
               ← GSYM INTERVAL_NE_EMPTY] THEN
-    ASM_MESON_TAC [ENDS_IN_INTERVAL, SUBSET])
+    ASM_SMT_TAC [ENDS_IN_INTERVAL, SUBSET])
 
   let ABSOLUTELY_CONTINUOUS_ISOMETRIC ← prove
    r"!f g:real^1->real^N s.
@@ -28280,7 +28138,7 @@ def setupINBT [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) (BINAV :
         f absolutely_continuous_on s /\
         1 <= i /\ i <= dimindex(:N)
         ==> (\x. lift(f x$i)) absolutely_continuous_on s"
-   (MESON_TAC [ABSOLUTELY_CONTINUOUS_ON_COMPONENTWISE])
+   (SMT_TAC [ABSOLUTELY_CONTINUOUS_ON_COMPONENTWISE])
 
   let ABSOLUTELY_CONTINUOUS_COMPARISON ← prove
    r"!f:real^1->real^M g:real^1->real^N s.
@@ -28304,7 +28162,7 @@ def setupINBT [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) (BINAV :
       REWRITE_TAC [FORALL_DROP, LIFT_DROP] THEN ASM_MESON_TAC [],
       ASM_SIMP_TAC [INTERVAL_LOWERBOUND_NONEMPTY,
                     INTERVAL_UPPERBOUND_NONEMPTY] THEN
-      ASM_MESON_TAC [ENDS_IN_INTERVAL, SUBSET]])
+      ASM_SMT_TAC [ENDS_IN_INTERVAL, SUBSET]])
 
   let ABSOLUTELY_CONTINUOUS_ON_LIFT_ABS ← prove
    r"!f:real^1->real.
@@ -28658,7 +28516,7 @@ def setupINBU [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) (BING : 
                              f(interval_lowerbound k)))") THEN
     CONJ_TAC THENL
      [ALL_TAC,
-      MATCH_MP_TAC REAL_LT_ADD2 THEN ASM_MESON_TAC [REAL_LT_LMUL_EQ]] THEN
+      MATCH_MP_TAC REAL_LT_ADD2 THEN ASM_SMT_TAC [REAL_LT_LMUL_EQ]] THEN
     FIRST_ASSUM (ASSUME_TAC o MATCH_MP DIVISION_OF_FINITE) THEN
     ASM_SIMP_TAC [← GSYM SUM_LMUL, ← GSYM SUM_ADD] THEN
     MATCH_MP_TAC SUM_LE THEN ASM_REWRITE_TAC [] THEN
@@ -28681,8 +28539,8 @@ def setupINBU [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) (BING : 
     MATCH_MP_TAC REAL_LE_RMUL THEN REWRITE_TAC [NORM_POS_LE] THEN
     MATCH_MP_TAC REAL_LT_IMP_LE THEN FIRST_X_ASSUM MATCH_MP_TAC THEN
     (SUBGOAL_THEN (← q r"interval[u:real^1,v] SUBSET s") MP_TAC THENL
-     [ASM_MESON_TAC [division_of, SUBSET_TRANS], ALL_TAC]) THEN
-    ASM_MESON_TAC [SUBSET, ENDS_IN_INTERVAL])
+     [ASM_SMT_TAC [division_of, SUBSET_TRANS], ALL_TAC]) THEN
+    ASM_SMT_TAC [SUBSET, ENDS_IN_INTERVAL])
 
   let ABSOLUTELY_CONTINUOUS_ON_MUL ← prove
    r"!f g:real^1->real^N s.
@@ -28852,18 +28710,18 @@ def setupINBV [HolBase] (D : IntegrationDeps) (BINA : INA) (BINB : INB) (BINBR :
       MAP_EVERY X_GEN_TAC [← q r"a:real^1", ← q r"b:real^1"] THEN STRIP_TAC THEN
       MATCH_MP_TAC LIM_NORM THEN MATCH_MP_TAC LIM_SUB THEN
       SUBGOAL_THEN (← q r"interval[a:real^1,b] SUBSET s") ASSUME_TAC THENL
-       [RULE_ASSUM_TAC (REWRITE_RULE [division_of]) THEN ASM SET_TAC [],
+       [RULE_ASSUM_TAC (REWRITE_RULE [division_of]) THEN ASM_SMT_TAC [],
         ALL_TAC] THEN
       CONJ_TAC THENL
        [SUBGOAL_THEN (← q r"(f:real^1->real^N) continuous (at b within s)") MP_TAC THENL
          [FIRST_ASSUM (MATCH_MP_TAC o GEN_REWRITE_RULE I
            [CONTINUOUS_ON_EQ_CONTINUOUS_WITHIN]) THEN
-          ASM_MESON_TAC [ENDS_IN_INTERVAL, SUBSET],
+          ASM_SMT_TAC [ENDS_IN_INTERVAL, SUBSET],
           ALL_TAC],
         SUBGOAL_THEN (← q r"(f:real^1->real^N) continuous (at a within s)") MP_TAC THENL
          [FIRST_ASSUM (MATCH_MP_TAC o GEN_REWRITE_RULE I
            [CONTINUOUS_ON_EQ_CONTINUOUS_WITHIN]) THEN
-          ASM_MESON_TAC [ENDS_IN_INTERVAL, SUBSET],
+          ASM_SMT_TAC [ENDS_IN_INTERVAL, SUBSET],
           ALL_TAC]] THEN
       REWRITE_TAC [CONTINUOUS_WITHIN_SEQUENTIALLY, o_DEF] THEN
       DISCH_THEN MATCH_MP_TAC THEN
@@ -29259,7 +29117,7 @@ def setupINBW [HolBase] (D : IntegrationDeps) (BINW : INW) (BINAV : INAV) (BINAW
         ==> (rectifiable_path(f o g) <=> rectifiable_path g)"
    (REPEAT GEN_TAC THEN DISCH_TAC THEN
     REWRITE_TAC [rectifiable_path] THEN BINOP_TAC THENL
-     [ASM_MESON_TAC [PATH_LINEAR_IMAGE_EQ], ALL_TAC] THEN
+     [ASM_SMT_TAC [PATH_LINEAR_IMAGE_EQ], ALL_TAC] THEN
     FIRST_ASSUM (X_CHOOSE_THEN (← q r"h:real^N->real^M") STRIP_ASSUME_TAC o
           MATCH_MP LINEAR_INJECTIVE_LEFT_INVERSE) THEN
     EQ_TAC THEN DISCH_TAC THENL
@@ -29296,9 +29154,7 @@ def setupINBW [HolBase] (D : IntegrationDeps) (BINW : INW) (BINAV : INAV) (BINAW
    r"!p q:real^1->real^N.
         (!t. t IN interval[vec 0,vec 1] ==> p t = q t) /\ rectifiable_path p
         ==> rectifiable_path q"
-   (REPEAT GEN_TAC THEN DISCH_THEN (CONJUNCTS_THEN2 ASSUME_TAC MP_TAC) THEN
-    REWRITE_TAC [rectifiable_path] THEN
-    ASM_MESON_TAC [PATH_EQ, HAS_BOUNDED_VARIATION_ON_EQ])
+   (SMT_TAC [HAS_BOUNDED_VARIATION_ON_EQ, PATH_EQ, rectifiable_path])
 
   let PATH_LENGTH_EQ ← prove
    r"!p q:real^1->real^N.
@@ -29516,7 +29372,7 @@ def setupINBX [HolBase] (D : IntegrationDeps) (BINAV : INAV) (BINAW : INAW) (BIN
   let { path_length, PATH_LENGTH_SUBPATH, rectifiable_path, RECTIFIABLE_PATH_JOIN,
         RECTIFIABLE_PATH_JOIN_IMP, RECTIFIABLE_PATH_SUBPATH_EQ, .. } := BINBW
   let { EMPTY_SUBSET, EQ_IMP, EQ_TRANS, .. } := D.dv.dg.pt.cvx.core1
-  let { IMP_CONJ, IMP_CONJ_ALT, INSERT_SUBSET, .. } := D.dv.dg.pt.cvx.core2
+  let { IMP_CONJ, INSERT_SUBSET, .. } := D.dv.dg.pt.cvx.core2
   let { PAIR_EQ, REAL_ADD_SYM, .. } := D.dv.dg.pt.cvx.core3
   let { RIGHT_FORALL_IMP_THM, .. } := D.dv.dg.pt.cvx.core5
   let { o_DEF, .. } := D.dv.dg.pt.cvx.core6
@@ -29727,19 +29583,14 @@ def setupINBX [HolBase] (D : IntegrationDeps) (BINAV : INAV) (BINAW : INAW) (BIN
         (!x y. x IN interval[vec 0,vec 1] /\ y IN interval[vec 0,vec 1]
                ==> norm(g x - g y) <= b * norm(x - y))
         ==> rectifiable_path g"
-   (REPEAT STRIP_TAC THEN REWRITE_TAC [rectifiable_path] THEN CONJ_TAC THENL
-     [REWRITE_TAC [path] THEN ASM_MESON_TAC [LIPSCHITZ_IMP_CONTINUOUS_ON],
-      ASM_MESON_TAC [LIPSCHITZ_IMP_HAS_BOUNDED_VARIATION, BOUNDED_INTERVAL]])
+   (SMT_TAC [BOUNDED_INTERVAL, LIPSCHITZ_IMP_CONTINUOUS_ON, LIPSCHITZ_IMP_HAS_BOUNDED_VARIATION, path, rectifiable_path])
 
   let PATH_LENGTH_LIPSCHITZ ← prove
    r"!g:real^1->real^N b.
         (!x y. x IN interval[vec 0,vec 1] /\ y IN interval[vec 0,vec 1]
                ==> norm(g x - g y) <= b * norm(x - y))
         ==> path_length g <= b"
-   (REPEAT STRIP_TAC THEN
-    FIRST_X_ASSUM (MP_TAC o MATCH_MP (← ONCE_REWRITE_RULE [IMP_CONJ_ALT]
-      VECTOR_VARIATION_LIPSCHITZ)) THEN
-    REWRITE_TAC [path_length, DROP_VEC] THEN REAL_ARITH_TAC)
+   (SMT_TAC [DROP_VEC, VECTOR_VARIATION_LIPSCHITZ, path_length])
 
   let DIST_POINTS_LE_PATH_LENGTH ← prove
    r"!g:real^1->real^N a b.
@@ -30187,7 +30038,7 @@ def setupINBZ [HolBase] (D : IntegrationDeps) (BINA : INA) (BINAW : INAW) (BINBB
         X_GEN_TAC (← q r"x':real^1") THEN REPEAT DISCH_TAC THEN
         X_GEN_TAC (← q r"y':real^1") THEN REPEAT DISCH_TAC THEN
         FIRST_X_ASSUM (MP_TAC o SPECL [← q r"x':real^1", ← q r"y':real^1"]) THEN
-        ANTS_TAC THENL [ASM_MESON_TAC [], ALL_TAC] THEN
+        ANTS_TAC THENL [ASM_SMT_TAC [], ALL_TAC] THEN
         MATCH_MP_TAC MONO_OR THEN CONJ_TAC THENL
          [DISCH_THEN SUBST_ALL_TAC THEN
           MATCH_MP_TAC VECTOR_MUL_LCANCEL_IMP THEN EXISTS_TAC (← q r"l:real") THEN
@@ -30298,7 +30149,7 @@ def setupINCA [HolBase] (D : IntegrationDeps) (BINBF : INBF) (BINBW : INBW) (BIN
                        (pathfinish g)}") THEN
     REWRITE_TAC [← GSYM MEMBER_NOT_EMPTY, FORALL_IN_GSPEC] THEN
     ASM_REWRITE_TAC [IN_ELIM_THM] THEN ANTS_TAC THENL
-     [ASM_MESON_TAC [PATH_LENGTH_POS_LE], STRIP_TAC] THEN
+     [ASM_SMT_TAC [PATH_LENGTH_POS_LE], STRIP_TAC] THEN
     SUBGOAL_THEN (← q r"&0 <= l") ASSUME_TAC THENL
      [ASM_MESON_TAC [PATH_LENGTH_POS_LE], ALL_TAC] THEN
     SUBGOAL_THEN
@@ -30537,7 +30388,7 @@ def setupINCB [HolBase] (D : IntegrationDeps) (BINBW : INBW) (BINBX : INBX) (BIN
         ANTS_TAC THENL [ASM_REWRITE_TAC [], MATCH_MP_TAC MONO_EXISTS] THEN
         REPEAT STRIP_TAC THEN FIRST_X_ASSUM MATCH_MP_TAC THEN
         ASM_REWRITE_TAC [GE] THEN TRANS_TAC LE_TRANS (← q r"n:num") THEN
-        ASM_MESON_TAC [MONOTONE_BIGGER]],
+        ASM_SMT_TAC [MONOTONE_BIGGER]],
       REWRITE_TAC [path_image, SUBSET, FORALL_IN_IMAGE] THEN
       X_GEN_TAC (← q r"x:real^1") THEN DISCH_TAC THEN
       FIRST_ASSUM (SUBST1_TAC o SYM o GEN_REWRITE_RULE I [← GSYM CLOSURE_EQ]) THEN
@@ -30624,13 +30475,13 @@ def setupINCB [HolBase] (D : IntegrationDeps) (BINBW : INBW) (BINBX : INBX) (BIN
       ASM_REWRITE_TAC [ENDS_IN_UNIT_INTERVAL],
       MATCH_MP_TAC SUBSET_PATH_IMAGE_JOIN THEN
       CONJ_TAC THEN TRANS_TAC SUBSET_TRANS (← q r"path_image (g:real^1->real^N)") THEN
-      (CONJ_TAC THENL [ALL_TAC, ASM SET_TAC []]) THEN
+      (CONJ_TAC THENL [ALL_TAC, ASM_SMT_TAC []]) THEN
       MATCH_MP_TAC PATH_IMAGE_SUBPATH_SUBSET THEN
       ASM_SIMP_TAC [RECTIFIABLE_PATH_IMP_PATH, ENDS_IN_UNIT_INTERVAL],
       REWRITE_TAC [PATHSTART_JOIN, PATHSTART_SUBPATH] THEN
-      ASM_MESON_TAC [pathstart],
+      ASM_SMT_TAC [pathstart],
       REWRITE_TAC [PATHFINISH_JOIN, PATHFINISH_SUBPATH] THEN
-      ASM_MESON_TAC [pathfinish],
+      ASM_SMT_TAC [pathfinish],
       MP_TAC (← ISPECL [← q r"g:real^1->real^N", ← q r"b:real^1"]
           PATH_LENGTH_COMBINE) THEN
       ASM_SIMP_TAC [PATH_LENGTH_JOIN, PATHSTART_SUBPATH, PATHFINISH_SUBPATH,
@@ -30644,7 +30495,7 @@ def setupINCB [HolBase] (D : IntegrationDeps) (BINBW : INBW) (BINBX : INBX) (BIN
         pure (MP_TAC (← SPEC (← q r"vec 0:real^1") th) THEN
               MP_TAC (← SPEC (← q r"vec 1:real^1") th)))) THEN
       REWRITE_TAC [ENDS_IN_UNIT_INTERVAL] THEN
-      ASM_MESON_TAC [pathstart, pathfinish]])
+      ASM_SMT_TAC [pathstart, pathfinish]])
 
   let ARC_LENGTH_MINIMAL ← prove
    r"!g h:real^1->real^N.
@@ -30722,7 +30573,7 @@ def setupINCC [HolBase] (D : IntegrationDeps) (BINAV : INAV) (BINAW : INAW) (BIN
         IMP_IMP, .. } := D.dv.dg.pt.cvx.core2
   let { IN_ELIM_THM, IN_IMAGE, IN_UNION, LEFT_IMP_EXISTS_THM, MONO_EXISTS, MONO_FORALL,
         NOT_EXISTS_THM, NOT_IMP, PAIR_EQ, PSUBSET, .. } := D.dv.dg.pt.cvx.core3
-  let { REAL_ENTIRE, REAL_EQ_IMP_LE, REAL_LE_ADDR, REAL_LE_ANTISYM, REAL_LE_TRANS,
+  let { REAL_ENTIRE, REAL_EQ_IMP_LE, REAL_LE_ADDR, REAL_LE_TRANS,
         REAL_LET_TRANS, REAL_LT_IMP_LE, REAL_LT_LE, REAL_LT_LMUL_EQ, REAL_LT_MIN, .. } :=
         D.dv.dg.pt.cvx.core4
   let { REAL_NOT_LT, REAL_POS, REAL_SUB_LT, REAL_SUB_RZERO, SUBSET, SUBSET_REFL,
@@ -31061,15 +30912,15 @@ def setupINCC [HolBase] (D : IntegrationDeps) (BINAV : INAV) (BINAW : INAW) (BIN
     SUBGOAL_THEN (← q r"(g:real^1->real^N) p = pathstart k") SUBST_ALL_TAC THENL
      [ASM_MESON_TAC [PATHSTART_SHIFTPATH, IN_INTERVAL_1, DROP_VEC], ALL_TAC] THEN
     SUBGOAL_THEN (← q r"pathfinish k:real^N = pathstart k") ASSUME_TAC THENL
-     [ASM_MESON_TAC [CLOSED_SHIFTPATH], ALL_TAC] THEN
+     [ASM_SMT_TAC [CLOSED_SHIFTPATH], ALL_TAC] THEN
     SUBGOAL_THEN (← q r"simple_path(k:real^1->real^N)") ASSUME_TAC THENL
-     [ASM_MESON_TAC [SIMPLE_PATH_SHIFTPATH], ALL_TAC] THEN
+     [ASM_SMT_TAC [SIMPLE_PATH_SHIFTPATH], ALL_TAC] THEN
     SUBGOAL_THEN (← q r"rectifiable_path(k:real^1->real^N)") ASSUME_TAC THENL
-     [ASM_MESON_TAC [RECTIFIABLE_PATH_SHIFTPATH], ALL_TAC] THEN
+     [ASM_SMT_TAC [RECTIFIABLE_PATH_SHIFTPATH], ALL_TAC] THEN
     SUBGOAL_THEN (← q r"path_length(k:real^1->real^N) = path_length(g:real^1->real^N)")
-    ASSUME_TAC THENL [ASM_MESON_TAC [PATH_LENGTH_SHIFTPATH], ALL_TAC] THEN
+    ASSUME_TAC THENL [ASM_SMT_TAC [PATH_LENGTH_SHIFTPATH], ALL_TAC] THEN
     SUBGOAL_THEN (← q r"path_image(k:real^1->real^N) = path_image(g:real^1->real^N)")
-    ASSUME_TAC THENL [ASM_MESON_TAC [PATH_IMAGE_SHIFTPATH], ALL_TAC] THEN
+    ASSUME_TAC THENL [ASM_SMT_TAC [PATH_IMAGE_SHIFTPATH], ALL_TAC] THEN
     MP_TAC (← SPEC
      (← q r"{r | r IN interval[vec 0,vec 1] /\
          (k:real^1->real^N) r IN path_image (subpath (vec 0) q h)}")
@@ -31100,7 +30951,7 @@ def setupINCC [HolBase] (D : IntegrationDeps) (BINAV : INAV) (BINAW : INAW) (BIN
           ASM_CASES_TAC (← q r"(k:real^1->real^N) x = k y") THEN ASM_REWRITE_TAC [] THEN
           DISCH_THEN (fun th => STRIP_TAC THEN MP_TAC th) THEN
           ASM_REWRITE_TAC [] THEN STRIP_TAC THEN
-          ASM_MESON_TAC [pathstart, pathfinish]],
+          ASM_SMT_TAC [pathstart, pathfinish]],
         DISCH_THEN (MP_TAC o MATCH_MP (← MESON [homeomorphic]
          (← q r"(?g. homeomorphism (s,t) (f,g)) ==> s homeomorphic t"))) THEN
         DISCH_THEN (MP_TAC o MATCH_MP HOMEOMORPHIC_CONNECTEDNESS) THEN
@@ -31131,7 +30982,7 @@ def setupINCC [HolBase] (D : IntegrationDeps) (BINAV : INAV) (BINAW : INAW) (BIN
        (← q r"z IN i /\ ~(k a IN p)
       ==> z = a ==> p = IMAGE k i ==> Q")) THEN
       ASM_REWRITE_TAC [ENDS_IN_INTERVAL] THEN
-      ASM_MESON_TAC [pathstart, pathfinish],
+      ASM_SMT_TAC [pathstart, pathfinish],
       RULE_ASSUM_TAC (REWRITE_RULE [DE_MORGAN_THM]) THEN
       FIRST_X_ASSUM (CONJUNCTS_THEN ASSUME_TAC)] THEN
     MATCH_MP_TAC (← REAL_ARITH (← q r"(h < g ==> g <= h) ==> g <= h")) THEN
@@ -31177,13 +31028,13 @@ def setupINCC [HolBase] (D : IntegrationDeps) (BINAV : INAV) (BINAW : INAW) (BIN
       ASM_REWRITE_TAC [] THEN ANTS_TAC THENL
        [MATCH_MP_TAC HAS_BOUNDED_VARIATION_ON_SUBSET THEN
         EXISTS_TAC (← q r"interval[vec 0:real^1,vec 1]") THEN CONJ_TAC THENL
-         [ASM_MESON_TAC [rectifiable_path], REWRITE_TAC [SUBSET_INTERVAL_1]] THEN
+         [ASM_SMT_TAC [rectifiable_path], REWRITE_TAC [SUBSET_INTERVAL_1]] THEN
         ASM_REAL_ARITH_TAC,
         DISCH_THEN SUBST1_TAC] THEN
       FIRST_X_ASSUM (MATCH_MP_TAC o MATCH_MP (← REAL_ARITH
        (← q r"k = g ==> a + b:real = k ==> g <= a + b"))) THEN
       REWRITE_TAC [path_length] THEN MATCH_MP_TAC VECTOR_VARIATION_COMBINE THEN
-      ASM_REWRITE_TAC [] THEN ASM_MESON_TAC [rectifiable_path],
+      ASM_REWRITE_TAC [] THEN ASM_SMT_TAC [rectifiable_path],
       MATCH_MP_TAC (← REAL_ARITH (← q r"a + b:real < c ==> a + x + b < x + c"))] THEN
     SUBGOAL_THEN (← q r"abs(drop p - &1 / &2) < &1 / &8") ASSUME_TAC THENL
      [REWRITE_TAC [← MESON [DIST_LIFT, LIFT_DROP]
@@ -31241,7 +31092,7 @@ def setupINCC [HolBase] (D : IntegrationDeps) (BINAV : INAV) (BINAW : INAW) (BIN
           CONJ_TAC THENL [ASM_REAL_ARITH_TAC, ALL_TAC] THEN
           MATCH_MP_TAC HAS_BOUNDED_VARIATION_ON_SUBSET THEN
           EXISTS_TAC (← q r"interval[vec 0:real^1,vec 1]") THEN CONJ_TAC THENL
-           [ASM_MESON_TAC [rectifiable_path], ALL_TAC] THEN
+           [ASM_SMT_TAC [rectifiable_path], ALL_TAC] THEN
           REWRITE_TAC [SUBSET_INTERVAL_1, DROP_VEC] THEN ASM_REAL_ARITH_TAC,
           ALL_TAC] THEN
         TRANS_TAC REAL_LET_TRANS
@@ -31302,7 +31153,7 @@ def setupINCC [HolBase] (D : IntegrationDeps) (BINAV : INAV) (BINAW : INAW) (BIN
           CONJ_TAC THENL [ASM_REAL_ARITH_TAC, ALL_TAC] THEN
           MATCH_MP_TAC HAS_BOUNDED_VARIATION_ON_SUBSET THEN
           EXISTS_TAC (← q r"interval[vec 0:real^1,vec 1]") THEN CONJ_TAC THENL
-           [ASM_MESON_TAC [rectifiable_path], ALL_TAC] THEN
+           [ASM_SMT_TAC [rectifiable_path], ALL_TAC] THEN
           REWRITE_TAC [SUBSET_INTERVAL_1, DROP_VEC] THEN ASM_REAL_ARITH_TAC,
           ALL_TAC] THEN
         TRANS_TAC REAL_LET_TRANS
@@ -31501,9 +31352,7 @@ def setupINCC [HolBase] (D : IntegrationDeps) (BINAV : INAV) (BINAW : INAW) (BIN
         rectifiable_path h /\ simple_path h /\
         path_image g = path_image h
         ==> path_length g = path_length h"
-   (REWRITE_TAC [← GSYM REAL_LE_ANTISYM] THEN
-    REPEAT STRIP_TAC THEN MATCH_MP_TAC SIMPLE_PATH_LENGTH_MINIMAL THEN
-    ASM_REWRITE_TAC [])
+   (SMT_TAC [SIMPLE_PATH_LENGTH_MINIMAL])
 
   pure { SIMPLE_PATH_LENGTH_MINIMAL, SIMPLE_PATH_LENGTH_UNIQUE }
 

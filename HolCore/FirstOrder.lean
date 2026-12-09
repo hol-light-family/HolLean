@@ -180,13 +180,14 @@ namespace Mapping
 open HolCore.Meson
 
 /-- The variable/constant stores.  Reuses `Meson.FolStores` (same five refs);
-    `fol_of_const`/`hol_of_const` are literally Meson's, while `fol_of_var`/
-    `hol_of_var` use this module's variant logic (type-directed genvars). -/
+    `fol_of_const`/`hol_of_const` are literally Meson's, while `fol_of_var`
+    is this module's own (no overflow check), and the way back is given by a
+    map `mk_hol_of_var` builds per proof. -/
 abbrev Stores := Meson.FolStores
 
 /-- Reset the variable stores (OCaml `reset_vars`). -/
 def reset_vars (S : Stores) : IO Unit := do
-  S.vstore.set []; S.gstore.set []; S.vcounter.set 0
+  S.vstore.set []; S.vcounter.set 0
 
 private def inc_vcounter (S : Stores) : IO Int := do
   let n ← S.vcounter.get
@@ -207,16 +208,28 @@ def fol_of_var (S : Stores) (v : term) : IO (Except String Int) := do
       S.vstore.set ((v, n) :: currentvars)
       return .ok n
 
-/-- `hol_of_var v ty`: the HOL variable for code `v` at type `ty`.  Always a
-    genvar keyed in `gstore` (no `vstore` lookup — the type-aware variant). -/
-def hol_of_var (S : Stores) (v : Int) (ty : hol_type) : IO term := do
-  let gs ← S.gstore.get
-  match rev_assoc v gs with
-  | .ok t => return t
-  | .error _ => do
-      let gv ← genvar ty
-      S.gstore.set ((gv, v) :: gs)
-      return gv
+/- ---------------------------------------------------------------------- -/
+/- Make a map from shadow variables to HOL variables for translating back  -/
+/- a proof from the clauses ths. Each shadow variable becomes a new        -/
+/- variable, the same one each time, numbered upwards from the             -/
+/- genvar_index of the clauses (conclusions and hypotheses). The proof is  -/
+/- built from those clauses, so the new variables are distinct from all    -/
+/- the variables it involves and from each other.                          -/
+/- ---------------------------------------------------------------------- -/
+
+/-- `mk_hol_of_var ths` (firstorder.ml a4e3638 165). -/
+def mk_hol_of_var (ths : List thm) : IO (Int → hol_type → IO term) := do
+  let next ← IO.mkRef (-1 : Int)
+  let store ← IO.mkRef ([] : List (term × Int))
+  return fun v ty => do
+    match rev_assoc v (← store.get) with
+    | .ok t => return t
+    | .error _ =>
+      let nx ← next.get
+      let n := if nx >= 0 then nx else
+        itlist (fun th n => max n (genvar_index (concl th :: hyp th))) ths 1
+      let gv := mk_genvar n ty
+      next.set (n + 1); store.modify ((gv, v) :: ·); return gv
 
 /-- `reset_consts`/`fol_of_const`/`hol_of_const` — reused from `Meson`. -/
 def reset_consts (S : Stores) : IO (Except String Unit) := Meson.reset_consts S
@@ -313,23 +326,24 @@ partial def fol_of_form (S : Stores) (env consts : List term) (tm : term) :
   | .error e => return .error e
 
 /- ---------------------------------------------------------------------- -/
-/- Further translation functions for HOL formulas.                        -/
+/- Further translation functions for HOL formulas, where the function hv  -/
+/- maps shadow variables and their types to HOL variables.                -/
 /- ---------------------------------------------------------------------- -/
 
 mutual
 /-- Translate a shadow term back to HOL at the given HOL type `ty`. -/
-partial def hol_of_term (S : Stores) (ty : hol_type) (tm : fol_term) :
-    IO (Except String term) := do
+partial def hol_of_term (S : Stores) (hv : Int → hol_type → IO term) (ty : hol_type)
+    (tm : fol_term) : IO (Except String term) := do
   match tm with
-  | .Fvar v => do return .ok (← hol_of_var S v ty)
-  | .Fnapp f args => hol_of_atom S f args
+  | .Fvar v => do return .ok (← hv v ty)
+  | .Fnapp f args => hol_of_atom S hv f args
 
 /-- Functions can be translated to FOF
     without the full number of its arguments (due to partial application).
     Therefore obtain only as many types of arguments
     as present in the FO term. -/
-partial def hol_of_atom (S : Stores) (f : Int) (args : List fol_term) :
-    IO (Except String term) := do
+partial def hol_of_atom (S : Stores) (hv : Int → hol_type → IO term) (f : Int)
+    (args : List fol_term) : IO (Except String term) := do
   match ← hol_of_const S f with
   | .error e => return .error e
   | .ok f' =>
@@ -345,7 +359,7 @@ partial def hol_of_atom (S : Stores) (f : Int) (args : List fol_term) :
         let mut ok := true; let mut errmsg := ""
         for (t, a) in tys'.zip args do
           if ok then
-            match ← hol_of_term S t a with
+            match ← hol_of_term S hv t a with
             | .error e => ok := false; errmsg := e
             | .ok h => hargs := hargs ++ [h]
         if !ok then return .error errmsg
@@ -353,13 +367,14 @@ partial def hol_of_atom (S : Stores) (f : Int) (args : List fol_term) :
 end
 
 /-- Translate a shadow literal back to HOL. -/
-def hol_of_literal (S : Stores) (pa : fol_atom) : IO (Except String term) := do
+def hol_of_literal (S : Stores) (hv : Int → hol_type → IO term) (pa : fol_atom) :
+    IO (Except String term) := do
   let (p, args) := pa
   if p < 0 then
-    match ← hol_of_atom S (-p) args with
+    match ← hol_of_atom S hv (-p) args with
     | .ok a => return (mk_neg a)
     | .error e => return .error e
-  else hol_of_atom S p args
+  else hol_of_atom S hv p args
 
 /- ---------------------------------------------------------------------- -/
 /- Creation of tagged contrapositives from a HOL clause.                  -/

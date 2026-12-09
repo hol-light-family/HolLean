@@ -517,7 +517,7 @@ def setupMOA [HolBase] (D : MoreTopDeps) : ExceptT String IO MOA := do
       ASM_REWRITE_TAC [DIM_EQ_0] THEN CONJ_TAC THENL
        [MATCH_MP_TAC DIM_SUBSET THEN SET_TAC [], EXPAND_TAC "t'"] THEN
       REWRITE_TAC [SUBSET, IN_INTER, IN_SING, IN_ELIM_THM] THEN
-      ASM_MESON_TAC [SUBSET, ORTHOGONAL_REFL],
+      ASM_SMT_TAC [SUBSET, ORTHOGONAL_REFL],
       MATCH_MP_TAC DIFFERENTIABLE_ON_ADD THEN
       ASM_SIMP_TAC [DIFFERENTIABLE_ON_LINEAR] THEN
       GEN_REWRITE_TAC LAND_CONV [← GSYM o_DEF] THEN
@@ -543,7 +543,7 @@ def setupMOA [HolBase] (D : MoreTopDeps) : ExceptT String IO MOA := do
         REWRITE_TAC [← TAUT (← q r"p \/ q <=> ~p ==> q")] THEN DISCH_TAC THEN
         EXISTS_TAC (← q r"(fst:real^N->real^N) z") THEN
         EXISTS_TAC (← q r"(snd:real^N->real^N) z") THEN
-        ASM_SIMP_TAC [] THEN ASM_MESON_TAC [VECTOR_ADD_LID],
+        ASM_SIMP_TAC [] THEN ASM_SMT_TAC [VECTOR_ADD_LID],
         REWRITE_TAC [CONTRAPOS_THM] THEN
         MATCH_MP_TAC (← REWRITE_RULE [IMP_CONJ_ALT] NEGLIGIBLE_SUBSET) THEN
         REWRITE_TAC [SUBSET, FORALL_IN_GSPEC, IMP_CONJ, RIGHT_FORALL_IMP_THM,
@@ -551,8 +551,7 @@ def setupMOA [HolBase] (D : MoreTopDeps) : ExceptT String IO MOA := do
         X_GEN_TAC (← q r"x:real^N") THEN REPEAT DISCH_TAC THEN
         X_GEN_TAC (← q r"y:real^N") THEN DISCH_TAC THEN
         REWRITE_TAC [IN_IMAGE] THEN EXISTS_TAC (← q r"x + y:real^N") THEN
-        RULE_ASSUM_TAC (REWRITE_RULE [SUBSET]) THEN ASM_SIMP_TAC [] THEN ASM
-        SET_TAC []]])
+        RULE_ASSUM_TAC (REWRITE_RULE [SUBSET]) THEN ASM_SIMP_TAC [] THEN ASM_SMT_TAC []]])
 
   pure { INJECTIVE_EQ_1D_OPEN_MAP_UNIV, NONSURJECTIVE_DIFFERENTIABLE_SPHEREMAP_LOWDIM }
 
@@ -782,17 +781,17 @@ def setupMOB [HolBase] (D : MoreTopDeps) (BMOA : MOA) : ExceptT String IO MOB :=
         CONJ_TAC THENL
          [REWRITE_TAC [SEGMENT_CONVEX_HULL] THEN MATCH_MP_TAC HULL_MINIMAL THEN
           ASM_SIMP_TAC [SUBSPACE_IMP_CONVEX, INSERT_SUBSET, SUBSPACE_NEG] THEN
-          ASM SET_TAC [],
+          ASM_SMT_TAC [],
           DISCH_TAC THEN MP_TAC (← ISPECL
            [← q r"(h:real^N->real^N) x", ← q r"vec 0:real^N", ← q r"--c:real^N"]
            MIDPOINT_BETWEEN) THEN
           ASM_REWRITE_TAC [BETWEEN_IN_SEGMENT, DIST_0, NORM_NEG] THEN
           SUBGOAL_THEN (← q r"((h:real^N->real^N) x) IN sphere(vec 0,&1) /\
                         (c:real^N) IN sphere(vec 0,&1)")
-          MP_TAC THENL [ASM SET_TAC [], SIMP_TAC [IN_SPHERE_0]] THEN
+          MP_TAC THENL [ASM_SMT_TAC [], SIMP_TAC [IN_SPHERE_0]] THEN
           STRIP_TAC THEN REWRITE_TAC [midpoint, ← VECTOR_ARITH
            (← q r"vec 0:real^N = inv(&2) % (x + --y) <=> x = y")] THEN
-          ASM SET_TAC []],
+          ASM_SMT_TAC []],
         DISCH_THEN (MP_TAC o
           ISPECL [← q r"\y:real^N. inv(norm y) % y",
                   ← q r"sphere(vec 0:real^N,&1) INTER t"] o
@@ -1307,7 +1306,7 @@ def setupMOC [HolBase] (D : MoreTopDeps) (BMOB : MOB) : ExceptT String IO MOC :=
         X_GEN_TAC (← q r"c:real") THEN STRIP_TAC THEN
         REWRITE_TAC [← GSYM MEMBER_NOT_EMPTY, IN_INTER, IN_ELIM_THM] THEN
         SUBGOAL_THEN (← q r"!x:real^N. x$k = basis k dot x") (fun t => SIMP_TAC [t]) THENL
-         [ASM_MESON_TAC [DOT_BASIS], MATCH_MP_TAC CONNECTED_IVT_HYPERPLANE] THEN
+         [ASM_SMT_TAC [DOT_BASIS], MATCH_MP_TAC CONNECTED_IVT_HYPERPLANE] THEN
         MAP_EVERY EXISTS_TAC [← q r"a:real^N", ← q r"b:real^N"] THEN
         ASM_SIMP_TAC [CONVEX_CONNECTED, DOT_BASIS, REAL_LT_IMP_LE]])))
 
@@ -1355,7 +1354,7 @@ def setupMOD [HolBase] (D : MoreTopDeps) (BMOA : MOA) : ExceptT String IO MOD :=
   let { DIFFERENTIABLE_AT_IMP_DIFFERENTIABLE_ON, .. } := D.ra.ts.qderivatives
   let { SEGMENT_BOUND, .. } := D.ra.ts.cn.qconvex
   let { DIFFERENTIABLE_ON_SUBSET, .. } := D.ra.ts.cn.ms.qderivatives
-  let { ARITH_RULE, ASM_ARITH_TAC, ASM_MESON_TAC, ASM_REAL_ARITH_TAC, NORM_ARITH,
+  let { ARITH_RULE, ASM_ARITH_TAC, ASM_REAL_ARITH_TAC, NORM_ARITH,
         REAL_ARITH, REAL_RAT_REDUCE_CONV, SET_RULE, SET_TAC, VECTOR_ARITH,
         .. } := D.ra.ts.cn.cx.cvx
   let { DIFFERENTIABLE_IMP_CONTINUOUS_ON, .. } := D.ra.ts.cn.ms.ig.qderivatives
@@ -1457,7 +1456,7 @@ def setupMOD [HolBase] (D : MoreTopDeps) (BMOA : MOA) : ExceptT String IO MOD :=
       REPEAT STRIP_TAC THEN MATCH_MP_TAC (← NORM_ARITH
        (← q r"norm(f - g:real^N) < e /\ norm(--f - g') < e
         ==> norm(f - inv(&2) % (g - g')) < e")) THEN
-      ASM_MESON_TAC [NORM_NEG, SUBSPACE_NEG, VECTOR_NEG_NEG],
+      ASM_SMT_TAC [NORM_NEG, SUBSPACE_NEG, VECTOR_NEG_NEG],
       ALL_TAC] THEN
     SUBGOAL_THEN
      (← q r"!x. x IN sphere(vec 0,&1) INTER t ==> ~((g:real^N->real^N) x = vec 0)")
@@ -1523,7 +1522,7 @@ def setupMOD [HolBase] (D : MoreTopDeps) (BMOA : MOA) : ExceptT String IO MOD :=
     ASM_SIMP_TAC [← ARITH_RULE (← q r"s + 1 = t ==> s < t")] THEN ANTS_TAC THENL
      [FIRST_X_ASSUM (MATCH_MP_TAC o MATCH_MP (← REWRITE_RULE [IMP_CONJ]
         DIFFERENTIABLE_ON_SUBSET)) THEN
-      ASM SET_TAC [],
+      ASM_SMT_TAC [],
       DISCH_THEN (MP_TAC o MATCH_MP (← SET_RULE
        (← q r"~(IMAGE f s = t)
         ==> s SUBSET t /\ IMAGE f t SUBSET t
@@ -1549,7 +1548,7 @@ def setupMOD [HolBase] (D : MoreTopDeps) (BMOA : MOA) : ExceptT String IO MOD :=
      [MP_TAC (← ISPECL [← q r"s:real^N->bool", ← q r"t:real^N->bool"]
           ORTHOGONAL_TO_SUBSPACE_EXISTS_GEN) THEN
       ASM_SIMP_TAC [SPAN_OF_SUBSPACE, PSUBSET] THEN
-      ANTS_TAC THENL [ASM_MESON_TAC [← ARITH_RULE (← q r"~(s + 1 = s)")], ALL_TAC] THEN
+      ANTS_TAC THENL [ASM_SMT_TAC [← ARITH_RULE (← q r"~(s + 1 = s)")], ALL_TAC] THEN
       DISCH_THEN (X_CHOOSE_THEN (← q r"p:real^N") STRIP_ASSUME_TAC) THEN
       EXISTS_TAC (← q r"inv(norm p) % p:real^N") THEN
       ASM_SIMP_TAC [ORTHOGONAL_MUL, IN_INTER, IN_SPHERE_0, SUBSPACE_MUL] THEN
@@ -1582,7 +1581,7 @@ def setupMOD [HolBase] (D : MoreTopDeps) (BMOA : MOA) : ExceptT String IO MOD :=
        [ALL_TAC,
         RULE_ASSUM_TAC (REWRITE_RULE [IN_IMAGE, IN_INTER, IN_SPHERE_0]) THEN
         ASM_SIMP_TAC [REFLECT_ALONG_SWITCH, IN_INTER, IN_SPHERE_0] THEN
-        ASM_MESON_TAC [VECTOR_NEG_NEG]] THEN
+        ASM_SMT_TAC [VECTOR_NEG_NEG]] THEN
       SUBGOAL_THEN (← q r"h:real^N->real^N = reflect_along p o reflect_along p o h")
        (fun th => GEN_REWRITE_TAC LAND_CONV [th])
       THENL [SIMP_TAC [FUN_EQ_THM, o_THM, REFLECT_ALONG_INVOLUTION], ALL_TAC] THEN
@@ -1770,7 +1769,7 @@ def setupMOD [HolBase] (D : MoreTopDeps) (BMOA : MOA) : ExceptT String IO MOD :=
       COND_CASES_TAC THEN ASM_SIMP_TAC [SUBSPACE_SUB, SUBSPACE_MUL],
       ALL_TAC] THEN
     EXISTS_TAC (← q r"(j:real^N->real^N) o (k:real^N->real^N)") THEN CONJ_TAC THENL
-     [ASM_MESON_TAC [CONTINUOUS_ON_COMPOSE, CONTINUOUS_ON_SUBSET], ALL_TAC] THEN
+     [ASM_SMT_TAC [CONTINUOUS_ON_COMPOSE, CONTINUOUS_ON_SUBSET], ALL_TAC] THEN
     ONCE_REWRITE_TAC [CONJ_ASSOC] THEN CONJ_TAC THENL
      [MATCH_MP_TAC (← SET_RULE
        (← q r"IMAGE f (p INTER t) SUBSET p INTER t /\
@@ -1794,18 +1793,18 @@ def setupMOD [HolBase] (D : MoreTopDeps) (BMOA : MOA) : ExceptT String IO MOD :=
        [FIRST_X_ASSUM (MATCH_MP_TAC o MATCH_MP (← SET_RULE
          (← q r"y IN t ==> span t = t /\ p = span t ==> y IN p"))) THEN
         ASM_REWRITE_TAC [SPAN_EQ_SELF] THEN MATCH_MP_TAC DIM_EQ_SPAN THEN
-        CONJ_TAC THENL [ASM SET_TAC [], REWRITE_TAC [DIM_INSERT]] THEN
+        CONJ_TAC THENL [ASM_SMT_TAC [], REWRITE_TAC [DIM_INSERT]] THEN
         ASM_SIMP_TAC [SPAN_OF_SUBSPACE] THEN COND_CASES_TAC THEN
         ASM_REWRITE_TAC [LE_REFL] THEN
         SUBGOAL_THEN (← q r"orthogonal (p:real^N) p") MP_TAC THENL
-         [ASM SET_TAC [], REWRITE_TAC [ORTHOGONAL_REFL]] THEN
+         [ASM_SMT_TAC [], REWRITE_TAC [ORTHOGONAL_REFL]] THEN
         DISCH_THEN SUBST_ALL_TAC THEN
         RULE_ASSUM_TAC (REWRITE_RULE [IN_INTER, IN_SPHERE_0, NORM_0]) THEN
         ASM_REAL_ARITH_TAC,
         ASM_SIMP_TAC [SPAN_BREAKDOWN_EQ, SPAN_OF_SUBSPACE] THEN
         DISCH_THEN (X_CHOOSE_TAC (← q r"k:real")) THEN
         SUBGOAL_THEN (← q r"orthogonal p (y - k % p:real^N)") MP_TAC THENL
-         [ASM SET_TAC [], REWRITE_TAC [orthogonal, DOT_RSUB]] THEN
+         [ASM_SMT_TAC [], REWRITE_TAC [orthogonal, DOT_RSUB]] THEN
         REWRITE_TAC [DOT_RMUL, ← GSYM NORM_POW_2, REAL_SUB_0] THEN
         RULE_ASSUM_TAC (REWRITE_RULE [IN_INTER, IN_SPHERE_0]) THEN
         ASM_SIMP_TAC [REAL_POW_2, REAL_MUL_RID]],
@@ -2052,7 +2051,7 @@ def setupMOE [HolBase] (D : MoreTopDeps) (BMOD : MOD) : ExceptT String IO MOE :=
       ANTS_TAC THENL [ASM_ARITH_TAC, ALL_TAC] THEN
       DISCH_THEN (X_CHOOSE_THEN (← q r"g:real^N->real^N") STRIP_ASSUME_TAC) THEN
       FIRST_X_ASSUM (MP_TAC o SPEC (← q r"g:real^N->real^N")) THEN ANTS_TAC THENL
-       [CONJ_TAC THENL [ALL_TAC, ASM SET_TAC []] THEN
+       [CONJ_TAC THENL [ALL_TAC, ASM_SMT_TAC []] THEN
         FIRST_X_ASSUM (MATCH_MP_TAC o MATCH_MP (← REWRITE_RULE [IMP_CONJ]
           CONTINUOUS_ON_SUBSET)) THEN
         ASM SET_TAC [],
@@ -2146,7 +2145,7 @@ def setupMOE [HolBase] (D : MoreTopDeps) (BMOD : MOD) : ExceptT String IO MOE :=
           ASM_REWRITE_TAC [CONTINUOUS_MAP_EUCLIDEAN2] THEN
           FIRST_X_ASSUM (MATCH_MP_TAC o MATCH_MP (← REWRITE_RULE [IMP_CONJ]
             CONTINUOUS_ON_SUBSET)) THEN
-          ASM SET_TAC []]]])
+          ASM_SMT_TAC []]]])
 
   let BORSUK_ODD_MAPPING ← prove
    r"!f:real^N->real^N.
@@ -2425,7 +2424,7 @@ def setupMOF [HolBase] (D : MoreTopDeps) (BMOE : MOE) : ExceptT String IO MOF :=
         DISCH_THEN (X_CHOOSE_THEN (← q r"a:real^M") STRIP_ASSUME_TAC o MATCH_MP (← SET_RULE
          (← q r"IMAGE g t PSUBSET s ==> ?a. a IN s /\ !x. x IN t ==> ~(g x = a)"))) THEN
         SUBGOAL_THEN (← q r"~(a:real^M = vec 0)") ASSUME_TAC THENL
-         [ASM_MESON_TAC [SUBSPACE_0, LINEAR_0], ALL_TAC] THEN
+         [ASM_SMT_TAC [SUBSPACE_0, LINEAR_0], ALL_TAC] THEN
         GEN_REWRITE_TAC RAND_CONV [EXTENSION] THEN
         DISCH_THEN (MP_TAC o SPEC (← q r"inv(norm a) % a:real^M")) THEN
         REWRITE_TAC [IN_IMAGE, IN_INTER, IN_SPHERE_0, NORM_MUL] THEN
@@ -2940,10 +2939,10 @@ def setupMOG [HolBase] (D : MoreTopDeps) (BMOB : MOB) : ExceptT String IO MOG :=
           REWRITE_TAC [SUBSET, FORALL_IN_IMAGE,
                        FORALL_IN_INSERT, NOT_IN_EMPTY] THEN
           MATCH_MP_TAC (← MESON [] (← q r"(?c. P(\x. c)) ==> (?f. P f)")) THEN
-          ASM SET_TAC [],
+          ASM_SMT_TAC [],
           ALL_TAC] THEN
         SUBGOAL_THEN (← q r"~(d:real^M->bool = {})") ASSUME_TAC THENL
-         [ASM SET_TAC [], ALL_TAC] THEN
+         [ASM_SMT_TAC [], ALL_TAC] THEN
         FIRST_ASSUM (MP_TAC o MATCH_MP (← SET_RULE
          (← q r"~(s SUBSET UNIONS f) ==> ~(s IN f)"))) THEN
         REWRITE_TAC [IMP_IMP] THEN DISCH_THEN (MP_TAC o MATCH_MP
@@ -2969,19 +2968,19 @@ def setupMOG [HolBase] (D : MoreTopDeps) (BMOB : MOB) : ExceptT String IO MOG :=
          [W (MP_TAC o PART_MATCH (lhs o rand) RELATIVE_FRONTIER_OF_POLYHEDRON o
             lhand o snd) THEN
           ANTS_TAC THENL
-           [ASM_MESON_TAC [POLYTOPE_IMP_POLYHEDRON, FACE_OF_POLYTOPE_POLYTOPE],
+           [ASM_SMT_TAC [POLYTOPE_IMP_POLYHEDRON, FACE_OF_POLYTOPE_POLYTOPE],
             DISCH_THEN SUBST1_TAC] THEN
           MATCH_MP_TAC SUBSET_UNIONS THEN
           ASM_SIMP_TAC [SUBSET, FORALL_IN_GSPEC, IN_ELIM_THM, facet_of] THEN
           X_GEN_TAC (← q r"f:real^M->bool") THEN REPEAT STRIP_TAC THENL
-           [ASM_MESON_TAC [FACE_OF_TRANS], INT_ARITH_TAC],
+           [ASM_SMT_TAC [FACE_OF_TRANS], INT_ARITH_TAC],
           ALL_TAC] THEN
         ANTS_TAC THENL
          [REPEAT CONJ_TAC THENL
            [FIRST_X_ASSUM (MATCH_MP_TAC o MATCH_MP (← REWRITE_RULE [IMP_CONJ]
               CONTINUOUS_ON_SUBSET)) THEN
             ASM SET_TAC [],
-            ASM_MESON_TAC [AFFINE_BOUNDED_EQ_TRIVIAL, FACE_OF_POLYTOPE_POLYTOPE,
+            ASM_SMT_TAC [AFFINE_BOUNDED_EQ_TRIVIAL, FACE_OF_POLYTOPE_POLYTOPE,
                            POLYTOPE_IMP_BOUNDED],
             ASM SET_TAC []],
           ALL_TAC] THEN
@@ -2989,8 +2988,8 @@ def setupMOG [HolBase] (D : MoreTopDeps) (BMOB : MOB) : ExceptT String IO MOG :=
         CONJ_TAC THENL
          [MATCH_MP_TAC INESSENTIAL_SPHEREMAP_LOWDIM_GEN THEN
           ASM_REWRITE_TAC [] THEN REPEAT CONJ_TAC THENL
-           [ASM_MESON_TAC [FACE_OF_POLYTOPE_POLYTOPE, POLYTOPE_IMP_CONVEX],
-            ASM_MESON_TAC [FACE_OF_POLYTOPE_POLYTOPE, POLYTOPE_IMP_BOUNDED],
+           [ASM_SMT_TAC [FACE_OF_POLYTOPE_POLYTOPE, POLYTOPE_IMP_CONVEX],
+            ASM_SMT_TAC [FACE_OF_POLYTOPE_POLYTOPE, POLYTOPE_IMP_BOUNDED],
             FIRST_X_ASSUM (MATCH_MP_TAC o MATCH_MP (← REWRITE_RULE [IMP_CONJ]
               CONTINUOUS_ON_SUBSET)) THEN
             ASM SET_TAC [],
@@ -3013,14 +3012,14 @@ def setupMOG [HolBase] (D : MoreTopDeps) (BMOB : MOB) : ExceptT String IO MOG :=
           EXISTS_TAC (← q r"c:real^M->bool") THEN ASM_REWRITE_TAC [] THEN
           FIRST_X_ASSUM (MP_TAC o GEN_REWRITE_RULE id [IN_UNION]) THEN
           REWRITE_TAC [IN_ELIM_THM] THEN
-          STRIP_TAC THENL [ALL_TAC, ASM_MESON_TAC []] THEN
+          STRIP_TAC THENL [ALL_TAC, ASM_SMT_TAC []] THEN
           ASM_MESON_TAC [FACE_OF_REFL, SUBSET, POLYTOPE_IMP_CONVEX],
           REWRITE_TAC [← SET_RULE (← q r"d INTER e = d <=> d SUBSET e")] THEN
           DISCH_TAC THEN
           FIRST_X_ASSUM (MP_TAC o GEN_REWRITE_RULE id [IN_UNION]) THEN
           REWRITE_TAC [IN_ELIM_THM] THEN
           DISCH_THEN (DISJ_CASES_THEN MP_TAC) THENL [ASM SET_TAC [], ALL_TAC] THEN
-          ASM_MESON_TAC [AFF_DIM_SUBSET, INT_NOT_LE]],
+          ASM_SMT_TAC [AFF_DIM_SUBSET, INT_NOT_LE]],
         ALL_TAC] THEN
       DISCH_THEN (MP_TAC o MATCH_MP (← ONCE_REWRITE_RULE [IMP_CONJ] lemma)) THEN
       ANTS_TAC THENL
@@ -3039,7 +3038,7 @@ def setupMOG [HolBase] (D : MoreTopDeps) (BMOB : MOB) : ExceptT String IO MOG :=
         ALL_TAC] THEN
       CONJ_TAC THENL
        [REWRITE_TAC [IN_UNION, IN_ELIM_THM] THEN
-        ASM_MESON_TAC [FACE_OF_IMP_CLOSED, POLYTOPE_IMP_CLOSED,
+        ASM_SMT_TAC [FACE_OF_IMP_CLOSED, POLYTOPE_IMP_CLOSED,
                        POLYTOPE_IMP_CONVEX, SUBSET],
         ALL_TAC] THEN
       MAP_EVERY X_GEN_TAC [← q r"d:real^M->bool", ← q r"e:real^M->bool"] THEN
@@ -3058,12 +3057,12 @@ def setupMOG [HolBase] (D : MoreTopDeps) (BMOB : MOB) : ExceptT String IO MOG :=
       SUBGOAL_THEN (← q r"d INTER e face_of (d:real^M->bool) /\
                     d INTER e face_of e")
       STRIP_ASSUME_TAC THENL [ASM_MESON_TAC [FACE_OF_INTER_SUBFACE], ALL_TAC] THEN
-      CONJ_TAC THENL [ASM_MESON_TAC [FACE_OF_TRANS], ALL_TAC] THEN
+      CONJ_TAC THENL [ASM_SMT_TAC [FACE_OF_TRANS], ALL_TAC] THEN
       TRANS_TAC INT_LTE_TRANS (← q r"aff_dim(d:real^M->bool)") THEN
       ASM_REWRITE_TAC [] THEN MATCH_MP_TAC FACE_OF_AFF_DIM_LT THEN
       ASM_REWRITE_TAC [] THEN CONJ_TAC THENL
-       [ASM_MESON_TAC [POLYTOPE_IMP_CONVEX, FACE_OF_IMP_CONVEX],
-        ASM SET_TAC []])
+       [ASM_SMT_TAC [POLYTOPE_IMP_CONVEX, FACE_OF_IMP_CONVEX],
+        ASM_SMT_TAC []])
     let memma ← prove
      r"!h:real^M->real^N k t u f.
             (!s. s IN f ==> ?a g. ~(a IN u) /\ g continuous_on (s DELETE a) /\
@@ -3092,7 +3091,7 @@ def setupMOG [HolBase] (D : MoreTopDeps) (BMOB : MOB) : ExceptT String IO MOG :=
       MAP_EVERY X_GEN_TAC [← q r"c:real^M->bool", ← q r"g:real^M->real^N"] THEN
       STRIP_TAC THEN ASM_SIMP_TAC [CARD_CLAUSES] THEN
       ASM_CASES_TAC (← q r"(s:real^M->bool) UNION UNIONS u = UNIONS u") THENL
-       [ASM_SIMP_TAC [] THEN ASM_MESON_TAC [← ARITH_RULE (← q r"x <= y ==> x <= SUC y")],
+       [ASM_SIMP_TAC [] THEN ASM_SMT_TAC [← ARITH_RULE (← q r"x <= y ==> x <= SUC y")],
         ALL_TAC] THEN
       FIRST_X_ASSUM (X_CHOOSE_THEN (← q r"a:real^M")
        (X_CHOOSE_THEN (← q r"f:real^M->real^N") STRIP_ASSUME_TAC)) THEN
@@ -3104,7 +3103,7 @@ def setupMOG [HolBase] (D : MoreTopDeps) (BMOB : MOB) : ExceptT String IO MOG :=
       MATCH_MP_TAC CONTINUOUS_ON_SUBSET THEN
       EXISTS_TAC (← q r"(s DIFF ((a:real^M) INSERT c)) UNION
                   (UNIONS u DIFF ((a:real^M) INSERT c))") THEN
-      CONJ_TAC THENL [ALL_TAC, ASM SET_TAC []] THEN
+      CONJ_TAC THENL [ALL_TAC, ASM_SMT_TAC []] THEN
       MATCH_MP_TAC CONTINUOUS_ON_CASES_LOCAL THEN REPEAT CONJ_TAC THENL
        [REWRITE_TAC [CLOSED_IN_CLOSED] THEN
         EXISTS_TAC (← q r"s:real^M->bool") THEN ASM_REWRITE_TAC [],
@@ -3204,13 +3203,13 @@ def setupMOG [HolBase] (D : MoreTopDeps) (BMOB : MOB) : ExceptT String IO MOG :=
            [MATCH_MP_TAC (← MESON [NOT_BOUNDED_UNIV]
              (← q r"bounded s ==> ~(s = UNIV)")) THEN
             MATCH_MP_TAC BOUNDED_UNIONS THEN
-            ASM_MESON_TAC [POLYTOPE_IMP_BOUNDED, SUBSET, FINITE_SUBSET],
+            ASM_SMT_TAC [POLYTOPE_IMP_BOUNDED, SUBSET, FINITE_SUBSET],
             GEN_REWRITE_TAC (LAND_CONV o RAND_CONV) [EXTENSION]] THEN
           REWRITE_TAC [IN_UNIV, NOT_FORALL_THM] THEN
           MATCH_MP_TAC MONO_EXISTS THEN X_GEN_TAC (← q r"a:real^M") THEN
           STRIP_TAC THEN EXISTS_TAC (← q r"h:real^M->real^N") THEN
           ASM_REWRITE_TAC [] THEN CONJ_TAC THENL
-           [ASM_MESON_TAC [CONTINUOUS_ON_SUBSET,
+           [ASM_SMT_TAC [CONTINUOUS_ON_SUBSET,
                            ← SET_RULE (← q r"s SUBSET t ==> s DELETE a SUBSET t")],
             ASM SET_TAC []],
           ALL_TAC] THEN
@@ -3219,7 +3218,7 @@ def setupMOG [HolBase] (D : MoreTopDeps) (BMOB : MOB) : ExceptT String IO MOG :=
          (← q r"relative_interior(d:real^M->bool) = {}") EXCLUDED_MIDDLE)
         THENL
          [ASM_SIMP_TAC [RELATIVE_INTERIOR_EQ_EMPTY, POLYTOPE_IMP_CONVEX] THEN
-          ASM SET_TAC [],
+          ASM_SMT_TAC [],
           REWRITE_TAC [← GSYM MEMBER_NOT_EMPTY]] THEN
         MATCH_MP_TAC MONO_EXISTS THEN X_GEN_TAC (← q r"a:real^M") THEN STRIP_TAC THEN
         SUBGOAL_THEN
@@ -3230,7 +3229,7 @@ def setupMOG [HolBase] (D : MoreTopDeps) (BMOB : MOB) : ExceptT String IO MOG :=
          [W (MP_TAC o PART_MATCH (lhs o rand) RELATIVE_FRONTIER_OF_POLYHEDRON o
             lhand o snd) THEN
           ANTS_TAC THENL
-           [ASM_MESON_TAC [POLYTOPE_IMP_POLYHEDRON, FACE_OF_POLYTOPE_POLYTOPE],
+           [ASM_SMT_TAC [POLYTOPE_IMP_POLYHEDRON, FACE_OF_POLYTOPE_POLYTOPE],
             DISCH_THEN SUBST1_TAC] THEN
           MATCH_MP_TAC SUBSET_UNIONS THEN
           ASM_SIMP_TAC [SUBSET, FORALL_IN_GSPEC, IN_ELIM_THM, facet_of] THEN
@@ -3247,7 +3246,7 @@ def setupMOG [HolBase] (D : MoreTopDeps) (BMOB : MOB) : ExceptT String IO MOG :=
           DISCH_THEN (X_CHOOSE_THEN (← q r"e:real^M->bool") STRIP_ASSUME_TAC) THEN
           SUBGOAL_THEN
            (← q r"e INTER d face_of e /\ e INTER d face_of (d:real^M->bool)")
-          MP_TAC THENL [ASM_MESON_TAC [SUBSET], ALL_TAC] THEN
+          MP_TAC THENL [ASM_SMT_TAC [SUBSET], ALL_TAC] THEN
           DISCH_THEN (MP_TAC o MATCH_MP
             (← REWRITE_RULE [IMP_CONJ] FACE_OF_SUBSET_RELATIVE_FRONTIER) o
             CONJUNCT2) THEN
@@ -3275,7 +3274,7 @@ def setupMOG [HolBase] (D : MoreTopDeps) (BMOB : MOB) : ExceptT String IO MOG :=
             ==> (d INTER e) face_of d")) THEN
           FIRST_X_ASSUM (MP_TAC o GEN_REWRITE_RULE id [IN_UNION]) THEN
           REWRITE_TAC [IN_ELIM_THM] THEN STRIP_TAC THENL
-           [ASM_MESON_TAC [SUBSET], ALL_TAC] THEN
+           [ASM_SMT_TAC [SUBSET], ALL_TAC] THEN
           MATCH_MP_TAC FACE_OF_INTER_SUBFACE THEN
           MAP_EVERY EXISTS_TAC [← q r"d:real^M->bool", ← q r"c:real^M->bool"] THEN
           ASM_SIMP_TAC [FACE_OF_REFL, POLYTOPE_IMP_CONVEX]] THEN
@@ -3297,10 +3296,10 @@ def setupMOG [HolBase] (D : MoreTopDeps) (BMOB : MOB) : ExceptT String IO MOG :=
       REWRITE_TAC [IN_ELIM_THM] THEN EXISTS_TAC (← q r"d:real^M->bool") THEN
       ASM_REWRITE_TAC [] THEN
       ASM_CASES_TAC (← q r"d INTER e:real^M->bool = d") THENL
-        [ASM SET_TAC [], ALL_TAC] THEN
+        [ASM_SMT_TAC [], ALL_TAC] THEN
       ASM_SIMP_TAC [] THEN TRANS_TAC INT_LTE_TRANS (← q r"aff_dim(d:real^M->bool)") THEN
       ASM_SIMP_TAC [IN_DIFF] THEN MATCH_MP_TAC FACE_OF_AFF_DIM_LT THEN
-      ASM_MESON_TAC [POLYTOPE_IMP_CONVEX])
+      ASM_SMT_TAC [POLYTOPE_IMP_CONVEX])
     CONJ_PAIR (← prove
      r"(!f:real^M->real^N m s t.
           FINITE m /\ (!c. c IN m ==> polytope c /\ aff_dim c < aff_dim t) /\
@@ -3361,7 +3360,7 @@ def setupMOG [HolBase] (D : MoreTopDeps) (BMOB : MOB) : ExceptT String IO MOG :=
           DISCH_TAC THEN TRANS_TAC EQ_TRANS (← q r"(g:real^M->real^N) x") THEN
           CONJ_TAC THEN FIRST_X_ASSUM MATCH_MP_TAC THEN ASM_REWRITE_TAC [] THEN
           SUBGOAL_THEN (← q r"(x:real^M) IN UNIONS n") MP_TAC THENL
-           [ASM SET_TAC [], ALL_TAC] THEN
+           [ASM_SMT_TAC [], ALL_TAC] THEN
           REWRITE_TAC [IN_UNIONS] THEN MATCH_MP_TAC MONO_EXISTS THEN
           X_GEN_TAC (← q r"c:real^M->bool") THEN STRIP_TAC THEN
           ASM_REWRITE_TAC [IN_ELIM_THM] THEN REWRITE_TAC [SUBSET] THEN
@@ -3415,7 +3414,7 @@ def setupMOG [HolBase] (D : MoreTopDeps) (BMOB : MOB) : ExceptT String IO MOG :=
             DISCH_TAC THEN TRANS_TAC EQ_TRANS (← q r"(g:real^M->real^N) x") THEN
             CONJ_TAC THEN FIRST_X_ASSUM MATCH_MP_TAC THEN ASM_REWRITE_TAC []] THEN
           (SUBGOAL_THEN (← q r"(x:real^M) IN UNIONS n") MP_TAC THENL
-            [ASM SET_TAC [], ALL_TAC] THEN
+            [ASM_SMT_TAC [], ALL_TAC] THEN
            REWRITE_TAC [IN_UNIONS] THEN MATCH_MP_TAC MONO_EXISTS THEN
            X_GEN_TAC (← q r"c:real^M->bool") THEN STRIP_TAC THEN
            ASM_REWRITE_TAC [IN_ELIM_THM] THEN REWRITE_TAC [SUBSET] THEN
@@ -3663,14 +3662,14 @@ def setupMOH [HolBase] (D : MoreTopDeps) (BMOG : MOG) : ExceptT String IO MOH :=
         MATCH_MP_TAC IMAGE_SUBSET,
         X_GEN_TAC (← q r"x:real^M") THEN DISCH_TAC THEN REWRITE_TAC [o_THM] THEN
         TRANS_TAC EQ_TRANS (← q r"(g:real^M->real^N) x") THEN
-        CONJ_TAC THENL [AP_TERM_TAC, ASM SET_TAC []] THEN
+        CONJ_TAC THENL [AP_TERM_TAC, ASM_SMT_TAC []] THEN
         MATCH_MP_TAC CLOSEST_POINT_SELF THEN
-        ASM_SIMP_TAC [IN_INTER, HULL_INC] THEN ASM SET_TAC []] THEN
+        ASM_SIMP_TAC [IN_INTER, HULL_INC] THEN ASM_SMT_TAC []] THEN
       (REWRITE_TAC [SUBSET, FORALL_IN_IMAGE, IN_DIFF] THEN
        X_GEN_TAC (← q r"x:real^M") THEN STRIP_TAC THEN CONJ_TAC THENL
         [MATCH_MP_TAC (← SET_RULE
           (← q r"closest_point s x IN s /\ s SUBSET u ==> closest_point s x IN u")) THEN
-         CONJ_TAC THENL [MATCH_MP_TAC CLOSEST_POINT_IN_SET, ASM SET_TAC []] THEN
+         CONJ_TAC THENL [MATCH_MP_TAC CLOSEST_POINT_IN_SET, ASM_SMT_TAC []] THEN
          ASM_SIMP_TAC [CLOSED_INTER, CLOSED_INTERVAL, CLOSED_AFFINE] THEN
          ASM SET_TAC [],
          ALL_TAC] THEN
@@ -3689,7 +3688,7 @@ def setupMOH [HolBase] (D : MoreTopDeps) (BMOG : MOG) : ExceptT String IO MOH :=
          W (MP_TAC o PART_MATCH (lhs o rand)
            AFFINE_HULL_CONVEX_INTER_NONEMPTY_INTERIOR o rand o snd) THEN
          ASM_SIMP_TAC [HULL_HULL, AFFINE_AFFINE_HULL, AFFINE_IMP_CONVEX] THEN
-         ASM_SIMP_TAC [HULL_P] THEN ANTS_TAC THENL [ALL_TAC, ASM SET_TAC []] THEN
+         ASM_SIMP_TAC [HULL_P] THEN ANTS_TAC THENL [ALL_TAC, ASM_SMT_TAC []] THEN
          REWRITE_TAC [INTERIOR_INTERVAL] THEN ASM SET_TAC [],
          W (MP_TAC o PART_MATCH (lhs o rand) RELATIVE_FRONTIER_CONVEX_INTER_AFFINE o
            rand o snd) THEN
@@ -3879,7 +3878,7 @@ def setupMOI [HolBase] (D : MoreTopDeps) (BMOH : MOH) : ExceptT String IO MOI :=
             ASM_SIMP_TAC [HULL_MINIMAL, HULL_SUBSET],
             MP_TAC (← ISPECL [← q r"c:real^M->bool", ← q r"u:real^M->bool"]
                AFFINE_HULL_OPEN_IN) THEN
-            ASM_SIMP_TAC [HULL_P] THEN ASM SET_TAC [],
+            ASM_SIMP_TAC [HULL_P] THEN ASM_SMT_TAC [],
             REWRITE_TAC [HULL_SUBSET],
             ASM_MESON_TAC [IN_COMPONENTS_CONNECTED],
             ASM_MESON_TAC [FINITE_SUBSET, INTER_SUBSET],
@@ -3889,7 +3888,7 @@ def setupMOI [HolBase] (D : MoreTopDeps) (BMOH : MOH) : ExceptT String IO MOI :=
             ASM_MESON_TAC [OPEN_IN_OPEN_INTER, OPEN_BALL, INTER_COMM],
             REWRITE_TAC [← GSYM MEMBER_NOT_EMPTY, IN_INTER] THEN
             EXISTS_TAC (← q r"a:real^M") THEN REWRITE_TAC [CENTRE_IN_BALL] THEN
-            ASM SET_TAC []],
+            ASM_SMT_TAC []],
           REWRITE_TAC [IN_INTER, LEFT_IMP_EXISTS_THM]] THEN
         MAP_EVERY X_GEN_TAC [← q r"h:real^M->real^M", ← q r"k:real^M->real^M"] THEN
         REWRITE_TAC [homeomorphism] THEN STRIP_TAC THEN
@@ -3904,13 +3903,13 @@ def setupMOI [HolBase] (D : MoreTopDeps) (BMOH : MOH) : ExceptT String IO MOI :=
                AFFINE_HULL_AFFINE_INTER_NONEMPTY_INTERIOR)) THEN
         ASM_SIMP_TAC [CONVEX_CBALL, FRONTIER_CBALL, INTERIOR_CBALL] THEN
         SUBGOAL_THEN (← q r"a IN ball(a:real^M,d) INTER u") ASSUME_TAC THENL
-         [ASM_REWRITE_TAC [CENTRE_IN_BALL, IN_INTER] THEN ASM SET_TAC [],
+         [ASM_REWRITE_TAC [CENTRE_IN_BALL, IN_INTER] THEN ASM_SMT_TAC [],
           ALL_TAC] THEN
         REPLICATE_TAC 3
-         (ANTS_TAC THENL [ASM SET_TAC [], DISCH_THEN SUBST1_TAC]) THEN
+         (ANTS_TAC THENL [ASM_SMT_TAC [], DISCH_THEN SUBST1_TAC]) THEN
         ASM_SIMP_TAC [CONVEX_INTER, CONVEX_CBALL, AFFINE_IMP_CONVEX] THEN
         ANTS_TAC THENL
-         [ASM_MESON_TAC [BOUNDED_SUBSET, INTER_SUBSET, BOUNDED_CBALL],
+         [ASM_SMT_TAC [BOUNDED_SUBSET, INTER_SUBSET, BOUNDED_CBALL],
           ALL_TAC] THEN
         ASM_REWRITE_TAC [retract_of, retraction] THEN
         DISCH_THEN (X_CHOOSE_THEN (← q r"r:real^M->real^M") STRIP_ASSUME_TAC) THEN
@@ -3921,7 +3920,7 @@ def setupMOI [HolBase] (D : MoreTopDeps) (BMOH : MOH) : ExceptT String IO MOI :=
          [ALL_TAC,
           X_GEN_TAC (← q r"x:real^M") THEN DISCH_TAC THEN REWRITE_TAC [o_THM] THEN
           COND_CASES_TAC THENL
-           [ASM SET_TAC [], AP_TERM_TAC THEN ASM SET_TAC []]] THEN
+           [ASM SET_TAC [], AP_TERM_TAC THEN ASM_SMT_TAC []]] THEN
         ABBREV_TAC (← q r"j = \x:real^M. if x IN ball(a,d) then r x else x") THEN
         SUBGOAL_THEN
          (← q r"(j:real^M->real^M) continuous_on ((u:real^M->bool) DELETE a)")
@@ -3936,21 +3935,21 @@ def setupMOI [HolBase] (D : MoreTopDeps) (BMOH : MOH) : ExceptT String IO MOI :=
                       SUBST1_TAC (← SYM th)))
           THENL
            [MP_TAC (← ISPECL [← q r"a:real^M", ← q r"d:real"] BALL_SUBSET_CBALL) THEN
-            ASM SET_TAC [],
+            ASM_SMT_TAC [],
             ALL_TAC] THEN
           REWRITE_TAC [IN_DIFF, IN_INTER, IN_DELETE, CONTINUOUS_ON_ID] THEN
           REPEAT CONJ_TAC THENL
            [ALL_TAC, ALL_TAC,
             FIRST_X_ASSUM (MATCH_MP_TAC o MATCH_MP (← REWRITE_RULE [IMP_CONJ]
-              CONTINUOUS_ON_SUBSET)) THEN ASM SET_TAC [],
-            REWRITE_TAC [← GSYM BALL_UNION_SPHERE] THEN ASM SET_TAC []] THEN
+              CONTINUOUS_ON_SUBSET)) THEN ASM_SMT_TAC [],
+            REWRITE_TAC [← GSYM BALL_UNION_SPHERE] THEN ASM_SMT_TAC []] THEN
           REWRITE_TAC [CLOSED_IN_CLOSED] THENL
            [EXISTS_TAC (← q r"cball(a:real^M,d)") THEN REWRITE_TAC [CLOSED_CBALL],
             EXISTS_TAC (← q r"(:real^M) DIFF ball(a,d)") THEN
             REWRITE_TAC [← GSYM OPEN_CLOSED, OPEN_BALL]] THEN
           MP_TAC (← ISPECL [← q r"a:real^M", ← q r"d:real"] BALL_SUBSET_CBALL) THEN
           MP_TAC (← ISPECL [← q r"a:real^M", ← q r"d:real"] CENTRE_IN_BALL) THEN
-          ASM SET_TAC [],
+          ASM_SMT_TAC [],
           ALL_TAC] THEN
         SUBGOAL_THEN
          (← q r"IMAGE (j:real^M->real^M) (s UNION c DELETE a) SUBSET
@@ -3958,7 +3957,7 @@ def setupMOI [HolBase] (D : MoreTopDeps) (BMOH : MOH) : ExceptT String IO MOI :=
         ASSUME_TAC THENL
          [EXPAND_TAC "j" THEN REWRITE_TAC [SUBSET, FORALL_IN_IMAGE] THEN
           X_GEN_TAC (← q r"x:real^M") THEN DISCH_TAC THEN
-          COND_CASES_TAC THENL [ALL_TAC, ASM SET_TAC []] THEN
+          COND_CASES_TAC THENL [ALL_TAC, ASM_SMT_TAC []] THEN
           SUBGOAL_THEN (← q r"(r:real^M->real^M) x IN sphere(a,d)") MP_TAC THENL
            [MP_TAC (← ISPECL [← q r"a:real^M", ← q r"d:real"] CENTRE_IN_BALL) THEN
             ASM SET_TAC [],
@@ -3968,7 +3967,7 @@ def setupMOI [HolBase] (D : MoreTopDeps) (BMOH : MOH) : ExceptT String IO MOI :=
          [REPEAT (MATCH_MP_TAC CONTINUOUS_ON_COMPOSE THEN CONJ_TAC) THEN
           FIRST_X_ASSUM (MATCH_MP_TAC o MATCH_MP (← REWRITE_RULE [IMP_CONJ]
               CONTINUOUS_ON_SUBSET))
-          THENL [ASM SET_TAC [], ASM SET_TAC [], ALL_TAC],
+          THENL [ASM_SMT_TAC [], ASM SET_TAC [], ALL_TAC],
           ONCE_REWRITE_TAC [IMAGE_o] THEN FIRST_X_ASSUM (MATCH_MP_TAC o MATCH_MP
            (← SET_RULE (← q r"IMAGE f u SUBSET t
                       ==> s SUBSET u ==> IMAGE f s SUBSET t")))] THEN
@@ -4020,11 +4019,11 @@ def setupMOI [HolBase] (D : MoreTopDeps) (BMOH : MOH) : ExceptT String IO MOI :=
         MATCH_MP_TAC (← TAUT (← q r"p ==> (p <=> q /\ r) ==> q")) THEN
         FIRST_X_ASSUM (MATCH_MP_TAC o MATCH_MP (← REWRITE_RULE [IMP_CONJ]
           FINITE_SUBSET)) THEN
-        REWRITE_TAC [UNIONS_GSPEC] THEN ASM SET_TAC [],
+        REWRITE_TAC [UNIONS_GSPEC] THEN ASM_SMT_TAC [],
         ALL_TAC] THEN
       ASM_REWRITE_TAC [IN_ELIM_THM, SUBSET_UNIV] THEN ANTS_TAC THENL
        [REPEAT CONJ_TAC THENL
-         [REWRITE_TAC [UNIONS_GSPEC] THEN ASM SET_TAC [],
+         [REWRITE_TAC [UNIONS_GSPEC] THEN ASM_SMT_TAC [],
           X_GEN_TAC (← q r"c:real^M->bool") THEN DISCH_TAC THEN ASM_SIMP_TAC [] THEN
           MATCH_MP_TAC lemma0 THEN
           MAP_EVERY EXISTS_TAC [← q r"u:real^M->bool", ← q r"s UNION c:real^M->bool"] THEN
@@ -4038,14 +4037,14 @@ def setupMOI [HolBase] (D : MoreTopDeps) (BMOH : MOH) : ExceptT String IO MOI :=
             MATCH_MP_TAC (← SET_RULE
              (← q r"~(a IN t) /\ c DELETE a SUBSET t
               ==> s UNION c DELETE a = (s UNION c) INTER (s UNION t)")) THEN
-            CONJ_TAC THENL [ALL_TAC, ASM SET_TAC []] THEN
+            CONJ_TAC THENL [ALL_TAC, ASM_SMT_TAC []] THEN
             REWRITE_TAC [IN_ELIM_THM, IN_DELETE] THEN
             DISCH_THEN (X_CHOOSE_THEN (← q r"c':real^M->bool") STRIP_ASSUME_TAC) THEN
             MP_TAC (← ISPECL [← q r"(u:real^M->bool) DIFF s",
                              ← q r"c:real^M->bool", ← q r"c':real^M->bool"]
               COMPONENTS_EQ) THEN
             ASM_CASES_TAC (← q r"c':real^M->bool = c") THENL
-             [ASM_MESON_TAC [], ALL_TAC] THEN
+             [ASM_SMT_TAC [], ALL_TAC] THEN
             ASM SET_TAC []],
           MAP_EVERY X_GEN_TAC
            [← q r"c1:real^M->bool", ← q r"c2:real^M->bool", ← q r"x:real^M"] THEN
@@ -4053,7 +4052,7 @@ def setupMOI [HolBase] (D : MoreTopDeps) (BMOH : MOH) : ExceptT String IO MOI :=
           ASM_REWRITE_TAC [] THEN FIRST_ASSUM (MP_TAC o MATCH_MP (← SET_RULE
             (← q r"x IN u INTER (s UNION c1 DELETE a) INTER (s UNION c2 DELETE b)
              ==> (c1 INTER c2 = {}) ==> x IN s"))) THEN
-          ANTS_TAC THENL [ASM_MESON_TAC [COMPONENTS_EQ], ASM_SIMP_TAC []]],
+          ANTS_TAC THENL [ASM_SMT_TAC [COMPONENTS_EQ], ASM_SIMP_TAC []]],
         DISCH_THEN (X_CHOOSE_THEN (← q r"g:real^M->real^N") STRIP_ASSUME_TAC)] THEN
       MP_TAC
        (← ISPECL [← q r"\x. x IN s UNION
@@ -4120,7 +4119,7 @@ def setupMOI [HolBase] (D : MoreTopDeps) (BMOH : MOH) : ExceptT String IO MOI :=
                                 ← q r"c:real^M->bool", ← q r"c':real^M->bool"]
                  COMPONENTS_EQ) THEN
                ASM_CASES_TAC (← q r"c':real^M->bool = c") THENL
-                [ASM_MESON_TAC [], ASM SET_TAC []]]],
+                [ASM_SMT_TAC [], ASM_SMT_TAC []]]],
           MATCH_MP_TAC lemma0 THEN EXISTS_TAC (← q r"u:real^M->bool") THEN
           EXISTS_TAC
            (← q r"UNIONS {s UNION c |c| c IN components ((u:real^M->bool) DIFF s) /\
@@ -4161,7 +4160,7 @@ def setupMOI [HolBase] (D : MoreTopDeps) (BMOH : MOH) : ExceptT String IO MOI :=
                  ← q r"c:real^M->bool", ← q r"c':real^M->bool"]
               COMPONENTS_EQ) THEN
             ASM_CASES_TAC (← q r"c':real^M->bool = c") THENL
-             [ASM_MESON_TAC [], ASM SET_TAC []]],
+             [ASM_SMT_TAC [], ASM_SMT_TAC []]],
           FIRST_X_ASSUM (MATCH_MP_TAC o MATCH_MP (← REWRITE_RULE [IMP_CONJ]
             CONTINUOUS_ON_SUBSET)) THEN
           REWRITE_TAC [UNION_SUBSET] THEN
@@ -4173,7 +4172,7 @@ def setupMOI [HolBase] (D : MoreTopDeps) (BMOH : MOH) : ExceptT String IO MOI :=
           REWRITE_TAC [← TAUT (← q r"p /\ ~p <=> F")] THEN X_GEN_TAC (← q r"x:real^M") THEN
           REWRITE_TAC [IN_UNION] THEN
           ASM_CASES_TAC (← q r"(x:real^M) IN s") THEN ASM_REWRITE_TAC [] THENL
-           [ASM SET_TAC [], ALL_TAC] THEN
+           [ASM_SMT_TAC [], ALL_TAC] THEN
           REWRITE_TAC [UNIONS_GSPEC, IN_ELIM_THM, IN_DELETE] THEN
           DISCH_THEN (CONJUNCTS_THEN2 (X_CHOOSE_TAC (← q r"c:real^M->bool"))
             (X_CHOOSE_TAC (← q r"c':real^M->bool"))) THEN
@@ -4181,7 +4180,7 @@ def setupMOI [HolBase] (D : MoreTopDeps) (BMOH : MOH) : ExceptT String IO MOI :=
                            ← q r"c:real^M->bool", ← q r"c':real^M->bool"]
               COMPONENTS_EQ) THEN
           ASM_CASES_TAC (← q r"c':real^M->bool = c") THENL
-           [ASM_MESON_TAC [], ASM SET_TAC []]],
+           [ASM_SMT_TAC [], ASM SET_TAC []]],
         MATCH_MP_TAC (← MESON [CONTINUOUS_ON_SUBSET]
          (← q r"t SUBSET s /\ P f
           ==> f continuous_on s ==> ?g. g continuous_on t /\ P g")) THEN
@@ -4201,7 +4200,7 @@ def setupMOI [HolBase] (D : MoreTopDeps) (BMOH : MOH) : ExceptT String IO MOI :=
          [ASM SET_TAC [], ALL_TAC] THEN
         SUBGOAL_THEN
           (← q r"x IN ((u:real^M->bool) DIFF s)") MP_TAC THENL
-            [ASM SET_TAC [], ALL_TAC] THEN
+            [ASM_SMT_TAC [], ALL_TAC] THEN
         GEN_REWRITE_TAC (LAND_CONV o RAND_CONV) [UNIONS_COMPONENTS] THEN
         REWRITE_TAC [IN_UNIONS] THEN
         DISCH_THEN (X_CHOOSE_THEN (← q r"c:real^M->bool") STRIP_ASSUME_TAC) THEN
@@ -4260,8 +4259,8 @@ def setupMOI [HolBase] (D : MoreTopDeps) (BMOH : MOH) : ExceptT String IO MOI :=
           MP_TAC (← ISPECL [← q r"(t:real^M->bool) DIFF s",
                            ← q r"c:real^M->bool", ← q r"c':real^M->bool"]
             COMPONENTS_EQ) THEN
-          ASM_CASES_TAC (← q r"c':real^M->bool = c") THENL [ALL_TAC, ASM SET_TAC []] THEN
-          ASM_REWRITE_TAC [] THEN ASM SET_TAC [],
+          ASM_CASES_TAC (← q r"c':real^M->bool = c") THENL [ALL_TAC, ASM_SMT_TAC []] THEN
+          ASM_REWRITE_TAC [] THEN ASM_SMT_TAC [],
           MATCH_MP_TAC CLOSED_IN_SUBSET_TRANS THEN
           EXISTS_TAC (← q r"(:real^M)") THEN
           ASM_REWRITE_TAC [SUBTOPOLOGY_UNIV, ← GSYM CLOSED_IN] THEN
@@ -4389,20 +4388,20 @@ def setupMOI [HolBase] (D : MoreTopDeps) (BMOH : MOH) : ExceptT String IO MOI :=
         MATCH_MP_TAC IMAGE_SUBSET,
         X_GEN_TAC (← q r"x:real^M") THEN DISCH_TAC THEN REWRITE_TAC [o_THM] THEN
         TRANS_TAC EQ_TRANS (← q r"(g:real^M->real^N) x") THEN
-        CONJ_TAC THENL [AP_TERM_TAC, ASM SET_TAC []] THEN
+        CONJ_TAC THENL [AP_TERM_TAC, ASM_SMT_TAC []] THEN
         MATCH_MP_TAC CLOSEST_POINT_SELF THEN
-        ASM_SIMP_TAC [IN_INTER, HULL_INC] THEN ASM SET_TAC []] THEN
+        ASM_SIMP_TAC [IN_INTER, HULL_INC] THEN ASM_SMT_TAC []] THEN
       (REWRITE_TAC [SUBSET, FORALL_IN_IMAGE, IN_DIFF] THEN
        X_GEN_TAC (← q r"x:real^M") THEN STRIP_TAC THEN CONJ_TAC THENL
         [MATCH_MP_TAC (← SET_RULE
           (← q r"closest_point s x IN s /\ s SUBSET u ==> closest_point s x IN u")) THEN
-         CONJ_TAC THENL [MATCH_MP_TAC CLOSEST_POINT_IN_SET, ASM SET_TAC []] THEN
+         CONJ_TAC THENL [MATCH_MP_TAC CLOSEST_POINT_IN_SET, ASM_SMT_TAC []] THEN
          ASM_SIMP_TAC [CLOSED_INTER, CLOSED_INTERVAL, CLOSED_AFFINE] THEN
-         ASM SET_TAC [],
+         ASM_SMT_TAC [],
          ALL_TAC] THEN
        ASM_CASES_TAC (← q r"x IN interval[--c:real^M,c]") THEN
        ASM_SIMP_TAC [CLOSEST_POINT_SELF, IN_INTER] THENL
-        [ASM SET_TAC [], ALL_TAC] THEN
+        [ASM_SMT_TAC [], ALL_TAC] THEN
        MATCH_MP_TAC (← SET_RULE
         (← q r"closest_point s x IN relative_frontier s /\
          DISJOINT k (relative_frontier s)
@@ -4410,19 +4409,19 @@ def setupMOI [HolBase] (D : MoreTopDeps) (BMOH : MOH) : ExceptT String IO MOI :=
        CONJ_TAC THENL
         [MATCH_MP_TAC CLOSEST_POINT_IN_RELATIVE_FRONTIER THEN
          ASM_SIMP_TAC [CLOSED_INTER, CLOSED_AFFINE, CLOSED_INTERVAL] THEN
-         CONJ_TAC THENL [ASM SET_TAC [], REWRITE_TAC [IN_DIFF]] THEN CONJ_TAC THENL
-          [ALL_TAC, ASM_MESON_TAC [SUBSET, RELATIVE_INTERIOR_SUBSET, IN_INTER]] THEN
+         CONJ_TAC THENL [ASM_SMT_TAC [], REWRITE_TAC [IN_DIFF]] THEN CONJ_TAC THENL
+          [ALL_TAC, ASM_SMT_TAC [SUBSET, RELATIVE_INTERIOR_SUBSET, IN_INTER]] THEN
          ONCE_REWRITE_TAC [INTER_COMM] THEN
          W (MP_TAC o PART_MATCH (lhs o rand)
            AFFINE_HULL_CONVEX_INTER_NONEMPTY_INTERIOR o rand o snd) THEN
          ASM_SIMP_TAC [HULL_HULL, AFFINE_AFFINE_HULL, AFFINE_IMP_CONVEX] THEN
-         ASM_SIMP_TAC [HULL_P] THEN ANTS_TAC THENL [ALL_TAC, ASM SET_TAC []] THEN
-         REWRITE_TAC [INTERIOR_INTERVAL] THEN ASM SET_TAC [],
+         ASM_SIMP_TAC [HULL_P] THEN ANTS_TAC THENL [ALL_TAC, ASM_SMT_TAC []] THEN
+         REWRITE_TAC [INTERIOR_INTERVAL] THEN ASM_SMT_TAC [],
          W (MP_TAC o PART_MATCH (lhs o rand) RELATIVE_FRONTIER_CONVEX_INTER_AFFINE o
            rand o snd) THEN
          ANTS_TAC THENL [ALL_TAC, ASM SET_TAC []] THEN
          REWRITE_TAC [CONVEX_INTERVAL, AFFINE_AFFINE_HULL, INTERIOR_INTERVAL] THEN
-         ASM SET_TAC []])))
+         ASM_SMT_TAC []])))
 
   pure { EXTEND_MAP_AFFINE_TO_SPHERE_COFINITE_GEN }
 /- ------------------------------------------------------------------------- -/
@@ -4723,7 +4722,7 @@ def setupMOK [HolBase] (D : MoreTopDeps) (BMOI : MOI) : ExceptT String IO MOK :=
       ASM_REWRITE_TAC [FINITE_EMPTY, DIFF_EMPTY] THEN SET_TAC [],
       POP_ASSUM MP_TAC] THEN
     ASM_CASES_TAC (← q r"relative_frontier t:real^M->bool = {}") THENL
-     [ASM SET_TAC [], REPEAT STRIP_TAC] THEN
+     [ASM_SMT_TAC [], REPEAT STRIP_TAC] THEN
     SUBGOAL_THEN
      (← q r"?c q:real^M. c IN components (relative_frontier t DIFF s) /\
                    q IN c /\ q IN relative_frontier t /\ ~(q IN s) /\ q IN p")
@@ -4770,7 +4769,7 @@ def setupMOK [HolBase] (D : MoreTopDeps) (BMOI : MOI) : ExceptT String IO MOK :=
        [MATCH_MP_TAC COMPACT_CONTINUOUS_IMAGE THEN CONJ_TAC THENL
          [FIRST_X_ASSUM (MATCH_MP_TAC o MATCH_MP (← REWRITE_RULE [IMP_CONJ]
             CONTINUOUS_ON_SUBSET)) THEN
-          ASM SET_TAC [],
+          ASM_SMT_TAC [],
           ASM_MESON_TAC [COMPACT_EQ_BOUNDED_CLOSED, BOUNDED_SUBSET,
                          COMPACT_RELATIVE_FRONTIER_BOUNDED]],
         ASM_INT_ARITH_TAC,
@@ -4784,7 +4783,7 @@ def setupMOK [HolBase] (D : MoreTopDeps) (BMOI : MOI) : ExceptT String IO MOK :=
         SUBGOAL_THEN (← q r"~(l:real^M->bool = {})") ASSUME_TAC THENL
          [ASM_MESON_TAC [IN_COMPONENTS_NONEMPTY], ALL_TAC] THEN
         SUBGOAL_THEN (← q r"?x:real^M. x IN l") STRIP_ASSUME_TAC THENL
-         [ASM SET_TAC [], ALL_TAC] THEN
+         [ASM_SMT_TAC [], ALL_TAC] THEN
         SUBGOAL_THEN (← q r"l SUBSET af DIFF IMAGE (h:real^M->real^M) s")
         ASSUME_TAC THENL
          [ASM_MESON_TAC [IN_COMPONENTS_SUBSET], ALL_TAC] THEN
@@ -4805,7 +4804,7 @@ def setupMOK [HolBase] (D : MoreTopDeps) (BMOI : MOI) : ExceptT String IO MOK :=
           MATCH_MP_TAC CONNECTED_CONTINUOUS_IMAGE THEN ASM_REWRITE_TAC [] THEN
           FIRST_X_ASSUM (MATCH_MP_TAC o MATCH_MP (← REWRITE_RULE [IMP_CONJ]
             CONTINUOUS_ON_SUBSET)) THEN
-          ASM SET_TAC [],
+          ASM_SMT_TAC [],
           ALL_TAC] THEN
         FIRST_X_ASSUM (MP_TAC o SPEC (← q r"r:real^M->bool")) THEN
         ASM_REWRITE_TAC [] THEN
@@ -4813,9 +4812,9 @@ def setupMOK [HolBase] (D : MoreTopDeps) (BMOI : MOI) : ExceptT String IO MOK :=
         REWRITE_TAC [LEFT_IMP_EXISTS_THM, IN_INTER] THEN
         X_GEN_TAC (← q r"z:real^M") THEN STRIP_TAC THEN
         SUBGOAL_THEN (← q r"r SUBSET ((relative_frontier t:real^M->bool) DIFF s)")
-        ASSUME_TAC THENL [ASM_MESON_TAC [IN_COMPONENTS_SUBSET], ALL_TAC] THEN
+        ASSUME_TAC THENL [ASM_SMT_TAC [IN_COMPONENTS_SUBSET], ALL_TAC] THEN
         SUBGOAL_THEN (← q r"connected(r:real^M->bool)") ASSUME_TAC THENL
-         [ASM_MESON_TAC [IN_COMPONENTS_CONNECTED], ALL_TAC] THEN
+         [ASM_SMT_TAC [IN_COMPONENTS_CONNECTED], ALL_TAC] THEN
         ASM_CASES_TAC (← q r"(q:real^M) IN r") THENL
          [ALL_TAC,
           REWRITE_TAC [← GSYM MEMBER_NOT_EMPTY] THEN
@@ -4829,7 +4828,7 @@ def setupMOK [HolBase] (D : MoreTopDeps) (BMOI : MOI) : ExceptT String IO MOK :=
            [MATCH_MP_TAC CONNECTED_CONTINUOUS_IMAGE THEN ASM_REWRITE_TAC [] THEN
             FIRST_X_ASSUM (MATCH_MP_TAC o MATCH_MP (← REWRITE_RULE [IMP_CONJ]
               CONTINUOUS_ON_SUBSET)) THEN
-            ASM SET_TAC [],
+            ASM_SMT_TAC [],
             REWRITE_TAC [SUBSET, FORALL_IN_IMAGE, IN_DIFF, IN_ELIM_THM] THEN
             X_GEN_TAC (← q r"y:real^M") THEN DISCH_TAC THEN
             CONJ_TAC THENL [ASM SET_TAC [], ALL_TAC] THEN
@@ -4840,7 +4839,7 @@ def setupMOK [HolBase] (D : MoreTopDeps) (BMOI : MOI) : ExceptT String IO MOK :=
             MATCH_MP_TAC (← MESON []
              (← q r"k(h y) = y /\ k(h y') = y' /\ ~(y = y')
               ==> k(h y) = k(h y') ==> F")) THEN
-            ASM SET_TAC [],
+            ASM_SMT_TAC [],
             ASM SET_TAC []]] THEN
         SUBGOAL_THEN
          (← q r"?n. open_in (subtopology euclidean (relative_frontier t)) n /\
@@ -4850,7 +4849,7 @@ def setupMOK [HolBase] (D : MoreTopDeps) (BMOI : MOI) : ExceptT String IO MOK :=
                       IMAGE (k:real^M->real^M) (closure l)") THEN
           SUBGOAL_THEN (← q r"closure l SUBSET (af:real^M->bool)") ASSUME_TAC THENL
            [MATCH_MP_TAC CLOSURE_MINIMAL THEN
-            ASM_SIMP_TAC [CLOSED_AFFINE] THEN ASM SET_TAC [],
+            ASM_SIMP_TAC [CLOSED_AFFINE] THEN ASM_SMT_TAC [],
             ALL_TAC] THEN
           REPEAT CONJ_TAC THENL
            [MATCH_MP_TAC OPEN_IN_DIFF THEN REWRITE_TAC [OPEN_IN_REFL] THEN
@@ -4896,7 +4895,7 @@ def setupMOK [HolBase] (D : MoreTopDeps) (BMOI : MOI) : ExceptT String IO MOK :=
         SUBGOAL_THEN (← q r"path_connected(r:real^M->bool)") MP_TAC THENL
          [W (MP_TAC o PART_MATCH (lhand o rand) PATH_CONNECTED_EQ_CONNECTED_LPC o
             snd) THEN
-          ANTS_TAC THENL [ALL_TAC, ASM_MESON_TAC []] THEN
+          ANTS_TAC THENL [ALL_TAC, ASM_SMT_TAC []] THEN
           MATCH_MP_TAC LOCALLY_OPEN_SUBSET THEN
           EXISTS_TAC (← q r"(relative_frontier t:real^M->bool)") THEN
           ASM_SIMP_TAC [LOCALLY_PATH_CONNECTED_SPHERE_GEN] THEN
@@ -4933,7 +4932,7 @@ def setupMOK [HolBase] (D : MoreTopDeps) (BMOI : MOI) : ExceptT String IO MOK :=
         REWRITE_TAC [IN_ELIM_THM, SUBSET_RESTRICT] THEN
         DISCH_THEN (MP_TAC o SPEC (← q r"vec 1:real^1")) THEN
         REWRITE_TAC [ENDS_IN_UNIT_INTERVAL] THEN
-        ANTS_TAC THENL [ASM_MESON_TAC [pathfinish], ALL_TAC] THEN
+        ANTS_TAC THENL [ASM_SMT_TAC [pathfinish], ALL_TAC] THEN
         DISCH_THEN (X_CHOOSE_THEN (← q r"r:real")
           (CONJUNCTS_THEN2 ASSUME_TAC MP_TAC)) THEN
         ABBREV_TAC (← q r"t' = lift(&1 - min (&1 / &2) r)") THEN
@@ -4978,7 +4977,7 @@ def setupMOK [HolBase] (D : MoreTopDeps) (BMOI : MOI) : ExceptT String IO MOK :=
             REWRITE_TAC [IN_INTERVAL_1, DROP_VEC, LIFT_DROP] THEN
             ASM_REAL_ARITH_TAC],
           REWRITE_TAC [IN_IMAGE] THEN EXISTS_TAC (← q r"vec 0:real^1") THEN
-          CONJ_TAC THENL [ASM_MESON_TAC [pathstart], ALL_TAC] THEN
+          CONJ_TAC THENL [ASM_SMT_TAC [pathstart], ALL_TAC] THEN
           EXPAND_TAC "t'" THEN
           REWRITE_TAC [IN_INTERVAL_1, DROP_VEC, LIFT_DROP] THEN
           ASM_REAL_ARITH_TAC,
@@ -5010,14 +5009,14 @@ def setupMOK [HolBase] (D : MoreTopDeps) (BMOI : MOI) : ExceptT String IO MOK :=
       ASM_REWRITE_TAC [] THEN
       TRANS_TAC SUBSET_TRANS
         (← q r"p INTER (relative_frontier t:real^M->bool) DELETE q") THEN
-      CONJ_TAC THENL [ALL_TAC, ASM SET_TAC []] THEN
+      CONJ_TAC THENL [ALL_TAC, ASM_SMT_TAC []] THEN
       ASM_REWRITE_TAC [] THEN FIRST_X_ASSUM (MATCH_MP_TAC o MATCH_MP
        (← SET_RULE (← q r"t SUBSET IMAGE h s ==> IMAGE k (IMAGE h s) SUBSET s
               ==> IMAGE k t SUBSET s"))) THEN
       REWRITE_TAC [← GSYM IMAGE_o] THEN
       MATCH_MP_TAC (← SET_RULE
        (← q r"(!x. x IN s ==> f x = x) ==> IMAGE f s SUBSET s")) THEN
-      REWRITE_TAC [o_THM] THEN ASM SET_TAC [],
+      REWRITE_TAC [o_THM] THEN ASM_SMT_TAC [],
       ASM SET_TAC [],
       ASM SET_TAC [],
       MATCH_MP_TAC CONTINUOUS_ON_COMPOSE THEN CONJ_TAC THEN
@@ -5049,7 +5048,7 @@ def setupMOK [HolBase] (D : MoreTopDeps) (BMOI : MOI) : ExceptT String IO MOK :=
     ASM_CASES_TAC (← q r"d = &0") THENL
      [ASM_SIMP_TAC [SPHERE_SING] THEN
       ASM_CASES_TAC (← q r"s:real^M->bool = {}") THENL
-       [ASM_REWRITE_TAC [], ASM SET_TAC []] THEN
+       [ASM_REWRITE_TAC [], ASM_SMT_TAC []] THEN
       REPEAT STRIP_TAC THEN
       EXISTS_TAC (← q r"{a:real^M}") THEN
       REWRITE_TAC [FINITE_SING, CONTINUOUS_ON_EMPTY, DIFF_EQ_EMPTY] THEN
@@ -5219,7 +5218,7 @@ def setupMOL [HolBase] (D : MoreTopDeps) (BMOJ : MOJ) : ExceptT String IO MOL :=
       GEN_REWRITE_TAC LAND_CONV [← GSYM o_DEF] THEN
       MATCH_MP_TAC CONTINUOUS_ON_COMPOSE THEN
       SIMP_TAC [LINEAR_CONTINUOUS_ON, LINEAR_FSTCART] THEN
-      REWRITE_TAC [IMAGE_FSTCART_PCROSS] THEN ASM_MESON_TAC [CONTINUOUS_ON_EMPTY],
+      REWRITE_TAC [IMAGE_FSTCART_PCROSS] THEN ASM_SMT_TAC [CONTINUOUS_ON_EMPTY],
       REPEAT STRIP_TAC THEN
       REWRITE_TAC [NORM_MUL, REAL_ABS_INV, REAL_ABS_NORM] THEN
       MATCH_MP_TAC REAL_MUL_LINV THEN
@@ -5608,7 +5607,7 @@ def setupMOM [HolBase] (D : MoreTopDeps) (BMOL : MOL) : ExceptT String IO MOM :=
   let { CARD_EQ_CARD_IMP, CARD_EQ_IMAGE, CARD_EQ_TRANS, .. } := D.qcard
   let { RELATIVE_FRONTIER_OF_TRIANGLE, .. } := D.qpolytope
   let { CARD_EQ_SYM, .. } := D.ra.ts.cn.ms.qcard
-  let { ARITH_RULE, ASM_ARITH_TAC, ASM_MESON_TAC, MESON_TAC, REAL_ARITH_TAC,
+  let { ARITH_RULE, ASM_ARITH_TAC, ASM_MESON_TAC, REAL_ARITH_TAC,
         REAL_RAT_REDUCE_CONV, SET_RULE, SET_TAC, .. } := D.ra.ts.cn.cx.cvx
   let { ARITH, ARITH_EQ, CARD_DIFF, CARD_IMAGE_INJ, CARD_SUBSET, CONJ_ASSOC, DE_MORGAN_THM,
         DIFF_EMPTY, DIFF_EQ_EMPTY, DIMINDEX_1, DIMINDEX_2, DIMINDEX_GE_1, EQ_IMP,
@@ -5700,7 +5699,7 @@ def setupMOM [HolBase] (D : MoreTopDeps) (BMOL : MOL) : ExceptT String IO MOM :=
       ASM_REWRITE_TAC [HOMEOMORPHIC_REFL] THEN
       REPEAT (FIRST_X_ASSUM (MP_TAC o MATCH_MP (← SET_RULE
        (← q r"s SUBSET t ==> s PSUBSET t \/ s = t")))) THEN
-      MESON_TAC [],
+      SMT_TAC [],
       ALL_TAC] THEN
     FIRST_X_ASSUM (MP_TAC o MATCH_MP (← SET_RULE
      (← q r"(s PSUBSET u <=> t PSUBSET u)
@@ -5734,7 +5733,7 @@ def setupMOM [HolBase] (D : MoreTopDeps) (BMOL : MOL) : ExceptT String IO MOM :=
       HOMOTOPY_EQUIVALENT_SEPARATION) THEN
     ANTS_TAC THENL
      [REWRITE_TAC [CONJ_ASSOC] THEN CONJ_TAC THENL
-       [ASM_MESON_TAC [HOMEOMORPHISM_COMPACTNESS,
+       [ASM_SMT_TAC [HOMEOMORPHISM_COMPACTNESS,
           ← SET_RULE (← q r"s SUBSET t /\ ~(a IN s) ==> s SUBSET t DELETE a")],
         TRANS_TAC HOMOTOPY_EQUIVALENT_TRANS (← q r"s:real^N->bool") THEN CONJ_TAC THENL
          [ALL_TAC,
@@ -5753,15 +5752,15 @@ def setupMOM [HolBase] (D : MoreTopDeps) (BMOL : MOL) : ExceptT String IO MOM :=
      (fun th => REWRITE_TAC [th])
     THENL
      [CONJ_TAC THEN
-      MATCH_MP_TAC (← SET_RULE
+      MATCH_MP_TAC (← SMT []
        (← q r"IMAGE f (s DIFF t) = IMAGE f s DIFF IMAGE f t /\
         IMAGE f s DIFF IMAGE f t = u
         ==> u = IMAGE f (s DIFF t)")) THEN
       RULE_ASSUM_TAC (REWRITE_RULE [homeomorphism, IN_UNIV]) THEN
-      (CONJ_TAC THENL [ALL_TAC, ASM SET_TAC []]) THEN
+      (CONJ_TAC THENL [ALL_TAC, ASM_SMT_TAC []]) THEN
       MATCH_MP_TAC IMAGE_DIFF_INJ_ALT THEN
       ASM_REWRITE_TAC [INJECTIVE_ON_LEFT_INVERSE, SUBSET_DELETE] THEN
-      ASM_MESON_TAC [],
+      ASM_SMT_TAC [],
       MATCH_MP_TAC EQ_IMP] THEN
     BINOP_TAC THEN
     FIRST_ASSUM (fun th => tactic_of do
@@ -5984,7 +5983,7 @@ def setupMON [HolBase] (D : MoreTopDeps) (BMOC : MOC) : ExceptT String IO MON :=
              (is_realinterval s \/ real_compact s \/ real_open s) /\
              IMAGE f s = t /\ (!x. x IN s ==> g(f x) = x)
            ==> g real_continuous_on t"
-   (MESON_TAC [REAL_CONTINUOUS_ON_INVERSE])
+   (SMT_TAC [REAL_CONTINUOUS_ON_INVERSE])
 
   let SIMPLY_CONNECTED_SPHERE_EQ ← (do
     let hslemma ← prove
@@ -6561,7 +6560,7 @@ def setupMOP [HolBase] (D : MoreTopDeps) (BMON : MON) (BMOO : MOO) : ExceptT Str
       SUBST1_TAC THENL [REWRITE_TAC [o_DEF], ALL_TAC] THEN
       MATCH_MP_TAC LIM_COMPOSE_AT THEN
       EXISTS_TAC (← q r"(g:complex->complex) z") THEN REPEAT CONJ_TAC THENL
-       [ASM_MESON_TAC [CONTINUOUS_ON],
+       [ASM_SMT_TAC [CONTINUOUS_ON],
         REWRITE_TAC [EVENTUALLY_TRUE],
         ONCE_REWRITE_TAC [LIM_AT_ZERO] THEN
         SIMP_TAC [COMPLEX_VEC_0, COMPLEX_ADD_SUB, COMPLEX_EQ_ADD_LCANCEL_0] THEN
@@ -6771,7 +6770,7 @@ def setupMOQ [HolBase] (D : MoreTopDeps) (BMOP : MOP) : ExceptT String IO MOQ :=
       ASM_SIMP_TAC [HOLOMORPHIC_ON_ADD, HOLOMORPHIC_ON_NEG,
                     HOLOMORPHIC_ON_CONST] THEN
       CONV_TAC (ONCE_DEPTH_CONV SYM_CONV) THEN REWRITE_TAC [CCOS_EQ] THEN
-      ASM_MESON_TAC []))
+      ASM_SMT_TAC []))
 
   -- Extension property for inessential maps.  This almost follows from
   -- INESSENTIAL_NEIGHBOURHOOD_EXTENSION except that here we don't need to
@@ -6833,7 +6832,7 @@ def setupMOQ [HolBase] (D : MoreTopDeps) (BMOP : MOP) : ExceptT String IO MOQ :=
     STRIP_ASSUME_TAC THENL
      [EXPAND_TAC "u" THEN
       ASM_SIMP_TAC [IN_INTER, CENTRE_IN_BALL, OPEN_IN_OPEN_INTER, OPEN_BALL] THEN
-      ASM SET_TAC [],
+      ASM_SMT_TAC [],
       ALL_TAC] THEN
     SUBGOAL_THEN (← q r"!x:real^N y:real^N. x IN t /\ y IN u x ==> cexp(g x y) = f y")
     ASSUME_TAC THENL
@@ -6876,7 +6875,7 @@ def setupMOQ [HolBase] (D : MoreTopDeps) (BMOP : MOP) : ExceptT String IO MOQ :=
           MATCH_MP_TAC CONTINUOUS_ON_COMPOSE THEN CONJ_TAC THENL
            [REWRITE_TAC [complex_div] THEN
             MATCH_MP_TAC CONTINUOUS_ON_COMPLEX_RMUL THEN
-            ASM_MESON_TAC [CONTINUOUS_ON_SUBSET, INTER_SUBSET],
+            ASM_SMT_TAC [CONTINUOUS_ON_SUBSET, INTER_SUBSET],
             MATCH_MP_TAC CONTINUOUS_ON_CLOG THEN
             REWRITE_TAC [IMP_CONJ, FORALL_IN_IMAGE, IN_INTER] THEN
             X_GEN_TAC (← q r"y:real^N") THEN REPEAT STRIP_TAC THEN
@@ -6894,7 +6893,7 @@ def setupMOQ [HolBase] (D : MoreTopDeps) (BMOP : MOP) : ExceptT String IO MOQ :=
         MAP_EVERY X_GEN_TAC  [← q r"a:real^N", ← q r"b:real^N", ← q r"x:real^N"] THEN
         REWRITE_TAC [IN_INTER] THEN STRIP_TAC THEN
         MATCH_MP_TAC COMPLEX_EQ_CEXP THEN
-        CONJ_TAC THENL [ALL_TAC, ASM_MESON_TAC []] THEN
+        CONJ_TAC THENL [ALL_TAC, ASM_SMT_TAC []] THEN
         EXPAND_TAC "g" THEN REWRITE_TAC [IM_ADD] THEN
         MATCH_MP_TAC (← REAL_ARITH
          (← q r"&5 < a /\ abs(ha - hb) < &1 / &5 /\ abs(fa) < &2 /\ abs(fb) < &2
@@ -6916,7 +6915,7 @@ def setupMOQ [HolBase] (D : MoreTopDeps) (BMOP : MOP) : ExceptT String IO MOQ :=
            [REMOVE_THEN "*" (MP_TAC o SPEC (← q r"a:real^N")),
             REMOVE_THEN "*" (MP_TAC o SPEC (← q r"b:real^N"))] THEN
           ASM_REWRITE_TAC [] THEN DISCH_THEN (MP_TAC o lastc) THEN
-          ASM_MESON_TAC [NORM_SUB, DIST_SYM],
+          ASM_SMT_TAC [NORM_SUB, DIST_SYM],
           CONJ_TAC THEN TRANS_TAC REAL_LT_TRANS (← q r"pi / &2") THEN
           (CONJ_TAC THENL
             [ALL_TAC, MP_TAC PI_APPROX_32 THEN REAL_ARITH_TAC]) THEN
@@ -6948,7 +6947,7 @@ def setupMOQ [HolBase] (D : MoreTopDeps) (BMOP : MOP) : ExceptT String IO MOQ :=
       FIRST_X_ASSUM (MP_TAC o SPECL [← q r"y:real^N", ← q r"x:real^N"]) THEN
       ASM_REWRITE_TAC [] THEN
       ANTS_TAC THENL [ASM SET_TAC [], DISCH_THEN SUBST1_TAC] THEN
-      ASM_MESON_TAC []])
+      ASM_SMT_TAC []])
 
   pure { CONTRACTIBLE_IMP_HOLOMORPHIC_ACS, CONTRACTIBLE_IMP_HOLOMORPHIC_ACS_BOUNDED,
          INESSENTIAL_NEIGHBOURHOOD_EXTENSION_LOGARITHM }
@@ -7031,7 +7030,7 @@ def setupMOR [HolBase] (D : MoreTopDeps) (BMOC : MOC) (BMON : MON) (BMOO : MOO) 
   let { REAL_ABS_NORM, .. } := D.ra.ts.cn.cx.cvx.vec3
   let { dist, .. } := D.ra.ts.cn.cx.cvx.vec4
   let { CONTINUOUS_ON_ADD, CONTINUOUS_ON_COMPOSE, CONTINUOUS_ON_ID,
-        CONTINUOUS_ON_LIFT_NORM_COMPOSE, HOMEOMORPHIC_REFL, .. } := D.ra.ts.cn.cx.cvx.top3
+        CONTINUOUS_ON_LIFT_NORM_COMPOSE, .. } := D.ra.ts.cn.cx.cvx.top3
   let { HOMEOMORPHIC_SYM, HOMEOMORPHISM_OF_SUBSETS, .. } := D.ra.ts.cn.cx.cvx.top4
   let { homeomorphic, homeomorphism, SPHERE_EMPTY, .. } := D.ra.ts.cn.cx.cvx.top5
   let { COHOMOTOPICALLY_TRIVIAL_RETRACTION_NULL_GEN, CONTRACTIBLE_EMPTY,
@@ -7081,14 +7080,12 @@ def setupMOR [HolBase] (D : MoreTopDeps) (BMOC : MOC) (BMON : MON) (BMOO : MOO) 
    r"!s:real^M->bool t:real^N->bool.
         s homeomorphic t /\ borsukian s ==> borsukian t"
    (REWRITE_TAC [homeomorphic, homeomorphism] THEN
-    MESON_TAC [BORSUKIAN_RETRACTION_GEN, SUBSET_REFL])
+    SMT_TAC [BORSUKIAN_RETRACTION_GEN, SUBSET_REFL])
 
   let HOMEOMORPHIC_BORSUKIAN_EQ ← prove
    r"!s:real^M->bool t:real^N->bool.
      s homeomorphic t ==> (borsukian s <=> borsukian t)"
-   (REPEAT STRIP_TAC THEN EQ_TAC THEN
-    MATCH_MP_TAC (← REWRITE_RULE [IMP_CONJ] HOMEOMORPHIC_BORSUKIAN) THEN
-    ASM_MESON_TAC [HOMEOMORPHIC_SYM])
+   (SMT_TAC [HOMEOMORPHIC_BORSUKIAN, HOMEOMORPHIC_SYM])
 
   let BORSUKIAN_TRANSLATION ← prove
    r"!a:real^N s. borsukian (IMAGE (\x. a + x) s) <=> borsukian s"
@@ -7101,9 +7098,7 @@ def setupMOR [HolBase] (D : MoreTopDeps) (BMOC : MOC) (BMON : MON) (BMOO : MOO) 
    r"!f:real^M->real^N s.
         linear f /\ (!x y. f x = f y ==> x = y)
         ==> (borsukian(IMAGE f s) <=> borsukian s)"
-   (REPEAT STRIP_TAC THEN MATCH_MP_TAC HOMEOMORPHIC_BORSUKIAN_EQ THEN
-    ASM_MESON_TAC [HOMEOMORPHIC_INJECTIVE_LINEAR_IMAGE_SELF,
-                   HOMEOMORPHIC_REFL])
+   (SMT_TAC [ HOMEOMORPHIC_BORSUKIAN_EQ ,HOMEOMORPHIC_INJECTIVE_LINEAR_IMAGE_SELF])
 
   add_linear_invariants [BORSUKIAN_INJECTIVE_LINEAR_IMAGE]
 
@@ -7233,7 +7228,7 @@ def setupMOR [HolBase] (D : MoreTopDeps) (BMOC : MOC) (BMON : MON) (BMOO : MOO) 
   let CONTRACTIBLE_IMP_BORSUKIAN ← prove
    r"!s:real^N->bool. contractible s ==> borsukian s"
    (SIMP_TAC [borsukian, CONTRACTIBLE_IMP_PATH_CONNECTED] THEN
-    MESON_TAC [NULLHOMOTOPIC_FROM_CONTRACTIBLE])
+    SMT_TAC [NULLHOMOTOPIC_FROM_CONTRACTIBLE])
 
   let CONIC_IMP_BORSUKIAN ← prove
    r"!s:real^N->bool. conic s ==> borsukian s"
@@ -7501,7 +7496,7 @@ def setupMOS [HolBase] (D : MoreTopDeps) (BMOL : MOL) (BMOR : MOR) : ExceptT Str
     REWRITE_TAC [SKOLEM_THM, LEFT_IMP_EXISTS_THM] THEN
     X_GEN_TAC (← q r"f':real^N->real^M") THEN STRIP_TAC THEN
     EXISTS_TAC (← q r"(h:real^M->complex) o (f':real^N->real^M)") THEN
-    REWRITE_TAC [o_THM] THEN CONJ_TAC THENL [ALL_TAC, ASM SET_TAC []] THEN
+    REWRITE_TAC [o_THM] THEN CONJ_TAC THENL [ALL_TAC, ASM_SMT_TAC []] THEN
     MATCH_MP_TAC CONTINUOUS_FROM_CLOSED_GRAPH THEN
     EXISTS_TAC (← q r"IMAGE (h:real^M->complex) s") THEN
     ASM_SIMP_TAC [COMPACT_CONTINUOUS_IMAGE, IMAGE_o] THEN
@@ -7529,7 +7524,7 @@ def setupMOS [HolBase] (D : MoreTopDeps) (BMOL : MOL) (BMOR : MOR) : ExceptT Str
     REWRITE_TAC [CONJ_ASSOC, PASTECART_INJ] THEN
     MAP_EVERY X_GEN_TAC [← q r"y:real^N", ← q r"z:complex"] THEN
     ONCE_REWRITE_TAC [← TAUT (← q r"(p /\ q) /\ r <=> q /\ p /\ r")] THEN
-    REWRITE_TAC [UNWIND_THM1] THEN EQ_TAC THENL [ASM SET_TAC [], ALL_TAC] THEN
+    REWRITE_TAC [UNWIND_THM1] THEN EQ_TAC THENL [ASM_SMT_TAC [], ALL_TAC] THEN
     DISCH_THEN (X_CHOOSE_THEN (← q r"w:real^M") STRIP_ASSUME_TAC) THEN
     CONJ_TAC THENL [ASM SET_TAC [], ALL_TAC] THEN
     SUBGOAL_THEN
@@ -7543,7 +7538,7 @@ def setupMOS [HolBase] (D : MoreTopDeps) (BMOL : MOL) (BMOR : MOR) : ExceptT Str
       DISCH_THEN (MP_TAC o SPEC (← q r"(f':real^N->real^M) y")) THEN
       ANTS_TAC THENL [ASM SET_TAC [], REWRITE_TAC [VECTOR_SUB_REFL]] THEN
       DISCH_THEN (SUBST_ALL_TAC o SYM) THEN
-      RULE_ASSUM_TAC (REWRITE_RULE [VECTOR_SUB_EQ]) THEN ASM SET_TAC []] THEN
+      RULE_ASSUM_TAC (REWRITE_RULE [VECTOR_SUB_EQ]) THEN ASM_SMT_TAC []] THEN
     MATCH_MP_TAC CONTINUOUS_DISCRETE_RANGE_CONSTANT THEN
     REWRITE_TAC [IN_ELIM_THM] THEN REPEAT CONJ_TAC THENL
      [FIRST_X_ASSUM MATCH_MP_TAC THEN ASM SET_TAC [],
@@ -7560,8 +7555,8 @@ def setupMOS [HolBase] (D : MoreTopDeps) (BMOL : MOL) (BMOR : MOR) : ExceptT Str
     ONCE_REWRITE_TAC [← GSYM CONTRAPOS_THM] THEN REWRITE_TAC [REAL_NOT_LE] THEN
     REWRITE_TAC [← ExceptT.mk (COMPLEX_RING (← q r"(a - x) - (b - x):complex = a - b"))] THEN
     DISCH_TAC THEN MATCH_MP_TAC COMPLEX_EQ_CEXP THEN
-    CONJ_TAC THENL [ALL_TAC, ASM SET_TAC []] THEN REWRITE_TAC [← GSYM IM_SUB] THEN
-    ASM_MESON_TAC [REAL_LET_TRANS, COMPLEX_NORM_GE_RE_IM])
+    CONJ_TAC THENL [ALL_TAC, ASM_SMT_TAC []] THEN REWRITE_TAC [← GSYM IM_SUB] THEN
+    ASM_SMT_TAC [REAL_LET_TRANS, COMPLEX_NORM_GE_RE_IM])
 
   let BORSUKIAN_OPEN_MAP_IMAGE_COMPACT ← prove
    r"!f:real^M->real^N s t.
@@ -7612,7 +7607,7 @@ def setupMOS [HolBase] (D : MoreTopDeps) (BMOL : MOL) (BMOR : MOR) : ExceptT Str
     ASM_SIMP_TAC [← GSYM CLOSED_MAP_IFF_UPPER_HEMICONTINUOUS_PREIMAGE,
                   ← GSYM OPEN_MAP_IFF_LOWER_HEMICONTINUOUS_PREIMAGE,
                   SUBSET_REFL, SUBSET_RESTRICT] THEN
-    ANTS_TAC THENL [ASM_MESON_TAC [CONTINUOUS_IMP_CLOSED_MAP_EXPLICIT], ALL_TAC] THEN
+    ANTS_TAC THENL [ASM_SMT_TAC [CONTINUOUS_IMP_CLOSED_MAP_EXPLICIT], ALL_TAC] THEN
     DISCH_THEN (MP_TAC o SPECL [← q r"y:real^N", ← q r"d:real"]) THEN
     ASM_REWRITE_TAC [FORALL_IN_GSPEC, EXISTS_IN_GSPEC] THEN ANTS_TAC THENL
      [CONJ_TAC THENL [MATCH_MP_TAC COMPACT_IMP_BOUNDED, ASM SET_TAC []] THEN
@@ -7625,7 +7620,7 @@ def setupMOS [HolBase] (D : MoreTopDeps) (BMOL : MOL) (BMOR : MOR) : ExceptT Str
       DISCH_THEN (CONJUNCTS_THEN2 ASSUME_TAC (LABEL_TAC "*"))] THEN
     ASM_REWRITE_TAC [] THEN X_GEN_TAC (← q r"y':real^N") THEN STRIP_TAC THEN
     REMOVE_THEN "*" (MP_TAC o SPEC (← q r"y':real^N")) THEN
-    ANTS_TAC THENL [ASM_MESON_TAC [DIST_SYM], ALL_TAC] THEN
+    ANTS_TAC THENL [ASM_SMT_TAC [DIST_SYM], ALL_TAC] THEN
     DISCH_THEN (CONJUNCTS_THEN2 (MP_TAC o SPEC (← q r"(k:real^N->real^M) y"))
                                (MP_TAC o SPEC (← q r"(k:real^N->real^M) y'"))) THEN
     ASM_SIMP_TAC [] THEN
@@ -7711,7 +7706,7 @@ def setupMOT [HolBase] (D : MoreTopDeps) (BMOO : MOO) (BMOR : MOR) : ExceptT Str
   let { COMPACT_CONTINUOUS_IMAGE, COMPACT_IMP_CLOSED, CONNECTED_CLOSED_IN_EQ,
         CONNECTED_CONTINUOUS_IMAGE, .. } := D.ra.ts.cn.cx.cvx.top2
   let { CONTINUOUS_ON_ADD, CONTINUOUS_ON_COMPOSE, CONTINUOUS_ON_CONST, CONTINUOUS_ON_SUB,
-        CONTINUOUS_ON_SUBSET, HOMEOMORPHIC_REFL, .. } := D.ra.ts.cn.cx.cvx.top3
+        CONTINUOUS_ON_SUBSET, .. } := D.ra.ts.cn.cx.cvx.top3
   let { HOMEOMORPHIC_SYM, HOMEOMORPHISM_OF_SUBSETS, IN_SPHERE,
         .. } := D.ra.ts.cn.cx.cvx.top4
   let { homeomorphic, homeomorphism, .. } := D.ra.ts.cn.cx.cvx.top5
@@ -7764,9 +7759,7 @@ def setupMOT [HolBase] (D : MoreTopDeps) (BMOO : MOO) (BMOR : MOR) : ExceptT Str
   let HOMEOMORPHIC_UNICOHERENT_EQ ← prove
    r"!s:real^M->bool t:real^N->bool.
      s homeomorphic t ==> (unicoherent s <=> unicoherent t)"
-   (REPEAT STRIP_TAC THEN EQ_TAC THEN
-    MATCH_MP_TAC (← REWRITE_RULE [IMP_CONJ] HOMEOMORPHIC_UNICOHERENT) THEN
-    ASM_MESON_TAC [HOMEOMORPHIC_SYM])
+   (SMT_TAC [HOMEOMORPHIC_SYM, HOMEOMORPHIC_UNICOHERENT])
 
   let UNICOHERENT_TRANSLATION ← prove
    r"!a:real^N s. unicoherent (IMAGE (\x. a + x) s) <=> unicoherent s"
@@ -7779,9 +7772,8 @@ def setupMOT [HolBase] (D : MoreTopDeps) (BMOO : MOO) (BMOR : MOR) : ExceptT Str
    r"!f:real^M->real^N s.
         linear f /\ (!x y. f x = f y ==> x = y)
         ==> (unicoherent(IMAGE f s) <=> unicoherent s)"
-   (REPEAT STRIP_TAC THEN MATCH_MP_TAC HOMEOMORPHIC_UNICOHERENT_EQ THEN
-    ASM_MESON_TAC [HOMEOMORPHIC_INJECTIVE_LINEAR_IMAGE_SELF,
-                   HOMEOMORPHIC_REFL])
+   (SMT_TAC [HOMEOMORPHIC_INJECTIVE_LINEAR_IMAGE_SELF,
+                   HOMEOMORPHIC_UNICOHERENT_EQ])
 
   add_linear_invariants [UNICOHERENT_INJECTIVE_LINEAR_IMAGE]
 
@@ -7868,14 +7860,14 @@ def setupMOT [HolBase] (D : MoreTopDeps) (BMOO : MOO) (BMOR : MOR) : ExceptT Str
         MATCH_MP_TAC CONTINUOUS_ON_COMPLEX_MUL THEN
         REWRITE_TAC [CONTINUOUS_ON_CONST] THEN
         MATCH_MP_TAC CONTINUOUS_ON_CX_DROP THEN
-        ASM_MESON_TAC [CONTINUOUS_ON_SUBSET, SUBSET_UNION],
+        ASM_SMT_TAC [CONTINUOUS_ON_SUBSET, SUBSET_UNION],
         REWRITE_TAC [SUBSET, FORALL_IN_IMAGE, IN_ELIM_THM] THEN
         REPEAT STRIP_TAC THEN COND_CASES_TAC THEN
         REWRITE_TAC [COMPLEX_NORM_INV, NORM_CEXP] THEN
         REWRITE_TAC [RE_MUL_CX, RE_MUL_II, IM_CX] THEN
         REWRITE_TAC [REAL_MUL_RZERO, REAL_NEG_0, REAL_EXP_0, REAL_INV_1],
         GEN_TAC THEN DISCH_TAC THEN COND_CASES_TAC THEN
-        ASM_REWRITE_TAC [] THEN ASM SET_TAC []],
+        ASM_REWRITE_TAC [] THEN ASM_SMT_TAC []],
        FIRST_X_ASSUM (MP_TAC o SPEC (← q r"g:real^N->complex")) THEN
        ASM_REWRITE_TAC [] THEN
        DISCH_THEN (X_CHOOSE_THEN (← q r"h:real^N->complex") STRIP_ASSUME_TAC)] THEN
@@ -7902,7 +7894,7 @@ def setupMOT [HolBase] (D : MoreTopDeps) (BMOO : MOO) (BMOR : MOR) : ExceptT Str
      (CONJ_TAC THENL
        [REWRITE_TAC [← ExceptT.mk (COMPLEX_RING (← q r"a + b:complex = c <=> a = --b + c")),
                      ← ExceptT.mk (COMPLEX_RING (← q r"a - b:complex = c <=> a = b + c"))] THEN
-        REWRITE_TAC [← GSYM CEXP_EQ, CEXP_NEG] THEN ASM SET_TAC [],
+        REWRITE_TAC [← GSYM CEXP_EQ, CEXP_NEG] THEN ASM_SMT_TAC [],
         ALL_TAC] THEN
       DISCH_THEN (LABEL_TAC "*") THEN
       MATCH_MP_TAC CONTINUOUS_DISCRETE_RANGE_CONSTANT THEN
@@ -7910,12 +7902,12 @@ def setupMOT [HolBase] (D : MoreTopDeps) (BMOO : MOO) (BMOR : MOR) : ExceptT Str
        [(MATCH_MP_TAC CONTINUOUS_ON_ADD ORELSE
          MATCH_MP_TAC CONTINUOUS_ON_SUB) THEN
         CONJ_TAC THENL
-         [ASM_MESON_TAC [CONTINUOUS_ON_SUBSET, SUBSET_UNION], ALL_TAC] THEN
+         [ASM_SMT_TAC [CONTINUOUS_ON_SUBSET, SUBSET_UNION], ALL_TAC] THEN
         REWRITE_TAC [COMPLEX_MUL_ASSOC] THEN
         MATCH_MP_TAC CONTINUOUS_ON_COMPLEX_MUL THEN
         REWRITE_TAC [CONTINUOUS_ON_CONST] THEN
         MATCH_MP_TAC CONTINUOUS_ON_CX_DROP THEN
-        ASM_MESON_TAC [CONTINUOUS_ON_SUBSET, SUBSET_UNION],
+        ASM_SMT_TAC [CONTINUOUS_ON_SUBSET, SUBSET_UNION],
         X_GEN_TAC (← q r"x:real^N") THEN DISCH_TAC THEN EXISTS_TAC (← q r"&2 * pi") THEN
         REWRITE_TAC [← REAL_ARITH (← q r"&0 < &2 * x <=> &0 < x"), PI_POS] THEN
         X_GEN_TAC (← q r"y:real^N") THEN
@@ -7944,7 +7936,7 @@ def setupMOT [HolBase] (D : MoreTopDeps) (BMOO : MOO) (BMOR : MOR) : ExceptT Str
      (← q r"(!x. x IN s ==> P x) /\ (!x. x IN t ==> Q x)
       ==> ~(v = {}) /\ ~(w = {}) /\ v UNION w SUBSET s INTER t
            ==> ~(!y z. y IN v /\ z IN w ==> ~(P y /\ Q y /\ P z /\ Q z))"))) THEN
-    ANTS_TAC THENL [ASM SET_TAC [], ASM_SIMP_TAC []] THEN
+    ANTS_TAC THENL [ASM_SMT_TAC [], ASM_SIMP_TAC []] THEN
     REPEAT GEN_TAC THEN STRIP_TAC THEN DISCH_THEN (MP_TAC o MATCH_MP (← ExceptT.mk (COMPLEX_RING
      (← q r"y + p = n /\ y - p = m /\ z + q = n /\ z - q = m ==> q:complex = p")))) THEN
     REWRITE_TAC [DROP_VEC, COMPLEX_MUL_RZERO, COMPLEX_ENTIRE, CX_INJ] THEN
@@ -7984,7 +7976,7 @@ def setupMOT [HolBase] (D : MoreTopDeps) (BMOO : MOO) (BMOR : MOR) : ExceptT Str
     MP_TAC (← ISPECL [← q r"f:real^M->real^N", ← q r"s:real^M->bool", ← q r"t:real^N->bool"]
       CONNECTED_CLOSED_MONOTONE_PREIMAGE) THEN
     ASM_REWRITE_TAC [] THEN
-    ANTS_TAC THENL [ASM_MESON_TAC [CONTINUOUS_IMP_CLOSED_MAP_EXPLICIT], ALL_TAC] THEN
+    ANTS_TAC THENL [ASM_SMT_TAC [CONTINUOUS_IMP_CLOSED_MAP_EXPLICIT], ALL_TAC] THEN
     DISCH_TAC THEN ASM_SIMP_TAC [] THEN
     DISCH_THEN (MP_TAC o ISPEC (← q r"f:real^M->real^N") o MATCH_MP
      (← REWRITE_RULE [IMP_CONJ_ALT] CONNECTED_CONTINUOUS_IMAGE)) THEN
@@ -8504,7 +8496,7 @@ def setupMOV [HolBase] (D : MoreTopDeps) (BMOU : MOU) : ExceptT String IO MOV :=
              [EXISTS_TAC (← q r"(:real^N) DIFF closure t"),
               EXISTS_TAC (← q r"(:real^N) DIFF closure s")] THEN
             ASM_REWRITE_TAC [] THEN
-            (CONJ_TAC THENL [ASM_MESON_TAC [IN_COMPONENTS_CONNECTED],
+            (CONJ_TAC THENL [ASM_SMT_TAC [IN_COMPONENTS_CONNECTED],
              ASM SET_TAC []])])],
         ALL_TAC] THEN
       MATCH_MP_TAC EQ_IMP THEN AP_TERM_TAC THEN
@@ -8792,9 +8784,9 @@ def setupMOW [HolBase] (D : MoreTopDeps) (BMOT : MOT) : ExceptT String IO MOW :=
       REPEAT CONJ_TAC THENL
        [X_GEN_TAC (← q r"c:real^N->bool") THEN REPEAT DISCH_TAC THEN
         REWRITE_TAC [SETDIST_POS_LT, SETDIST_EQ_0_SING] THEN
-        ASM_MESON_TAC [IN_COMPONENTS_NONEMPTY],
+        ASM_SMT_TAC [IN_COMPONENTS_NONEMPTY],
         DISJ2_TAC THEN DISJ1_TAC THEN ASM_REAL_ARITH_TAC,
-        ASM_MESON_TAC [DIST_SYM],
+        ASM_SMT_TAC [DIST_SYM],
         MAP_EVERY X_GEN_TAC [← q r"c:real^N->bool", ← q r"x:real^N"] THEN
         REPEAT DISCH_TAC THEN DISJ2_TAC THEN
         ASM_CASES_TAC (← q r"closure c INTER cball(p:real^N,d / &2) = {}") THENL
@@ -8816,7 +8808,7 @@ def setupMOW [HolBase] (D : MoreTopDeps) (BMOT : MOT) : ExceptT String IO MOW :=
     EXISTS_TAC (← q r"frontier s INTER ball(p:real^N,k)") THEN
     SIMP_TAC [OPEN_IN_OPEN_INTER, OPEN_BALL, IN_INTER] THEN
     ASM_REWRITE_TAC [CENTRE_IN_BALL] THEN REPEAT CONJ_TAC THENL
-     [ASM SET_TAC [],
+     [ASM_SMT_TAC [],
       SUBGOAL_THEN (← q r"ball(p:real^N,k) SUBSET cball(p,e)") MP_TAC THENL
        [REWRITE_TAC [SUBSET_BALLS, DIST_REFL] THEN ASM_REAL_ARITH_TAC,
         ASM SET_TAC []],
@@ -8891,7 +8883,7 @@ def setupMOW [HolBase] (D : MoreTopDeps) (BMOT : MOT) : ExceptT String IO MOW :=
     STRIP_ASSUME_TAC THENL
      [FIRST_X_ASSUM (MP_TAC o MATCH_MP IN_COMPONENTS_SUBSET) THEN
       RULE_ASSUM_TAC (REWRITE_RULE [CLOSURE_UNION_FRONTIER]) THEN
-      ASM SET_TAC [],
+      ASM_SMT_TAC [],
       ALL_TAC] THEN
     SUBGOAL_THEN
      (← q r"?g. path g /\ pathstart g:real^N = p /\ pathfinish g = q /\
@@ -8926,7 +8918,7 @@ def setupMOW [HolBase] (D : MoreTopDeps) (BMOT : MOT) : ExceptT String IO MOW :=
                     CONVEX_IMP_LOCALLY_CONNECTED],
           DISCH_THEN SUBST1_TAC THEN REWRITE_TAC [connected_component] THEN
           EXISTS_TAC (← q r"c:real^N->bool") THEN REWRITE_TAC [SUBSET_REFL] THEN
-          CONJ_TAC THENL [ASM_MESON_TAC [IN_COMPONENTS_CONNECTED], ALL_TAC] THEN
+          CONJ_TAC THENL [ASM_SMT_TAC [IN_COMPONENTS_CONNECTED], ALL_TAC] THEN
           REWRITE_TAC [pathstart] THEN
           REPEAT STRIP_TAC THEN FIRST_X_ASSUM MATCH_MP_TAC THEN
           REWRITE_TAC [IN_DELETE, ENDS_IN_UNIT_INTERVAL, VEC_EQ, ARITH_EQ]],
@@ -8951,7 +8943,7 @@ def setupMOW [HolBase] (D : MoreTopDeps) (BMOT : MOT) : ExceptT String IO MOW :=
        [REWRITE_TAC [path_image, SUBSET, FORALL_IN_IMAGE] THEN
         SIMP_TAC [CLOSED_OPEN_INTERVAL_1, DROP_VEC, REAL_POS] THEN
         REWRITE_TAC [IN_UNION, IN_INSERT, NOT_IN_EMPTY] THEN
-        ASM_MESON_TAC [CLOSURE_INC, pathstart, pathfinish],
+        ASM_SMT_TAC [CLOSURE_INC, pathstart, pathfinish],
         MATCH_MP_TAC CLOSURE_MINIMAL THEN REWRITE_TAC [CLOSED_CBALL] THEN
         FIRST_X_ASSUM (MP_TAC o MATCH_MP IN_COMPONENTS_SUBSET) THEN
         SET_TAC []],
@@ -8964,7 +8956,7 @@ def setupMOW [HolBase] (D : MoreTopDeps) (BMOT : MOT) : ExceptT String IO MOW :=
      [REWRITE_TAC [SUBSET_INTER] THEN REPEAT CONJ_TAC THENL
        [REWRITE_TAC [SUBSET, FORALL_IN_IMAGE, IN_CBALL] THEN
         REPEAT STRIP_TAC THEN FIRST_X_ASSUM MATCH_MP_TAC THEN
-        REWRITE_TAC [← GSYM IN_CBALL] THEN ASM SET_TAC [],
+        REWRITE_TAC [← GSYM IN_CBALL] THEN ASM_SMT_TAC [],
         FIRST_X_ASSUM (MATCH_MP_TAC o MATCH_MP (← SET_RULE
          (← q r"IMAGE r u SUBSET s ==> t SUBSET u ==> IMAGE r t SUBSET s"))),
         REWRITE_TAC [← GSYM MEMBER_NOT_EMPTY, IN_INTER] THEN
@@ -8993,8 +8985,8 @@ def setupMOW [HolBase] (D : MoreTopDeps) (BMOT : MOT) : ExceptT String IO MOW :=
        [MATCH_MP_TAC COMPONENT_COMPLEMENT_CONNECTED THEN
         EXISTS_TAC (← q r"f:real^N->bool") THEN REWRITE_TAC [CONNECTED_CBALL] THEN
         REPEAT CONJ_TAC THENL
-         [ASM_MESON_TAC [IN_COMPONENTS_CONNECTED],
-          ASM_MESON_TAC [IN_COMPONENTS_SUBSET, SUBSET_INTER],
+         [ASM_SMT_TAC [IN_COMPONENTS_CONNECTED],
+          ASM_SMT_TAC [IN_COMPONENTS_SUBSET, SUBSET_INTER],
           EXPAND_TAC "h" THEN REWRITE_TAC [components, IN_ELIM_THM] THEN
           EXISTS_TAC (← q r"g(lift(&1 / &2)):real^N") THEN REWRITE_TAC [] THEN
           FIRST_X_ASSUM (MP_TAC o SPEC (← q r"lift(&1 / &2)")) THEN
@@ -9035,19 +9027,19 @@ def setupMOW [HolBase] (D : MoreTopDeps) (BMOT : MOT) : ExceptT String IO MOW :=
     EXISTS_TAC (← q r"j:real^N->bool") THEN ASM_REWRITE_TAC [] THEN CONJ_TAC THENL
      [TRANS_TAC SUBSET_TRANS (← q r"cball(p:real^N,e) INTER frontier s") THEN
       ASM_REWRITE_TAC [SUBSET_INTER] THEN
-      CONJ_TAC THENL [ASM SET_TAC [], ALL_TAC] THEN
+      CONJ_TAC THENL [ASM_SMT_TAC [], ALL_TAC] THEN
       EXPAND_TAC "j" THEN REWRITE_TAC [SUBSET] THEN
       X_GEN_TAC (← q r"x:real^N") THEN REWRITE_TAC [IN_DIFF, IN_INTER] THEN
       STRIP_TAC THEN
       SUBGOAL_THEN (← q r"(x:real^N) IN f") ASSUME_TAC THENL
        [MP_TAC (← ISPECL [← q r"cball(p:real^N,e) DIFF f", ← q r"g(lift(&1 / &2)):real^N"]
           CLOSED_IN_CONNECTED_COMPONENT) THEN
-        ASM_REWRITE_TAC [CLOSED_IN_INTER_CLOSURE] THEN ASM SET_TAC [],
+        ASM_REWRITE_TAC [CLOSED_IN_INTER_CLOSURE] THEN ASM_SMT_TAC [],
         ALL_TAC] THEN
       REWRITE_TAC [frontier, IN_DIFF] THEN REPEAT STRIP_TAC THENL
        [MATCH_MP_TAC CLOSURE_INC THEN
         REPEAT (FIRST_X_ASSUM (MP_TAC o MATCH_MP IN_COMPONENTS_SUBSET)) THEN
-        ASM SET_TAC [],
+        ASM_SMT_TAC [],
         ALL_TAC] THEN
       FIRST_X_ASSUM (MP_TAC o GEN_REWRITE_RULE id [IN_INTERIOR_CBALL]) THEN
       DISCH_THEN (X_CHOOSE_THEN (← q r"r:real") STRIP_ASSUME_TAC) THEN
@@ -9058,7 +9050,7 @@ def setupMOW [HolBase] (D : MoreTopDeps) (BMOT : MOT) : ExceptT String IO MOW :=
                       CONVEX_BALL, CONVEX_CBALL] THEN
         CONJ_TAC THENL
          [MP_TAC (← ISPECL [← q r"x:real^N", ← q r"r:real"] BALL_SUBSET_CBALL) THEN
-          ASM SET_TAC [],
+          ASM_SMT_TAC [],
           REWRITE_TAC [← GSYM MEMBER_NOT_EMPTY, IN_INTER] THEN
           EXISTS_TAC (← q r"x:real^N") THEN ASM_REWRITE_TAC [CENTRE_IN_BALL]],
         FIRST_X_ASSUM (MP_TAC o GEN_REWRITE_RULE id [CLOSURE_APPROACHABLE]) THEN
@@ -9109,8 +9101,8 @@ def setupMOW [HolBase] (D : MoreTopDeps) (BMOT : MOT) : ExceptT String IO MOW :=
           ASM_REWRITE_TAC [IN_DIFF] THEN
           FIRST_X_ASSUM (MATCH_MP_TAC o GEN_REWRITE_RULE id [SUBSET]) THEN
           MATCH_MP_TAC (← SET_RULE (← q r"r x = x /\ x IN s ==> x IN IMAGE r s")) THEN
-          (CONJ_TAC THENL [ASM SET_TAC [], ALL_TAC]) THEN
-          ASM_MESON_TAC [PATHSTART_IN_PATH_IMAGE, PATHFINISH_IN_PATH_IMAGE,
+          (CONJ_TAC THENL [ASM_SMT_TAC [], ALL_TAC]) THEN
+          ASM_SMT_TAC [PATHSTART_IN_PATH_IMAGE, PATHFINISH_IN_PATH_IMAGE,
                          pathstart, pathfinish]]])
 
   pure { LOCALLY_CONNECTED_FRONTIER_ANR }
@@ -9379,7 +9371,7 @@ def setupMOX [HolBase] (D : MoreTopDeps) (BMOL : MOL) (BMON : MON) (BMOO : MOO) 
         MATCH_MP_TAC COMPLEX_EQ_CEXP THEN CONJ_TAC THENL
          [REWRITE_TAC [IM_MUL_II, RE_CX] THEN ASM_REAL_ARITH_TAC,
           REWRITE_TAC [CX_SUB, COMPLEX_SUB_LDISTRIB, CEXP_SUB] THEN
-          ASM_MESON_TAC []],
+          ASM_SMT_TAC []],
         REWRITE_TAC [EXISTS_LIFT, ← GSYM LIFT_SUB, LIFT_EQ, IN_INTER] THEN
         REWRITE_TAC [REAL_EQ_SUB_RADD, LEFT_IMP_EXISTS_THM] THEN
         X_GEN_TAC (← q r"z:real") THEN DISCH_TAC THEN
@@ -9395,7 +9387,7 @@ def setupMOX [HolBase] (D : MoreTopDeps) (BMOL : MOL) (BMON : MON) (BMOO : MOO) 
           ASM_SIMP_TAC [] THEN DISCH_TAC THEN
           SUBGOAL_THEN
            (← q r"?w:real^2. cexp(ii * Cx(h w)) = cexp (ii * Cx(z + h w))")
-           (CHOOSE_THEN MP_TAC) THENL [ASM SET_TAC [], ALL_TAC] THEN
+           (CHOOSE_THEN MP_TAC) THENL [ASM_SMT_TAC [], ALL_TAC] THEN
           REWRITE_TAC [CX_ADD, COMPLEX_ADD_LDISTRIB, CEXP_ADD] THEN
           REWRITE_TAC [← ExceptT.mk (COMPLEX_FIELD
                          (← q r"a = b * a <=> a = Cx(&0) \/ b = Cx(&1)")),
@@ -9514,7 +9506,7 @@ def setupMOY [HolBase] (D : MoreTopDeps) (BMOX : MOX) : ExceptT String IO MOY :=
         SIMPLE_PATH_JOIN_LOOP_EQ, SIMPLE_PATH_REVERSEPATH, UNION_WITH_INSIDE,
         .. } := D.qpaths
   let { CONNECTED_COMPONENT_TRANS, .. } := D.ra.ts.cn.ms.qtopology1
-  let { ASM_MESON_TAC, MESON, SET_RULE, SET_TAC, .. } := D.ra.ts.cn.cx.cvx
+  let { MESON, SET_RULE, SET_TAC, .. } := D.ra.ts.cn.cx.cvx
   let { CONJ_ASSOC, CONTRAPOS_THM, EQ_IMP, EXTENSION, .. } := D.ra.ts.cn.cx.cvx.core1
   let { IMP_CONJ_ALT, IN, IN_DIFF, .. } := D.ra.ts.cn.cx.cvx.core2
   let { IN_ELIM_THM, IN_UNION, IN_UNIV, LEFT_IMP_EXISTS_THM, NOT_IMP,
@@ -9581,7 +9573,7 @@ def setupMOY [HolBase] (D : MoreTopDeps) (BMOX : MOX) : ExceptT String IO MOY :=
     PURE_ONCE_REWRITE_TAC [← TAUT (← q r"~p <=> p ==> F")] THEN
     REPEAT (ANTS_TAC THENL
      [CONJ_TAC THENL [ALL_TAC, ASM SET_TAC []] THEN
-      ASM_MESON_TAC [CONNECTED_SIMPLE_PATH_ENDLESS, ARC_IMP_SIMPLE_PATH],
+      ASM_SMT_TAC [CONNECTED_SIMPLE_PATH_ENDLESS, ARC_IMP_SIMPLE_PATH],
       DISCH_TAC]) THEN
     SUBGOAL_THEN
      (← q r"inside(path_image c1 UNION path_image c2:real^2->bool) IN

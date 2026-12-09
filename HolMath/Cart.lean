@@ -233,9 +233,7 @@ def setupCartFiniteImage [HolBase]
 
   let DIMINDEX_FINITE_IMAGE ← prove
    r"!s t. dimindex(s:(A)finite_image->bool) = dimindex(t:A->bool)"
-   (REPEAT GEN_TAC THEN GEN_REWRITE_TAC LAND_CONV [dimindex] THEN
-    MP_TAC (← ISPEC (← q r"t:A->bool") HAS_SIZE_FINITE_IMAGE) THEN
-    SIMP_TAC [FINITE_FINITE_IMAGE, HAS_SIZE])
+   (SMT_TAC [HAS_SIZE, HAS_SIZE_FINITE_IMAGE, dimindex])
 
   let FINITE_INDEX_WORKS ← prove
    r"!i:(A)finite_image.
@@ -549,10 +547,10 @@ def setupCartFiniteSum [HolBase]
     (new_definition' : term → IO (Except String thm))
     (MESON_TAC : List thm → tactic)
     (ARITH_RULE' : term → IO (Except String thm))
-    (ASM_ARITH_TAC : tactic)
+    (_ASM_ARITH_TAC : tactic)
     (CDim : CartDimindex) (CCart : CartCart)
     (IN_NUMSEG LE_REFL EXTENSION IN_UNIV IN_IMAGE HAS_SIZE HAS_SIZE_IMAGE_INJ
-     HAS_SIZE_NUMSEG_1 ADD_SUB : thm) :
+     HAS_SIZE_NUMSEG_1 _ADD_SUB : thm) :
     ExceptT String IO CartFiniteSum := do
   let new_type_definition (ty : String) (names : String × String) (th : thm) :
       ExceptT String IO thm :=
@@ -609,25 +607,11 @@ def setupCartFiniteSum [HolBase]
 
   let SNDCART_PASTECART ← prove
    r"!x y. sndcart(pastecart (x:A^M) (y:A^N)) = y"
-   (SIMP_TAC [pastecart, sndcart, CART_EQ, LAMBDA_BETA] THEN REPEAT STRIP_TAC THEN
-    W (fun g => tactic_of do
-      pure (MP_TAC (← PART_MATCH (fun t => do lhs (← rand t)) LAMBDA_BETA
-        (← lhand (snd g))))) THEN
-    ANTS_TAC THENL
-     [REWRITE_TAC [DIMINDEX_FINITE_SUM] THEN MATCH_MP_TAC
-       (← ARITH_RULE (← q r"1 <= i /\ i <= b ==> 1 <= i + a /\ i + a <= a + b")) THEN
-      ASM_REWRITE_TAC [],
-      DISCH_THEN SUBST1_TAC THEN REWRITE_TAC [] THEN
-      ASM_SIMP_TAC [ADD_SUB, ← ARITH_RULE (← q r"1 <= i ==> ~(i + a <= a)")]])
+   (SMT_TAC [CART_EQ, DIMINDEX_FINITE_SUM, LAMBDA_BETA, pastecart, sndcart])
 
   let PASTECART_FST_SND ← prove
    r"!z. pastecart (fstcart z) (sndcart z):A^(M,N)finite_sum = z"
-   (SIMP_TAC [pastecart, fstcart, sndcart, CART_EQ, LAMBDA_BETA] THEN
-    REPEAT GEN_TAC THEN COND_CASES_TAC THEN ASM_REWRITE_TAC [] THEN
-    ASM_SIMP_TAC [DIMINDEX_FINITE_SUM, LAMBDA_BETA,
-       ← ARITH_RULE (← q r"i <= a + b ==> i - a <= b"),
-       ← ARITH_RULE (← q r"~(i <= a) ==> 1 <= i - a"),
-       ← ARITH_RULE (← q r"~(i <= a) ==> ((i - a) + a = i)")])
+   (SMT_TAC [CART_EQ, DIMINDEX_FINITE_SUM, LAMBDA_BETA, fstcart, pastecart, sndcart])
 
   let PASTECART_EQ ← prove
    r"!x y:A^(M,N)finite_sum.
@@ -660,13 +644,7 @@ def setupCartFiniteSum [HolBase]
    r"(!u:A^M v:A^N i. 1 <= i /\ i <= dimindex(:M) ==> pastecart u v$i = u$i) /\
    (!u:A^M v:A^N i. dimindex(:M) + 1 <= i /\ i <= dimindex(:M) + dimindex(:N)
                     ==> pastecart u v$i = v$(i - dimindex(:M)))"
-   (REWRITE_TAC [pastecart] THEN CONJ_TAC THEN REPEAT GEN_TAC THEN STRIP_TAC THENL
-     [SUBGOAL_THEN (← q r"i <= dimindex(:(M,N)finite_sum)")
-        (fun th => ASM_SIMP_TAC [LAMBDA_BETA, th]) THEN
-      REWRITE_TAC [DIMINDEX_FINITE_SUM] THEN ASM_ARITH_TAC,
-      ASM_SIMP_TAC [LAMBDA_BETA, DIMINDEX_FINITE_SUM,
-                    ← ARITH_RULE (← q r"dimindex(:M) + 1 <= i ==> 1 <= i")] THEN
-      COND_CASES_TAC THEN REWRITE_TAC [] THEN ASM_ARITH_TAC])
+   (SMT_TAC [DIMINDEX_FINITE_SUM, LAMBDA_BETA, pastecart])
 
   return {
     finite_sum_tybij, pastecart, fstcart, sndcart, FINITE_SUM_IMAGE,
@@ -747,7 +725,7 @@ def setupCartFiniteDiff [HolBase]
    (SIMP_TAC [FINITE_DIFF_IMAGE] THEN
     MATCH_MP_TAC HAS_SIZE_IMAGE_INJ THEN
     ONCE_REWRITE_TAC [DIMINDEX_UNIV] THEN REWRITE_TAC [HAS_SIZE_NUMSEG_1] THEN
-    MESON_TAC [finite_diff_tybij])
+    SMT_TAC [finite_diff_tybij])
 
   let DIMINDEX_FINITE_DIFF ← prove
    r"dimindex(:(M,N)finite_diff) =
@@ -813,7 +791,7 @@ def setupCartFiniteProd [HolBase]
     let th ← prove
      r"?x. x IN 1..(dimindex(:A) * dimindex(:B))"
      (EXISTS_TAC (← q r"1") THEN REWRITE_TAC [IN_NUMSEG, LE_REFL] THEN
-      MESON_TAC [LE_1, DIMINDEX_GE_1, MULT_EQ_0])
+      SMT_TAC [LE_1, DIMINDEX_GE_1, MULT_EQ_0])
     new_type_definition "finite_prod" ("mk_finite_prod", "dest_finite_prod") th
 
   let FINITE_PROD_IMAGE ← prove
@@ -947,9 +925,7 @@ def setupCartTybit [HolBase]
    r"dimindex(:1) = 1 /\
    dimindex(:(A)tybit0) = 2 * dimindex(:A) /\
    dimindex(:(A)tybit1) = 2 * dimindex(:A) + 1"
-   (REWRITE_TAC [DIMINDEX_1] THEN CONJ_TAC THEN
-    MATCH_MP_TAC DIMINDEX_UNIQUE THEN
-    REWRITE_TAC [HAS_SIZE_TYBIT0, HAS_SIZE_TYBIT1])
+   (SMT_TAC [DIMINDEX_1, DIMINDEX_UNIQUE, HAS_SIZE_TYBIT0, HAS_SIZE_TYBIT1])
 
   let FINITE_1 ← prove
    r"FINITE (:1)"
@@ -1125,7 +1101,7 @@ structure CartFinite where
     the whole universe. -/
 @[nospecialize]
 def setupCartFinite [HolBase]
-    (MESON_TAC ASM_MESON_TAC : List thm → tactic)
+    (MESON_TAC _ASM_MESON_TAC : List thm → tactic)
     (ARITH_RULE' : term → IO (Except String thm))
     (INDUCT_TAC : tactic)
     (CCart : CartCart) (CFImg : CartFiniteImage)
@@ -1180,7 +1156,7 @@ def setupCartFinite [HolBase]
     STRIP_TAC THEN EXISTS_TAC (← q r"(v:A^N)$(SUC n)") THEN
     EXISTS_TAC (← q r"(lambda i. if i = SUC n then @x. F else (v:A^N)$i):A^N") THEN
     SIMP_TAC [CART_EQ, LAMBDA_BETA, ← ARITH_RULE (← q r"i <= n ==> ~(i = SUC n)")] THEN
-    ASM_MESON_TAC [LE, ← ARITH_RULE (← q r"1 <= SUC n"),
+    ASM_SMT_TAC [LE, ← ARITH_RULE (← q r"1 <= SUC n"),
                    ← ARITH_RULE (← q r"n < i /\ ~(i = SUC n) ==> SUC n < i")])
 
   /- More cardinality results for whole universe. -/
@@ -1233,12 +1209,12 @@ structure CartVector where
 @[nospecialize]
 def setupCartVector [HolBase]
     (new_definition' : term → IO (Except String thm))
-    (MESON_TAC : List thm → tactic)
-    (CFSum : CartFiniteSum) (IN_ELIM_THM : thm) :
+    (_MESON_TAC : List thm → tactic)
+    (CFSum : CartFiniteSum) (_IN_ELIM_THM : thm) :
     ExceptT String IO CartVector := do
   let new_definition (s : String) : ExceptT String IO thm := do
     new_definition' (← q s)
-  let { FSTCART_PASTECART, SNDCART_PASTECART, PASTECART_EQ, .. } := CFSum
+  let { FSTCART_PASTECART, SNDCART_PASTECART, .. } := CFSum
 
   /- Explicit construction of a vector from a list of components. -/
 
@@ -1249,9 +1225,8 @@ def setupCartVector [HolBase]
 
   let IN_ELIM_PASTECART_THM ← prove
    r"!P (a:A^M) (b:A^N). pastecart a b IN {pastecart x y | P x y} <=> P a b"
-   (REWRITE_TAC [IN_ELIM_THM, PASTECART_EQ,
-                 FSTCART_PASTECART, SNDCART_PASTECART] THEN
-    MESON_TAC [])
+   (SMT_TAC [
+                 FSTCART_PASTECART, SNDCART_PASTECART])
 
   return {
     vector, IN_ELIM_PASTECART_THM }
@@ -1489,7 +1464,7 @@ def setupCartPcross [HolBase]
    r"!s s':real^M->bool t t':real^N->bool.
         s PCROSS t = s' PCROSS t' <=>
         (s = {} \/ t = {}) /\ (s' = {} \/ t' = {}) \/ s = s' /\ t = t'"
-   (REWRITE_TAC [← GSYM SUBSET_ANTISYM_EQ, SUBSET_PCROSS] THEN SET_TAC [])
+   (REWRITE_TAC [← GSYM SUBSET_ANTISYM_EQ, SUBSET_PCROSS] THEN SMT_TAC [])
 
   let UNIV_PCROSS_UNIV ← prove
    r"(:A^M) PCROSS (:A^N) = (:A^(M,N)finite_sum)"

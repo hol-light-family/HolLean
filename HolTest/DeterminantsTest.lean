@@ -131,10 +131,10 @@ private def tm (s : String) : ExceptT String IO term := ExceptT.mk (HolCore.Pars
     (GEOM_TRANSFORM_TAC []))
   "|- forall f x y. linear f /\\ (forall x. norm (f x) = norm x) ==> (orthogonal (f x) (f y) <=> orthogonal x y)"
 
-/- EXISTS_GENVAR_RULE renames to a genvar, whose number differs; check the
+/- EXISTS_GENVARS_RULE renames to a genvar, whose number differs; check the
    hypothesis count, as HOL Light reports it. -/
-#eval countCheck "determinants.ml EXISTS_GENVAR_RULE"
-  (do pure (hyp (← EXISTS_GENVAR_RULE (← HolLight.ASSUME (← tm "?n:num. n = 1")))).length) 1
+#eval countCheck "determinants.ml EXISTS_GENVARS_RULE"
+  (do pure (hyp (← EXISTS_GENVARS_RULE [] (← HolLight.ASSUME (← tm "?n:num. n = 1")))).length) 1
 
 #eval countCheck "determinants.ml SCALING_THEOREMS"
   (do pure (HolLight.CONJUNCTS (← SCALING_THEOREMS (← tm "x:real^N"))).length) 81

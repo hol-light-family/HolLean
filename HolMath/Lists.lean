@@ -682,7 +682,7 @@ def setupListThms2 [HolBase] (D : ListDefs) (T1 : ListThms1)
   let { SUB_0, SUB_SUC, SUB_REFL, SUC_SUB1, .. } := A5
   let { o_THM, .. } := Tr
   let { ARITH, .. } := Cn
-  let { CONJ_ACI, CONJ_ASSOC, IMP_CONJ, SWAP_FORALL_THM, LEFT_IMP_EXISTS_THM, .. } := HolBase.T
+  let { CONJ_ACI, CONJ_ASSOC, SWAP_FORALL_THM, LEFT_IMP_EXISTS_THM, .. } := HolBase.T
   let { FUN_EQ_THM, COND_RAND, .. } := HolBase.C
   let { HD, TL, APPEND, REVERSE, LENGTH, MAP, LAST, BUTLAST, ALL, MEM, ALL2,
         MAP2, EL, FILTER, ALLPAIRS, PAIRWISE, list_of_seq, .. } := D
@@ -728,7 +728,7 @@ def setupListThms2 [HolBase] (D : ListDefs) (T1 : ListThms1)
    r"!(P:A->B->bool) l m. ALLPAIRS P l m <=> ALLPAIRS (\x y. P y x) m l"
    (GEN_TAC THEN LIST_INDUCT_TAC THEN REWRITE_TAC [ALLPAIRS] THEN
     LIST_INDUCT_TAC THEN ASM_REWRITE_TAC [ALLPAIRS, ALL] THEN
-    ASM_MESON_TAC [])
+    ASM_SMT_TAC [])
 
   let ALLPAIRS_MEM ← prove
    r"!(P:A->B->bool) l m.
@@ -764,9 +764,7 @@ def setupListThms2 [HolBase] (D : ListDefs) (T1 : ListThms1)
 
   let APPEND_RCANCEL ← prove
    r"!l1 l2 l3:A list. APPEND l1 l3 = APPEND l2 l3 <=> l1 = l2"
-   (ONCE_REWRITE_TAC [← MESON [REVERSE_REVERSE]
-     (← q r"l = l' <=> REVERSE l = REVERSE l'")] THEN
-    REWRITE_TAC [REVERSE_APPEND, APPEND_LCANCEL])
+   (SMT_TAC [APPEND_LCANCEL, REVERSE_APPEND, REVERSE_REVERSE])
 
   let LENGTH_MAP2 ← prove
    r"!(f:A->B->C) l m. LENGTH l = LENGTH m ==> LENGTH(MAP2 f l m) = LENGTH m"
@@ -920,9 +918,7 @@ def setupListThms2 [HolBase] (D : ListDefs) (T1 : ListThms1)
 
   let MEM_APPEND_DECOMPOSE ← prove
    r"!x:A l. MEM x l <=> ?l1 l2. l = APPEND l1 (CONS x l2)"
-   (REWRITE_TAC [← TAUT (← q r"(p <=> q) <=> (p ==> q) /\ (q ==> p)")] THEN
-    SIMP_TAC [LEFT_IMP_EXISTS_THM, MEM_APPEND, MEM] THEN
-    ONCE_REWRITE_TAC [MEM_APPEND_DECOMPOSE_LEFT] THEN MESON_TAC [])
+   (SMT_TAC [MEM_APPEND, MEM_APPEND_DECOMPOSE_LEFT])
 
   let PAIRWISE_APPEND ← prove
    r"!R:A->A->bool l m.
@@ -930,7 +926,7 @@ def setupListThms2 [HolBase] (D : ListDefs) (T1 : ListThms1)
         PAIRWISE R l /\ PAIRWISE R m /\ (!x y. MEM x l /\ MEM y m ==> R x y)"
    (GEN_TAC THEN MATCH_MP_TAC list_INDUCT THEN
     REWRITE_TAC [APPEND, PAIRWISE, MEM, ALL_APPEND, ← GSYM ALL_MEM] THEN
-    MESON_TAC [])
+    SMT_TAC [])
 
   let PAIRWISE_MAP ← prove
    r"!R f:A->B l.
@@ -949,12 +945,7 @@ def setupListThms2 [HolBase] (D : ListDefs) (T1 : ListThms1)
    r"!R x y:A l.
       (!x y z. R x y /\ R y z ==> R x z)
       ==> (PAIRWISE R (CONS x (CONS y l)) <=> R x y /\ PAIRWISE R (CONS y l))"
-   (REPEAT STRIP_TAC THEN
-    REWRITE_TAC [PAIRWISE, ALL, ← GSYM CONJ_ASSOC,
-                 ← TAUT (← q r"(p /\ q /\ r /\ s <=> p /\ r /\ s) <=>
-                      p /\ s ==> r ==> q")] THEN
-    STRIP_TAC THEN MATCH_MP_TAC (← REWRITE_RULE [IMP_CONJ] ALL_IMP) THEN
-    ASM_MESON_TAC [])
+   (SMT_TAC [ALL, ALL_IMP, PAIRWISE])
 
   let LENGTH_LIST_OF_SEQ ← prove
    r"!s:num->A n. LENGTH(list_of_seq s n) = n"

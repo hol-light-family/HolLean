@@ -31,6 +31,7 @@ namespace SessionEC.ComputeGroup
 def core1 : HolEC.ComputeGroup.CoreThms1 where
   BIT0 := Session.BIT0
   COND_CLAUSES := Session.COND_CLAUSES
+  GROUP_MUL := SessionLibrary.GroupTheory.«GROUP_MUL»
   GROUP_POW_2 := SessionLibrary.GroupTheory.«GROUP_POW_2»
   GROUP_POW_POW := SessionLibrary.GroupTheory.«GROUP_POW_POW»
   IN := Session.IN

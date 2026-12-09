@@ -511,8 +511,16 @@ initialize intArith2Layer : HolMath.Int.IntArith2 ← do
     IT1.INT_ABS_NUM IT3.INT_LET_ANTISYM IDm.INT_DIV_0 IDm.INT_REM_0
     IDm.INT_DIVISION IDr1.INT_LE_DIV IDr1.INT_DIVMOD_UNIQ
     PRESIMP_CONV NNF_CONV CONDS_ELIM_CONV INT_REDUCE_CONV
-    REAL_ARITH3 ASM_METIS_TAC).run
+    REAL_ARITH3).run
 def IA2 : HolMath.Int.IntArith2 := intArith2Layer
+
+/-- int.ml 2335-2374: the integers in the SMT rule (`extend_smt_values`,
+    `extend_smt_arith "int"`, `smt_commutative`, `extend_smt_lemmas`), with
+    the second INT_ARITH and INT_ARITH_TAC. -/
+initialize intSmtLayer : Unit ←
+  ioOk' "setupIntSmt" (do
+    HolMath.Int.setupIntSmt IntO IntTb.int_eq IntKs (← ExceptT.mk int_red_conv_list)
+      IDm.INT_DIVISION INoI.INT_OF_NUM_OF_INT IA2.INT_ARITH2 IA2.INT_ARITH_TAC2).run
 
 /-- `IntMiscNat` (int.ml 2326-2375): four miscellaneous `num` lemmas;
     `INT_REM_REM_POW_MIN`'s `ASM_INT_ARITH_TAC` is the ENHANCED

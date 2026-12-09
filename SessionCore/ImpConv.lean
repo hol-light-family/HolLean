@@ -1,8 +1,9 @@
 /- File: SessionCore/ImpConv.lean
 impconv.ml: implicational rewriting (IMP_REWRITE_TAC and its relatives).
 Its variables and dependencies (`Icv`, `Icd`) are built by `initialize` when
-this module is imported.  This is the last file of SessionCore: pair.ml, the
-first of SessionMath, comes next in hol_lib.ml.
+this module is imported.  sat.ml and smt.ml (SessionCore.Sat,
+SessionCore.Smt) come next in hol_lib.ml, then pair.ml, the first file of
+SessionMath.
 -/
 import SessionCore.Quot
 import HolCore.ImpConv

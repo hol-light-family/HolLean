@@ -690,12 +690,7 @@ def setupNaddOrder [HolBase]
 
   let NADD_LE_WELLDEF ← prove
    r"!x x' y y'. x === x' /\ y === y' ==> (x <<= y <=> x' <<= y')"
-   (REPEAT STRIP_TAC THEN EQ_TAC THEN DISCH_TAC THEN
-    MATCH_MP_TAC NADD_LE_WELLDEF_LEMMA THEN ASM_REWRITE_TAC [] THENL
-     [MAP_EVERY EXISTS_TAC [← q r"x:nadd", ← q r"y:nadd"],
-      MAP_EVERY EXISTS_TAC [← q r"x':nadd", ← q r"y':nadd"] THEN
-      ONCE_REWRITE_TAC [NADD_EQ_SYM]] THEN
-    ASM_REWRITE_TAC [])
+   (SMT_TAC [NADD_EQ_SYM, NADD_LE_WELLDEF_LEMMA])
 
   let NADD_LE_REFL ← prove
    r"!x. x <<= x"
@@ -1990,9 +1985,7 @@ def setupHreal [HolBase]
 
   let HREAL_LE_MUL_RCANCEL_IMP ← prove
    r"!a b c. a <= b ==> a * c <= b * c"
-   (REPEAT GEN_TAC THEN REWRITE_TAC [HREAL_LE_EXISTS_DEF] THEN
-    DISCH_THEN (X_CHOOSE_THEN (← q r"d:hreal") SUBST1_TAC) THEN
-    EXISTS_TAC (← q r"d * c") THEN REWRITE_TAC [HREAL_ADD_RDISTRIB])
+   (SMT_TAC [HREAL_ADD_RDISTRIB, HREAL_LE_EXISTS_DEF])
 
   return {
     nadd_inv, NADD_INV, NADD_MUL_LINV, NADD_INV_0, NADD_INV_WELLDEF,
@@ -2353,19 +2346,7 @@ def setupTreal [HolBase] (Pr : HolMath.Pair.PairThms)
   let TREAL_LE_WELLDEF ← prove
    r"!x1 x2 y1 y2. x1 treal_eq x2 /\ y1 treal_eq y2 ==>
      (x1 treal_le y1 <=> x2 treal_le y2)"
-   (REPEAT (STRIP_TAC ORELSE EQ_TAC) THENL
-     [MATCH_MP_TAC TREAL_LE_TRANS THEN EXISTS_TAC (← q r"y1:hreal#hreal") THEN
-      CONJ_TAC THENL
-       [MATCH_MP_TAC TREAL_LE_TRANS THEN EXISTS_TAC (← q r"x1:hreal#hreal") THEN
-        ASM_REWRITE_TAC [] THEN MATCH_MP_TAC TREAL_EQ_IMP_LE THEN
-        ONCE_REWRITE_TAC [TREAL_EQ_SYM],
-        MATCH_MP_TAC TREAL_EQ_IMP_LE],
-      MATCH_MP_TAC TREAL_LE_TRANS THEN EXISTS_TAC (← q r"y2:hreal#hreal") THEN
-      CONJ_TAC THENL
-       [MATCH_MP_TAC TREAL_LE_TRANS THEN EXISTS_TAC (← q r"x2:hreal#hreal") THEN
-        ASM_REWRITE_TAC [] THEN MATCH_MP_TAC TREAL_EQ_IMP_LE,
-        MATCH_MP_TAC TREAL_EQ_IMP_LE THEN ONCE_REWRITE_TAC [TREAL_EQ_SYM]]] THEN
-    ASM_REWRITE_TAC [])
+   (SMT_TAC [TREAL_EQ_IMP_LE, TREAL_EQ_SYM, TREAL_LE_TRANS])
 
   let TREAL_INV_WELLDEF ← do
     let lemma ← prove

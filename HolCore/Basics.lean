@@ -17,14 +17,68 @@ namespace HolCore.Basics
 /- Create probably-fresh variable.                                        -/
 /- ---------------------------------------------------------------------- -/
 
-/-- Global counter backing `genvar`. -/
-initialize gcounter : IO.Ref Nat ← IO.mkRef 0
+/-- Global counter backing `genvar`.  It starts at 1 (basics.ml 18): the
+    core no longer calls genvar, and a first `_0` would be the name of the
+    numeral constant. -/
+initialize gcounter : IO.Ref Nat ← IO.mkRef 1
 
 /-- Create a probably-fresh variable of the given type. -/
 def genvar (ty : hol_type) : IO term := do
   let count ← gcounter.get
   gcounter.set (count + 1)
   return mk_var ("_" ++ toString count) ty
+
+/- ---------------------------------------------------------------------- -/
+/- Repeatable alternatives to genvar, whose results depend only on their  -/
+/- arguments (basics.ml 23-69).  `mk_genvar (n, ty)` is named "_v" and the -/
+/- number n, a form of name genvar never gives; `genvar_index tms` is the -/
+/- least n >= 1 such that no variable so named with a number >= n occurs, -/
+/- free or bound, in any of tms; `genvars tms tys` gives one variable per -/
+/- type, numbered from that index; `genvar_index_goal (asl, w)` is the    -/
+/- index of a goal's terms.                                               -/
+/- ---------------------------------------------------------------------- -/
+
+/-- `mk_genvar(n,ty)`: the variable `_v<n>`. -/
+def mk_genvar (n : Int) (ty : hol_type) : term := mk_var ("_v" ++ toString n) ty
+
+/-- The number of a name of the form `_v<digits>`, -1 for other names
+    (basics.ml `index`; `_v0` is 0, leading zeros otherwise give -1). -/
+private def genvarNameIndex (s : String) : Int :=
+  let cs := s.toList
+  match cs with
+  | '_' :: 'v' :: ds =>
+    match ds with
+    | [] => -1
+    | ['0'] => 0
+    | '0' :: _ => -1
+    | _ =>
+      if !(ds.all Char.isDigit) then -1
+      else
+        -- OCaml's `number` gives -1 past max_int (2^62 - 1)
+        let n := (String.ofList ds).toNat!
+        if n > 4611686018427387903 then -1 else (n : Int)
+  | _ => -1
+
+/-- `genvar_index tms`. -/
+def genvar_index (tms : List term) : Int :=
+  let rec scan (k : Int) : term → Int
+    | .Var s _ => let i := genvarNameIndex s; if i < k then k else i + 1
+    | .Const _ _ => k
+    | .Comb l r => scan (scan k l) r
+    | .Abs v bod => scan (scan k v) bod
+  itlist (fun tm k => scan k tm) tms 1
+
+/-- `genvars tms tys`. -/
+def genvars (tms : List term) (tys : List hol_type) : List term :=
+  if tys.isEmpty then []
+  else
+    let n := genvar_index tms
+    (tys.zip (List.range tys.length)).map (fun (ty, i) => mk_genvar (n + i) ty)
+
+/-- `genvar_index_goal (asl, w)`. -/
+def genvar_index_goal (asl : List (String × thm)) (w : term) : Int :=
+  itlist (fun (p : String × thm) n => max n (genvar_index (concl p.2 :: hyp p.2)))
+    asl (genvar_index [w])
 
 /- ---------------------------------------------------------------------- -/
 /- Convenient functions for manipulating types.                           -/
@@ -182,10 +236,9 @@ partial def subst (ilist : List (term × term)) :
     return .ok (fun tm => return .ok tm)
   let (ts, xs) := unzip theta
   return .ok fun tm => do
-    let freshVars ← xs.mapM (fun x => genvar (type_of x))
+    -- basics.ml 176: `gs = genvars [tm] (map type_of xs)`.
     return do
-      let vtm  ← variables tm
-      let gs   ← variants vtm freshVars
+      let gs   := genvars [tm] (xs.map type_of)
       let gsxs ← zip gs xs
       let (tm', changed) ← ssubst gsxs tm
       if !changed then .ok tm

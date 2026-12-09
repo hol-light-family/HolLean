@@ -462,14 +462,11 @@ def setupBinomial [HolBase] (D : BinomialDeps) :
   let DIVIDES_COPRIME_BINOM ← prove
    r"!n k. coprime(n,k) ==> n divides binom (n,k)"
    (← do
-    pure (MESON_TAC [DIVIDES_GCD_BINOM, MULT_CLAUSES, (← NUMBER_RULE (← q "coprime(n,k) <=> gcd(n,k) = 1"))]))
+    pure (SMT_TAC [DIVIDES_GCD_BINOM, MULT_CLAUSES, (← NUMBER_RULE (← q "coprime(n,k) <=> gcd(n,k) = 1"))]))
 
   let DIVIDES_PRIME_BINOM ← prove
    r"!n p. prime p /\ 0 < n /\ n < p ==> p divides binom(p,n)"
-   (REPEAT STRIP_TAC THEN MATCH_MP_TAC DIVIDES_COPRIME_BINOM THEN
-    ASM_CASES_TAC (← q "(p:num) divides n") THENL
-     [FIRST_ASSUM (MP_TAC o MATCH_MP DIVIDES_LE) THEN ASM_ARITH_TAC,
-      ASM_MESON_TAC [PRIME_COPRIME_EQ_NONDIVISIBLE]])
+   (SMT_TAC [DIVIDES_COPRIME_BINOM, DIVIDES_LE, PRIME_COPRIME_EQ_NONDIVISIBLE])
 
   let BINOM_SYM ← prove
    r"!n k. binom(n,n-k) = if k <= n then binom(n,k) else 1"

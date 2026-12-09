@@ -328,9 +328,7 @@ def setupTrace [HolBase] (D : DeterminantsDeps) : ExceptT String IO Trace := do
 
   let TRACE_MUL_CYCLIC ← prove
    r"!A:real^P^M B C:real^M^N. trace(A ** B ** C) = trace(B ** C ** A)"
-   (REPEAT GEN_TAC THEN REWRITE_TAC [MATRIX_MUL_ASSOC] THEN
-    GEN_REWRITE_TAC RAND_CONV [TRACE_MUL_SYM] THEN
-    REWRITE_TAC [MATRIX_MUL_ASSOC])
+   (SMT_TAC [MATRIX_MUL_ASSOC, TRACE_MUL_SYM])
 
   let det ← new_definition
    r"det(A:real^N^N) =
@@ -342,7 +340,7 @@ def setupTrace [HolBase] (D : DeterminantsDeps) : ExceptT String IO Trace := do
              1 <= n /\ n <= dimindex(:N) /\
              1 <= j /\ j <= dimindex(:N)
            ==> 1 <= swap(m,n) j /\ swap(m,n) j <= dimindex(:N)"
-   (REWRITE_TAC [swap] THEN ARITH_TAC)
+   (SMT_TAC [swap])
 
   let LAMBDA_BETA_PERM ← prove
    r"!p i. p permutes 1..dimindex(:N) /\ 1 <= i /\ i <= dimindex(:N)
@@ -564,8 +562,7 @@ def setupDetBasic [HolBase] (D : DeterminantsDeps) (BTrace : Trace) :
                     1 <= j /\ j <= dimindex(:N) /\ ~(i = j) /\
                     column i A = column j A
                     ==> det A = &0"
-   (REPEAT STRIP_TAC THEN ONCE_REWRITE_TAC [← GSYM DET_TRANSP] THEN
-    MATCH_MP_TAC DET_IDENTICAL_ROWS THEN ASM_MESON_TAC [ROW_TRANSP])
+   (SMT_TAC [DET_IDENTICAL_ROWS, DET_TRANSP, ROW_TRANSP])
 
   let DET_ZERO_ROW ← prove
    r"!A:real^N^N i.
@@ -689,7 +686,7 @@ structure Multilinear where
 def setupMultilinear [HolBase] (D : DeterminantsDeps) (BTrace : Trace)
     (BDetBasic : DetBasic) : ExceptT String IO Multilinear := do
   -- @@SCOPE BEGIN
-  let { ARITH_RULE, ARITH_TAC, ASM_MESON_TAC, GEN_BETA_CONV, INDUCT_TAC, MESON_TAC,
+  let { ARITH_RULE, ASM_MESON_TAC, GEN_BETA_CONV, INDUCT_TAC, MESON_TAC,
         REAL_ARITH_TAC, REAL_RING, SET_RULE, .. } := D
   let { ARITH, CART_EQ, CONJ_SYM, EQ_TRANS, EXTENSION, FINITE_IMAGE, FINITE_INDUCT_STRONG,
         FINITE_NUMSEG, FINITE_PRODUCT, FINITE_RULES, FORALL_IN_IMAGE, FUN_EQ_THM, IMP_CONJ,
@@ -781,13 +778,7 @@ def setupMultilinear [HolBase] (D : DeterminantsDeps) (BTrace : Trace)
                                (!i. ~(1 <= i /\ i <= k) ==> f i = i)}} /\
            (\(y,g) i. if i = SUC k then y else g(i))
               ((\h. h(SUC k),(\i. if i = SUC k then i else h(i))) h) = h"
-   (REWRITE_TAC [IN_ELIM_PAIR_THM] THEN
-    CONV_TAC (REDEPTH_CONV GEN_BETA_CONV) THEN REWRITE_TAC [IN_ELIM_THM] THEN
-    X_GEN_TAC (← q r"h:num->num") THEN REPEAT STRIP_TAC THENL
-     [FIRST_X_ASSUM MATCH_MP_TAC THEN ARITH_TAC,
-      ASM_MESON_TAC [← ARITH_RULE (← q r"i <= k ==> i <= SUC k /\ ~(i = SUC k)")],
-      ASM_MESON_TAC [← ARITH_RULE (← q r"i <= SUC k /\ ~(i = SUC k) ==> i <= k")],
-      REWRITE_TAC [FUN_EQ_THM] THEN ASM_MESON_TAC [LE_REFL]])
+   (SMT_TAC [])
 
   let FINITE_BOUNDED_FUNCTIONS ← prove
    r"!s k. FINITE s
@@ -857,7 +848,7 @@ def setupMultilinear [HolBase] (D : DeterminantsDeps) (BTrace : Trace)
       MAP_EVERY X_GEN_TAC [← q r"y:num", ← q r"g:num->num"] THEN AP_TERM_TAC THEN
       SIMP_TAC [CART_EQ, LAMBDA_BETA] THEN
       REPEAT STRIP_TAC THEN REPEAT (COND_CASES_TAC THEN ASM_REWRITE_TAC []) THEN
-      ASM_MESON_TAC [LE, ← ARITH_RULE (← q r"~(SUC k <= k)")])
+      ASM_SMT_TAC [LE, ← ARITH_RULE (← q r"~(SUC k <= k)")])
 
   let DET_LINEAR_ROWS_VSUM ← do
     let lemma ← prove
@@ -927,7 +918,7 @@ def setupMultilinear [HolBase] (D : DeterminantsDeps) (BTrace : Trace)
        [REPEAT GEN_TAC THEN
         ASM_CASES_TAC (← q r"1 <= x /\ x <= dimindex(:N)") THEN
         ASM_CASES_TAC (← q r"1 <= y /\ y <= dimindex(:N)") THEN
-        ASM_MESON_TAC [],
+        ASM_SMT_TAC [],
         ALL_TAC] THEN
       ASM_MESON_TAC [],
       ALL_TAC] THEN
@@ -944,7 +935,7 @@ def setupMultilinear [HolBase] (D : DeterminantsDeps) (BTrace : Trace)
     BINOP_TAC THENL
      [SUBGOAL_THEN (← q r"sign(q o inverse p) = sign(p:num->num) * sign(q:num->num)")
        (fun t => SIMP_TAC [REAL_MUL_ASSOC, SIGN_IDEMPOTENT, REAL_MUL_LID, t]) THEN
-      ASM_MESON_TAC [SIGN_COMPOSE, PERMUTES_INVERSE, PERMUTATION_PERMUTES,
+      ASM_SMT_TAC [SIGN_COMPOSE, PERMUTES_INVERSE, PERMUTATION_PERMUTES,
                      FINITE_NUMSEG, SIGN_INVERSE, REAL_MUL_SYM],
       ALL_TAC] THEN
     GEN_REWRITE_TAC (RAND_CONV o RAND_CONV)
@@ -1073,7 +1064,7 @@ def setupInvertibility [HolBase] (D : DeterminantsDeps) (BDetBasic : DetBasic)
    (GEN_TAC THEN ASM_CASES_TAC (← q r"invertible(A:real^N^N)") THENL
      [MATCH_MP_TAC (← REAL_FIELD (← q r"a * b = &1 ==> a = inv b")) THEN
       ASM_SIMP_TAC [← GSYM DET_MUL, MATRIX_INV, DET_I],
-      ASM_MESON_TAC [DET_EQ_0, INVERTIBLE_MATRIX_INV, REAL_INV_0]])
+      ASM_SMT_TAC [DET_EQ_0, INVERTIBLE_MATRIX_INV, REAL_INV_0]])
 
   let MATRIX_MUL_LINV ← prove
    r"!A:real^N^N. ~(det A = &0) ==> matrix_inv A ** A = mat 1"
@@ -1123,10 +1114,7 @@ def setupInvertibility [HolBase] (D : DeterminantsDeps) (BDetBasic : DetBasic)
 
   let HOMOGENEOUS_LINEAR_EQUATIONS_DET ← prove
    r"!A:real^N^N. (?x. ~(x = vec 0) /\ A ** x = vec 0) <=> det A = &0"
-   (GEN_TAC THEN
-    REWRITE_TAC [MATRIX_NONFULL_LINEAR_EQUATIONS_EQ, DET_EQ_0_RANK] THEN
-    MATCH_MP_TAC (← ARITH_RULE (← q r"r <= MIN N N ==> (~(r = N) <=> r < N)")) THEN
-    REWRITE_TAC [RANK_BOUND])
+   (SMT_TAC [DET_EQ_0_RANK, MATRIX_NONFULL_LINEAR_EQUATIONS_EQ, RANK_BOUND])
 
   let INVERTIBLE_MATRIX_MUL ← prove
    r"!A:real^N^N B:real^N^N.
@@ -1398,7 +1386,7 @@ structure Cofactor where
 def setupCofactor [HolBase] (D : DeterminantsDeps) (BTrace : Trace) (BDetBasic : DetBasic)
     (BInvertibility : Invertibility) (BCramer : Cramer) : ExceptT String IO Cofactor := do
   -- @@SCOPE BEGIN
-  let { ARITH_RULE, ASM_ARITH_TAC, ASM_MESON_TAC, MESON, MESON_TAC, REAL_ARITH,
+  let { ARITH_RULE, ASM_ARITH_TAC, ASM_MESON_TAC, MESON, REAL_ARITH,
         REAL_ARITH_TAC, SET_RULE, SET_TAC, new_definition, .. } := D
   let { ARITH_EQ, CARD_DELETE, CARD_NUMSEG_1, CART_EQ, DIMINDEX_GE_1, EQ_TRANS, EXTENSION,
         FINITE_DELETE, FINITE_NUMSEG, FORALL_IN_GSPEC, IN_DELETE, IN_IMAGE, IN_INSERT,
@@ -1432,7 +1420,7 @@ def setupCofactor [HolBase] (D : DeterminantsDeps) (BTrace : Trace) (BDetBasic :
    (SIMP_TAC [cofactor, CART_EQ, LAMBDA_BETA, transp] THEN REPEAT STRIP_TAC THEN
     GEN_REWRITE_TAC RAND_CONV [← GSYM DET_TRANSP] THEN
     AP_TERM_TAC THEN SIMP_TAC [cofactor, CART_EQ, LAMBDA_BETA, transp] THEN
-    MESON_TAC [])
+    SMT_TAC [])
 
   let COFACTOR_COLUMN ← prove
    r"!A:real^N^N.
@@ -1495,9 +1483,7 @@ def setupCofactor [HolBase] (D : DeterminantsDeps) (BTrace : Trace) (BDetBasic :
    r"!A:real^N^N A':real^N^N.
         A' ** A = mat 1 <=>
         ~(det A = &0) /\ A' = inv(det A) %% transp(cofactor A)"
-   (REPEAT GEN_TAC THEN
-    ONCE_REWRITE_TAC [MATRIX_LEFT_RIGHT_INVERSE] THEN
-    REWRITE_TAC [MATRIX_RIGHT_INVERSE_COFACTOR])
+   (SMT_TAC [MATRIX_LEFT_RIGHT_INVERSE, MATRIX_RIGHT_INVERSE_COFACTOR])
 
   let MATRIX_INV_COFACTOR ← prove
    r"!A. ~(det A = &0) ==> matrix_inv A = inv(det A) %% transp(cofactor A)"
@@ -2115,14 +2101,14 @@ def setupCharPoly [HolBase] (D : DeterminantsDeps) (BTrace : Trace) (BDetBasic :
     (BInvertibility : Invertibility) (BLowDim : LowDim) : ExceptT String IO CharPoly := do
   -- @@SCOPE BEGIN
   let { ARITH_RULE, ASM_ARITH_TAC, ASM_MESON_TAC, INDUCT_TAC, REAL_ARITH, REAL_ARITH_TAC,
-        REAL_RAT_REDUCE_CONV, .. } := D
+        .. } := D
   let { ADD1, ADD_SUB, ARITH_EQ, COND_ID, COND_RAND, CONJ_SYM, FINITE_NUMSEG,
         FORALL_IN_IMAGE, FUN_EQ_THM, IMAGE_I, IMP_CONJ, IN_DELETE, IN_ELIM_THM, IN_NUMSEG,
         LE, LEFT_FORALL_IMP_THM, LEFT_IMP_EXISTS_THM, LE_0, .. } := D.core1
-  let { LE_REFL, NOT_SUC, REAL_ADD_LID, REAL_ADD_RID, REAL_ENTIRE, REAL_MUL_AC,
+  let { LE_REFL, NOT_SUC, REAL_ADD_LID, REAL_ADD_RID, REAL_MUL_AC,
         REAL_MUL_ASSOC, REAL_MUL_LID, REAL_MUL_LZERO, REAL_MUL_RID, REAL_MUL_RZERO,
         REAL_POLYFUN_FINITE_ROOTS, .. } := D.core2
-  let { REAL_POW_1, REAL_POW_ADD, REAL_POW_EQ_0, REAL_SUB_LDISTRIB, REAL_SUB_RDISTRIB,
+  let { REAL_POW_1, REAL_POW_ADD, REAL_SUB_LDISTRIB, REAL_SUB_RDISTRIB,
         REAL_SUB_RZERO, RIGHT_FORALL_IMP_THM, SKOLEM_THM, SUBSET, SUBSET_REFL, SUC_SUB1,
         SUM_CLAUSES_LEFT, SUM_CLAUSES_NUMSEG, SUM_DELETE, SUM_EQ, SUM_EQ_0, SUM_EQ_NUMSEG,
         SUM_LMUL, SUM_OFFSET, SUM_RMUL, SUM_SUB_NUMSEG, SUM_SWAP, SWAP_FORALL_THM, real_pow,
@@ -2152,10 +2138,7 @@ def setupCharPoly [HolBase] (D : DeterminantsDeps) (BTrace : Trace) (BDetBasic :
   let EIGENVALUES_CHARACTERISTIC ← prove
    r"!A:real^N^N c.
         (?v. ~(v = vec 0) /\ A ** v = c % v) <=> det(c %% mat 1 - A) = &0"
-   (ONCE_REWRITE_TAC [← GSYM MATRIX_NEG_SUB] THEN
-    ASM_REWRITE_TAC [EIGENVALUES_CHARACTERISTIC_ALT, DET_NEG] THEN
-    REWRITE_TAC [REAL_ENTIRE, REAL_POW_EQ_0] THEN
-    CONV_TAC REAL_RAT_REDUCE_CONV)
+   (SMT_TAC [DET_NEG, EIGENVALUES_CHARACTERISTIC_ALT, MATRIX_NEG_SUB])
 
   let INVERTIBLE_EIGENVALUES ← prove
    r"!A:real^N^N.
@@ -2214,7 +2197,7 @@ def setupCharPoly [HolBase] (D : DeterminantsDeps) (BTrace : Trace) (BDetBasic :
         (← q r"\i. (if i = 0 then &0 else a(i - 1)) -
            (if i = SUC n then &0 else (A:real^N^N)$(SUC n)$(SUC n) * a i)") THEN
         ASM_REWRITE_TAC [NOT_SUC, LE, SUC_SUB1, REAL_SUB_RZERO] THEN
-        CONJ_TAC THENL [ASM_MESON_TAC [LE_REFL], ALL_TAC] THEN
+        CONJ_TAC THENL [ASM_SMT_TAC [LE_REFL], ALL_TAC] THEN
         REWRITE_TAC [REAL_SUB_RDISTRIB, SUM_SUB_NUMSEG] THEN
         GEN_TAC THEN BINOP_TAC THENL
          [SIMP_TAC [SUM_CLAUSES_LEFT, ← ar r"0 <= SUC n"] THEN
@@ -2348,12 +2331,12 @@ structure Diagonal where
 def setupDiagonal [HolBase] (D : DeterminantsDeps) (BDetBasic : DetBasic)
     (BInvertibility : Invertibility) : ExceptT String IO Diagonal := do
   -- @@SCOPE BEGIN
-  let { ASM_MESON_TAC, MESON, MESON_TAC, REAL_ARITH, REAL_ARITH_TAC, REAL_FIELD, REAL_RING,
+  let { MESON, MESON_TAC, REAL_ARITH, REAL_ARITH_TAC, REAL_FIELD, REAL_RING,
         SET_RULE, SET_TAC, new_definition, .. } := D
   let { CARD_IMAGE_INJ, CART_EQ, COND_ID, COND_RAND, COND_RATOR, CONJ_ASSOC, DIMINDEX_GE_1,
         EQ_TRANS, FINITE_NUMSEG, FINITE_RESTRICT, FORALL_IN_GSPEC, IMAGE_o, IMP_CONJ,
         IN_ELIM_THM, IN_NUMSEG, LAMBDA_BETA, .. } := D.core1
-  let { LE_REFL, LT_REFL, REAL_ABS_MUL, REAL_ABS_POS, REAL_ADD_LID, REAL_ADD_RID,
+  let { LE_REFL, REAL_ABS_MUL, REAL_ABS_POS, REAL_ADD_LID, REAL_ADD_RID,
         REAL_EQ_MUL_RCANCEL, REAL_INV_0, REAL_INV_EQ_0, REAL_LE_RMUL, REAL_LE_TRANS,
         REAL_MUL_LINV, REAL_MUL_LZERO, REAL_MUL_RZERO, REAL_MUL_SYM, .. } := D.core2
   let { SIMPLE_IMAGE, SIMPLE_IMAGE_GEN, SUBSET, SUBSET_ANTISYM_EQ, SUM_0, SUM_DELTA, SUP_EQ,
@@ -2435,10 +2418,7 @@ def setupDiagonal [HolBase] (D : DeterminantsDeps) (BDetBasic : DetBasic)
    r"!A:real^N^N B:real^N^N.
         diagonal_matrix A /\ diagonal_matrix B
         ==> diagonal_matrix(A ** B)"
-   (REPEAT GEN_TAC THEN
-    GEN_REWRITE_TAC RAND_CONV [diagonal_matrix] THEN
-    SIMP_TAC [DIAGONAL_MATRIX_MUL_COMPONENT] THEN
-    SIMP_TAC [diagonal_matrix, REAL_MUL_LZERO])
+   (SMT_TAC [DIAGONAL_MATRIX_MUL_COMPONENT, diagonal_matrix])
 
   let DIAGONAL_MATRIX_MUL_EQ ← prove
    r"!A:real^M^N B:real^N^M.
@@ -2488,10 +2468,7 @@ def setupDiagonal [HolBase] (D : DeterminantsDeps) (BDetBasic : DetBasic)
    r"!A:real^N^N.
         diagonal_matrix A
         ==> det(A) = product(1..dimindex(:N)) (\i. A$i$i)"
-   (REWRITE_TAC [diagonal_matrix] THEN
-    REPEAT STRIP_TAC THEN MATCH_MP_TAC DET_LOWERTRIANGULAR THEN
-    REPEAT STRIP_TAC THEN FIRST_X_ASSUM MATCH_MP_TAC THEN ASM_REWRITE_TAC [] THEN
-    ASM_MESON_TAC [LT_REFL])
+   (SMT_TAC [DET_LOWERTRIANGULAR, diagonal_matrix])
 
   let INVERTIBLE_DIAGONAL_MATRIX ← prove
    r"!D:real^N^N.
@@ -2958,9 +2935,7 @@ def setupFrobenius [HolBase] (D : DeterminantsDeps) (BTrace : Trace) (BPsd : Psd
 
   let NORM_VECTORIZE_TRANSP ← prove
    r"!A:real^N^M. norm(vectorize(transp A)) = norm(vectorize A)"
-   (REPEAT STRIP_TAC THEN
-    REWRITE_TAC [NORM_EQ, DOT_VECTORIZE, TRANSP_TRANSP] THEN
-    MATCH_ACCEPT_TAC TRACE_MUL_SYM)
+   (SMT_TAC [DOT_VECTORIZE, NORM_EQ, TRACE_MUL_SYM, TRANSP_TRANSP])
 
   let COMPATIBLE_NORM_VECTORIZE ← prove
    r"!A:real^N^M x. norm(A ** x) <= norm(vectorize A) * norm x"
@@ -3584,7 +3559,7 @@ def setupOrth1 [HolBase] (D : DeterminantsDeps) (BTrace : Trace) (BDetBasic : De
     (BMultilinear : Multilinear) (BInvertibility : Invertibility) (BFrobenius : Frobenius) :
     ExceptT String IO Orth1 := do
   -- @@SCOPE BEGIN
-  let { ASM_MESON_TAC, MESON, MESON_TAC, NORM_ARITH, REAL_ARITH_TAC, REAL_RAT_REDUCE_CONV,
+  let { ASM_MESON_TAC, MESON, MESON_TAC, NORM_ARITH, REAL_RAT_REDUCE_CONV,
         REAL_RING, new_definition, .. } := D
   let { CARD_IMAGE_EQ_INJ, CARD_NUMSEG_1, CART_EQ, CONJ_ACI, DIMINDEX_1, FINITE_NUMSEG,
         IN_NUMSEG, LAMBDA_BETA, .. } := D.core1
@@ -3614,7 +3589,7 @@ def setupOrth1 [HolBase] (D : DeterminantsDeps) (BTrace : Trace) (BDetBasic : De
   let ORTHOGONAL_TRANSFORMATION ← prove
    r"!f. orthogonal_transformation f <=> linear f /\ !v. norm(f v) = norm(v)"
    (GEN_TAC THEN REWRITE_TAC [orthogonal_transformation] THEN EQ_TAC THENL
-     [MESON_TAC [vector_norm], SIMP_TAC [DOT_NORM] THEN MESON_TAC [LINEAR_ADD]])
+     [MESON_TAC [vector_norm], SIMP_TAC [DOT_NORM] THEN SMT_TAC [LINEAR_ADD]])
 
   let ORTHOGONAL_ORTHOGONAL_TRANSFORMATION ← prove
    r"!f x y:real^N.
@@ -3755,9 +3730,7 @@ def setupOrth1 [HolBase] (D : DeterminantsDeps) (BTrace : Trace) (BDetBasic : De
 
   let ORTHOGONAL_MATRIX_IMP_INVERTIBLE ← prove
    r"!A:real^N^N. orthogonal_matrix A ==> invertible A"
-   (GEN_TAC THEN REWRITE_TAC [INVERTIBLE_DET_NZ] THEN
-    DISCH_THEN (MP_TAC o MATCH_MP DET_ORTHOGONAL_MATRIX) THEN
-    REAL_ARITH_TAC)
+   (SMT_TAC [DET_ORTHOGONAL_MATRIX, INVERTIBLE_DET_NZ])
 
   let MATRIX_MUL_LTRANSP_DOT_COLUMN ← prove
    r"!A:real^N^M. transp A ** A = (lambda i j. (column i A) dot (column j A))"
@@ -3870,7 +3843,7 @@ structure Orth2 where
 def setupOrth2 [HolBase] (D : DeterminantsDeps) (BOrth1 : Orth1) :
     ExceptT String IO Orth2 := do
   -- @@SCOPE BEGIN
-  let { ASM_MESON_TAC, MESON, MESON_TAC, NORM_ARITH, NUM_REDUCE_CONV, REAL_ARITH, REAL_RING,
+  let { ASM_MESON_TAC, MESON_TAC, NORM_ARITH, NUM_REDUCE_CONV, REAL_ARITH, REAL_RING,
         SET_RULE, VECTOR_ARITH, .. } := D
   let { CART_EQ, DIMINDEX_1, DIMINDEX_2, DIMINDEX_GE_1, ETA_AX, FORALL_IN_GSPEC, FUN_EQ_THM,
         IN_ELIM_THM, IN_NUMSEG, I_DEF, LAMBDA_BETA, .. } := D.core1
@@ -3965,11 +3938,7 @@ def setupOrth2 [HolBase] (D : DeterminantsDeps) (BOrth1 : Orth1) :
 
   let ORTHOGONAL_MATRIX_INV_EQ ← prove
    r"!A:real^N^N. orthogonal_matrix(matrix_inv A) <=> orthogonal_matrix A"
-   (MATCH_MP_TAC (← MESON [] (← q
-     r"(!x. f(f x) = x) /\ (!x. P x ==> P(f x)) ==> (!x. P(f x) <=> P x)")) THEN
-    REWRITE_TAC [MATRIX_INV_INV] THEN REPEAT STRIP_TAC THEN
-    FIRST_ASSUM (SUBST1_TAC o MATCH_MP ORTHOGONAL_MATRIX_INV) THEN
-    ASM_REWRITE_TAC [ORTHOGONAL_MATRIX_TRANSP])
+   (SMT_TAC [MATRIX_INV_INV, ORTHOGONAL_MATRIX_INV, ORTHOGONAL_MATRIX_TRANSP])
 
   let ORTHOGONAL_TRANSFORMATION_ORTHOGONAL_EIGENVECTORS ← prove
    r"!f:real^N->real^N v w a b.
@@ -4045,7 +4014,7 @@ def setupOrth2 [HolBase] (D : DeterminantsDeps) (BOrth1 : Orth1) :
     REWRITE_TAC [symmetric_matrix] THEN
     REWRITE_TAC [MATRIX_TRANSP_MUL, ← GSYM MATRIX_MUL_ASSOC] THEN
     ASM_SIMP_TAC [ORTHOGONAL_MATRIX_INV, TRANSP_TRANSP] THEN
-    REWRITE_TAC [← MESON [MATRIX_MUL_ASSOC] (← q
+    REWRITE_TAC [← SMT [MATRIX_MUL_ASSOC] (← q
      r"(A:real^M^N) ** transp U ** U ** (B:real^P^M) =
     A ** (transp U ** U) ** B")] THEN
     RULE_ASSUM_TAC (REWRITE_RULE [orthogonal_matrix]) THEN
@@ -4165,7 +4134,7 @@ def setupIso [HolBase] (D : DeterminantsDeps) (BOrth1 : Orth1) (BOrth2 : Orth2) 
     ExceptT String IO Iso := do
   -- @@SCOPE BEGIN
   let { ASM_MESON_TAC, MESON, MESON_TAC, NORM_ARITH, REAL_ARITH, REAL_ARITH_TAC, REAL_RING,
-        SET_TAC, VECTOR_ARITH, .. } := D
+        VECTOR_ARITH, .. } := D
   let { AND_FORALL_THM, DIMINDEX_GE_1, EQ_TRANS, FINITE_NUMSEG, FUN_EQ_THM, IN_NUMSEG,
         .. } := D.core1
   let { LE_REFL, MONO_EXISTS, REAL_ABS_INV, REAL_DIV_REFL, REAL_EQ_RDIV_EQ, REAL_INV_1,
@@ -4295,7 +4264,7 @@ def setupIso [HolBase] (D : DeterminantsDeps) (BOrth1 : Orth1) (BOrth2 : Orth2) 
         orthogonal_transformation f <=>
         (f(vec 0) = vec 0) /\ (!x y. dist(f x,f y) = dist(x,y))"
    (GEN_TAC THEN REWRITE_TAC [ORTHOGONAL_TRANSFORMATION] THEN EQ_TAC THENL
-     [MESON_TAC [LINEAR_0, LINEAR_SUB, dist], STRIP_TAC] THEN
+     [SMT_TAC [LINEAR_0, LINEAR_SUB, dist], STRIP_TAC] THEN
     ASM_SIMP_TAC [ISOMETRY_LINEAR] THEN X_GEN_TAC (← q r"x:real^N") THEN
     FIRST_X_ASSUM (MP_TAC o SPECL [← q r"x:real^N", ← q r"vec 0:real^N"]) THEN
     ASM_REWRITE_TAC [dist, VECTOR_SUB_RZERO])
@@ -4385,7 +4354,7 @@ def setupIso [HolBase] (D : DeterminantsDeps) (BOrth1 : Orth1) (BOrth2 : Orth2) 
     FIRST_ASSUM (MP_TAC o MATCH_MP ORTHOGONAL_TRANSFORMATION_INVERSE_o) THEN
     POP_ASSUM MP_TAC THEN REWRITE_TAC [FUN_EQ_THM, o_THM, I_THM] THEN
     REWRITE_TAC [ORTHOGONAL_TRANSFORMATION] THEN
-    REPEAT STRIP_TAC THEN AP_TERM_TAC THEN ASM SET_TAC [])
+    REPEAT STRIP_TAC THEN AP_TERM_TAC THEN ASM_SMT_TAC [])
 
   return { SCALING_LINEAR, ISOMETRY_LINEAR, ISOMETRY_IMP_AFFINITY,
            ORTHOGONALITY_PRESERVING_IMP_SCALING, ORTHOGONALITY_PRESERVING_EQ_SIMILARITY_ALT,
@@ -4486,7 +4455,7 @@ def setupOpNorm [HolBase] (D : DeterminantsDeps) (BDiagonal : Diagonal) (BOrth1 
         ==> norm(f x) <= l * norm x"
    (REPEAT GEN_TAC THEN ASM_CASES_TAC (← q r"b:real^N->bool = {}") THENL
      [ASM_REWRITE_TAC [SPAN_EMPTY, IN_SING] THEN
-      MESON_TAC [LINEAR_0, NORM_0, REAL_MUL_RZERO, REAL_LE_REFL],
+      SMT_TAC [LINEAR_0, NORM_0, REAL_MUL_RZERO, REAL_LE_REFL],
       STRIP_TAC] THEN
     GEN_REWRITE_TAC id [NORM_LE_SQUARE] THEN CONJ_TAC THENL
      [MATCH_MP_TAC REAL_LE_MUL THEN REWRITE_TAC [NORM_POS_LE] THEN
@@ -4928,7 +4897,7 @@ def setupRotation2 [HolBase] (D : DeterminantsDeps) (BDetBasic : DetBasic)
     ASSUME_TAC THENL
      [SIMP_TAC [row, LAMBDA_BETA, LAMBDA_ETA, VECTOR_MUL_LID, VECTOR_MUL_LNEG],
       ASM_SIMP_TAC [ORTHOGONAL_MATRIX_ORTHONORMAL_ROWS] THEN
-      ASM_MESON_TAC [ORTHOGONAL_LNEG, ORTHOGONAL_RNEG, NORM_NEG]])
+      ASM_SMT_TAC [ORTHOGONAL_LNEG, ORTHOGONAL_RNEG, NORM_NEG]])
 
   let ROTATION_EXISTS_1 ← prove
    r"!a b:real^N.
@@ -5038,7 +5007,7 @@ structure Horizontal where
 def setupHorizontal [HolBase] (D : DeterminantsDeps) (BDetBasic : DetBasic) (BOrth1 : Orth1)
     (BOrth2 : Orth2) (BIso : Iso) (BRotation2 : Rotation2) : ExceptT String IO Horizontal := do
   -- @@SCOPE BEGIN
-  let { ARITH_RULE, ARITH_TAC, ASM_ARITH_TAC, ASM_MESON_TAC, MESON, MESON_TAC, REAL_ARITH,
+  let { ARITH_RULE, ARITH_TAC, ASM_ARITH_TAC, ASM_MESON_TAC, MESON, REAL_ARITH,
         SET_RULE, SET_TAC, VECTOR_ARITH_TAC, .. } := D
   let { CARD_EQ_BIJECTION, CARD_IMAGE_INJ, CARD_NUMSEG, CARD_NUMSEG_1, CARD_UNION, COND_RAND,
         COND_RATOR, CONJ_ASSOC, DIMINDEX_GE_1, DISJOINT, EQ_TRANS, FINITE_IMAGE,
@@ -5134,7 +5103,7 @@ def setupHorizontal [HolBase] (D : DeterminantsDeps) (BDetBasic : DetBasic) (BOr
        (← q r"!i j. 1 <= i /\ i <= n /\ 1 <= j /\ j <= n /\ ~(i = j)
             ==> ~(v i:real^N = v j)")
       ASSUME_TAC THENL
-       [ASM_MESON_TAC [ORTHOGONAL_REFL, NORM_0, ← REAL_ARITH (← q r"~(&1 = &0)")],
+       [ASM_SMT_TAC [ORTHOGONAL_REFL, NORM_0, ← REAL_ARITH (← q r"~(&1 = &0)")],
         ALL_TAC] THEN
       SUBGOAL_THEN (← q r"CARD(IMAGE (v:num->real^N) (1..n)) = n") ASSUME_TAC THENL
        [W (MP_TAC o PART_MATCH (lhs o rand) CARD_IMAGE_INJ o lhs o snd) THEN
@@ -5206,7 +5175,7 @@ def setupHorizontal [HolBase] (D : DeterminantsDeps) (BDetBasic : DetBasic) (BOr
       CONJ_TAC THENL
        [ALL_TAC, ASM_MESON_TAC [← ar r"~(i <= n) ==> n + 1 <= i"]] THEN
       REWRITE_TAC [pairwise] THEN MATCH_MP_TAC WLOG_LT THEN REWRITE_TAC [] THEN
-      CONJ_TAC THENL [MESON_TAC [ORTHOGONAL_SYM], ALL_TAC] THEN
+      CONJ_TAC THENL [SMT_TAC [ORTHOGONAL_SYM], ALL_TAC] THEN
       MAP_EVERY X_GEN_TAC [← q r"i:num", ← q r"j:num"] THEN DISCH_TAC THEN
       ASM_CASES_TAC (← q r"j:num <= n") THEN ASM_REWRITE_TAC [IN_NUMSEG] THENL
        [COND_CASES_TAC THEN ASM_SIMP_TAC [] THEN ASM_ARITH_TAC, ALL_TAC] THEN
@@ -5303,7 +5272,7 @@ def setupHorizontal [HolBase] (D : DeterminantsDeps) (BDetBasic : DetBasic) (BOr
         MATCH_MP_TAC MONO_EXISTS THEN SIMP_TAC [orthogonal_transformation] THEN
         GEN_TAC THEN STRIP_TAC THEN X_GEN_TAC (← q r"i:num") THEN DISCH_TAC THEN
         ASM_CASES_TAC (← q r"(v:num->real^N) i = vec 0") THEN ASM_SIMP_TAC [] THEN
-        ASM_MESON_TAC [LINEAR_0, NORM_EQ_0]])
+        ASM_SMT_TAC [LINEAR_0, NORM_EQ_0]])
 
   return { ROTATION_LOWDIM_HORIZONTAL, ORTHOGONAL_TRANSFORMATION_LOWDIM_HORIZONTAL,
            ORTHOGONAL_TRANSFORMATION_BETWEEN_ORTHOGONAL_SETS }
@@ -5326,7 +5295,7 @@ set_option maxRecDepth 16384 in
 def setupMatrixInduct [HolBase] (D : DeterminantsDeps) (BTrace : Trace) :
     ExceptT String IO MatrixInduct := do
   -- @@SCOPE BEGIN
-  let { ARITH_RULE, ARITH_TAC, ASM_ARITH_TAC, ASM_MESON_TAC, REAL_ARITH,
+  let { ARITH_RULE, ARITH_TAC, ASM_ARITH_TAC, REAL_ARITH,
         REAL_ARITH_TAC, REAL_FIELD, REAL_RING, .. } := D
   let { AND_FORALL_THM, ARITH, CART_EQ, COND_ID, COND_RAND, COND_RATOR, CONJ_ASSOC, EQ_TRANS,
         FINITE_RULES, IMP_CONJ, IN_INSERT, IN_NUMSEG, LAMBDA_BETA, LEFT_IMP_EXISTS_THM, LE_0, .. } := D.core1
@@ -5390,14 +5359,14 @@ def setupMatrixInduct [HolBase] (D : DeterminantsDeps) (BTrace : Trace) :
      [ALL_TAC,
       X_GEN_TAC (← q r"A:real^N^N") THEN DISCH_TAC THEN
       ASM_CASES_TAC (← q r"row k (A:real^N^N) = vec 0") THENL
-       [REMOVE_THEN "zero_row" MATCH_MP_TAC THEN ASM_MESON_TAC [],
+       [REMOVE_THEN "zero_row" MATCH_MP_TAC THEN ASM_SMT_TAC [],
         ALL_TAC] THEN
       FIRST_ASSUM (MP_TAC o GEN_REWRITE_RULE RAND_CONV [CART_EQ]) THEN
       SIMP_TAC [VEC_COMPONENT, row, LAMBDA_BETA] THEN
       REWRITE_TAC [NOT_FORALL_THM, NOT_IMP, LEFT_IMP_EXISTS_THM] THEN
       X_GEN_TAC (← q r"l:num") THEN STRIP_TAC THEN
       ASM_CASES_TAC (← q r"l:num = k") THENL
-       [REMOVE_THEN "nonzero_hyp" MATCH_MP_TAC THEN ASM_MESON_TAC [],
+       [REMOVE_THEN "nonzero_hyp" MATCH_MP_TAC THEN ASM_SMT_TAC [],
         ALL_TAC] THEN
       REMOVE_THEN "swap_cols" (MP_TAC o SPECL
        [← q r"(lambda i j. (A:real^N^N)$i$swap(k,l) j):real^N^N",
@@ -6141,7 +6110,7 @@ structure GeomInv where
 def setupGeomInv [HolBase] (D : DeterminantsDeps) (BOrth1 : Orth1) :
     ExceptT String IO GeomInv := do
   -- @@SCOPE BEGIN
-  let { MESON_TAC, invariant_under_linear, invariant_under_translation, scaling_theorems,
+  let { invariant_under_linear, invariant_under_translation, scaling_theorems,
         .. } := D
   let { RIGHT_FORALL_IMP_THM, .. } := D.core3
   let { LINEAR_SUB, LINEAR_SURJECTIVE_IFF_INJECTIVE, .. } := D.vec1
@@ -6182,7 +6151,7 @@ def setupGeomInv [HolBase] (D : DeterminantsDeps) (BOrth1 : Orth1) :
      (CONJ_TAC THENL
        [ONCE_REWRITE_TAC [← GSYM VECTOR_SUB_EQ] THEN
         SIMP_TAC [← GSYM LINEAR_SUB, ← GSYM NORM_EQ_0],
-        MESON_TAC [ORTHOGONAL_TRANSFORMATION_SURJECTIVE,
+        SMT_TAC [ORTHOGONAL_TRANSFORMATION_SURJECTIVE,
                    ORTHOGONAL_TRANSFORMATION_INJECTIVE, ORTHOGONAL_TRANSFORMATION,
                    LINEAR_SURJECTIVE_IFF_INJECTIVE]]))
     pure (fun f ths => do
@@ -6199,7 +6168,7 @@ def setupGeomInv [HolBase] (D : DeterminantsDeps) (BOrth1 : Orth1) :
 /- and allows any free or outer universally quantified variable. The list    -/
 /- "avoid" is the points not to translate. There is also a tactic to help in -/
 /- proving new translation theorems, which uses similar machinery.           -/
-/- Also: rename existential variables in conclusion to fresh genvars.        -/
+/- Also: rename existential variables in conclusion to fresh HolCore.Basics.genvars.        -/
 /- (determinants.ml 4713-4801)                                                -/
 /- ------------------------------------------------------------------------- -/
 
@@ -6209,7 +6178,7 @@ structure GeomOrigin where
   GEN_GEOM_ORIGIN_TAC : term → List String → tactic
   GEOM_ORIGIN_TAC : term → tactic
   GEOM_TRANSLATE_TAC : List String → tactic
-  EXISTS_GENVAR_RULE : thm → ExceptT String IO thm
+  EXISTS_GENVARS_RULE : List term → thm → ExceptT String IO thm
   deriving Inhabited
 
 @[nospecialize]
@@ -6261,7 +6230,7 @@ def setupGeomOrigin [HolBase] (D : DeterminantsDeps) (BGeomInv : GeomInv) :
     let GEOM_ORIGIN_CONV (avoid : List String) : ioconv := fun tm => (do
       let (x, tm0) ← liftExcept (HolCore.Basics.dest_forall tm)
       let th0 ← ISPEC x pth
-      let x' ← HolCore.Basics.genvar (type_of x)
+      let x' := HolCore.Basics.mk_genvar (HolCore.Basics.genvar_index [tm]) (type_of x)
       let ith ← ISPEC x' qth
       let th1 ← ExceptT.mk
         ((← PARTIAL_EXPAND_QUANTS_CONV avoid (← ASSUME (concl ith))) tm0)
@@ -6305,7 +6274,7 @@ def setupGeomOrigin [HolBase] (D : DeterminantsDeps) (BGeomInv : GeomInv) :
      CONV_TAC (funpow n BINDER_CONV (LAND_CONV (GEOM_TRANSLATE_CONV avoid a))) THEN
      REWRITE_TAC []) gl)
 
-  let EXISTS_GENVAR_RULE : thm → ExceptT String IO thm :=
+  let EXISTS_GENVARS_RULE : List term → thm → ExceptT String IO thm :=
     let rec rule (vs : List term) (th : thm) : ExceptT String IO thm :=
       match vs with
       | [] => pure th
@@ -6314,12 +6283,15 @@ def setupGeomOrigin [HolBase] (D : DeterminantsDeps) (BGeomInv : GeomInv) :
           let th1 ← rule ovs (← ASSUME bod)
           let th2 ← SIMPLE_CHOOSE x (← SIMPLE_EXISTS x th1)
           PROVE_HYP th (← CONV_RULE (fun t => pure (HolCore.Equal.GEN_ALPHA_CONV v t)) th2)
-    fun th => do
-      rule (← (HolCore.Basics.strip_exists (concl th)).1.mapM
-        (fun v => HolCore.Basics.genvar (type_of v))) th
+    -- Rename existential variables in conclusion to new variables (genvars
+    -- of the terms tms and the theorem, hypotheses included), so they occur
+    -- in neither.
+    fun tms th => do
+      let tys := (HolCore.Basics.strip_exists (concl th)).1.map type_of
+      rule (HolCore.Basics.genvars (concl th :: hyp th ++ tms) tys) th
 
   return { GEOM_ORIGIN_CONV, GEOM_TRANSLATE_CONV, GEN_GEOM_ORIGIN_TAC, GEOM_ORIGIN_TAC,
-           GEOM_TRANSLATE_TAC, EXISTS_GENVAR_RULE }
+           GEOM_TRANSLATE_TAC, EXISTS_GENVARS_RULE }
 
 /- ------------------------------------------------------------------------- -/
 /- Rotate so that WLOG some point is a +ve multiple of basis vector k.       -/
@@ -6351,7 +6323,7 @@ def setupGeomBasis [HolBase] (D : DeterminantsDeps) (BOrth1 : Orth1)
         ORTHOGONAL_TRANSFORMATION_LINEAR, ORTHOGONAL_TRANSFORMATION_SURJECTIVE, .. } := BOrth1
   let { ROTATION_RIGHTWARD_LINE, .. } := BRotation2
   let { LINEAR_INVARIANTS, .. } := BGeomInv
-  let { EXISTS_GENVAR_RULE, .. } := BGeomOrigin
+  let { EXISTS_GENVARS_RULE, .. } := BGeomOrigin
   -- @@SCOPE END
 
   let GEOM_BASIS_MULTIPLE_RULE : Int → term → ExceptT String IO thm ← do
@@ -6408,7 +6380,7 @@ def setupGeomBasis [HolBase] (D : DeterminantsDeps) (BOrth1 : Orth1)
     pure (fun k tm => do
       let (x, bod) ← liftExcept (HolCore.Basics.dest_forall tm)
       let th0 ← ISPECL [x, ← liftExcept (mk_small_numeral k)] ROTATION_RIGHTWARD_LINE
-      let th1 ← EXISTS_GENVAR_RULE
+      let th1 ← EXISTS_GENVARS_RULE [tm]
        (← MP th0 (← EQT_ELIM (← ExceptT.mk (arithconv (← liftExcept (lhand (concl th0)))))))
       let (a, f, tm1) ← match HolCore.Basics.strip_exists (concl th1) with
         | ([a, f], tm1) => pure (a, f, tm1)
@@ -6513,7 +6485,7 @@ def setupGeomTransform [HolBase] (D : DeterminantsDeps) (BOrth1 : Orth1)
      (CONJ_TAC THENL
        [ONCE_REWRITE_TAC [← GSYM VECTOR_SUB_EQ] THEN
         SIMP_TAC [← GSYM LINEAR_SUB, ← GSYM NORM_EQ_0],
-        MESON_TAC [ORTHOGONAL_TRANSFORMATION_SURJECTIVE,
+        SMT_TAC [ORTHOGONAL_TRANSFORMATION_SURJECTIVE,
                    ORTHOGONAL_TRANSFORMATION_INJECTIVE, ORTHOGONAL_TRANSFORMATION,
                    LINEAR_SURJECTIVE_IFF_INJECTIVE]]))
     let aths := CONJUNCTS (← prove
@@ -6654,10 +6626,11 @@ def setupGeomNormalize [HolBase] (D : DeterminantsDeps) (BGeomInv : GeomInv) :
       let th2 ← CONV_RULE (RAND_CONV
        (← PARTIAL_EXPAND_QUANTS_CONV avoid vth)) th1
       let th3 ← SCALING_THEOREMS x
+      let n := HolCore.Basics.genvar_index (concl th2 :: concl th3 :: hyp th2 ++ hyp th3)
       let th3' ← end_itlist CONJ (← (CONJUNCTS th3).mapM
          (fun th => do
             let (avs, _) := HolCore.Basics.strip_forall (concl th)
-            let gvs ← avs.mapM (fun v => HolCore.Basics.genvar (type_of v))
+            let gvs := avs.zipIdx.map (fun (v, i) => HolCore.Basics.mk_genvar (n + i) (type_of v))
             GENL gvs (← SPECL gvs th)))
       let th4 ← GEN_REWRITE_RULE (RAND_CONV o REDEPTH_CONV)
                  [BETA_THM, th3'] th2
@@ -6754,7 +6727,7 @@ def setupGeomDim [HolBase] (D : DeterminantsDeps) (BGeomInv : GeomInv)
   let { PRESERVES_NORM_INJECTIVE, QUANTIFY_SURJECTION_HIGHER_THM, .. } := D.vec2
   let { SUBSPACE_UNIV, .. } := D.vec3
   let { LINEAR_INVARIANTS, .. } := BGeomInv
-  let { EXISTS_GENVAR_RULE, .. } := BGeomOrigin
+  let { EXISTS_GENVARS_RULE, .. } := BGeomOrigin
   -- @@SCOPE END
 
   let GEOM_DROP_DIMENSION_RULE : thm → thm → ExceptT String IO thm ← do
@@ -6846,7 +6819,7 @@ def setupGeomDim [HolBase] (D : DeterminantsDeps) (BGeomInv : GeomInv)
       REWRITE_TAC [QUANTIFY_SURJECTION_HIGHER_THM] THEN
       REWRITE_TAC [IMAGE_CLAUSES, MAP] THEN MESON_TAC [LINEAR_0])
     pure (fun dth th => do
-      let eth ← EXISTS_GENVAR_RULE (← MATCH_MP bth dth)
+      let eth ← EXISTS_GENVARS_RULE (concl th :: hyp th) (← MATCH_MP bth dth)
       let (f, bod) ← liftExcept (HolCore.Basics.dest_exists (concl eth))
       let (lsth, neth) ← CONJ_PAIR (← ASSUME bod)
       let (cth, qth) ← CONJ_PAIR (← MATCH_MP pth lsth)

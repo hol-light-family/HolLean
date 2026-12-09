@@ -672,10 +672,10 @@ def label_to_store (lcs : List term) (tm : term) : IO (term_label × List term) 
   match op with
   | .Const n _ => return (.Cnet n nargs, args)
   | .Abs v b =>
+      -- impconv.ml a4e3638 428: `vsubst [variant lcs v,v] b`.
       let b' ← if mem v lcs then do
-                 let gv ← genvar (type_of v)
-                 match (vsubst [(gv, v)]) with
-                 | .ok f => pure (f b) | .error _ => pure b
+                 match (do return (← vsubst [(← variant lcs v, v)]) b : Except String term) with
+                 | .ok b'' => pure b'' | .error _ => pure b
                else pure b
       return (.Lnet nargs, b' :: args)
   | .Var n _ => if mem op lcs then return (.Lcnet n nargs, args)
@@ -1898,15 +1898,32 @@ partial def acSubQConv (T_ : term) (c : acnv) (avs : Tset.t) (t : term) :
         match ABS v th with
         | .ok a => return .ok (a, ho, vs)   -- fast path (OCaml ABS_CONV fast path)
         | .error _ =>
-          -- alpha-renaming fallback (OCaml ABS_CONV, equal.ml): rename v to a genvar,
-          -- re-run c on the renamed body; ho/vs come from that SECOND call (OCaml c' ref).
-          let gv ← genvar (type_of v)
-          let gbody := (vsubst [(gv, v)]).toOption.map (fun f => f body) |>.getD body
-          match ← c (Tset.insert T_ avs v) gbody with
+          -- ABS_CONV's renaming route (equal.ml a4e3638 165-183): convert the
+          -- body again with `_vn` for v, apart from the body and the
+          -- hypotheses at hand, once more apart from the new hypotheses if
+          -- needed; ho/vs come from the LAST call of c (OCaml's c' refs).
+          let renamed (avoid : List term) : IO (Except String (term × thm × Option term × List term)) := do
+            let gv := mk_genvar (genvar_index avoid) (type_of v)
+            let gbody := (vsubst [(gv, v)]).toOption.map (fun f => f body) |>.getD body
+            match ← c (Tset.insert T_ avs v) gbody with
+            | .error e => return .error e
+            | .ok (gth0, ho', vs') => return .ok (gv, gth0, ho', vs')
+          let avoid := body :: hyp th
+          match ← renamed avoid with
           | .error e => return .error e
-          | .ok (gth0, ho', vs') =>
+          | .ok (gv, gth0, ho1, vs1) =>
+            let r2 ← (match ABS gv gth0 with
+              | .ok g => pure (.ok (g, ho1, vs1))
+              | .error _ => do
+                match ← renamed (avoid ++ hyp gth0) with
+                | .error e => pure (.error e)
+                | .ok (gv', gth', ho2, vs2) =>
+                  pure ((ABS gv' gth').map (fun g => (g, ho2, vs2)))
+              : IO (Except String (thm × Option term × List term)))
+            match r2 with
+            | .error e => return .error e
+            | .ok (gth, ho', vs') =>
             match ← (ExceptT.run do
-              let gth ← liftExcept (ABS gv gth0)
               let gtm := concl gth
               let (l, r) ← liftExcept (dest_eq gtm)
               let v' ← liftExcept (variant (frees gtm) v)
@@ -2483,13 +2500,29 @@ partial def dmAbs (c : amconv) (v b : term) :
     match ths.mapM (fun x => map_fst (fun th => ABS v th) x) with
     | .ok r => return .ok r
     | .error _ =>
-      -- alpha-renaming fallback with a genvar
-      let gv ← genvar (type_of v)
-      let b' := (vsubst [(gv, v)]).toOption.map (fun f => f b) |>.getD b
-      match ← c b' with
+      -- As in ABS_CONV: rename v apart from b and the hypotheses at hand
+      -- (impconv.ml a4e3638 1672-1692).
+      let hyps (ts : List (thm × Option term × List term)) (acc : List term) : List term :=
+        itlist (fun (th, _, _) acc => hyp th ++ acc) ts acc
+      let attempt (avoid : List term) :
+          IO (Except String (term × List (thm × Option term × List term))) := do
+        let gv := mk_genvar (genvar_index avoid) (type_of v)
+        let b' := (vsubst [(gv, v)]).toOption.map (fun f => f b) |>.getD b
+        match ← c b' with
+        | .error e => return .error e
+        | .ok gths => return .ok (gv, gths)
+      let avoid := b :: hyps ths []
+      match ← attempt avoid with
       | .error e => return .error e
-      | .ok gths =>
-        match gths.mapM (fun x => map_fst (fun th => ABS gv th) x) with
+      | .ok (gv, gths) =>
+        let absts ← (match gths.mapM (fun x => map_fst (fun th => ABS gv th) x) with
+          | .ok a => pure (.ok a)
+          | .error _ => do
+            match ← attempt (hyps gths avoid) with
+            | .error e => pure (.error e)
+            | .ok (gv', gths') => pure (gths'.mapM (fun x => map_fst (fun th => ABS gv' th) x))
+          : IO (Except String (List (thm × Option term × List term))))
+        match absts with
         | .error e => return .error e
         | .ok abst =>
           match ← (mk_eq : IO (Except String ((term × term) → Except String term))) with

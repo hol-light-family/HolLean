@@ -35,3 +35,5 @@ import HolCore.Metis         -- metis.ml  : Metis
 import HolCore.TheCops       -- thecops.ml : leanCoP and nanoCoP
 import HolCore.Quot          -- quot.ml   : quotient types
 import HolCore.ImpConv       -- impconv.ml : implicational rewriting
+import HolCore.Sat           -- sat.ml    : SAT solver as a derived rule
+import HolCore.Smt           -- smt.ml    : SMT-style rule: SAT, theories and quantifiers

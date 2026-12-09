@@ -6949,16 +6949,6 @@ namespace Metis
 
 open HolCore.Metis.Prover
 
-/-- Repeatedly `SPEC` a genvar under leading universals (as in GEN_MESON_TAC). -/
-private partial def specGenvarLoop (B : BoolThms) (th : thm) : IO thm := do
-  match Basics.dest_forall (concl th) with
-  | .error _ => return th
-  | .ok (v, _) =>
-    let gv ← genvar (type_of v)
-    match B.SPEC gv th with
-    | .error _ => return th
-    | .ok th' => specGenvarLoop B th'
-
 /-- Slightly modified tactic from meson.ml.  (`FOL_PREPARE_TAC ths`: the
     goal-preparation pipeline.)  Reuses the shared Meson tactic-dependency
     bundle `D` (identical convs/tactics). `splitLimit` is the `!split_limit`
@@ -6975,7 +6965,6 @@ def FOL_PREPARE_TAC (B : BoolThms) (D : Meson.MesonTacDeps) (splitLimit : Int) (
   let prenexCnf : thm → IO (Except String thm) :=
     fun th => HolCore.Simp.convRuleIO (HolCore.Simp.thencIO D.prenex D.weakCnf) th
   let assocRule : thm → IO (Except String thm) := fun th => HolCore.Simp.convRuleIO D.assocDisj th
-  let specGenvarRule : thm → IO (Except String thm) := fun th0 => do return .ok (← specGenvarLoop B th0)
   -- ths' for POLY_ASSUME_TAC = map GEN_ALL ths
   let genAllThs ← (do
     let mut acc : List thm := []
@@ -7019,7 +7008,7 @@ def FOL_PREPARE_TAC (B : BoolThms) (D : Meson.MesonTacDeps) (splitLimit : Int) (
       Meson.SPLIT_TAC B splitLimit,
       Tactics.RULE_ASSUM_TAC B prenexCnf,
       -- destroy all-quantifiers and replace quantified variables by fresh ones
-      Tactics.RULE_ASSUM_TAC B specGenvarRule,
+      Meson.SPEC_ASSUMS_TAC B,
       -- make every conjunction a separate assumption
       Tactics.REPEAT B (Tactics.FIRST_X_ASSUM B (fun th => Meson.CONJUNCTS_THEN' B assumeTac th)),
       -- associate disjunctions to the right

@@ -163,7 +163,7 @@ def setupCVA [HolBase] (D : CvectorsDeps) : ExceptT String IO CVA := do
   let { FSTCART_PASTECART, FUN_EQ_THM, .. } := D.cx.cvx.core2
   let { LAMBDA_BETA, REAL_ABS_MUL, REAL_ABS_REFL, REAL_ADD_LDISTRIB, REAL_ADD_LID,
         REAL_ADD_RID, .. } := D.cx.cvx.core3
-  let { REAL_ENTIRE, REAL_INV_MUL, REAL_LE_ADD, REAL_LE_LT, REAL_LE_MUL_EQ, REAL_LE_POW_2,
+  let { REAL_ENTIRE, REAL_INV_MUL, REAL_LE_ADD, REAL_LE_MUL_EQ, REAL_LE_POW_2,
         REAL_LE_TRANS, REAL_LT_IMP_LE, REAL_LT_IMP_NZ, .. } := D.cx.cvx.core4
   let { REAL_MUL_AC, REAL_MUL_ASSOC, REAL_MUL_LID, REAL_MUL_LZERO, REAL_MUL_RINV,
         REAL_MUL_RZERO, REAL_NEG_0, REAL_SUB_LDISTRIB, REAL_SUB_RZERO, SNDCART_PASTECART,
@@ -222,9 +222,7 @@ def setupCVA [HolBase] (D : CvectorsDeps) : ExceptT String IO CVA := do
   let RE_IM_NORM ← prove
    r"!x. Re x <= norm x /\ Im x <= norm x /\ abs(Re x) <= norm x
   /\ abs(Im x) <= norm x"
-   (REWRITE_TAC [RE_DEF, IM_DEF] THEN GEN_TAC THEN REPEAT CONJ_TAC
-    THEN ((MATCH_MP_TAC COMPONENT_LE_NORM_ALT
-    THEN REWRITE_TAC [DIMINDEX_2] THEN ARITH_TAC) ORELSE SIMP_TAC [COMPONENT_LE_NORM]))
+   (SMT_TAC [COMPONENT_LE_NORM, IM_DEF, RE_DEF ] )
 
   let [RE_NORM, IM_NORM, ABS_RE_NORM, ABS_IM_NORM] ← GCONJUNCTS RE_IM_NORM
     | throw "RE_NORM: GCONJUNCTS"
@@ -349,9 +347,7 @@ def setupCVA [HolBase] (D : CvectorsDeps) : ExceptT String IO CVA := do
 
   let CSQRT_MUL_LCX ← prove
    r"!x y. &0 <= x ==> csqrt(Cx x * y) = Cx(sqrt x) * csqrt y"
-   (REWRITE_TAC [REAL_LE_LT] THEN REPEAT STRIP_TAC
-    THEN ASM_SIMP_TAC [CSQRT_MUL_LCX_LT] THEN EXPAND_TAC "x"
-    THEN REWRITE_TAC [COMPLEX_MUL_LZERO, SQRT_0, CSQRT_0])
+   (SMT_TAC [COMPLEX_MUL_LZERO, CSQRT_0, CSQRT_MUL_LCX_LT, SQRT_0])
 
   let REAL_ADD_POW_2 ← prove
    r"!x y:real. (x+y) pow 2 = x pow 2 + y pow 2 + &2 * x * y"
@@ -421,7 +417,7 @@ def setupCVA [HolBase] (D : CvectorsDeps) : ExceptT String IO CVA := do
   let REAL_OF_COMPLEX_MUL ← prove
    r"!x y. real x /\ real y
     ==> real_of_complex (x*y) = real_of_complex x * real_of_complex y"
-   (MESON_TAC [REAL_MUL, REAL_OF_COMPLEX, CX_MUL, REAL_OF_COMPLEX_CX])
+   (SMT_TAC [REAL_MUL, REAL_OF_COMPLEX, CX_MUL, REAL_OF_COMPLEX_CX])
 
   let REAL_OF_COMPLEX_0 ← prove
    r"!x. real x ==> (real_of_complex x = &0 <=> x = Cx(&0))"
@@ -1057,7 +1053,7 @@ def setupCVB [HolBase] (D : CvectorsDeps) (BA : CVA) : ExceptT String IO CVB := 
 
   let CLINEAR_0 ← prove
    r"!f:complex^M->complex^N. clinear f ==> (f cvector_zero = cvector_zero)"
-   (MESON_TAC [CVECTOR_MUL_LZERO, clinear])
+   (SMT_TAC [CVECTOR_MUL_LZERO, clinear])
 
   let CLINEAR_CMUL ← prove
    r"!f:complex^M->complex^N c x. clinear f ==> (f (c % x) = c % f x)"
@@ -1991,10 +1987,7 @@ def setupCVD [HolBase] (D : CvectorsDeps) (BA : CVA) (BB : CVB) (BC : CVC) :
 
   let CDOT_EQ_0 ← prove
    r"!x:complex^N. x cdot x = Cx(&0) <=> x = cvector_zero"
-   (SIMP_TAC [← TAUT (← q r"(p<=>q) <=> ((p==>q) /\ (q==>p))"), CDOT_LZERO]
-    THEN GEN_TAC THEN DISCH_THEN (MP_TAC o MATCH_MP (← MESON [REAL_OF_COMPLEX_CX]
-      (← q r"x = Cx y ==> real_of_complex x = y")))
-    THEN REWRITE_TAC [← GSYM cnorm2, CNORM2_EQ_0])
+   (SMT_TAC [CDOT_LZERO, CNORM2_EQ_0, cnorm2])
 
   let CNORM2_POS ← prove
    r"!x:complex^N. &0 <= cnorm2 x"
@@ -2145,7 +2138,7 @@ def setupCVE [HolBase] (D : CvectorsDeps) (BA : CVA) (BB : CVB) (BC : CVC) (BD :
   let { POW_2_SQRT, .. } := D.cx.cvx.core3
   let { REAL_ENTIRE, REAL_EQ_SQUARE_ABS, REAL_LE_ADD, REAL_LE_ADDL, REAL_LE_MUL,
         REAL_LE_POW_2, REAL_LE_REFL, REAL_LE_SQUARE_ABS, REAL_LE_TRANS, .. } := D.cx.cvx.core4
-  let { REAL_MUL_RID, REAL_MUL_RINV, REAL_MUL_RZERO, REAL_NEG_SUB, REAL_POW_2, REAL_POW_INV,
+  let { REAL_MUL_RID, REAL_MUL_RINV, REAL_MUL_RZERO, REAL_POW_2, REAL_POW_INV,
         REAL_POW_MUL, REAL_POW_ONE, SNDCART_PASTECART, SQRT_0, SQRT_EQ_0, SQRT_MUL,
         SQRT_POS_LE, SQRT_POW_2, .. } := D.cx.cvx.core5
   let { o_DEF, .. } := D.cx.cvx.core6
@@ -2154,7 +2147,7 @@ def setupCVE [HolBase] (D : CvectorsDeps) (BA : CVA) (BB : CVB) (BC : CVC) (BD :
   let { NORM_POS_LE, VECTOR_3, .. } := D.cx.cvx.vec3
   let { VECTOR_CHOOSE_SIZE, VECTOR_MUL_COMPONENT, orthogonal, .. } := D.cx.cvx.vec4
   let { VECTOR_2, .. } := D.cx.cpx
-  let { I_DEF, PASTECART_FST_SND, REAL_ABS_BOUNDS, NORM_BASIS_1, NORM_EQ_1, INFSUM_LINEAR,
+  let { I_DEF, PASTECART_FST_SND, NORM_BASIS_1, NORM_EQ_1, INFSUM_LINEAR,
         SUMMABLE_LINEAR, summable, .. } := D.thms
   let { RE_DEF, IM_DEF, complex, CX_DEF, ii, complex_mul, COMPLEX_EQ,
         SIMPLE_COMPLEX_ARITH_TAC, SIMPLE_COMPLEX_ARITH, .. } := D.cxa
@@ -2298,10 +2291,7 @@ def setupCVE [HolBase] (D : CvectorsDeps) (BA : CVA) (BB : CVB) (BC : CVC) (BD :
   let COLLINEAR_LNONNULL ← prove
    r"!x y:complex^N.
     collinear_cvectors x y /\ ~(x=cvector_zero) ==> ?a. y = a % x"
-   (REPEAT STRIP_TAC THEN ASM_CASES_TAC (← q r"y=cvector_zero:complex^N") THENL [
-      ASM_REWRITE_TAC [] THEN EXISTS_TAC (← q r"Cx(&0)")
-      THEN ASM_MESON_TAC [CVECTOR_MUL_LZERO],
-      ASM_MESON_TAC [NON_NULL_COLLINEARS] ])
+   (SMT_TAC [CVECTOR_MUL_LZERO, NON_NULL_COLLINEARS])
 
   let COLLINEAR_RNONNULL ← prove
    r"!x y:complex^N.
@@ -2429,7 +2419,7 @@ def setupCVE [HolBase] (D : CvectorsDeps) (BA : CVA) (BB : CVB) (BC : CVC) (BD :
     (corthogonal x y ==> corthogonal (a%x) (b%y))
     /\ (corthogonal x y \/ a = Cx(&0) \/ b = Cx(&0)
       <=> corthogonal (a%x) (b%y))"
-   (MESON_TAC [CORTHOGONAL_MUL_CLAUSES])
+   (SMT_TAC [CORTHOGONAL_MUL_CLAUSES])
 
   let [CORTHOGONAL_LRMUL, CORTHOGONAL_LRMUL_EQ] ←
     GCONJUNCTS CORTHOGONAL_LRMUL_CLAUSES
@@ -2587,16 +2577,7 @@ def setupCVE [HolBase] (D : CvectorsDeps) (BA : CVA) (BB : CVB) (BC : CVC) (BD :
 
   let REAL_ABS_SUB_CNORM ← prove
    r"!x y:complex^N. abs (norm x - norm y) <= norm (x-y)"
-   (← do
-    let lemma ←
-      REWRITE_RULE [CVECTOR_SUB_ADD2, ← REAL_ARITH (← q r"x<=y+z <=> x-y<=z:real")]
-        (← SPECL [← q r"x:complex^N", ← q r"y-x:complex^N"] CNORM_TRIANGLE)
-    pure (REPEAT GEN_TAC
-    THEN MATCH_MP_TAC (← MATCH_MP (← MESON []
-      (← q r"(!x y. P x y <=> Q x y) ==> Q x y ==> P x y")) REAL_ABS_BOUNDS)
-    THEN ONCE_REWRITE_TAC [← REAL_ARITH (← q r"--x <= y <=>  --y <= x")]
-    THEN REWRITE_TAC [REAL_NEG_SUB]
-    THEN REWRITE_TAC [lemma, ← ONCE_REWRITE_RULE [CNORM_SUB] lemma]))
+   (SMT_TAC [CNORM_SUB, CNORM_TRIANGLE, CVECTOR_SUB_ADD2])
 
   /- ======================================================================= -/
   /- VSUM                                                                    -/

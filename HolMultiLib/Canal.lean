@@ -649,23 +649,17 @@ def setupKNB [HolBase] (D : CanalDeps) : ExceptT String IO KNB := do
   let LIM_NULL_COMPLEX_ADD ← prove
    r"!net f g. (f --> Cx(&0)) net /\ (g --> Cx(&0)) net
              ==> ((\x. f x + g x) --> Cx(&0)) net"
-   (REPEAT GEN_TAC THEN
-    DISCH_THEN (MP_TAC o MATCH_MP LIM_ADD) THEN
-    REWRITE_TAC [COMPLEX_ADD_LID])
+   (SMT_TAC [COMPLEX_ADD_LID, LIM_ADD])
 
   let LIM_NULL_COMPLEX_SUB ← prove
    r"!net f g. (f --> Cx(&0)) net /\ (g --> Cx(&0)) net
              ==> ((\x. f x - g x) --> Cx(&0)) net"
-   (REPEAT GEN_TAC THEN
-    DISCH_THEN (MP_TAC o MATCH_MP LIM_SUB) THEN
-    REWRITE_TAC [COMPLEX_SUB_REFL])
+   (SMT_TAC [COMPLEX_SUB_REFL, LIM_SUB])
 
   let LIM_NULL_COMPLEX_MUL ← prove
    r"!net f g. (f --> Cx(&0)) net /\ (g --> Cx(&0)) net
              ==> ((\x. f x * g x) --> Cx(&0)) net"
-   (REPEAT GEN_TAC THEN
-    DISCH_THEN (MP_TAC o MATCH_MP LIM_COMPLEX_MUL) THEN
-    REWRITE_TAC [COMPLEX_MUL_LZERO])
+   (SMT_TAC [COMPLEX_MUL_LZERO, LIM_COMPLEX_MUL])
 
   let LIM_NULL_COMPLEX_LMUL ← prove
    r"!net f c. (f --> Cx(&0)) net ==> ((\x. c * f x) --> Cx(&0)) net"
@@ -682,9 +676,7 @@ def setupKNB [HolBase] (D : CanalDeps) : ExceptT String IO KNB := do
   let LIM_NULL_COMPLEX_POW ← prove
    r"!net f n. (f --> Cx(&0)) net /\ ~(n = 0)
              ==> ((\x. (f x) pow n) --> Cx(&0)) net"
-   (REPEAT STRIP_TAC THEN
-    FIRST_X_ASSUM (MP_TAC o SPEC (← q r"n:num") o MATCH_MP LIM_COMPLEX_POW) THEN
-    ASM_REWRITE_TAC [COMPLEX_POW_ZERO])
+   (SMT_TAC [COMPLEX_POW_ZERO, LIM_COMPLEX_POW])
 
   let SUMS_COMPLEX_0 ← prove
    r"!f s. (!n. n IN s ==> f n = Cx(&0)) ==> (f sums Cx(&0)) s"
@@ -908,7 +900,7 @@ def setupKNC [HolBase] (D : CanalDeps) (BKNB : KNB) : ExceptT String IO KNC := d
   let { COMPLEX_MUL_SYM, .. } := D.cxb
   let { BILINEAR_COMPLEX_MUL, LINEAR_COMPLEX_MUL, .. } := D.cxh
   let { CPRODUCT_CLAUSES, .. } := D.cxk
-  let { BILINEAR_UNIFORMLY_CONTINUOUS_ON_COMPOSE, continuous, CONTINUOUS_TRIVIAL_LIMIT,
+  let { BILINEAR_UNIFORMLY_CONTINUOUS_ON_COMPOSE, continuous,
         LINEAR_UNIFORMLY_CONTINUOUS_ON, SERIES_BILINEAR, SERIES_BILINEAR_UNIQUE,
         SERIES_LINEAR, summable, SUMMABLE_BILINEAR_LEFT, SUMMABLE_BILINEAR_RIGHT,
         UNIFORMLY_CONTINUOUS_ON_COMPOSE, .. } := D.qtopology
@@ -1030,8 +1022,7 @@ def setupKNC [HolBase] (D : CanalDeps) (BKNB : KNB) : ExceptT String IO KNC := d
    r"!f s a.
     f continuous (at a within s) /\ ~(f a = Cx(&0))
     ==> (\x. inv(f x)) continuous (at a within s)"
-   (MESON_TAC [CONTINUOUS_COMPLEX_INV, CONTINUOUS_TRIVIAL_LIMIT,
-               NETLIMIT_WITHIN])
+   (SMT_TAC [CONTINUOUS_COMPLEX_INV, NETLIMIT_WITHIN])
 
   let CONTINUOUS_COMPLEX_INV_AT ← prove
    r"!f a.
@@ -1044,8 +1035,7 @@ def setupKNC [HolBase] (D : CanalDeps) (BKNB : KNB) : ExceptT String IO KNC := d
     f continuous (at a within s) /\ g continuous (at a within s) /\
     ~(g a = Cx(&0))
     ==> (\x. f x / g x) continuous (at a within s)"
-   (MESON_TAC [CONTINUOUS_COMPLEX_DIV, CONTINUOUS_TRIVIAL_LIMIT,
-               NETLIMIT_WITHIN])
+   (SMT_TAC [CONTINUOUS_COMPLEX_DIV, NETLIMIT_WITHIN])
 
   let CONTINUOUS_COMPLEX_DIV_AT ← prove
    r"!f g a.
@@ -1114,12 +1104,7 @@ def setupKNC [HolBase] (D : CanalDeps) (BKNB : KNB) : ExceptT String IO KNC := d
         f uniformly_continuous_on s /\ g uniformly_continuous_on s /\
         bounded(IMAGE f s) /\ bounded(IMAGE g s)
         ==> (\x. f(x) * g(x)) uniformly_continuous_on s"
-   (REPEAT STRIP_TAC THEN
-    MP_TAC (← ISPECL
-     [← q r"f:real^N->complex", ← q r"g:real^N->complex",
-      ← q r"( * ):complex->complex->complex", ← q r"s:real^N->bool"]
-      BILINEAR_UNIFORMLY_CONTINUOUS_ON_COMPOSE) THEN
-    ASM_REWRITE_TAC [BILINEAR_COMPLEX_MUL])
+   (SMT_TAC [BILINEAR_COMPLEX_MUL, BILINEAR_UNIFORMLY_CONTINUOUS_ON_COMPOSE])
 
   let UNIFORMLY_CONTINUOUS_ON_COMPLEX_LMUL ← prove
    r"!f c s:real^N->bool.
@@ -1383,7 +1368,7 @@ def setupKNE [HolBase] (D : CanalDeps) : ExceptT String IO KNE := do
   let { ASM_MESON_TAC, MESON_TAC, new_definition, num_CONV, parse_as_infix, .. } := D.cx.cvx
   let { DIFF_CHAIN_WITHIN, differentiable, HAS_DERIVATIVE_WITHIN_OPEN,
         HAS_DERIVATIVE_WITHIN_SUBSET, .. } := D.ms.ig.qderivatives
-  let { IN_UNIV, NOT_IN_EMPTY, .. } := D.cx.cvx.core3
+  let { NOT_IN_EMPTY, .. } := D.cx.cvx.core3
   let { SUBSET, .. } := D.cx.cvx.core5
   let { o_DEF, SUBSET_UNIV, .. } := D.cx.cvx.core6
   let { CONTINUOUS_ON_EQ_CONTINUOUS_WITHIN, .. } := D.cx.cvx.top3
@@ -1512,22 +1497,20 @@ def setupKNE [HolBase] (D : CanalDeps) : ExceptT String IO KNE := do
        (f has_complex_derivative f') (at x within s)
        ==> (g has_complex_derivative f') (at x within s)"
    (REWRITE_TAC [has_complex_derivative] THEN
-    MESON_TAC [HAS_DERIVATIVE_TRANSFORM_WITHIN])
+    SMT_TAC [HAS_DERIVATIVE_TRANSFORM_WITHIN])
 
   let HAS_COMPLEX_DERIVATIVE_TRANSFORM_WITHIN_OPEN ← prove
    r"!f g f' s z. open s /\ z IN s /\ (!w. w IN s ==> f w = g w) /\
                  (f has_complex_derivative f') (at z)
                  ==> (g has_complex_derivative f') (at z)"
-   (REWRITE_TAC [has_complex_derivative] THEN
-    ASM_MESON_TAC [HAS_DERIVATIVE_TRANSFORM_WITHIN_OPEN])
+   (SMT_TAC [HAS_DERIVATIVE_TRANSFORM_WITHIN_OPEN, has_complex_derivative])
 
   let HAS_COMPLEX_DERIVATIVE_TRANSFORM_AT ← prove
    r"!f f' g x d.
        &0 < d /\ (!x'. dist (x',x) < d ==> f x' = g x') /\
        (f has_complex_derivative f') (at x)
        ==> (g has_complex_derivative f') (at x)"
-   (ONCE_REWRITE_TAC [← GSYM WITHIN_UNIV] THEN
-    MESON_TAC [HAS_COMPLEX_DERIVATIVE_TRANSFORM_WITHIN, IN_UNIV])
+   (SMT_TAC [HAS_COMPLEX_DERIVATIVE_TRANSFORM_WITHIN, WITHIN_UNIV])
 
   let HAS_COMPLEX_DERIVATIVE_ZERO_CONSTANT ← prove
    r"!f s.
@@ -2445,7 +2428,7 @@ def setupKNH [HolBase] (D : CanalDeps) (BKNE : KNE) (BKNF : KNF) (BKNG : KNG) : 
              (!w. w IN s ==> f w = g w)
              ==> complex_derivative f z = complex_derivative g z"
    (REPEAT STRIP_TAC THEN MATCH_MP_TAC COMPLEX_DERIVATIVE_UNIQUE_AT THEN
-    ASM_MESON_TAC [HAS_COMPLEX_DERIVATIVE_TRANSFORM_WITHIN_OPEN,
+    ASM_SMT_TAC [HAS_COMPLEX_DERIVATIVE_TRANSFORM_WITHIN_OPEN,
                    HOLOMORPHIC_ON_IMP_DIFFERENTIABLE_AT,
                    HAS_COMPLEX_DERIVATIVE_DIFFERENTIABLE])
 
@@ -3565,7 +3548,7 @@ def setupKNM [HolBase] (D : CanalDeps) (BKNE : KNE) (BKNF : KNF) (BKNK : KNK) (B
   let { HAS_DERIVATIVE_ADD, HAS_DERIVATIVE_CONST, .. } := D.ms.ig.qderivatives
   let { ADD1, ARITH, DIMINDEX_2, EQ_IMP, ETA_AX, FINITE_INTER, FINITE_NUMSEG,
         .. } := D.cx.cvx.core1
-  let { GE, IMP_CONJ_ALT, .. } := D.cx.cvx.core2
+  let { IMP_CONJ_ALT, .. } := D.cx.cvx.core2
   let { IN_ELIM_THM, IN_NUMSEG, LE, MONO_AND, MONO_EXISTS, NUMSEG_OFFSET_IMAGE,
         NUMSEG_SING, REAL_ADD_SYM, REAL_DIV_1, .. } := D.cx.cvx.core3
   let { REAL_LE_REFL, REAL_LE_TRANS, .. } := D.cx.cvx.core4
@@ -3582,7 +3565,6 @@ def setupKNM [HolBase] (D : CanalDeps) (BKNE : KNE) (BKNF : KNF) (BKNK : KNK) (B
   let { IN_INTERVAL_1, LIM_NULL_COMPARISON, LINEAR_CONTINUOUS_AT, LINEAR_CONTINUOUS_ON,
         .. } := D.cx.cvx.top4
   let { segment, .. } := D.cx.cvx.top5
-  let { SEQUENTIALLY, .. } := D.ms.ig.dv.qmetric
   let { FINITE_INTER_NUMSEG, .. } := D.ms.ig.dv.qmisc
   let { LIM_NULL_NORM, LINEAR_CONTINUOUS_WITHIN, sums, .. } := D.ms.ig.dv.qtopology2
   let { ADD_SUB, .. } := D.ms.ig.dv.dg.qsession
@@ -3751,10 +3733,7 @@ def setupKNM [HolBase] (D : CanalDeps) (BKNE : KNE) (BKNF : KNF) (BKNK : KNK) (B
   let REAL_LIM_SEQUENTIALLY ← prove
    r"!f l. (f --> l) sequentially /\ (?N. !n. n >= N ==> real(f n))
          ==> real l"
-   (REPEAT STRIP_TAC THEN MATCH_MP_TAC (← ISPEC (← q r"sequentially") REAL_LIM) THEN
-    REWRITE_TAC [SEQUENTIALLY, EVENTUALLY_SEQUENTIALLY,
-                 TRIVIAL_LIMIT_SEQUENTIALLY] THEN
-    ASM_MESON_TAC [GE])
+   (SMT_TAC [EVENTUALLY_SEQUENTIALLY, REAL_LIM, TRIVIAL_LIMIT_SEQUENTIALLY])
 
   let REAL_SERIES ← prove
    r"!f l s. (f sums l) s /\ (!n. real(f n)) ==> real l"
@@ -4265,7 +4244,7 @@ def setupKNO [HolBase] (D : CanalDeps) (BKNC : KNC) (BKNM : KNM) (BKNN : KNN) : 
     SUBGOAL_THEN (← q r"~(f(a:real^1) = Cx(&0)) /\ ~(f(b:real^1) = Cx(&0))")
     STRIP_ASSUME_TAC THENL
      [RULE_ASSUM_TAC (REWRITE_RULE [division_of, ← GSYM REAL_NOT_LT]) THEN
-      ASM_MESON_TAC [SUBSET, COMPLEX_NORM_0, ENDS_IN_INTERVAL],
+      ASM_SMT_TAC [SUBSET, COMPLEX_NORM_0, ENDS_IN_INTERVAL],
       ASM_SIMP_TAC [← ExceptT.mk (COMPLEX_FIELD
        (← q r"~(w = Cx(&0)) /\ ~(z = Cx(&0))
         ==> inv w - inv z = --(w - z) / (z * w)"))]] THEN
@@ -4277,7 +4256,7 @@ def setupKNO [HolBase] (D : CanalDeps) (BKNC : KNC) (BKNM : KNM) (BKNN : KNN) : 
     MATCH_MP_TAC REAL_LE_MUL2 THEN ASM_SIMP_TAC [REAL_LT_IMP_LE] THEN
     CONJ_TAC THEN FIRST_X_ASSUM MATCH_MP_TAC THEN
     RULE_ASSUM_TAC (REWRITE_RULE [division_of, ← GSYM REAL_NOT_LT]) THEN
-    ASM_MESON_TAC [SUBSET, COMPLEX_NORM_0, ENDS_IN_INTERVAL])
+    ASM_SMT_TAC [SUBSET, COMPLEX_NORM_0, ENDS_IN_INTERVAL])
 
   let ABEL_LEMMA ← prove
    r"!a M r r0.
@@ -4715,7 +4694,7 @@ def setupKNQ [HolBase] (D : CanalDeps) (BKNC : KNC) (BKNM : KNM) (BKNO : KNO) : 
      (REPEAT STRIP_TAC THEN REWRITE_TAC [REAL_LT_LE] THEN CONJ_TAC THENL
        [ASM_MESON_TAC [REAL_LE_MUL_EQ, REAL_SUB_LE, NORM_POS_LE, REAL_LE_TRANS],
         DISCH_THEN SUBST_ALL_TAC THEN
-        ASM_MESON_TAC [REAL_SUB_REFL, REAL_MUL_RZERO, NORM_LE_0, VECTOR_SUB_EQ]])
+        ASM_SMT_TAC [REAL_SUB_REFL, REAL_MUL_RZERO, NORM_LE_0, VECTOR_SUB_EQ]])
     let lemma1 ← prove
      r"!m n. m < n
              ==> vsum (m..n) (\i. a i * z pow i) =
@@ -5141,7 +5120,7 @@ def setupKNR [HolBase] (D : CanalDeps) (BKNC : KNC) (BKNM : KNM) (BKNO : KNO) : 
         REWRITE_TAC [] THEN DISCH_THEN SUBST1_TAC THEN
         REWRITE_TAC [IMAGE, IN_ELIM_THM] THEN
         SUBGOAL_THEN (← q r"((\i. c i * (w - z) pow i) sums (f:complex->complex) w) k")
-        MP_TAC THENL [ASM_MESON_TAC [IN_BALL, DIST_SYM], ALL_TAC] THEN
+        MP_TAC THENL [ASM_SMT_TAC [IN_BALL, DIST_SYM], ALL_TAC] THEN
         ONCE_REWRITE_TAC [← GSYM SERIES_RESTRICT] THEN
         MATCH_MP_TAC (← REWRITE_RULE [IMP_CONJ] SUMS_EQ) THEN
         X_GEN_TAC (← q r"i:num") THEN REWRITE_TAC [IN_UNIV, IN_ELIM_THM] THEN
@@ -5352,7 +5331,7 @@ def setupKNS [HolBase] (D : CanalDeps) : ExceptT String IO KNS := do
       ASSUME_TAC THENL
        [REPEAT STRIP_TAC THEN MATCH_MP_TAC (← ExceptT.mk (COMPLEX_FIELD
          (← q r"z * w = Cx(&1) ==> z = inv w"))) THEN
-        ASM_MESON_TAC [COMPLEX_MUL_LINV],
+        ASM_SMT_TAC [COMPLEX_MUL_LINV],
         ALL_TAC] THEN
       SUBGOAL_THEN (← q r"!q. rational q ==> f(Cx q) = Cx q") ASSUME_TAC THENL
        [ASM_REWRITE_TAC [rational, LEFT_IMP_EXISTS_THM] THEN

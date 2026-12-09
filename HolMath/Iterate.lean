@@ -225,7 +225,7 @@ def setupIterateSegments [HolBase]
       SPEC_TAC ((← q r"s:num->bool"), (← q r"s:num->bool")) THEN
       MATCH_MP_TAC FINITE_INDUCT_STRONG THEN
       REWRITE_TAC [IN_INSERT, NOT_IN_EMPTY] THEN
-      MESON_TAC [LE_CASES, LE_REFL, LE_TRANS],
+      SMT_TAC [LE_CASES, LE_REFL, LE_TRANS],
       MESON_TAC [FINITE_SUBSET, FINITE_NUMSEG]])
 
   let CARD_NUMSEG_LEMMA ← prove
@@ -281,7 +281,7 @@ def setupIterateSegments [HolBase]
         FINITE s <=>
         ?k:num->bool f. (!i j. i IN k /\ j IN k /\ f i = f j ==> i = j) /\
                         FINITE k /\ s = IMAGE f k"
-   (MESON_TAC [FINITE_INDEX_NUMSEG, FINITE_NUMSEG, FINITE_IMAGE])
+   (SMT_TAC [FINITE_INDEX_NUMSEG, FINITE_NUMSEG, FINITE_IMAGE])
 
   let INTER_NUMSEG ← prove
    r"!m n p q. (m..n) INTER (p..q) = (MAX m p)..(MIN n q)"
@@ -341,10 +341,7 @@ def setupIterateSegments [HolBase]
         V SUBSET 1..s /\ (!i j. i IN V /\ i <= j /\ j <= s ==> j IN V) /\
         CARD U = CARD V
         ==> U = V"
-   (REPEAT STRIP_TAC THEN
-    MP_TAC (← SPECL [← q r"s:num", ← q r"V:num->bool"] UPWARD_CLOSED_NUMSEG) THEN
-    MP_TAC (← SPECL [← q r"s:num", ← q r"U:num->bool"] UPWARD_CLOSED_NUMSEG) THEN
-    ASM_REWRITE_TAC [] THEN MESON_TAC [])
+   (SMT_TAC [UPWARD_CLOSED_NUMSEG])
 
   /- ---------------------------------------------------------------------- -/
   /- Equivalence with the more ad-hoc comprehension notation.               -/
@@ -623,7 +620,7 @@ structure IterateGeneric where
 @[nospecialize]
 def setupIterateGeneric [HolBase]
     (new_definition' : term → IO (Except String thm))
-    (MESON_TAC ASM_MESON_TAC : List thm → tactic)
+    (MESON_TAC _ASM_MESON_TAC : List thm → tactic)
     (EXTENSION IN_ELIM_THM NOT_IN_EMPTY SUBSET FINITE_SUBSET
      IN_INSERT IN_DELETE IN_IMAGE IN_UNION IN_INTER IN_DIFF IN_SING
      FINITE_RULES CONJ_ACI o_THM COND_RAND : thm) :
@@ -694,7 +691,7 @@ def setupIterateGeneric [HolBase]
                    support op g (IMAGE f s) = IMAGE f (support op (g o f) s))"
    (REWRITE_TAC [support, EXTENSION, IN_ELIM_THM, IN_INSERT, IN_DELETE, o_THM,
       IN_IMAGE, NOT_IN_EMPTY, IN_UNION, IN_INTER, IN_DIFF, COND_RAND] THEN
-    REPEAT STRIP_TAC THEN TRY COND_CASES_TAC THEN ASM_MESON_TAC [])
+    REPEAT STRIP_TAC THEN TRY COND_CASES_TAC THEN ASM_SMT_TAC [])
 
   let SUPPORT_DELTA ← prove
    r"!op s (f:A->B) a.
@@ -798,7 +795,7 @@ structure IterateKey1 where
 
 @[nospecialize]
 def setupIterateKey1 [HolBase]
-    (MESON_TAC ASM_MESON_TAC : List thm → tactic)
+    (MESON_TAC _ASM_MESON_TAC : List thm → tactic)
     (SET_TAC : List thm → tactic)
     (SET_RULE' : term → IO (Except String thm))
     (G : IterateGeneric)
@@ -836,13 +833,13 @@ def setupIterateKey1 [HolBase]
     ONCE_REWRITE_TAC [AND_FORALL_THM] THEN GEN_TAC THEN
     MP_TAC (← ISPECL [← q r"\x a. (op:B->B->B) ((f:A->B)(x)) a", ← q r"neutral op :B"]
      FINITE_RECURSION) THEN
-    ANTS_TAC THENL [ASM_MESON_TAC [monoidal], ALL_TAC] THEN
+    ANTS_TAC THENL [ASM_SMT_TAC [monoidal], ALL_TAC] THEN
     REPEAT STRIP_TAC THEN
     ASM_REWRITE_TAC [iterate, SUPPORT_CLAUSES, FINITE_RULES] THEN
     GEN_REWRITE_TAC (LAND_CONV o RATOR_CONV o LAND_CONV) [COND_RAND] THEN
     ASM_REWRITE_TAC [SUPPORT_CLAUSES, FINITE_INSERT, COND_ID] THEN
     ASM_CASES_TAC (← q r"(f:A->B) x = neutral op") THEN
-    ASM_SIMP_TAC [IN_SUPPORT] THEN COND_CASES_TAC THEN ASM_MESON_TAC [monoidal])
+    ASM_SIMP_TAC [IN_SUPPORT] THEN COND_CASES_TAC THEN ASM_SMT_TAC [monoidal])
 
   let ITERATE_CLAUSES ← prove
    r"!op. monoidal op
@@ -871,7 +868,7 @@ def setupIterateKey1 [HolBase]
       MATCH_MP_TAC FINITE_INDUCT_STRONG THEN
       ASM_SIMP_TAC [ITERATE_CLAUSES, IN_UNION, UNION_EMPTY, REAL_ADD_RID, lemma,
                     FINITE_UNION] THEN
-      ASM_MESON_TAC [monoidal]))
+      ASM_SMT_TAC [monoidal]))
 
   let ITERATE_UNION_GEN ← prove
    r"!op. monoidal op
@@ -892,7 +889,7 @@ def setupIterateKey1 [HolBase]
     let lemma ← prove
      r"t SUBSET s ==> (s = (s DIFF t) UNION t) /\ DISJOINT (s DIFF t) t"
       (SET_TAC [])
-    pure (MESON_TAC [lemma, ITERATE_UNION, FINITE_UNION, FINITE_SUBSET, SUBSET_DIFF]))
+    pure (SMT_TAC [lemma, ITERATE_UNION, FINITE_UNION, FINITE_SUBSET, SUBSET_DIFF]))
 
   let ITERATE_DIFF_GEN ← prove
    r"!op. monoidal op
@@ -954,8 +951,8 @@ def setupIterateKey1 [HolBase]
                        ==> (iterate op s f = neutral op)"
    (REPEAT STRIP_TAC THEN
     SUBGOAL_THEN (← q r"support op (f:A->B) s = {}") ASSUME_TAC THENL
-     [ASM_MESON_TAC [EXTENSION, NOT_IN_EMPTY, IN_SUPPORT],
-      ASM_MESON_TAC [ITERATE_CLAUSES, FINITE_RULES, ITERATE_SUPPORT]])
+     [ASM_SMT_TAC [EXTENSION, NOT_IN_EMPTY, IN_SUPPORT],
+      ASM_SMT_TAC [ITERATE_CLAUSES, FINITE_RULES, ITERATE_SUPPORT]])
 
   let ITERATE_SING ← prove
    r"!op. monoidal op ==> !f:A->B x. (iterate op {x} f = f x)"
@@ -1115,14 +1112,14 @@ def setupIterateKey2 [HolBase]
     ASSUME_TAC THENL
      [REWRITE_TAC [IMP_CONJ] THEN MATCH_MP_TAC FINITE_INDUCT_STRONG THEN
       ASM_SIMP_TAC [ITERATE_CLAUSES, IMAGE_CLAUSES, FINITE_IMAGE] THEN
-      REWRITE_TAC [o_THM, IN_INSERT] THEN ASM_MESON_TAC [IN_IMAGE],
+      REWRITE_TAC [o_THM, IN_INSERT] THEN ASM_SMT_TAC [IN_IMAGE],
       GEN_TAC THEN DISCH_TAC THEN ONCE_REWRITE_TAC [ITERATE_EXPAND_CASES] THEN
       REPEAT STRIP_TAC THEN MATCH_MP_TAC (← TAUT
        (← q r"(a <=> a') /\ (a' ==> (b = b'))
         ==> (if a then b else c) = (if a' then b' else c)")) THEN
       REWRITE_TAC [SUPPORT_CLAUSES] THEN REPEAT STRIP_TAC THENL
-       [MATCH_MP_TAC FINITE_IMAGE_INJ_EQ THEN ASM_MESON_TAC [IN_SUPPORT],
-        FIRST_X_ASSUM MATCH_MP_TAC THEN ASM_MESON_TAC [IN_SUPPORT]]])
+       [MATCH_MP_TAC FINITE_IMAGE_INJ_EQ THEN ASM_SMT_TAC [IN_SUPPORT],
+        FIRST_X_ASSUM MATCH_MP_TAC THEN ASM_SMT_TAC [IN_SUPPORT]]])
 
   let ITERATE_BIJECTION ← prove
    r"!op. monoidal op
@@ -1161,7 +1158,7 @@ def setupIterateKey2 [HolBase]
        [ASM_SIMP_TAC [FINITE_IMAGE, FINITE_PRODUCT_DEPENDENT, IN_INSERT] THEN
         REWRITE_TAC [DISJOINT, EXTENSION, IN_IMAGE, IN_INTER, NOT_IN_EMPTY,
                      IN_ELIM_THM, EXISTS_PAIR_THM, FORALL_PAIR_THM, PAIR_EQ] THEN
-        ASM_MESON_TAC [],
+        ASM_SMT_TAC [],
         ALL_TAC] THEN
       DISCH_THEN SUBST1_TAC THEN AP_THM_TAC THEN AP_TERM_TAC THEN
       FIRST_ASSUM (fun th => tactic_of do pure (
@@ -1212,7 +1209,7 @@ def setupIterateKey2 [HolBase]
      [REWRITE_TAC [EXTENSION, IN_IMAGE] THEN ASM_MESON_TAC [], ALL_TAC] THEN
     MATCH_MP_TAC EQ_TRANS THEN
     EXISTS_TAC (← q r"iterate op s ((g:B->C) o (h:A->B))") THEN CONJ_TAC THENL
-     [ASM_MESON_TAC [ITERATE_EQ, o_THM],
+     [ASM_SMT_TAC [ITERATE_EQ, o_THM],
       CONV_TAC SYM_CONV THEN
       FIRST_X_ASSUM (MATCH_MP_TAC o MATCH_MP ITERATE_IMAGE) THEN
       ASM_MESON_TAC []])
@@ -1419,7 +1416,7 @@ def setupIterateKey3 [HolBase]
     SUBST1_TAC THENL [ASM_MESON_TAC [], ALL_TAC] THEN
     REWRITE_TAC [IN_IMAGE] THEN COND_CASES_TAC THEN ASM_REWRITE_TAC [o_THM] THEN
     SUBGOAL_THEN (← q r"(g:B->C) ((f:A->B) a) = neutral op") SUBST1_TAC THEN
-    ASM_MESON_TAC [MONOIDAL_AC])
+    ASM_SMT_TAC [MONOIDAL_AC])
 
   let ITERATE_IMAGE_GEN ← prove
    r"!op. monoidal op
@@ -1477,7 +1474,7 @@ def setupIterateKey3 [HolBase]
       ASM_SIMP_TAC [ITERATE_OP, FINITE_UNION] THEN BINOP_TAC] THEN
     FIRST_ASSUM (MATCH_MP_TAC o MATCH_MP ITERATE_SUPERSET) THEN
     REWRITE_TAC [support, IN_ELIM_THM, SUBSET, IN_UNION] THEN
-    ASM_MESON_TAC [monoidal])
+    ASM_SMT_TAC [monoidal])
 
   let ITERATE_CLAUSES_NUMSEG ← prove
    r"!op. monoidal op
@@ -1489,7 +1486,7 @@ def setupIterateKey3 [HolBase]
     COND_CASES_TAC THEN
     ASM_SIMP_TAC [ITERATE_CLAUSES, FINITE_NUMSEG, IN_NUMSEG, FINITE_EMPTY] THEN
     REWRITE_TAC [← ARITH_RULE (← q r"~(SUC n <= n)"), NOT_IN_EMPTY] THEN
-    ASM_MESON_TAC [monoidal])
+    ASM_SMT_TAC [monoidal])
 
   let ITERATE_CLAUSES_NUMSEG_LT ← prove
    r"!op. monoidal op
@@ -1535,7 +1532,7 @@ def setupIterateKey3 [HolBase]
                     else iterate op (0..n-m) (\i. x(n - i))"
    (REWRITE_TAC [← GSYM NUMSEG_EMPTY] THEN REPEAT STRIP_TAC THEN
     COND_CASES_TAC THENL
-     [ASM_MESON_TAC [ITERATE_CLAUSES],
+     [ASM_SMT_TAC [ITERATE_CLAUSES],
       RULE_ASSUM_TAC (REWRITE_RULE [NUMSEG_EMPTY, NOT_LT])] THEN
     FIRST_ASSUM (MP_TAC o
      ISPECL [← q r"\i:num. n - i", ← q r"x:num->A", ← q r"0..n-m"] o
@@ -1649,7 +1646,7 @@ structure IterateOrdered where
 def setupIterateOrdered [HolBase]
     (new_specification' : List String → thm → IO (Except String thm))
     (MESON' : List thm → term → IO (Except String thm))
-    (MESON_TAC ASM_MESON_TAC : List thm → tactic)
+    (_MESON_TAC ASM_MESON_TAC : List thm → tactic)
     (SET_TAC : List thm → tactic)
     (SET_RULE' : term → IO (Except String thm))
     (ARITH_RULE' : term → IO (Except String thm))
@@ -1711,7 +1708,7 @@ def setupIterateOrdered [HolBase]
       REWRITE_TAC [(← SET_RULE (← q r"p /\ q /\ ~(p /\ ~r /\ q) <=> r /\ p /\ q"))] THEN
       REWRITE_TAC [UNWIND_THM2] THEN
       FIRST_X_ASSUM (MP_TAC o REWRITE_RULE [← GSYM MEMBER_NOT_EMPTY] o CONJUNCT2) THEN
-      REWRITE_TAC [IN_ELIM_THM, IN_DELETE] THEN ASM_MESON_TAC [])))
+      REWRITE_TAC [IN_ELIM_THM, IN_DELETE] THEN ASM_SMT_TAC [])))
 
   let ITERATO_SUPPORT ← prove
    r"!dom neut op (<<=) k (f:K->A).
@@ -1723,7 +1720,7 @@ def setupIterateOrdered [HolBase]
     REWRITE_TAC [IN_ELIM_THM, ← GSYM CONJ_ASSOC] THEN
     COND_CASES_TAC THEN ASM_REWRITE_TAC [] THEN LET_TAC THEN
     CONV_TAC (ONCE_DEPTH_CONV let_CONV) THEN AP_TERM_TAC THEN
-    AP_THM_TAC THEN AP_TERM_TAC THEN ASM SET_TAC [])
+    AP_THM_TAC THEN AP_TERM_TAC THEN ASM_SMT_TAC [])
 
   let ITERATO_EXPAND_CASES ← prove
    r"!dom neut op (<<=) k (f:K->A).
@@ -1759,18 +1756,18 @@ def setupIterateOrdered [HolBase]
         FIRST_X_ASSUM (MP_TAC o GEN_REWRITE_RULE I [IN_DIFF]) THEN
         REWRITE_TAC [IN_SING] THEN STRIP_TAC,
         ONCE_REWRITE_TAC [← GSYM ITERATO_SUPPORT] THEN
-        AP_THM_TAC THEN AP_TERM_TAC THEN ASM SET_TAC []] THEN
+        AP_THM_TAC THEN AP_TERM_TAC THEN ASM_SMT_TAC []] THEN
       MATCH_MP_TAC (← MESON [] (← q r"q /\ p /\ x = z ==> (if p /\ q then x else y) = z")) THEN
       REPEAT CONJ_TAC THENL
        [ASM SET_TAC [],
         MATCH_MP_TAC FINITE_SUBSET THEN
         EXISTS_TAC (← q r"i INSERT {j | j IN k /\ (f:K->A) j IN dom DIFF {neut}}") THEN
-        ASM_REWRITE_TAC [FINITE_INSERT] THEN ASM SET_TAC [],
+        ASM_REWRITE_TAC [FINITE_INSERT] THEN ASM_SMT_TAC [],
         ALL_TAC] THEN
       COND_CASES_TAC THENL
        [FIRST_X_ASSUM ((K ALL_TAC : thm → tactic) o check (is_exists o concl)),
         FIRST_X_ASSUM (MP_TAC o SPEC (← q r"i:K") o REWRITE_RULE [NOT_EXISTS_THM]) THEN
-        ASM SET_TAC []] THEN
+        ASM_SMT_TAC []] THEN
       SUBGOAL_THEN
        (← q r"(@i'. i' IN i INSERT k /\
             (f:K->A) i' IN dom DIFF {neut} /\
@@ -1782,8 +1779,8 @@ def setupIterateOrdered [HolBase]
         ASM_SIMP_TAC [(← SET_RULE (← q r"~(i IN k) ==> (i INSERT k) DELETE i = k"))] THEN
         REWRITE_TAC [ITERATO_SUPPORT]] THEN
       MATCH_MP_TAC SELECT_UNIQUE THEN X_GEN_TAC (← q r"j:K") THEN
-      REWRITE_TAC [] THEN EQ_TAC THEN SIMP_TAC [] THENL [ALL_TAC, ASM SET_TAC []] THEN
-      ASM_CASES_TAC (← q r"j:K = i") THEN ASM_REWRITE_TAC [IN_INSERT] THEN ASM SET_TAC []))
+      REWRITE_TAC [] THEN EQ_TAC THEN SIMP_TAC [] THENL [ALL_TAC, ASM_SMT_TAC []] THEN
+      ASM_CASES_TAC (← q r"j:K = i") THEN ASM_REWRITE_TAC [IN_INSERT] THEN ASM_SMT_TAC []))
 
   let ITERATO_CLAUSES ← prove
    r"!dom neut op (<<=) (f:K->A).
@@ -1794,9 +1791,7 @@ def setupIterateOrdered [HolBase]
                    if f i IN dom ==> f i = neut \/ i IN k
                    then iterato dom neut op (<<=) k f
                    else op (f i) (iterato dom neut op (<<=) k f))"
-   (REPEAT STRIP_TAC THEN REWRITE_TAC [ITERATO_CLAUSES_GEN] THEN
-    MATCH_MP_TAC (← CONJUNCT2 (← SPEC_ALL ITERATO_CLAUSES_GEN)) THEN
-    ASM_MESON_TAC [])
+   (SMT_TAC [ITERATO_CLAUSES_GEN])
 
   let ITERATO_CLAUSES_EXISTS ← prove
    r"!dom neut op (<<=) (f:K->A).
@@ -1817,7 +1812,7 @@ def setupIterateOrdered [HolBase]
      [← GSYM ITERATO_SUPPORT] THEN
     FIRST_X_ASSUM (MATCH_MP_TAC o MATCH_MP (← MESON []
      (← q r"t = i ==> (t = i ==> P i) ==> ?j. P j"))) THEN
-    REWRITE_TAC [] THEN COND_CASES_TAC THENL [DISCH_TAC, ASM SET_TAC []] THEN
+    REWRITE_TAC [] THEN COND_CASES_TAC THENL [DISCH_TAC, ASM_SMT_TAC []] THEN
     FIRST_X_ASSUM (MP_TAC o SELECT_RULE) THEN ASM_REWRITE_TAC [] THEN SIMP_TAC [])
 
   let ITERATO_EQ ← prove
@@ -1850,9 +1845,9 @@ def setupIterateOrdered [HolBase]
       SUBGOAL_THEN (← q r"(i:K) IN k") ASSUME_TAC THENL
        [EXPAND_TAC "i" THEN
         RULE_ASSUM_TAC (REWRITE_RULE [← GSYM MEMBER_NOT_EMPTY, IN_ELIM_THM]) THEN
-        FIRST_X_ASSUM (MP_TAC o CONJUNCT2) THEN MESON_TAC [],
+        FIRST_X_ASSUM (MP_TAC o CONJUNCT2) THEN SMT_TAC [],
         ALL_TAC] THEN
-      BINOP_TAC THENL [ASM_MESON_TAC [], ALL_TAC] THEN
+      BINOP_TAC THENL [ASM_SMT_TAC [], ALL_TAC] THEN
       ASM_REWRITE_TAC [(← SET_RULE (← q r"{j | j IN s DELETE i /\ P j} = {j | j IN s /\ P j} DELETE i"))] THEN
       FIRST_X_ASSUM MATCH_MP_TAC THEN
       ASM_SIMP_TAC [FINITE_DELETE, FINITE_RESTRICT, IN_DELETE, IN_ELIM_THM] THEN
@@ -2245,7 +2240,7 @@ def setupIterateNsum1 [HolBase]
     (IK3 : IterateKey3)
     (SELECT_UNIQUE ADD_CLAUSES MULT_CLAUSES MULT_SYM MULT_EQ_0 LEFT_ADD_DISTRIB
      CARD_CLAUSES FINITE_RULES FINITE_INDUCT_STRONG NOT_IN_EMPTY IN_INSERT
-     IN_DELETE FINITE_DELETE LE_REFL LE_ADD2 LTE_ADD2 LE_0
+     IN_DELETE FINITE_DELETE LE_REFL LE_ADD2 LTE_ADD2 _LE_0
      SWAP_FORALL_THM ETA_AX MEMBER_NOT_EMPTY LT_IMP_LE REAL_LT_IMP_LE
      IMP_CONJ RIGHT_FORALL_IMP_THM : thm) :
     ExceptT String IO IterateNsum1 := do
@@ -2295,9 +2290,7 @@ def setupIterateNsum1 [HolBase]
    r"!f s t:A->bool.
         FINITE s /\ t SUBSET s
         ==> nsum (s DIFF t) f = nsum s f - nsum t f"
-   (REPEAT STRIP_TAC THEN
-    MATCH_MP_TAC (← ARITH_RULE (← q r"(x + z = y:num) ==> (x = y - z)")) THEN
-    ASM_SIMP_TAC [nsum, ITERATE_DIFF, MONOIDAL_ADD])
+   (SMT_TAC [ITERATE_DIFF, MONOIDAL_ADD, nsum])
 
   let NSUM_INCL_EXCL ← prove
    r"!s t (f:A->num).
@@ -2373,7 +2366,7 @@ def setupIterateNsum1 [HolBase]
    r"!f g s:A->bool.
         FINITE s /\ ~(s = {}) /\ (!x. x IN s ==> f(x) < g(x))
         ==> nsum s f < nsum s g"
-   (MESON_TAC [MEMBER_NOT_EMPTY, LT_IMP_LE, NSUM_LT])
+   (SMT_TAC [MEMBER_NOT_EMPTY, LT_IMP_LE, NSUM_LT])
 
   let NSUM_EQ ← prove
    r"!f g s:A->bool. (!x. x IN s ==> f x = g x) ==> nsum s f = nsum s g"
@@ -2388,11 +2381,7 @@ def setupIterateNsum1 [HolBase]
 
   let NSUM_POS_BOUND ← prove
    r"!f b s:A->bool. FINITE s /\ nsum s f <= b ==> !x:A. x IN s ==> f x <= b"
-   (GEN_TAC THEN GEN_TAC THEN REWRITE_TAC [IMP_CONJ] THEN
-    MATCH_MP_TAC FINITE_INDUCT_STRONG THEN
-    SIMP_TAC [NSUM_CLAUSES, NOT_IN_EMPTY, IN_INSERT] THEN
-    MESON_TAC [LE_0, ← ARITH_RULE
-     (← q r"0 <= x /\ 0 <= y /\ x + y <= b ==> x <= b /\ y <= b")])
+   (SMT_TAC [FINITE_INDUCT_STRONG, NSUM_CLAUSES])
 
   let NSUM_EQ_0_IFF ← prove
    r"!s:A->bool. FINITE s ==> (nsum s f = 0 <=> !x. x IN s ==> f x = 0)"
@@ -2525,11 +2514,11 @@ def setupIterateNsum2 [HolBase]
     (IGen : IterateGeneric) (IK2 : IterateKey2)
     (IK3 : IterateKey3) (N1 : IterateNsum1)
     (EQ_TRANS DISJOINT FINITE_INDUCT_STRONG MULT_CLAUSES MULT_AC
-     LE_MULT_RCANCEL LE_MULT_LCANCEL LE_RDIV_EQ LE_REFL LE_TRANS LT_IMP_LE
+     LE_MULT_RCANCEL LE_MULT_LCANCEL LE_RDIV_EQ _LE_REFL LE_TRANS LT_IMP_LE
      MEMBER_NOT_EMPTY
      CARD_EQ_0 SING_SUBSET IN_DIFF SUBSET_UNION LE LTE_TRANS
      FINITE_DIFF FINITE_INTER FINITE_RESTRICT FINITE_UNIONS FINITE_SUBSET
-     UNION_COMM UNIONS_0 UNIONS_INSERT IN_UNION IN_INTER IN_UNIONS IN_INSERT
+     UNION_COMM UNIONS_0 UNIONS_INSERT _IN_UNION IN_INTER IN_UNIONS IN_INSERT
      IN_ELIM_THM FORALL_IN_IMAGE SUBSET IMP_CONJ CONJ_ASSOC : thm) :
     ExceptT String IO IterateNsum2 := do
   let ARITH_RULE (t : term) : ExceptT String IO thm := ARITH_RULE' t
@@ -2567,17 +2556,13 @@ def setupIterateNsum2 [HolBase]
    r"!f:A->num u v.
         FINITE u /\ (!x. x IN v /\ ~(x IN u) ==> (f(x) = 0))
         ==> nsum (u UNION v) f = nsum u f"
-   (← do
-    let lemma ← prove r"u UNION v = u UNION (v DIFF u)" (SET_TAC [])
-    pure
-     (REPEAT STRIP_TAC THEN ONCE_REWRITE_TAC [lemma] THEN
-      MATCH_MP_TAC NSUM_SUPERSET THEN ASM_MESON_TAC [IN_UNION, IN_DIFF, SUBSET]))
+   (SMT_TAC [NSUM_SUPERSET])
 
   let NSUM_UNION_LZERO ← prove
    r"!f:A->num u v.
         FINITE v /\ (!x. x IN u /\ ~(x IN v) ==> (f(x) = 0))
         ==> nsum (u UNION v) f = nsum v f"
-   (MESON_TAC [NSUM_UNION_RZERO, UNION_COMM])
+   (SMT_TAC [NSUM_UNION_RZERO, UNION_COMM])
 
   let NSUM_RESTRICT ← prove
    r"!f s:A->bool.
@@ -2600,15 +2585,12 @@ def setupIterateNsum2 [HolBase]
   let NSUM_BOUND_LT ← prove
    r"!s f b. FINITE s /\ (!x:A. x IN s ==> f x <= b) /\ (?x. x IN s /\ f x < b)
            ==> nsum s f < (CARD s) * b"
-   (REPEAT STRIP_TAC THEN MATCH_MP_TAC LTE_TRANS THEN
-    EXISTS_TAC (← q r"nsum s (\x:A. b)") THEN CONJ_TAC THENL
-     [MATCH_MP_TAC NSUM_LT THEN ASM_REWRITE_TAC [] THEN ASM_MESON_TAC [],
-      ASM_SIMP_TAC [NSUM_CONST, LE_REFL]])
+   (SMT_TAC [NSUM_CONST, NSUM_LT])
 
   let NSUM_BOUND_LT_ALL ← prove
    r"!s f b. FINITE s /\ ~(s = {}) /\ (!x:A. x IN s ==> f(x) < b)
            ==> nsum s f < (CARD s) * b"
-   (MESON_TAC [MEMBER_NOT_EMPTY, LT_IMP_LE, NSUM_BOUND_LT])
+   (SMT_TAC [MEMBER_NOT_EMPTY, LT_IMP_LE, NSUM_BOUND_LT])
 
   let NSUM_BOUND_LT_GEN ← prove
    r"!s f b. FINITE s /\ ~(s = {}) /\ (!x:A. x IN s ==> f(x) < b DIV (CARD s))
@@ -2966,11 +2948,7 @@ def setupIterateNsum3 [HolBase]
         (!m n m' n'. R m n /\ R m' n' ==> R (m + m') (n + n')) /\
         FINITE s /\ (!x. x IN s ==> R (f x) (g x))
         ==> R (nsum s f) (nsum s g)"
-   (REWRITE_TAC [IMP_CONJ, RIGHT_FORALL_IMP_THM] THEN
-    GEN_TAC THEN REPEAT DISCH_TAC THEN
-    MP_TAC (← ISPEC (← q r"R:num->num->bool")
-      (← MATCH_MP ITERATE_RELATED MONOIDAL_ADD)) THEN
-    ASM_REWRITE_TAC [← GSYM nsum, NEUTRAL_ADD] THEN ASM_MESON_TAC [])
+   (SMT_TAC [ITERATE_RELATED, MONOIDAL_ADD, NEUTRAL_ADD, nsum])
 
   let NSUM_CLOSED_NONEMPTY ← prove
    r"!P f:A->num s.
@@ -3407,7 +3385,7 @@ def setupIterateSum1 [HolBase]
     (IK3 : IterateKey3)
     (SELECT_UNIQUE REAL_ADD_LID REAL_ADD_RID REAL_MUL_LZERO REAL_MUL_RZERO
      REAL_MUL_SYM REAL_ENTIRE REAL_ADD_LDISTRIB REAL_LE_REFL REAL_LE_ADD2
-     REAL_LTE_ADD2 REAL_LET_TRANS REAL_LE_TRANS REAL_LE_ANTISYM REAL_ABS_NUM
+     REAL_LTE_ADD2 _REAL_LET_TRANS REAL_LE_TRANS REAL_LE_ANTISYM REAL_ABS_NUM
      REAL_OF_NUM_SUC REAL_EQ_SUB_LADD REAL_NEG_0 REAL_LT_IMP_LE real_sub
      FINITE_RULES FINITE_INDUCT_STRONG FINITE_DELETE NOT_IN_EMPTY IN_INSERT
      IN_DELETE IN_ELIM_THM MEMBER_NOT_EMPTY CARD_CLAUSES ETA_AX
@@ -3543,7 +3521,7 @@ def setupIterateSum1 [HolBase]
    r"!f g s:A->bool.
         FINITE s /\ ~(s = {}) /\ (!x. x IN s ==> f(x) < g(x))
         ==> sum s f < sum s g"
-   (MESON_TAC [MEMBER_NOT_EMPTY, REAL_LT_IMP_LE, SUM_LT])
+   (SMT_TAC [MEMBER_NOT_EMPTY, REAL_LT_IMP_LE, SUM_LT])
 
   let SUM_POS_LT ← prove
    r"!f s:A->bool.
@@ -3551,11 +3529,7 @@ def setupIterateSum1 [HolBase]
         (!x. x IN s ==> &0 <= f x) /\
         (?x. x IN s /\ &0 < f x)
         ==> &0 < sum s f"
-   (REPEAT STRIP_TAC THEN
-    MATCH_MP_TAC REAL_LET_TRANS THEN
-    EXISTS_TAC (← q r"sum (s:A->bool) (\i. &0)") THEN CONJ_TAC THENL
-     [REWRITE_TAC [SUM_0, REAL_LE_REFL], MATCH_MP_TAC SUM_LT] THEN
-    ASM_MESON_TAC [])
+   (SMT_TAC [SUM_0, SUM_LT])
 
   let SUM_POS_LT_ALL ← prove
    r"!s f:A->real.
@@ -3578,10 +3552,7 @@ def setupIterateSum1 [HolBase]
    r"!f:A->real g s:A->bool.
         FINITE s /\ (!x. x IN s ==> abs(f x) <= g x)
         ==> abs(sum s f) <= sum s g"
-   (REPEAT STRIP_TAC THEN MATCH_MP_TAC REAL_LE_TRANS THEN
-    EXISTS_TAC (← q r"sum s (\x:A. abs(f x))") THEN
-    ASM_SIMP_TAC [SUM_ABS] THEN MATCH_MP_TAC SUM_LE THEN
-    ASM_REWRITE_TAC [])
+   (SMT_TAC [REAL_LE_TRANS, SUM_ABS, SUM_LE])
 
   let SUM_CONST ← prove
    r"!c s:A->bool. FINITE s ==> (sum s (\n. c) = &(CARD s) * c)"
@@ -3608,7 +3579,7 @@ def setupIterateSum1 [HolBase]
    (GEN_TAC THEN GEN_TAC THEN REWRITE_TAC [IMP_CONJ] THEN
     MATCH_MP_TAC FINITE_INDUCT_STRONG THEN
     SIMP_TAC [SUM_CLAUSES, NOT_IN_EMPTY, IN_INSERT] THEN
-    MESON_TAC [SUM_POS_LE,
+    SMT_TAC [SUM_POS_LE,
      ← REAL_ARITH (← q r"&0 <= x /\ &0 <= y /\ x + y <= b ==> x <= b /\ y <= b")])
 
   let SUM_POS_EQ_0 ← prove
@@ -3772,10 +3743,10 @@ def setupIterateSum2 [HolBase]
     (IK3 : IterateKey3) (IS1 : IterateSum1)
     (NEUTRAL_ADD FINITE_INDUCT_STRONG FINITE_IMAGE FINITE_RESTRICT FINITE_DIFF
      FINITE_INTER FINITE_UNIONS FINITE_SUBSET IN_INSERT IN_ELIM_THM IN_DIFF
-     IN_INTER IN_UNION IN_UNIONS FORALL_IN_IMAGE SING_SUBSET SUBSET SUBSET_UNION
+     IN_INTER _IN_UNION IN_UNIONS FORALL_IN_IMAGE SING_SUBSET SUBSET SUBSET_UNION
      UNION_COMM UNIONS_0 UNIONS_INSERT DELETE EQ_TRANS DISJOINT CONJ_ASSOC
      IMP_CONJ RIGHT_FORALL_IMP_THM LEFT_IMP_EXISTS_THM o_THM MEMBER_NOT_EMPTY
-     REAL_LE_TRANS REAL_LTE_TRANS REAL_EQ_IMP_LE REAL_LE_RMUL REAL_LE_RNEG
+     REAL_LE_TRANS _REAL_LTE_TRANS REAL_EQ_IMP_LE REAL_LE_RMUL REAL_LE_RNEG
      REAL_LE_REFL REAL_ADD_LID REAL_MUL_RID REAL_OF_NUM_ADD REAL_OF_NUM_MUL
      REAL_OF_NUM_EQ REAL_DIV_LMUL REAL_LT_IMP_LE HAS_SIZE HAS_SIZE_0 MULT_AC
      NSUM_CLAUSES NSUM_SUPPORT : thm) :
@@ -3816,18 +3787,13 @@ def setupIterateSum2 [HolBase]
    r"!f:A->real u v.
         FINITE u /\ (!x. x IN v /\ ~(x IN u) ==> (f(x) = &0))
         ==> sum (u UNION v) f = sum u f"
-   (← do
-    let lemma ← prove r"u UNION v = u UNION (v DIFF u)" (SET_TAC [])
-    pure
-     (REPEAT STRIP_TAC THEN ONCE_REWRITE_TAC [lemma] THEN
-      MATCH_MP_TAC SUM_SUPERSET THEN
-      ASM_MESON_TAC [IN_UNION, IN_DIFF, SUBSET]))
+   (SMT_TAC [SUM_SUPERSET])
 
   let SUM_UNION_LZERO ← prove
    r"!f:A->real u v.
         FINITE v /\ (!x. x IN u /\ ~(x IN v) ==> (f(x) = &0))
         ==> sum (u UNION v) f = sum v f"
-   (MESON_TAC [SUM_UNION_RZERO, UNION_COMM])
+   (SMT_TAC [SUM_UNION_RZERO, UNION_COMM])
 
   let SUM_RESTRICT ← prove
    r"!f s:A->bool.
@@ -3842,33 +3808,28 @@ def setupIterateSum2 [HolBase]
   let SUM_BOUND_GEN ← prove
    r"!s f b. FINITE s /\ ~(s = {}) /\ (!x:A. x IN s ==> f(x) <= b / &(CARD s))
            ==> sum s f <= b"
-   (MESON_TAC [SUM_BOUND, REAL_DIV_LMUL, REAL_OF_NUM_EQ, HAS_SIZE_0,
+   (SMT_TAC [SUM_BOUND, REAL_DIV_LMUL, REAL_OF_NUM_EQ, HAS_SIZE_0,
                HAS_SIZE])
 
   let SUM_ABS_BOUND ← prove
    r"!s f b. FINITE s /\ (!x:A. x IN s ==> abs(f(x)) <= b)
            ==> abs(sum s f) <= &(CARD s) * b"
-   (REPEAT STRIP_TAC THEN MATCH_MP_TAC REAL_LE_TRANS THEN
-    EXISTS_TAC (← q r"sum s (\x:A. abs(f x))") THEN
-    ASM_SIMP_TAC [SUM_BOUND, SUM_ABS])
+   (SMT_TAC [REAL_LE_TRANS, SUM_ABS, SUM_BOUND])
 
   let SUM_BOUND_LT ← prove
    r"!s f b. FINITE s /\ (!x:A. x IN s ==> f x <= b) /\ (?x. x IN s /\ f x < b)
            ==> sum s f < &(CARD s) * b"
-   (REPEAT STRIP_TAC THEN MATCH_MP_TAC REAL_LTE_TRANS THEN
-    EXISTS_TAC (← q r"sum s (\x:A. b)") THEN CONJ_TAC THENL
-     [MATCH_MP_TAC SUM_LT THEN ASM_REWRITE_TAC [] THEN ASM_MESON_TAC [],
-      ASM_SIMP_TAC [SUM_CONST, REAL_LE_REFL]])
+   (SMT_TAC [SUM_CONST, SUM_LT])
 
   let SUM_BOUND_LT_ALL ← prove
    r"!s f b. FINITE s /\ ~(s = {}) /\ (!x:A. x IN s ==> f(x) < b)
            ==> sum s f <  &(CARD s) * b"
-   (MESON_TAC [MEMBER_NOT_EMPTY, REAL_LT_IMP_LE, SUM_BOUND_LT])
+   (SMT_TAC [MEMBER_NOT_EMPTY, REAL_LT_IMP_LE, SUM_BOUND_LT])
 
   let SUM_BOUND_LT_GEN ← prove
    r"!s f b. FINITE s /\ ~(s = {}) /\ (!x:A. x IN s ==> f(x) < b / &(CARD s))
            ==> sum s f < b"
-   (MESON_TAC [SUM_BOUND_LT_ALL, REAL_DIV_LMUL, REAL_OF_NUM_EQ, HAS_SIZE_0,
+   (SMT_TAC [SUM_BOUND_LT_ALL, REAL_DIV_LMUL, REAL_OF_NUM_EQ, HAS_SIZE_0,
                HAS_SIZE])
 
   let SUM_UNION_EQ ← prove
@@ -4143,11 +4104,7 @@ def setupIterateSum2 [HolBase]
         (!m n m' n'. R m n /\ R m' n' ==> R (m + m') (n + n')) /\
         FINITE s /\ (!x. x IN s ==> R (f x) (g x))
         ==> R (sum s f) (sum s g)"
-   (REWRITE_TAC [IMP_CONJ, RIGHT_FORALL_IMP_THM] THEN
-    GEN_TAC THEN REPEAT DISCH_TAC THEN
-    MP_TAC (← ISPEC (← q r"R:real->real->bool")
-      (← MATCH_MP ITERATE_RELATED MONOIDAL_REAL_ADD)) THEN
-    ASM_REWRITE_TAC [← GSYM sum, NEUTRAL_REAL_ADD] THEN ASM_MESON_TAC [])
+   (SMT_TAC [ITERATE_RELATED, MONOIDAL_REAL_ADD, NEUTRAL_REAL_ADD, sum])
 
   let SUM_CLOSED_NONEMPTY ← prove
    r"!P f:A->real s.
@@ -4327,7 +4284,7 @@ def setupIterateSum3 [HolBase]
   let SUM_POS_EQ_0_NUMSEG ← prove
    r"!f m n. (!p. m <= p /\ p <= n ==> &0 <= f(p)) /\ (sum(m..n) f = &0)
            ==> !p. m <= p /\ p <= n ==> (f(p) = &0)"
-   (MESON_TAC [SUM_POS_EQ_0, FINITE_NUMSEG, IN_NUMSEG])
+   (SMT_TAC [SUM_POS_EQ_0, FINITE_NUMSEG, IN_NUMSEG])
 
   let SUM_SING_NUMSEG ← prove
    r"!f n. sum(n..n) f = f(n)"
@@ -4767,7 +4724,7 @@ def setupIterateSum5 [HolBase]
           ASM_REWRITE_TAC [(← ARITH_RULE (← q r"1 <= SUC n")), REAL_SUB_RZERO] THEN
           DISCH_THEN (fun th => REWRITE_TAC [th, REAL_ENTIRE, REAL_SUB_0]) THEN
           REWRITE_TAC [(← SET_RULE (← q r"{x | x = c \/ P x} = c INSERT {x | P x}"))] THEN
-          MATCH_MP_TAC (← MESON [FINITE_INSERT, CARD_CLAUSES,
+          MATCH_MP_TAC (← SMT [FINITE_INSERT, CARD_CLAUSES,
                     ← ARITH_RULE (← q r"x <= n ==> SUC x <= SUC n /\ x <= SUC n")]
       (← q r"FINITE s /\ CARD s <= n
        ==> FINITE(r INSERT s) /\ CARD(r INSERT s) <= SUC n")) THEN

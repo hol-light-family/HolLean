@@ -216,8 +216,8 @@ def TAUT (B : BoolThms) (BOOL_CASES_AX : thm) (tm : term) : IO (Except String th
   match ← (Tactics.prove B tm TAUT_TAC : IO (Except String thm)) with
   | .ok th => return .ok th
   | .error _ =>
-    let s ← HolCore.Printer.string_of_term tm
-    return .error s!"TAUT `{s}`: cannot solve"
+    let s ← HolCore.Printer.string_of_small_term tm
+    return .error s!"TAUT {s}: cannot solve"
 
 /- ---------------------------------------------------------------------- -/
 /- Some classically based rules.                                          -/

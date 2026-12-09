@@ -79,9 +79,9 @@ initialize NUM_INTEGRAL : thm ←
 /-- The natural-number `RingParms` bundle (grobner.ml 727-732).
     `ring_dest_const = dest_numeral`, `ring_mk_const = mk_numeral`,
     `RING_EQ_CONV = NUM_EQ_CONV`, `add/mul/pow_tm` are the genuine `num`
-    constants, the neg/sub/inv/div slots are fresh `genvar bool_ty` dummies,
-    `RING_INTEGRAL = NUM_INTEGRAL`, `RABINOWITSCH_THM = TRUTH` (selects the
-    SCALED runner), and `RING_NORMALIZE_CONV = NUM_NORMALIZE_CONV`. -/
+    constants, the neg/sub/inv/div slots are the boolean variable `nop`,
+    `RING_INTEGRAL = NUM_INTEGRAL`, `RABINOWITSCH_THM = TRUTH`, and
+    `RING_NORMALIZE_CONV = NUM_NORMALIZE_CONV`. -/
 initialize NRP : HolMath.Grobner.RingParms ← do
   -- grobner.ml 727-732 parses the three operators; OCaml builds the
   -- argument tuple right to left.

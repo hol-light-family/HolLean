@@ -215,23 +215,40 @@ def COMB2_CONV (lconv rconv : conv) (tm : term) : Except String thm :=
 /-- Apply one conversion to both operator and operand of an application. -/
 def COMB_CONV : conv → conv := W COMB2_CONV
 
-/-- Apply a conversion to the body of an abstraction.
-    The fallback branch uses a pure `variant (frees bod) (mk_var "_" …)` in
-    place of OCaml's `IO` `genvar`, to keep `conv` pure. -/
-def ABS_CONV (c : conv) (tm : term) : Except String thm := do
-  let (v, bod) ← dest_abs tm
+/-- `ABS_CONV` over any error type `ε` whose failures are `.error`
+    (equal.ml 155-183): if ABS fails on the result for the body of `\v. bod`
+    (v free in a hypothesis), the body is converted again with a variable
+    `_vn` for v, numbered apart from the body and those hypotheses; if that
+    variable is free in a hypothesis of the new result too, once more apart
+    from those as well; the result is renamed back to v or a variant.
+    `fail` turns a String failure into `ε`. -/
+def absConvG {ε : Type} (fail : String → ε) (c : term → Except ε thm) (tm : term) :
+    Except ε thm := do
+  let lift {α : Type} (x : Except String α) : Except ε α := x.mapError fail
+  let (v, bod) ← lift (dest_abs tm)
   let th ← c bod
   match ABS v th with
   | .ok res => .ok res
   | .error _ =>
-      let gv ← variant (frees bod) (mk_var "_" (type_of v))
-      let gbod := (← vsubst [(gv, v)]) bod
-      let gth ← ABS gv (← c gbod)
+      let renamed (avoid : List term) : Except ε (term × thm) := do
+        let gv := mk_genvar (genvar_index avoid) (type_of v)
+        let sub ← lift (vsubst [(gv, v)])
+        pure (gv, ← c (sub bod))
+      let avoid := bod :: hyp th
+      let (gv, gth0) ← renamed avoid
+      let gth ← match ABS gv gth0 with
+        | .ok r => pure r
+        | .error _ => do
+            let (gv', gth') ← renamed (avoid ++ hyp gth0)
+            lift (ABS gv' gth')
       let gtm := concl gth
-      let (l, r) ← dest_eq gtm
-      let v' ← variant (frees gtm) v
-      let eqth ← ALPHA gtm (safe_mk_eq (← alpha v' l) (← alpha v' r))
-      EQ_MP eqth gth
+      let (l, r) ← lift (dest_eq gtm)
+      let v' ← lift (variant (frees gtm) v)
+      let eqth ← lift (do ALPHA gtm (safe_mk_eq (← alpha v' l) (← alpha v' r)))
+      lift (EQ_MP eqth gth)
+
+/-- Apply a conversion to the body of an abstraction (equal.ml 165). -/
+def ABS_CONV (c : conv) (tm : term) : Except String thm := absConvG id c tm
 
 /-- Apply a conversion beneath a binder (or the abstraction directly). -/
 def BINDER_CONV (c : conv) (tm : term) : Except String thm :=
@@ -268,62 +285,115 @@ def BINOP2_CONV (conv1 conv2 : conv) (tm : term) : Except String thm := do
 /- version to avoid a great deal of reuilding of terms.                  -/
 /- ---------------------------------------------------------------------- -/
 
-private def THENQC (conv1 conv2 : conv) (tm : term) : Except String thm :=
+/-- The failures inside the depth conversions: a `Failure`, or
+    `Abs_abandon(v, hyps)` (equal.ml 212), which no `Failure` handler
+    catches. -/
+inductive DepthErr where
+  | fail (msg : String)
+  | abandon (v : term) (hyps : List term)
+  deriving Inhabited
+
+private abbrev dconv := term → Except DepthErr thm
+
+private def dlift {α : Type} (x : Except String α) : Except DepthErr α := x.mapError .fail
+
+/-- `try a with Failure _ -> b`: an abandonment propagates. -/
+@[inline] private def dorelse {α : Type} (a : Except DepthErr α) (b : Unit → Except DepthErr α) :
+    Except DepthErr α :=
+  match a with
+  | .error (.fail _) => b ()
+  | r => r
+
+private def THENQC (conv1 conv2 : dconv) (tm : term) : Except DepthErr thm :=
   match conv1 tm with
-  | .error _ => conv2 tm
+  | .error (.fail _) => conv2 tm
+  | .error e => .error e
   | .ok th1  =>
-      match (do conv2 (← rand (concl th1))) with
-      | .ok th2  => TRANS th1 th2
-      | .error _ => .ok th1
-private def THENCQC (conv1 conv2 : conv) (tm : term) : Except String thm := do
+      dorelse (do dlift (TRANS th1 (← conv2 (← dlift (rand (concl th1))))))
+        (fun _ => .ok th1)
+private def THENCQC (conv1 conv2 : dconv) (tm : term) : Except DepthErr thm := do
   let th1 ← conv1 tm
-  match (do conv2 (← rand (concl th1))) with
-  | .ok th2  => TRANS th1 th2
-  | .error _ => .ok th1
-private def COMB_QCONV (c : conv) (tm : term) : Except String thm :=
+  dorelse (do dlift (TRANS th1 (← conv2 (← dlift (rand (concl th1))))))
+    (fun _ => .ok th1)
+private def ORELSEQC (conv1 conv2 : dconv) (tm : term) : Except DepthErr thm :=
+  dorelse (conv1 tm) (fun _ => conv2 tm)
+private def COMB_QCONV (c : dconv) (tm : term) : Except DepthErr thm :=
   match tm with
   | .Comb l r =>
-      match c l with
-      | .ok th1  =>
-          match c r with
-          | .ok th2  => MK_COMB th1 th2
-          | .error _ => AP_THM th1 r
-      | .error _ => do AP_TERM l (← c r)
-  | _ => failwith "COMB_QCONV: Not a combination"
-private partial def REPEATQC (c : conv) (tm : term) : Except String thm :=
+      dorelse
+        (do let th1 ← c l
+            dorelse (do dlift (MK_COMB th1 (← c r))) (fun _ => dlift (AP_THM th1 r)))
+        (fun _ => do dlift (AP_TERM l (← c r)))
+  | _ => .error (.fail "COMB_QCONV: Not a combination")
+private partial def REPEATQC (c : dconv) (tm : term) : Except DepthErr thm :=
   THENCQC c (REPEATQC c) tm
-private def SUB_QCONV (c : conv) (tm : term) : Except String thm :=
+/-- `CHECKQC bvs conv` (equal.ml 243): a result with a hypothesis in which
+    one of the bound variables `bvs` (innermost first) is free abandons the
+    pass over that abstraction's body at once. -/
+private def CHECKQC (bvs : List term) (c : conv) (tm : term) : Except DepthErr thm := do
+  let th ← dlift (c tm)
+  if (hyp th).isEmpty then pure th
+  else match bvs.filter (fun v => (hyp th).any (vfree_in v)) with
+    | [] => pure th
+    | v :: _ => .error (.abandon v (hyp th))
+/-- `SUB_QCONV bvs conv` (equal.ml 249-266).  `rec bvs'` is the recursive
+    depth conversion with the bound-variable list `bvs'` (OCaml's ref, set
+    around the call and restored after it). -/
+private def SUB_QCONV (rec : List term → dconv) (bvs : List term) (tm : term) :
+    Except DepthErr thm :=
   match tm with
-  | .Abs _ _ => ABS_CONV c tm
-  | _ => COMB_QCONV c tm
-private partial def ONCE_DEPTH_QCONV (c : conv) (tm : term) : Except String thm :=
-    ORELSEC c (SUB_QCONV (ONCE_DEPTH_QCONV c)) tm
-private partial def DEPTH_QCONV (c : conv) (tm : term) : Except String thm :=
-  THENQC (SUB_QCONV (DEPTH_QCONV c)) (REPEATQC c) tm
-private partial def REDEPTH_QCONV (c : conv) (tm : term) : Except String thm :=
-  THENQC (SUB_QCONV (REDEPTH_QCONV c)) (THENCQC c (REDEPTH_QCONV c)) tm
-private partial def TOP_DEPTH_QCONV (c : conv) (tm : term) : Except String thm :=
-  THENQC (REPEATQC c)
-          (THENCQC (SUB_QCONV (TOP_DEPTH_QCONV c))
-                  (THENCQC c (TOP_DEPTH_QCONV c))) tm
-private partial def TOP_SWEEP_QCONV (c : conv) (tm : term) : Except String thm :=
-  THENQC (REPEATQC c) (SUB_QCONV (TOP_SWEEP_QCONV c)) tm
+  | .Abs v bod =>
+      match absConvG .fail (rec (v :: bvs)) tm with
+      | .error (.abandon v' hyps) =>
+          if v' == v then do
+            let gv := mk_genvar (genvar_index (bod :: hyps)) (type_of v)
+            let sub ← dlift (vsubst [(gv, v)])
+            let gth ← absConvG .fail (rec bvs) (.Abs gv (sub bod))
+            let gtm := concl gth
+            let v' ← dlift (variant (frees gtm) v)
+            dlift (do
+              let l' ← alpha v' (← lhand gtm)
+              let r' ← alpha v' (← rand gtm)
+              EQ_MP (← ALPHA gtm (safe_mk_eq l' r')) gth)
+          else .error (.abandon v' hyps)
+      | r => r
+  | _ => COMB_QCONV (rec bvs) tm
+private partial def ONCE_DEPTH_QCONV (c : conv) (bvs : List term) (tm : term) : Except DepthErr thm :=
+  ORELSEQC (CHECKQC bvs c) (SUB_QCONV (ONCE_DEPTH_QCONV c) bvs) tm
+private partial def DEPTH_QCONV (c : conv) (bvs : List term) (tm : term) : Except DepthErr thm :=
+  THENQC (SUB_QCONV (DEPTH_QCONV c) bvs) (REPEATQC (CHECKQC bvs c)) tm
+private partial def REDEPTH_QCONV (c : conv) (bvs : List term) (tm : term) : Except DepthErr thm :=
+  THENQC (SUB_QCONV (REDEPTH_QCONV c) bvs) (THENCQC (CHECKQC bvs c) (REDEPTH_QCONV c bvs)) tm
+private partial def TOP_DEPTH_QCONV (c : conv) (bvs : List term) (tm : term) : Except DepthErr thm :=
+  THENQC (REPEATQC (CHECKQC bvs c))
+          (THENCQC (SUB_QCONV (TOP_DEPTH_QCONV c) bvs)
+                  (THENCQC (CHECKQC bvs c) (TOP_DEPTH_QCONV c bvs))) tm
+private partial def TOP_SWEEP_QCONV (c : conv) (bvs : List term) (tm : term) : Except DepthErr thm :=
+  THENQC (REPEATQC (CHECKQC bvs c)) (SUB_QCONV (TOP_SWEEP_QCONV c) bvs) tm
+/-- `DEPTH qconv conv` (equal.ml 284): a fresh bound-variable list, and
+    `REFL` on failure.  (An abandonment cannot escape: each is caught by the
+    frame of its own variable.) -/
+private def DEPTH (qconv : conv → List term → term → Except DepthErr thm) (c : conv) : conv :=
+  fun tm => match qconv c [] tm with
+    | .ok th => .ok th
+    | .error (.fail _) => .ok (REFL tm)
+    | .error (.abandon _ _) => .error "Abs_abandon"
 /-- Apply a conversion to the first (outermost) applicable subterms, going
     top-down and stopping on each branch once it succeeds; results are not
     re-traversed. -/
-def ONCE_DEPTH_CONV (c : conv) : conv := TRY_CONV (ONCE_DEPTH_QCONV c)
+def ONCE_DEPTH_CONV (c : conv) : conv := DEPTH ONCE_DEPTH_QCONV c
 /-- Apply a conversion bottom-up, repeating it at each node after its
     subterms are done, but never re-descending into a rewritten result. -/
-def DEPTH_CONV      (c : conv) : conv := TRY_CONV (DEPTH_QCONV c)
+def DEPTH_CONV      (c : conv) : conv := DEPTH DEPTH_QCONV c
 /-- Apply a conversion bottom-up, and after each successful rewrite
     re-traverse the result, so the term is driven to normal form. -/
-def REDEPTH_CONV    (c : conv) : conv := TRY_CONV (REDEPTH_QCONV c)
+def REDEPTH_CONV    (c : conv) : conv := DEPTH REDEPTH_QCONV c
 /-- Apply a conversion top-down, repeating at each node before and after
     descending into subterms and re-traversing, reaching normal form. -/
-def TOP_DEPTH_CONV  (c : conv) : conv := TRY_CONV (TOP_DEPTH_QCONV c)
+def TOP_DEPTH_CONV  (c : conv) : conv := DEPTH TOP_DEPTH_QCONV c
 /-- Apply a conversion top-down, repeating at each node then descending
     into subterms once, without re-traversing rewritten results. -/
-def TOP_SWEEP_CONV  (c : conv) : conv := TRY_CONV (TOP_SWEEP_QCONV c)
+def TOP_SWEEP_CONV  (c : conv) : conv := DEPTH TOP_SWEEP_QCONV c
 
 /- ---------------------------------------------------------------------- -/
 /- Apply at leaves of op-tree; NB any failures at leaves cause failure.   -/
@@ -416,9 +486,8 @@ def SUBS_CONV (ths : List thm) (tm : term) : IO (Except String thm) := do
       -- occurs free in the term, the result is REFL without substituting
       if ths.all (fun th => is_eq (concl th)) && !(lefts.any (fun l => free_in l tm)) then
         return REFL tm
-      -- gvs = map (genvar o type_of) lefts   (equal.ml 309).  `type_of` is total
-      -- and `genvar` is IO, so plain `o` still types (effect at the outer end).
-      let gvs ← (lefts.mapM (genvar o type_of) : IO (List term))
+      -- gvs = genvars (tm::map concl ths) (map type_of lefts)   (equal.ml 358)
+      let gvs := genvars (tm :: ths.map concl) (lefts.map type_of)
       -- pat = subst (zip gvs lefts) tm   (zip is Except; subst is an IO factory)
       let pairs ← liftExcept (zip gvs lefts)
       -- `← (io : IO (Except String X))` in this ExceptT block yields `X`

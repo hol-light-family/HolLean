@@ -161,14 +161,13 @@ structure RealArithLemmas where
     procedure. -/
 @[nospecialize]
 def setupRealArithLemmas [HolBase]
-    (A2 : HolMath.Arith.ArithThms2) (A3 : HolMath.Arith.ArithThms3)
+    (A2 : HolMath.Arith.ArithThms2) (_A3 : HolMath.Arith.ArithThms3)
     (Ci : HolMath.CalcInt.CalcIntThms)
     (R : HolMath.RealAx.RealThms)
     (MESON_TAC : List thm → tactic)
     (num_CONV : ioconv) :
     ExceptT String IO RealArithLemmas := do
-  let { LE_0, LT_0, .. } := A2
-  let { LT_NZ, .. } := A3
+  let { LE_0, .. } := A2
   let { REAL_ADD_AC, REAL_MUL_RZERO, REAL_MUL_LZERO, REAL_NEG_NEG,
         REAL_MUL_RNEG, REAL_MUL_LNEG, REAL_NEG_ADD, REAL_ADD_RID, REAL_LE_LNEG,
         REAL_LE_NEG2, REAL_LE_RNEG, .. } := Ci
@@ -318,16 +317,11 @@ def setupRealArithLemmas [HolBase]
 
   let REAL_LT_NZ ← prove
    r"!n. ~(&n = &0) <=> (&0 < &n)"
-   (GEN_TAC THEN REWRITE_TAC [REAL_LT_LE] THEN
-    CONV_TAC (RAND_CONV (ONCE_DEPTH_CONV SYM_CONV)) THEN
-    ASM_CASES_TAC (← q r"&n = &0") THEN
-    ASM_REWRITE_TAC [REAL_LE_REFL, REAL_POS])
+   (SMT_TAC [REAL_LT_LE, REAL_POS])
 
   let REAL_POS_LT ← prove
    r"!n. &0 < &(SUC n)"
-   (GEN_TAC THEN REWRITE_TAC [← SPEC (← q r"SUC n") (← GSYM REAL_LT_NZ),
-                              REAL_OF_NUM_EQ] THEN
-    REWRITE_TAC [← GSYM LT_NZ, LT_0])
+   (SMT_TAC [REAL_LT_NZ, REAL_OF_NUM_EQ])
 
   return {
     REAL_LTE_TOTAL, REAL_LET_TOTAL, REAL_LT_IMP_LE, REAL_LTE_TRANS,
@@ -429,7 +423,7 @@ def setupGenRealArith1Ctx [HolBase] (K : HolMath.CalcInt.CalcIntThms)
      (x > &0 /\ y >= &0 ==> x * y >= &0) /\
      (x > &0 /\ y > &0 ==> x * y > &0)"
    (SIMP_TAC [K.REAL_MUL_LZERO, K.REAL_MUL_RZERO, R.real_ge, R.real_gt] THEN
-    SIMP_TAC [L.REAL_LT_LE, R.REAL_LE_MUL] THEN MESON_TAC [L.REAL_ENTIRE])
+    SIMP_TAC [L.REAL_LT_LE, R.REAL_LE_MUL] THEN SMT_TAC [L.REAL_ENTIRE])
   let pth_emul ← prove
    r"(y = &0) ==> !x. x * y = &0"
    (SIMP_TAC [K.REAL_MUL_RZERO])
@@ -486,15 +480,17 @@ abbrev PsTranslator :=
 /-- The `prover` argument of `GEN_REAL_ARITH`. -/
 abbrev PsProver := PsTranslator → (List thm × List thm × List thm) → IO (Except String thm)
 
-/-- `GEN_REAL_ARITH (mk_numeric, ..., prover)` (realarith.ml 259-379): builds
-    the conversions, nets and rules once and returns `fun tm -> ...`.  The
-    `init_conv` conversions are passed in. -/
+/-- `GEN_REAL_ARITH (mk_numeric, ..., absconv1, absterm, absconv2, prover)`
+    (realarith.ml a4e3638 253-401): builds the conversions, nets and rules once
+    and returns `fun tm -> ...`.  The `init_conv` conversions are passed in
+    (WEAK_DNF_CONV is no longer used: the cases are split lazily). -/
 partial def GEN_REAL_ARITH1 [HolBase] (P : NNFPths) (G : GenRealArith1Ctx)
-    (PRESIMP_CONV NNF_CONV CONDS_ELIM_CONV SKOLEM_CONV PRENEX_CONV WEAK_DNF_CONV : ioconv)
+    (PRESIMP_CONV NNF_CONV CONDS_ELIM_CONV SKOLEM_CONV PRENEX_CONV _WEAK_DNF_CONV : ioconv)
     (mk_numeric : Rat → Except String term)
     (NUMERIC_EQ_CONV NUMERIC_GE_CONV NUMERIC_GT_CONV : ioconv)
     (POLY_CONV POLY_NEG_CONV POLY_ADD_CONV POLY_MUL_CONV : ioconv)
-    (absconv1 absconv2 : ioconv) (prover : PsProver) : ExceptT String IO ioconv := do
+    (absconv1 : ioconv) (absterm : term → Except String term) (absconv2 : term → ioconv)
+    (prover : PsProver) : ExceptT String IO ioconv := do
   let REAL_INEQ_CONV (pth : thm) : ioconv := fun tm => ExceptT.run do
     let (lop, r) ← liftExcept (dest_comb tm)
     let th ← INST [(← liftExcept (rand lop), G.x_tm), (r, G.y_tm)] pth
@@ -574,31 +570,21 @@ partial def GEN_REAL_ARITH1 [HolBase] (P : NNFPths) (G : GenRealArith1Ctx)
           let t2 ← translate p2
           MUL_RULE (← CONJ (← translate p1) t2)
     CONV_RULE (FIRST_CONV [NUMERIC_GE_CONV, NUMERIC_GT_CONV, NUMERIC_EQ_CONV]) (← translate prf0)
+  let is_quantifier (tm : term) : Bool :=
+    match tm with
+    | .Const "!" _ | .Const "?" _ => true
+    | _ => false
   let init_conv :=
     TOP_DEPTH_CONV BETA_CONV THENC
     PRESIMP_CONV THENC
     NNF_CONV THENC DEPTH_BINOP_CONV G.or_tm CONDS_ELIM_CONV THENC
     NNF_NORM_CONV THENC
-    SKOLEM_CONV THENC
-    PRENEX_CONV THENC
-    WEAK_DNF_CONV
-  let rec overall (dun ths : List thm) : ExceptT String IO thm := do
-    match ths with
-    | [] =>
-      let (eq, ne) := partition (fun th => G.is_req (concl th)) dun
-      let (le, nl) := partition (fun th => G.is_ge (concl th)) ne
-      let lt := filter (fun th => G.is_gt (concl th)) nl
-      ExceptT.mk (prover hol_of_positivstellensatz (eq, le, lt))
-    | th :: oths =>
-      let tm := concl th
-      if is_conj tm then
-        let (th1, th2) ← CONJ_PAIR th
-        overall dun (th1 :: th2 :: oths)
-      else if is_disj tm then
-        let th1 ← overall dun ((← ASSUME (← liftExcept (lhand tm))) :: oths)
-        let th2 ← overall dun ((← ASSUME (← liftExcept (rand tm))) :: oths)
-        DISJ_CASES th th1 th2
-      else overall (th :: dun) oths
+    -- (all the rewrites of these two are for terms with a quantifier)
+    (fun tm => if can (find_term is_quantifier) tm
+               then (SKOLEM_CONV THENC PRENEX_CONV) tm else pure (.ok (REFL tm)))
+  let ABS1_CONV : ioconv :=
+    TOP_DEPTH_CONV (absconv1 THENC BINOP_CONV (LAND_CONV POLY_CONV))
+  let unused (tm : term) (th : thm) : Bool := !((hyp th).any (aconv tm))
   return fun tm => ExceptT.run do
     -- NNF_NORM_CONV' with its CACHE_CONV is made afresh for each `tm`.
     let cacheNet ← liftM (IO.mkRef (HolCore.Nets.empty_net : HolCore.Nets.net thm))
@@ -617,9 +603,41 @@ partial def GEN_REAL_ARITH1 [HolBase] (P : NNFPths) (G : GenRealArith1Ctx)
           | .error e => return .error e
     let NNF_NORM_CONV' :=
       HolCore.Canon.GEN_NNF_CONV HolBase.B P false cachedNormConv (fun _ => pure (.error ""))
-    let rec absremover : ioconv := fun t =>
-      (TOP_DEPTH_CONV (absconv1 THENC BINOP_CONV (LAND_CONV POLY_CONV)) THENC
-       TRY_CONV (absconv2 THENC NNF_NORM_CONV' THENC BINOP_CONV absremover)) t
+    let ABS2_RULE (t : term) (th : thm) : ExceptT String IO thm :=
+      CONV_RULE (absconv2 t THENC NNF_NORM_CONV' THENC BINOP_CONV ABS1_CONV) th
+    -- The cases are split only as they are met, with the atoms so far in
+    -- dun, or in adun if they contain a term that absterm finds, and when
+    -- the refutation of a case does not use the assumption of that case it
+    -- serves for the whole split.  Where no formulas are left, such a term
+    -- is eliminated from the atoms that contain it, giving two more cases.
+    let rec overall (dun adun ths : List thm) : ExceptT String IO thm := do
+      match ths with
+      | [] =>
+        match adun with
+        | [] =>
+          let (eq, ne) := partition (fun th => G.is_req (concl th)) dun
+          let (le, nl) := partition (fun th => G.is_ge (concl th)) ne
+          let lt := filter (fun th => G.is_gt (concl th)) nl
+          ExceptT.mk (prover hol_of_positivstellensatz (eq, le, lt))
+        | ath :: _ =>
+          let t ← liftExcept (absterm (concl ath))
+          let (aths, oths) := partition (fun th => free_in t (concl th)) adun
+          overall dun oths [← ABS2_RULE t (← end_itlist CONJ aths)]
+      | th :: oths =>
+        let tm := concl th
+        if is_conj tm then
+          let (th1, th2) ← CONJ_PAIR th
+          overall dun adun (th1 :: th2 :: oths)
+        else if is_disj tm then
+          let l ← liftExcept (lhand tm)
+          let th1 ← overall dun adun ((← ASSUME l) :: oths)
+          if unused l th1 then return th1
+          let r ← liftExcept (rand tm)
+          let th2 ← overall dun adun ((← ASSUME r) :: oths)
+          if unused r th2 then return th2
+          DISJ_CASES th th1 th2
+        else if (absterm tm).toBool then overall dun (th :: adun) oths
+        else overall (th :: dun) adun oths
     let th0 ← ExceptT.mk (init_conv (← liftExcept (mk_neg tm)))
     let tm0 ← liftExcept (rand (concl th0))
     let th ←
@@ -627,8 +645,14 @@ partial def GEN_REAL_ARITH1 [HolBase] (P : NNFPths) (G : GenRealArith1Ctx)
       else do
         let (evs, bod) := strip_exists tm0
         let (avs, ibod) := strip_forall bod
-        let th1 ← avs.foldrM MK_FORALL (← ExceptT.mk (DEPTH_BINOP_CONV G.or_tm absremover ibod))
-        let th2 ← overall [] [← SPECL avs (← ASSUME (← liftExcept (rand (concl th1))))]
+        -- The atoms were normalized before SKOLEM_CONV put a term f x for a
+        -- variable y under a universal quantifier over x, which may leave a
+        -- polynomial out of order.  So if universal variables are left, the
+        -- atoms are normalized again: the translation of a refutation adds
+        -- them up on the understanding that they are in normal form.
+        let th1 ← avs.foldrM MK_FORALL (← ExceptT.mk
+          ((if avs.isEmpty then ABS1_CONV else NNF_NORM_CONV THENC ABS1_CONV) ibod))
+        let th2 ← overall [] [] [← SPECL avs (← ASSUME (← liftExcept (rand (concl th1))))]
         let th3 ← evs.foldrM SIMPLE_CHOOSE (← PROVE_HYP (← EQ_MP th1 (← ASSUME bod)) th2)
         DISCH_ALL (← PROVE_HYP (← EQ_MP th0 (← ASSUME (← liftExcept (mk_neg tm)))) th3)
     MP (← INST [(tm, G.p_tm)] G.pth_final) th
@@ -800,6 +824,55 @@ partial def linear_eqs (RS : HolMath.CalcInt.RatSyntax) (one_tm : term)
             let lts' ← lts.mapM xform
             linear_eqs RS one_tm es' les' lts'
 
+/-- OCaml's `compare` on the leaves of a refutation (the hypotheses
+    `Axiom_eq n`, `Axiom_le n`, `Axiom_lt n`, ordered by constructor and then
+    number; other leaves do not arise from `linear_eqs`). -/
+private def psLeafKey : positivstellensatz → Nat × Int
+  | .Axiom_eq n => (0, n)
+  | .Axiom_le n => (1, n)
+  | .Axiom_lt n => (2, n)
+  | .Rational_eq _ => (3, 0)
+  | .Rational_le _ => (4, 0)
+  | .Rational_lt _ => (5, 0)
+  | .Square _ => (6, 0)
+  | .Eqmul _ _ => (7, 0)
+  | .Sum _ _ => (8, 0)
+  | .Product _ _ => (9, 0)
+
+private def psLeafEq (a b : positivstellensatz) : Bool := psLeafKey a == psLeafKey b
+
+/-- `coefficients c prf acc` (realarith.ml a4e3638 465-470), with the finite
+    map as an association list (only its sorted graph is used). -/
+private partial def psCoefficients (c : Rat) (prf : positivstellensatz)
+    (acc : List (positivstellensatz × Rat)) : Except String (List (positivstellensatz × Rat)) :=
+  match prf with
+  | .Sum p1 p2 => do psCoefficients c p1 (← psCoefficients c p2 acc)
+  | .Product (.Rational_lt d) p => psCoefficients (c * d) p acc
+  | .Eqmul t p => do psCoefficients (c * (← HolMath.CalcInt.rat_of_term t)) p acc
+  | _ =>
+    match acc.find? (fun (q, _) => psLeafEq q prf) with
+    | some (_, v) => .ok (acc.map (fun (q, w) => if psLeafEq q prf then (q, c + v) else (q, w)))
+    | none => .ok ((prf, c) :: acc)
+
+/-- `combination prf` (realarith.ml a4e3638 471-477): the refutation found is
+    a linear combination of the hypotheses, built up in steps that multiply
+    and add the intermediate results.  It is turned into one that multiplies
+    each hypothesis once, by its coefficient in the whole combination (unless
+    that is 1). -/
+private def combination (RS : HolMath.CalcInt.RatSyntax) (prf : positivstellensatz) :
+    Except String positivstellensatz := do
+  let scale (pc : positivstellensatz × Rat) : Except String positivstellensatz := do
+    let (p, c) := pc
+    if c == num_1 then return p
+    match p with
+    | .Axiom_eq _ => return .Eqmul (← HolMath.CalcInt.term_of_rat RS c) p
+    | _ => return .Product (.Rational_lt c) p
+  let gr := (← psCoefficients num_1 prf []).toArray.qsort
+    (fun a b => let (x, i) := psLeafKey a.1; let (y, j) := psLeafKey b.1
+                x < y || (x == y && i < j)) |>.toList
+  let ps ← (gr.filter (fun (_, c) => c != num_0)).mapM scale
+  HolCore.Lib.end_itlist (fun p q => .Sum p q) ps
+
 /-- `linear_prover (eq,le,lt)` (realarith.ml 442-448): tag each input linear
     form with its `Axiom_*` index and run `linear_eqs`.  `0--n` is
     `HolCore.Lib.upto 0 n`; the indices START AT 0 and `el` is 0-indexed, so
@@ -815,7 +888,8 @@ def linear_prover (RS : HolMath.CalcInt.RatSyntax) (one_tm : term)
   let eqs ← mkTag positivstellensatz.Axiom_eq eq
   let les ← mkTag positivstellensatz.Axiom_le le
   let lts ← mkTag positivstellensatz.Axiom_lt lt
-  linear_eqs RS one_tm eqs les lts
+  let (e, prf) ← linear_eqs RS one_tm eqs les lts
+  return (e, ← combination RS prf)
 
 /-- `lin_of_hol` (realarith.ml 449-464): read a HOL real term into a linear
     form.  RECURSIVE, and it REBINDS `one_tm`/`zero_tm`/`add_tm`/`mul_tm`
@@ -996,7 +1070,8 @@ def REAL_ARITH1 [HolBase] (P : NNFPths) (G : GenRealArith1Ctx) (RA : RealArith1C
   let rule ← GEN_REAL_ARITH1 P G PRESIMP_CONV NNF_CONV CONDS_ELIM_CONV SKOLEM_CONV PRENEX_CONV
     WEAK_DNF_CONV mk_realintconst REAL_INT_EQ_CONV REAL_INT_GE_CONV REAL_INT_GT_CONV
     RA.polys.POLYNOMIAL_CONV RA.polys.POLYNOMIAL_NEG_CONV RA.polys.POLYNOMIAL_ADD_CONV
-    RA.polys.POLYNOMIAL_MUL_CONV NO_CONV NO_CONV REAL_LINEAR_PROVER
+    RA.polys.POLYNOMIAL_MUL_CONV NO_CONV (fun _ => .error "") (fun _ => NO_CONV)
+    REAL_LINEAR_PROVER
   return fun tm => ExceptT.run do
     let th1 ← ExceptT.mk (RA.deabs_conv tm)
     EQ_MP (← SYM th1) (← ExceptT.mk (rule (← liftExcept (rand (concl th1)))))
@@ -1011,7 +1086,9 @@ def REAL_ARITH1 [HolBase] (P : NNFPths) (G : GenRealArith1Ctx) (RA : RealArith1C
     and `pth_abs`, `pth_max`, `pth_min`. -/
 structure GenRealArith2Ctx where
   absconv1 : ioconv
-  absconv2 : ioconv
+  /-- `ABSMAXMIN_TERM`: an abs, max or min that is free in the term. -/
+  absterm  : term → Except String term
+  absconv2 : term → ioconv
   pth_abs  : thm
   pth_max  : thm
   pth_min  : thm
@@ -1128,26 +1205,22 @@ def setupGenRealArith2Ctx [HolBase] (R : HolMath.RealAx.RealThms) (REAL_ARITH : 
   let is_abs (t : term) : Bool := is_comb t && (match rator t with
     | .ok r => r == abs_tm
     | .error _ => false)
-  let eliminate_construct (p : term → Bool) (c : term → term → ExceptT String IO thm) : ioconv :=
-    fun tm => ExceptT.run do
-      let t ← liftExcept (find_term (fun t => p t && free_in t tm) tm)
-      let v ← liftM (genvar (type_of t) : IO term)
-      let stm ← ExceptT.mk ((← ExceptT.mk (subst [(v, t)])) tm)
-      let th0 ← SYM (← liftExcept (do Equal.BETA_CONV (← mk_comb (← mk_abs v stm) t)))
-      let (p, ax) ← liftExcept (do dest_comb (← rand (concl th0)))
-      CONV_RULE (RAND_CONV (BINOP_CONV (RAND_CONV BETA_CONV))) (← TRANS th0 (← c p ax))
-  let elim_abs := eliminate_construct is_abs
-    (fun p ax => do INST [(p, p_tm), (← liftExcept (rand ax), x_tm)] pth_abs)
-  let elim_max := eliminate_construct is_max
-    (fun p ax => do
-      let (ax, y) ← liftExcept (dest_comb ax)
-      INST [(p, p_tm), (← liftExcept (rand ax), x_tm), (y, y_tm)] pth_max)
-  let elim_min := eliminate_construct is_min
-    (fun p ax => do
-      let (ax, y) ← liftExcept (dest_comb ax)
-      INST [(p, p_tm), (← liftExcept (rand ax), x_tm), (y, y_tm)] pth_min)
-  let absconv2 := FIRST_CONV [elim_abs, elim_max, elim_min]
-  return { absconv1, absconv2, pth_abs, pth_max, pth_min }
+  -- A term to eliminate: an abs, max or min that is free in tm.
+  let absterm (tm : term) : Except String term :=
+    find_term (fun t => (is_abs t || is_max t || is_min t) && free_in t tm) tm
+  let absconv2 (t : term) : ioconv := fun tm => ExceptT.run do
+    -- v does not occur in tm, free or bound, so abstracting over it
+    -- captures nothing and the beta-reduction gives back tm itself.
+    let v := mk_genvar (genvar_index [tm]) (type_of t)
+    let stm ← ExceptT.mk ((← ExceptT.mk (subst [(v, t)])) tm)
+    let th0 ← SYM (← liftExcept (do Equal.BETA_CONV (← mk_comb (← mk_abs v stm) t)))
+    let (p, ax) ← liftExcept (do dest_comb (← rand (concl th0)))
+    let th1 ←
+      if is_abs t then INST [(p, p_tm), (← liftExcept (rand ax), x_tm)] pth_abs
+      else INST [(p, p_tm), (← liftExcept (lhand ax), x_tm), (← liftExcept (rand ax), y_tm)]
+             (if is_max t then pth_max else pth_min)
+    CONV_RULE (RAND_CONV (BINOP_CONV (RAND_CONV BETA_CONV))) (← TRANS th0 th1)
+  return { absconv1, absterm, absconv2, pth_abs, pth_max, pth_min }
 
 /-- The second `GEN_REAL_ARITH (mkconst,...,PROVER)` (realarith.ml 645-646). -/
 def GEN_REAL_ARITH2 [HolBase] (P : NNFPths) (G : GenRealArith1Ctx) (G2 : GenRealArith2Ctx)
@@ -1155,7 +1228,7 @@ def GEN_REAL_ARITH2 [HolBase] (P : NNFPths) (G : GenRealArith1Ctx) (G2 : GenReal
     (mkconst : Rat → Except String term) (EQ GE GT : ioconv) (NORM NEG ADD MUL : ioconv)
     (PROVER : PsProver) : ExceptT String IO ioconv :=
   GEN_REAL_ARITH1 P G PRESIMP_CONV NNF_CONV CONDS_ELIM_CONV SKOLEM_CONV PRENEX_CONV WEAK_DNF_CONV
-    mkconst EQ GE GT NORM NEG ADD MUL G2.absconv1 G2.absconv2 PROVER
+    mkconst EQ GE GT NORM NEG ADD MUL G2.absconv1 G2.absterm G2.absconv2 PROVER
 
 /-- The polynomial conversions `REAL_ARITH` #2 builds (realarith.ml
     652-657). -/

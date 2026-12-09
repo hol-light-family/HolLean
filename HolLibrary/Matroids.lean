@@ -250,14 +250,14 @@ def setupMatroidType [HolBase] (D : MatroidsDeps) :
         s SUBSET matroid_set m /\ t SUBSET matroid_set m
         ==> matroid_span m (s UNION t) =
             matroid_span m (matroid_span m s UNION t)"
-   (ASM_MESON_TAC [MATROID_SPAN_UNION, MATROID_SPAN_SPAN, MATROID_SPAN_SUBSET])
+   (ASM_SMT_TAC [MATROID_SPAN_UNION, MATROID_SPAN_SPAN, MATROID_SPAN_SUBSET])
 
   let MATROID_SPAN_UNION_RIGHT ← prove
    r"!(m:A matroid) s t.
         s SUBSET matroid_set m /\ t SUBSET matroid_set m
         ==> matroid_span m (s UNION t) =
             matroid_span m (s UNION matroid_span m t)"
-   (ASM_MESON_TAC [MATROID_SPAN_UNION, MATROID_SPAN_SPAN, MATROID_SPAN_SUBSET])
+   (ASM_SMT_TAC [MATROID_SPAN_UNION, MATROID_SPAN_SPAN, MATROID_SPAN_SUBSET])
 
   let MATROID_SPAN_UNION_SUBSET ← prove
    r"!(m:A matroid) s t.
@@ -559,10 +559,7 @@ def setupIndependentSets [HolBase] (D : MatroidsDeps) (BMatroidType : MatroidTyp
          matroid_dependent m s <=>
          s SUBSET matroid_set m /\
          ?t. FINITE t /\ t SUBSET s /\ matroid_dependent m t"
-   (REPEAT GEN_TAC THEN REWRITE_TAC [matroid_dependent] THEN
-    GEN_REWRITE_TAC (LAND_CONV o ONCE_DEPTH_CONV)
-     [MATROID_INDEPENDENT_FINITARY] THEN
-    SET_TAC [])
+   (SMT_TAC [MATROID_INDEPENDENT_FINITARY, matroid_dependent])
 
   let MATROID_INDEPENDENT_INSERT ← prove
    r"!(m:A matroid) s a.
@@ -975,7 +972,7 @@ def setupSteinitzExchange [HolBase] (D : MatroidsDeps) (BMatroidType : MatroidTy
         matroid_span m s = matroid_span m t
         ==> (s HAS_SIZE n <=> t HAS_SIZE n)"
    (REWRITE_TAC [HAS_SIZE] THEN
-    MESON_TAC [SUBSET_MATROID_SPAN, SUBSET_REFL, matroid_independent,
+    SMT_TAC [SUBSET_MATROID_SPAN, SUBSET_REFL, matroid_independent,
                MATROID_INDEPENDENT_CARD_LE_SPAN_FINITE, LE_ANTISYM])
 
   let MATROID_BASES_FINITE ← prove
@@ -1136,11 +1133,7 @@ def setupSteinitzExchange [HolBase] (D : MatroidsDeps) (BMatroidType : MatroidTy
         ==> ?t. FINITE t /\ t SUBSET s /\
                 matroid_dependent m t /\ ~(t = {}) /\
                 !a. a IN t ==> a IN matroid_span m (t DELETE a)"
-   (REPEAT STRIP_TAC THEN
-    FIRST_ASSUM (MP_TAC o MATCH_MP MATROID_DEPENDENT_FINITARY_MINIMAL) THEN
-    MESON_TAC [MATROID_MINIMALLY_DEPENDENT])
-
-  -- @@RETURN BEGIN
+   (SMT_TAC [MATROID_DEPENDENT_FINITARY_MINIMAL, MATROID_MINIMALLY_DEPENDENT])
   return { MATROID_STEINITZ_EXCHANGE, MATROID_INDEPENDENT_CARD_LE_SPAN_FINITE,
            MATROID_EQ_SPANS_FINITE, MATROID_EQ_SPANS_SIZE, MATROID_BASES_FINITE,
            MATROID_BASES_SIZE, MATROID_INDEPENDENT_CARD_LE_SPAN,
@@ -1231,8 +1224,7 @@ def setupSubspaces [HolBase] (D : MatroidsDeps) (BMatroidType : MatroidType) (BI
         s SUBSET matroid_set m /\ t SUBSET matroid_set m
         ==> matroid_span m (matroid_span m s INTER matroid_span m t) =
             matroid_span m s INTER matroid_span m t"
-   (MESON_TAC [matroid_subspace, MATROID_SPAN_SPAN, MATROID_SPAN_SUBSET,
-             MATROID_SUBSPACE_INTER])
+   (SMT_TAC [MATROID_SPAN_SPAN, MATROID_SPAN_SUBSET, MATROID_SUBSPACE_INTER, matroid_subspace])
 
   let MATROID_SUBSPACE_CHAIN ← prove
    r"!(m:A matroid) c.
@@ -1435,7 +1427,7 @@ def setupSubmatroids [HolBase] (D : MatroidsDeps) (BMatroidType : MatroidType) (
       ASM_SIMP_TAC [MATROID_INDEPENDENT_IMP_SUBSET] THEN
       DISCH_THEN (SUBST1_TAC o SYM),
       FIRST_X_ASSUM (fun th => tactic_of do pure (GEN_REWRITE_TAC LAND_CONV [← SYM th]))] THEN
-    MATCH_MP_TAC MATROID_SPAN_MONO THEN ASM SET_TAC [MATROID_SPAN_SUBSET])
+    MATCH_MP_TAC MATROID_SPAN_MONO THEN ASM_SMT_TAC [MATROID_SPAN_SUBSET])
 
   let MATROID_STEINITZ_EXCHANGE_ALT ← prove
    r"!(m:A matroid) s t.
@@ -1646,9 +1638,7 @@ def setupFiniteDim [HolBase] (D : MatroidsDeps) (BMatroidType : MatroidType) (BL
    r"!(m:A matroid) s.
           matroid_finite_dimensional m /\ s SUBSET matroid_set m
           ==> matroid_finite_dim m s"
-   (REWRITE_TAC [matroid_finite_dimensional, matroid_spanning,
-                MATROID_FINITE_DIM] THEN
-    SET_TAC [])
+   (SMT_TAC [MATROID_FINITE_DIM, matroid_finite_dimensional, matroid_spanning])
 
   let FINITE_IMP_MATROID_FINITE_DIM ← prove
    r"!(m:A matroid) s.
@@ -1681,7 +1671,7 @@ def setupFiniteDim [HolBase] (D : MatroidsDeps) (BMatroidType : MatroidType) (BL
      (X_CHOOSE_THEN (← q r"c:A->bool") STRIP_ASSUME_TAC)) THEN
     EXISTS_TAC (← q r"b UNION c:A->bool") THEN
     ASM_REWRITE_TAC [UNION_SUBSET, FINITE_UNION] THEN CONJ_TAC THEN
-    ASM_MESON_TAC [MATROID_SPAN_MONO, UNION_SUBSET, SUBSET_TRANS, SUBSET_UNION])
+    ASM_SMT_TAC [MATROID_SPAN_MONO, UNION_SUBSET, SUBSET_TRANS, SUBSET_UNION])
 
   let MATROID_FINITE_DIM_INSERT ← prove
    r"!m s x:A.
@@ -1843,10 +1833,7 @@ def setupDimension [HolBase] (D : MatroidsDeps) (BMatroidType : MatroidType) (BL
           b SUBSET s /\ b HAS_SIZE n /\
           matroid_independent m b /\ s SUBSET matroid_span m b
           ==> matroid_dim m s = n"
-   (REPEAT STRIP_TAC THEN MATCH_MP_TAC MATROID_DIM_UNIQUE_ALT THEN
-    EXISTS_TAC (← q r"b:A->bool") THEN ASM_REWRITE_TAC [] THEN
-    FIRST_ASSUM (ASSUME_TAC o MATCH_MP MATROID_INDEPENDENT_IMP_SUBSET) THEN
-    ASM_MESON_TAC [MATROID_SPAN_EQ, MATROID_SPAN_SUBSET, SUBSET_TRANS])
+   (SMT_TAC [MATROID_DIM_UNIQUE_ALT, MATROID_INDEPENDENT_IMP_SUBSET, MATROID_SPAN_EQ, MATROID_SPAN_SUBSET])
 
   let MATROID_SPAN_DIM_EQ ← prove
    r"!m s t:A->bool.
@@ -1980,7 +1967,7 @@ def setupDimension [HolBase] (D : MatroidsDeps) (BMatroidType : MatroidType) (BL
           matroid_finite_dimensional m /\
           matroid_independent m b
           ==> FINITE b /\ CARD b <= matroid_dimension m"
-   (ASM_MESON_TAC [MATROID_INDEPENDENT_CARD_LE_SPAN_FINITE, matroid_basis,
+   (ASM_SMT_TAC [MATROID_INDEPENDENT_CARD_LE_SPAN_FINITE, matroid_basis,
                   MATROID_FINITE_DIMENSIONAL_BASIS, matroid_spanning,
                   MATROID_INDEPENDENT_IMP_SUBSET, MATROID_DIMENSION_EQ_CARD])
 
@@ -1989,8 +1976,7 @@ def setupDimension [HolBase] (D : MatroidsDeps) (BMatroidType : MatroidType) (BL
           matroid_finite_dimensional m /\
           matroid_independent m s /\ matroid_dimension m <= CARD s
           ==> matroid_basis m s"
-   (ASM_MESON_TAC [MATROID_DIMENSION_GE_FINITE_CARD, matroid_basis, LE_TRANS,
-                   CARD_SUBSET_LE, MATROID_INDEPENDENT_EXTENDS_TO_BASIS])
+   (SMT_TAC [CARD_SUBSET_LE, MATROID_DIMENSION_GE_FINITE_CARD, MATROID_INDEPENDENT_EXTENDS_TO_BASIS, matroid_basis])
 
   let MATROID_DIMENSION_GE ← prove
    r"!(m:A matroid) b n.
@@ -2304,7 +2290,7 @@ def setupDimSpan [HolBase] (D : MatroidsDeps) (BMatroidType : MatroidType) (BLin
       MATCH_MP_TAC MONO_EXISTS THEN X_GEN_TAC (← q r"c:A->bool") THEN
       STRIP_TAC THEN ASM_REWRITE_TAC [] THEN CONJ_TAC THENL
        [ASM_MESON_TAC [matroid_basis, MATROID_INDEPENDENT_MONO],
-        ASM_MESON_TAC [MATROID_SPAN_MONO, SUBSET, MATROID_BASIS_IMP_SUBSET]]])
+        ASM_SMT_TAC [MATROID_SPAN_MONO, SUBSET, MATROID_BASIS_IMP_SUBSET]]])
 
   let MATROID_LOWDIM_EXPAND_DIMENSION ← prove
    r"!m (s:A->bool) n.

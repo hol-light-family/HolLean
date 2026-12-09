@@ -489,7 +489,7 @@ def setupDVA [HolBase] (D : DerivativesDeps) : ExceptT String IO DVA := do
        (f has_derivative f') (at x)
        ==> (g has_derivative f') (at x)"
    (ONCE_REWRITE_TAC [← GSYM WITHIN_UNIV] THEN
-    MESON_TAC [HAS_DERIVATIVE_TRANSFORM_WITHIN, IN_UNIV])
+    SMT_TAC [HAS_DERIVATIVE_TRANSFORM_WITHIN, IN_UNIV])
 
   let HAS_DERIVATIVE_TRANSFORM_WITHIN_OPEN ← prove
    r"!f g:real^M->real^N s x.
@@ -497,12 +497,7 @@ def setupDVA [HolBase] (D : DerivativesDeps) : ExceptT String IO DVA := do
         (!y. y IN s ==> f y = g y) /\
         (f has_derivative f') (at x)
         ==> (g has_derivative f') (at x)"
-   (REPEAT GEN_TAC THEN SIMP_TAC [has_derivative_at, IMP_CONJ] THEN
-    REPLICATE_TAC 4 DISCH_TAC THEN
-    MATCH_MP_TAC (← REWRITE_RULE
-      [← TAUT (← q r"a /\ b /\ c /\ d ==> e <=> a /\ b /\ c ==> d ==> e")]
-      LIM_TRANSFORM_WITHIN_OPEN) THEN
-    EXISTS_TAC (← q r"s:real^M->bool") THEN ASM_SIMP_TAC [])
+   (SMT_TAC [LIM_TRANSFORM_WITHIN_OPEN, has_derivative_at])
 
   parse_as_infix ("differentiable", (12, "right"))
   parse_as_infix ("differentiable_on", (12, "right"))
@@ -559,10 +554,7 @@ def setupDVA [HolBase] (D : DerivativesDeps) : ExceptT String IO DVA := do
    r"!f g:real^M->real^N s.
         (!x. x IN s ==> f x = g x) /\ f differentiable_on s
         ==> g differentiable_on s"
-   (REPEAT GEN_TAC THEN
-    DISCH_THEN (CONJUNCTS_THEN2 ASSUME_TAC MP_TAC) THEN
-    REWRITE_TAC [differentiable_on] THEN
-    ASM_MESON_TAC [DIFFERENTIABLE_TRANSFORM_WITHIN, REAL_LT_01])
+   (SMT_TAC [DIFFERENTIABLE_TRANSFORM_WITHIN, REAL_LT_01, differentiable_on])
 
   let frechet_derivative ← new_definition
    r"frechet_derivative f net = @f'. (f has_derivative f') net"
@@ -668,7 +660,7 @@ def setupDVB [HolBase] (D : DerivativesDeps) (BDVA : DVA) : ExceptT String IO DV
   let { REAL_MUL_ASSOC, REAL_MUL_LID, REAL_MUL_LINV, REAL_MUL_RINV, REAL_MUL_RZERO,
         REAL_MUL_SYM, REAL_OF_NUM_LT, RIGHT_AND_EXISTS_THM, RIGHT_IMP_EXISTS_THM,
         SKOLEM_THM, SUBSET, .. } := D.dg.pt.cvx.core5
-  let { o_DEF, o_THM, real_div, SUBSET_UNIV, .. } := D.dg.pt.cvx.core6
+  let { o_DEF, o_THM, real_div, .. } := D.dg.pt.cvx.core6
   let { DIST_NZ, .. } := D.dg.pt.cvx.vec1
   let { LIFT_DROP, LINEAR_0, LINEAR_COMPOSE, LINEAR_SUB, NORM_0, NORM_EQ_0, .. } :=
         D.dg.pt.cvx.vec2
@@ -738,7 +730,7 @@ def setupDVB [HolBase] (D : DerivativesDeps) (BDVA : DVA) : ExceptT String IO DV
   let HAS_DERIVATIVE_WITHIN_SUBSET ← prove
    r"!f s t x. (f has_derivative f') (at x within s) /\ t SUBSET s
              ==> (f has_derivative f') (at x within t)"
-   (REWRITE_TAC [has_derivative_within] THEN MESON_TAC [LIM_WITHIN_SUBSET])
+   (SMT_TAC [LIM_WITHIN_SUBSET, has_derivative_within])
 
   let DIFFERENTIABLE_WITHIN_SUBSET ← prove
    r"!f:real^M->real^N s t.
@@ -836,11 +828,11 @@ def setupDVB [HolBase] (D : DerivativesDeps) (BDVA : DVA) : ExceptT String IO DV
      (← q r"!y. y IN s /\ norm(y - x) < d2
           ==> norm ((f:real^M->real^N) y - f x - f'(y - x)) <= norm(y - x)") THEN
     DISCH_THEN (MP_TAC o SPEC (← q r"y:real^M")) THEN ANTS_TAC THENL
-     [ASM_MESON_TAC [REAL_LT_TRANS], DISCH_TAC] THEN
+     [ASM_SMT_TAC [REAL_LT_TRANS], DISCH_TAC] THEN
     FIRST_X_ASSUM (MP_TAC o SPEC (← q r"y:real^M")) THEN ANTS_TAC THENL
      [ASM_MESON_TAC [REAL_LT_TRANS], DISCH_TAC] THEN
     FIRST_X_ASSUM (MP_TAC o SPEC (← q r"(f:real^M->real^N) y")) THEN ANTS_TAC THENL
-     [CONJ_TAC THENL [ASM_MESON_TAC [IN_IMAGE], ALL_TAC] THEN
+     [CONJ_TAC THENL [ASM_SMT_TAC [IN_IMAGE], ALL_TAC] THEN
       MATCH_MP_TAC REAL_LET_TRANS THEN EXISTS_TAC
        (← q r"norm(f'(y - x)) + norm((f:real^M->real^N) y - f x - f'(y - x))") THEN
       REWRITE_TAC [NORM_TRIANGLE_SUB] THEN
@@ -884,9 +876,7 @@ def setupDVB [HolBase] (D : DerivativesDeps) (BDVA : DVA) : ExceptT String IO DV
         (f has_derivative f') (at x) /\
         (g has_derivative g') (at (f x))
         ==> ((g o f) has_derivative (g' o f')) (at x)"
-   (ONCE_REWRITE_TAC [← GSYM WITHIN_UNIV] THEN
-    ASM_MESON_TAC [DIFF_CHAIN_WITHIN, LIM_WITHIN_SUBSET, SUBSET_UNIV,
-                   HAS_DERIVATIVE_WITHIN_SUBSET])
+   (SMT_TAC [DIFF_CHAIN_WITHIN, HAS_DERIVATIVE_WITHIN_SUBSET, WITHIN_UNIV])
 
   let HAS_DERIVATIVE_WITHIN_REFLECT ← prove
    r"!f:real^M->real^N f' s a.
@@ -907,9 +897,7 @@ def setupDVB [HolBase] (D : DerivativesDeps) (BDVA : DVA) : ExceptT String IO DV
    r"!f:real^M->real^N f' a.
         ((\x. f(--x)) has_derivative (\x. f'(--x))) (at (--a)) <=>
         (f has_derivative f') (at a)"
-   (REPEAT GEN_TAC THEN ONCE_REWRITE_TAC [← GSYM WITHIN_UNIV] THEN
-    GEN_REWRITE_TAC RAND_CONV [← GSYM HAS_DERIVATIVE_WITHIN_REFLECT] THEN
-    REWRITE_TAC [REFLECT_UNIV])
+   (SMT_TAC [HAS_DERIVATIVE_WITHIN_REFLECT, REFLECT_UNIV, WITHIN_UNIV])
 
   let DIFFERENTIABLE_ON_REFLECT ← prove
    r"!f:real^M->real^N s.
@@ -985,14 +973,14 @@ def setupDVB [HolBase] (D : DerivativesDeps) (BDVA : DVA) : ExceptT String IO DV
     f differentiable (at x) /\
     g differentiable (at(f x))
     ==> (g o f) differentiable (at x)"
-   (REWRITE_TAC [differentiable] THEN MESON_TAC [DIFF_CHAIN_AT])
+   (SMT_TAC [DIFF_CHAIN_AT, differentiable])
 
   let DIFFERENTIABLE_CHAIN_WITHIN ← prove
    r"!f g x s.
     f differentiable (at x within s) /\
     g differentiable (at(f x) within IMAGE f s)
     ==> (g o f) differentiable (at x within s)"
-   (REWRITE_TAC [differentiable] THEN MESON_TAC [DIFF_CHAIN_WITHIN])
+   (REWRITE_TAC [differentiable] THEN SMT_TAC [DIFF_CHAIN_WITHIN])
 
   let DIFFERENTIABLE_COMPONENTWISE_WITHIN ← prove
    r"!f:real^M->real^N a s.
@@ -1034,7 +1022,7 @@ def setupDVB [HolBase] (D : DerivativesDeps) (BDVA : DVA) : ExceptT String IO DV
    r"!f g s. f differentiable_on s /\ g differentiable_on (IMAGE f s)
            ==> (g o f) differentiable_on s"
    (SIMP_TAC [differentiable_on, FORALL_IN_IMAGE] THEN
-    MESON_TAC [DIFFERENTIABLE_CHAIN_WITHIN])
+    SMT_TAC [DIFFERENTIABLE_CHAIN_WITHIN])
 
   let DIFFERENTIABLE_ON_NEG ← prove
    r"!f s. f differentiable_on s ==> (\z. --(f z)) differentiable_on s"
@@ -1122,7 +1110,7 @@ def setupDVC [HolBase] (D : DerivativesDeps) (BDVA : DVA) : ExceptT String IO DV
         OPEN_CONTAINS_CBALL, .. } := D.dg.pt.cvx.top4
   let { TRIVIAL_LIMIT_WITHIN, .. } := D.dg.pt.cvx.top5
   let { ASM_MESON_TAC, ASM_REAL_ARITH_TAC, MESON, MESON_TAC, NORM_ARITH, REAL_ARITH,
-        REAL_ARITH_TAC, REAL_FIELD, SELECT_CONV, VECTOR_ARITH, .. } := D.dg.pt.cvx
+        REAL_ARITH_TAC, REAL_FIELD, VECTOR_ARITH, .. } := D.dg.pt.cvx
   let { CONVEX_CBALL, .. } := D.dg.pt.qcvx2
   let { IN_CONVEX_SET, .. } := D.dg.pt.qcvx3
   let { REAL_ABS_ABS, REAL_ABS_NZ, .. } := D.qsession
@@ -1193,10 +1181,7 @@ def setupDVC [HolBase] (D : DerivativesDeps) (BDVA : DVA) : ExceptT String IO DV
    r"!f:real^M->real^N f' x.
         (f has_derivative f') (at x)
         ==> frechet_derivative f (at x) = f'"
-   (REPEAT STRIP_TAC THEN MATCH_MP_TAC FRECHET_DERIVATIVE_UNIQUE_AT THEN
-    MAP_EVERY EXISTS_TAC [← q r"f:real^M->real^N", ← q r"x:real^M"] THEN
-    ASM_REWRITE_TAC [frechet_derivative] THEN CONV_TAC SELECT_CONV THEN
-    ASM_MESON_TAC [])
+   (SMT_TAC [FRECHET_DERIVATIVE_UNIQUE_AT, frechet_derivative])
 
   let FRECHET_DERIVATIVE_CONST_AT ← prove
    r"!c:real^N a:real^M. frechet_derivative (\x. c) (at a) = \h. vec 0"
@@ -1282,7 +1267,7 @@ def setupDVC [HolBase] (D : DerivativesDeps) (BDVA : DVA) : ExceptT String IO DV
      x IN interval[a,b] /\
      (f has_derivative f') (at x within interval[a,b])
      ==> frechet_derivative f (at x within interval[a,b]) = f'"
-   (ASM_MESON_TAC [has_derivative, FRECHET_DERIVATIVE_WORKS,
+   (ASM_SMT_TAC [has_derivative, FRECHET_DERIVATIVE_WORKS,
           differentiable, FRECHET_DERIVATIVE_UNIQUE_WITHIN_CLOSED_INTERVAL])
 
   let DIFFERENTIAL_COMPONENT_POS_AT_MINIMUM ← prove
@@ -1293,7 +1278,7 @@ def setupDVC [HolBase] (D : DerivativesDeps) (BDVA : DVA) : ExceptT String IO DV
         ==> !y. y IN s ==> &0 <= (f'(y - x))$k"
    (REWRITE_TAC [has_derivative_within] THEN REPEAT STRIP_TAC THEN
     ASM_CASES_TAC (← q r"y:real^M = x") THENL
-     [ASM_MESON_TAC [VECTOR_SUB_REFL, LINEAR_0, VEC_COMPONENT, REAL_LE_REFL],
+     [ASM_SMT_TAC [VECTOR_SUB_REFL, LINEAR_0, VEC_COMPONENT, REAL_LE_REFL],
       ALL_TAC] THEN
     ONCE_REWRITE_TAC [← GSYM REAL_NOT_LT] THEN DISCH_TAC THEN
     FIRST_X_ASSUM (MP_TAC o GEN_REWRITE_RULE I [LIM_WITHIN]) THEN
@@ -1364,20 +1349,14 @@ def setupDVC [HolBase] (D : DerivativesDeps) (BDVA : DVA) : ExceptT String IO DV
         x IN s /\ convex s /\ (f has_derivative f') (at x within s) /\
         &0 < e /\ (!w. w IN s INTER ball(x,e) ==> drop(f x) <= drop(f w))
         ==> !y. y IN s ==> &0 <= drop(f'(y - x))"
-   (REPEAT GEN_TAC THEN REWRITE_TAC [drop] THEN STRIP_TAC THEN
-    MATCH_MP_TAC DIFFERENTIAL_COMPONENT_POS_AT_MINIMUM THEN
-    MAP_EVERY EXISTS_TAC [← q r"f:real^N->real^1", ← q r"e:real"] THEN
-    ASM_REWRITE_TAC [DIMINDEX_1, LE_REFL])
+   (SMT_TAC [DIFFERENTIAL_COMPONENT_POS_AT_MINIMUM, DIMINDEX_1, LE_REFL, drop])
 
   let DROP_DIFFERENTIAL_NEG_AT_MAXIMUM ← prove
    r"!f:real^N->real^1 f' x s e.
         x IN s /\ convex s /\ (f has_derivative f') (at x within s) /\
         &0 < e /\ (!w. w IN s INTER ball(x,e) ==> drop(f w) <= drop(f x))
         ==> !y. y IN s ==> drop(f'(y - x)) <= &0"
-   (REPEAT GEN_TAC THEN REWRITE_TAC [drop] THEN STRIP_TAC THEN
-    MATCH_MP_TAC DIFFERENTIAL_COMPONENT_NEG_AT_MAXIMUM THEN
-    MAP_EVERY EXISTS_TAC [← q r"f:real^N->real^1", ← q r"e:real"] THEN
-    ASM_REWRITE_TAC [DIMINDEX_1, LE_REFL])
+   (SMT_TAC [DIFFERENTIAL_COMPONENT_NEG_AT_MAXIMUM, DIMINDEX_1, LE_REFL, drop])
 
   let DIFFERENTIAL_COMPONENT_ZERO_AT_MAXMIN ← prove
    r"!f:real^M->real^N f' x s k.
@@ -1403,7 +1382,7 @@ def setupDVC [HolBase] (D : DerivativesDeps) (BDVA : DVA) : ExceptT String IO DV
     DISCH_THEN (LABEL_TAC "*") THEN X_GEN_TAC (← q r"h:real^M") THEN
     FIRST_X_ASSUM (STRIP_ASSUME_TAC o GEN_REWRITE_RULE I [has_derivative_at]) THEN
     (ASM_CASES_TAC (← q r"h:real^M = vec 0") THENL
-      [ASM_MESON_TAC [LINEAR_0, VEC_COMPONENT], ALL_TAC]) THEN
+      [ASM_SMT_TAC [LINEAR_0, VEC_COMPONENT], ALL_TAC]) THEN
     REMOVE_THEN "*" (fun th => tactic_of do
       pure (MP_TAC (← SPEC (← q r"x + e / norm h % h:real^M") th) THEN
             MP_TAC (← SPEC (← q r"x - e / norm h % h:real^M") th))) THEN
@@ -1566,7 +1545,7 @@ def setupDVD [HolBase] (D : DerivativesDeps) (BDVA : DVA) (BDVB : DVB) (BDVC : D
     X_GEN_TAC (← q r"c:real^1") THEN DISCH_TAC THEN ASM_REWRITE_TAC [] THEN
     MATCH_MP_TAC DIFFERENTIAL_ZERO_MAXMIN THEN MAP_EVERY EXISTS_TAC
      [← q r"f:real^1->real^1", ← q r"c:real^1", ← q r"interval(a:real^1,b)"] THEN
-    ASM_MESON_TAC [INTERVAL_OPEN_SUBSET_CLOSED, SUBSET, OPEN_INTERVAL])
+    ASM_SMT_TAC [INTERVAL_OPEN_SUBSET_CLOSED, SUBSET, OPEN_INTERVAL])
 
   let MVT ← prove
    r"!f:real^1->real^1 f' a b.
@@ -1735,7 +1714,7 @@ def setupDVD [HolBase] (D : DerivativesDeps) (BDVA : DVA) (BDVB : DVB) (BDVC : D
     SUBGOAL_THEN
       (← q r"!x y. x IN s ==> norm((f':real^M->real^M->real^N)(x) y) <= B * norm(y)")
     ASSUME_TAC THENL
-     [ASM_MESON_TAC [ONORM, has_derivative, REAL_LE_TRANS, NORM_POS_LE,
+     [ASM_SMT_TAC [ONORM, has_derivative, REAL_LE_TRANS, NORM_POS_LE,
                      REAL_LE_RMUL], ALL_TAC] THEN
     SUBGOAL_THEN
      (← q r"!u. u IN interval[vec 0,vec 1] ==> (x + drop u % (y - x) :real^M) IN s")
@@ -1845,7 +1824,7 @@ def setupDVD [HolBase] (D : DerivativesDeps) (BDVA : DVA) (BDVB : DVB) (BDVC : D
    r"!f s a c. convex s /\ a IN s /\ f a = c /\
              (!x. x IN s ==> (f has_derivative (\h. vec 0)) (at x within s))
              ==> !x. x IN s ==> f x = c"
-   (MESON_TAC [HAS_DERIVATIVE_ZERO_CONSTANT])
+   (SMT_TAC [HAS_DERIVATIVE_ZERO_CONSTANT])
 
   let HAS_DERIVATIVE_ZERO_CONNECTED_CONSTANT ← prove
    r"!f:real^M->real^N s.
@@ -1878,7 +1857,7 @@ def setupDVD [HolBase] (D : DerivativesDeps) (BDVA : DVA) (BDVB : DVB) (BDVC : D
    r"!f s a c. open s /\ connected s /\ a IN s /\ f a = c /\
              (!x. x IN s ==> (f has_derivative (\h. vec 0)) (at x))
              ==> !x. x IN s ==> f x = c"
-   (MESON_TAC [HAS_DERIVATIVE_ZERO_CONNECTED_CONSTANT])
+   (SMT_TAC [HAS_DERIVATIVE_ZERO_CONNECTED_CONSTANT])
 
   let DIFFERENTIABLE_DISCRETE_PREIMAGES ← prove
    r"!f f' s y:real^N.
@@ -2051,7 +2030,7 @@ def setupDVE [HolBase] (D : DerivativesDeps) (BDVA : DVA) (BDVB : DVB) : ExceptT
         LINEAR_CONTINUOUS_ON, OPEN_BALL, .. } := D.dg.pt.cvx.top4
   let { continuous_at, continuous_within, OPEN_INTER, OPEN_INTERIOR, .. } :=
         D.dg.pt.cvx.top5
-  let { ASM_MESON_TAC, MESON_TAC, NORM_ARITH, REAL_ARITH, REAL_ARITH_TAC,
+  let { ASM_MESON_TAC, NORM_ARITH, REAL_ARITH, REAL_ARITH_TAC,
         REAL_RAT_REDUCE_CONV, SET_TAC, VECTOR_ARITH, .. } := D.dg.pt.cvx
   let { CONVEX_CBALL, .. } := D.dg.pt.qcvx2
   let { REAL_LT_TRANS, .. } := D.dg.qsession
@@ -2186,7 +2165,7 @@ def setupDVE [HolBase] (D : DerivativesDeps) (BDVA : DVA) (BDVB : DVB) : ExceptT
       GEN_REWRITE_TAC LAND_CONV [← GSYM NORM_NEG] THEN
       REWRITE_TAC [← VECTOR_ARITH
        (← q r"--(gz:real^N - gy - (z - y)) = z - y - (gz - gy)")] THEN
-      ASM_MESON_TAC [REAL_LE_REFL, REAL_LT_TRANS],
+      ASM_SMT_TAC [REAL_LE_REFL, REAL_LT_TRANS],
       ALL_TAC] THEN
     SUBGOAL_THEN
      (← q r"?B d. &0 < B /\ &0 < d /\
@@ -2231,7 +2210,7 @@ def setupDVE [HolBase] (D : DerivativesDeps) (BDVA : DVA) (BDVB : DVB) : ExceptT
         g continuous (at (f(x))) /\ (g(f(x)) = x) /\
         open t /\ f(x) IN t /\ (!y. y IN t ==> (f(g(y)) = y))
         ==> (g has_derivative g') (at (f(x)))"
-   (MESON_TAC [HAS_DERIVATIVE_INVERSE_BASIC])
+   (SMT_TAC [HAS_DERIVATIVE_INVERSE_BASIC])
 
   let HAS_DERIVATIVE_INVERSE_DIEUDONNE ← prove
    r"!f:real^M->real^N g s.
@@ -2244,7 +2223,7 @@ def setupDVE [HolBase] (D : DerivativesDeps) (BDVA : DVA) (BDVB : DVB) : ExceptT
    (REPEAT STRIP_TAC THEN MATCH_MP_TAC HAS_DERIVATIVE_INVERSE_BASIC_X THEN
     EXISTS_TAC (← q r"f':real^M->real^N") THEN
     EXISTS_TAC (← q r"IMAGE (f:real^M->real^N) s") THEN
-    ASM_MESON_TAC [CONTINUOUS_ON_EQ_CONTINUOUS_AT, IN_IMAGE])
+    ASM_SMT_TAC [CONTINUOUS_ON_EQ_CONTINUOUS_AT, IN_IMAGE])
 
   let HAS_DERIVATIVE_INVERSE ← prove
    r"!f:real^M->real^N g f' g' s x.
@@ -2354,7 +2333,7 @@ def setupDVE [HolBase] (D : DerivativesDeps) (BDVA : DVA) (BDVB : DVB) : ExceptT
       MATCH_MP_TAC REAL_LE_TRANS THEN
       EXISTS_TAC (← q r"B * norm(z - (f:real^M->real^N) x)") THEN
       ASM_REWRITE_TAC [] THEN
-      ASM_MESON_TAC [REAL_LE_LMUL_EQ, REAL_MUL_SYM, IN_CBALL, dist, DIST_SYM],
+      ASM_SMT_TAC [REAL_LE_LMUL_EQ, REAL_MUL_SYM, IN_CBALL, dist, DIST_SYM],
       ALL_TAC] THEN
     REWRITE_TAC [IN_INTERIOR] THEN
     DISCH_THEN (fun th => tactic_of do pure (EXISTS_TAC (← q r"e / &2") THEN MP_TAC th)) THEN
@@ -2372,7 +2351,7 @@ def setupDVE [HolBase] (D : DerivativesDeps) (BDVA : DVA) (BDVB : DVB) : ExceptT
     ASM_REWRITE_TAC [NORM_NEG] THEN
     ONCE_REWRITE_TAC [REAL_MUL_SYM] THEN
     ASM_SIMP_TAC [← GSYM REAL_LE_RDIV_EQ] THEN
-    ASM_MESON_TAC [IN_CBALL, dist, NORM_SUB, REAL_LT_IMP_LE, REAL_LE_TRANS])
+    ASM_SMT_TAC [IN_CBALL, dist, NORM_SUB, REAL_LT_IMP_LE, REAL_LE_TRANS])
 
   let DIFFERENTIABLE_IMP_OPEN_MAP_GEN ← prove
    r"!f:real^M->real^N f' g' s.
@@ -2404,7 +2383,7 @@ def setupDVE [HolBase] (D : DerivativesDeps) (BDVA : DVA) (BDVB : DVB) : ExceptT
    (REPEAT STRIP_TAC THEN MATCH_MP_TAC DIFFERENTIABLE_IMP_OPEN_MAP_GEN THEN
     EXISTS_TAC (← q r"f':real^N->real^N->real^N") THEN
     ASM_SIMP_TAC [← GSYM SKOLEM_THM, RIGHT_EXISTS_IMP_THM] THEN
-    ASM_MESON_TAC [DET_MATRIX_EQ_0_RIGHT, has_derivative])
+    ASM_SMT_TAC [DET_MATRIX_EQ_0_RIGHT, has_derivative])
 
   let DIFFERENTIABLE_IMP_OPEN_MAP_ALT ← prove
    r"!f:real^N->real^N f' s t.
@@ -2432,7 +2411,7 @@ def setupDVE [HolBase] (D : DerivativesDeps) (BDVA : DVA) (BDVB : DVB) : ExceptT
    (REPEAT STRIP_TAC THEN MATCH_MP_TAC HAS_DERIVATIVE_INVERSE_BASIC_X THEN
     SUBGOAL_THEN (← q r"linear (g':real^N->real^N) /\ (g' o f' = I)")
     STRIP_ASSUME_TAC THENL
-     [ASM_MESON_TAC [has_derivative, RIGHT_INVERSE_LINEAR, LINEAR_INVERSE_LEFT],
+     [ASM_SMT_TAC [has_derivative, RIGHT_INVERSE_LINEAR, LINEAR_INVERSE_LEFT],
       ALL_TAC] THEN
     EXISTS_TAC (← q r"f':real^N->real^N") THEN
     EXISTS_TAC (← q r"interior (IMAGE (f:real^N->real^N) s)") THEN
@@ -2440,16 +2419,16 @@ def setupDVE [HolBase] (D : DerivativesDeps) (BDVA : DVA) (BDVB : DVB) : ExceptT
      [ALL_TAC,
       ASM_SIMP_TAC [],
       REWRITE_TAC [OPEN_INTERIOR],
-      ASM_MESON_TAC [INTERIOR_OPEN, SUSSMANN_OPEN_MAPPING, LINEAR_INVERSE_LEFT,
+      ASM_SMT_TAC [INTERIOR_OPEN, SUSSMANN_OPEN_MAPPING, LINEAR_INVERSE_LEFT,
                      SUBSET_REFL, has_derivative],
-      ASM_MESON_TAC [IN_IMAGE, SUBSET, INTERIOR_SUBSET]] THEN
+      ASM_SMT_TAC [IN_IMAGE, SUBSET, INTERIOR_SUBSET]] THEN
     REWRITE_TAC [continuous_at] THEN
     X_GEN_TAC (← q r"e:real") THEN DISCH_TAC THEN
     SUBGOAL_THEN
      (← q r"!t. t SUBSET s /\ x IN interior(t)
           ==> (f:real^N->real^N)(x) IN interior(IMAGE f t)")
     MP_TAC THENL
-     [ASM_MESON_TAC [SUSSMANN_OPEN_MAPPING, LINEAR_INVERSE_LEFT, has_derivative],
+     [ASM_SMT_TAC [SUSSMANN_OPEN_MAPPING, LINEAR_INVERSE_LEFT, has_derivative],
       ALL_TAC] THEN
     DISCH_THEN (MP_TAC o SPEC (← q r"ball(x:real^N,e) INTER s")) THEN ANTS_TAC THENL
      [ASM_SIMP_TAC [IN_INTER, OPEN_BALL, INTERIOR_OPEN, OPEN_INTER,
@@ -2470,12 +2449,7 @@ def setupDVE [HolBase] (D : DerivativesDeps) (BDVA : DVA) (BDVB : DVB) : ExceptT
         (f has_derivative f') (at (g y)) /\ (f' o g' = I) /\
         f(g y) = y
         ==> (g has_derivative g') (at y)"
-   (REPEAT STRIP_TAC THEN
-    FIRST_ASSUM (fun th => tactic_of do
-      pure (GEN_REWRITE_TAC (RAND_CONV o RAND_CONV) [← SYM th])) THEN
-    MATCH_MP_TAC HAS_DERIVATIVE_INVERSE_STRONG THEN
-    MAP_EVERY EXISTS_TAC [← q r"f':real^N->real^N", ← q r"s:real^N->bool"] THEN
-    ASM_REWRITE_TAC [])
+   (SMT_TAC [HAS_DERIVATIVE_INVERSE_STRONG])
 
   let HAS_DERIVATIVE_INVERSE_ON ← prove
    r"!f:real^N->real^N s.
@@ -2483,11 +2457,7 @@ def setupDVE [HolBase] (D : DerivativesDeps) (BDVA : DVA) (BDVB : DVB) : ExceptT
         (!x. x IN s ==> (f has_derivative f'(x)) (at x) /\ (g(f(x)) = x) /\
                         (f'(x) o g'(x) = I))
         ==> !x. x IN s ==> (g has_derivative g'(x)) (at (f(x)))"
-   (REPEAT STRIP_TAC THEN MATCH_MP_TAC HAS_DERIVATIVE_INVERSE_STRONG THEN
-    EXISTS_TAC (← q r"(f':real^N->real^N->real^N) x") THEN
-    EXISTS_TAC (← q r"s:real^N->bool") THEN
-    ASM_MESON_TAC [CONTINUOUS_ON_EQ_CONTINUOUS_AT,
-                   DIFFERENTIABLE_IMP_CONTINUOUS_AT, differentiable])
+   (SMT_TAC [CONTINUOUS_ON_EQ_CONTINUOUS_AT, DIFFERENTIABLE_IMP_CONTINUOUS_AT, HAS_DERIVATIVE_INVERSE_STRONG, differentiable])
 
   pure { HAS_DERIVATIVE_INVERSE_WITHIN, HAS_DERIVATIVE_INVERSE_BASIC,
          HAS_DERIVATIVE_INVERSE_BASIC_X, HAS_DERIVATIVE_INVERSE_DIEUDONNE,
@@ -2534,7 +2504,7 @@ def setupDVF [HolBase] (D : DerivativesDeps) (BDVA : DVA) (BDVB : DVB) (BDVD : D
   let { EVENTUALLY_SEQUENTIALLY, TRIVIAL_LIMIT_SEQUENTIALLY, .. } := D.dg.pt.cvx.met
   let { LIM_ADD, LIM_CMUL, LIM_CONST, LIM_SEQUENTIALLY, LIM_SUB, LIM_UNIQUE, .. } :=
         D.dg.pt.cvx.top4
-  let { ARITH_RULE, ASM_ARITH_TAC, ASM_MESON_TAC, MESON_TAC, REAL_ARITH, REAL_ARITH_TAC,
+  let { ARITH_RULE, ASM_ARITH_TAC, MESON_TAC, REAL_ARITH, REAL_ARITH_TAC,
         VECTOR_ARITH, VECTOR_ARITH_TAC, .. } := D.dg.pt.cvx
   let { NORM_TRIANGLE_LT, .. } := D.dg.pt.qvec
   let { REAL_LT_TRANS, .. } := D.dg.qsession
@@ -2599,7 +2569,7 @@ def setupDVF [HolBase] (D : DerivativesDeps) (BDVA : DVA) (BDVB : DVB) (BDVD : D
                                      (f m y - f n y))
                                  <= e * norm(x - y)")
      [MATCH_MP_TAC HAS_DERIVATIVE_SEQUENCE_LIPSCHITZ THEN
-      ASM_REWRITE_TAC [] THEN ASM_MESON_TAC []] THEN
+      ASM_REWRITE_TAC [] THEN ASM_SMT_TAC []] THEN
     SUBGOAL_THEN
      (← q r"?g:real^M->real^N. !x. x IN s ==> ((\n. f n x) --> g x) sequentially")
     MP_TAC THENL
@@ -2651,7 +2621,7 @@ def setupDVF [HolBase] (D : DerivativesDeps) (BDVA : DVA) (BDVB : DVB) (BDVD : D
       ASM_SIMP_TAC [SEQUENTIALLY, LIM_SUB, LIM_CONST] THEN EXISTS_TAC (← q r"N:num") THEN
       ONCE_REWRITE_TAC [← VECTOR_ARITH
        (← q r"(x - y) - (u - v) = (x - u) - (y -  v):real^N")] THEN
-      REWRITE_TAC [← GSYM GE]  THEN ASM_MESON_TAC []] THEN
+      REWRITE_TAC [← GSYM GE]  THEN ASM_SMT_TAC []] THEN
     CONJ_TAC THENL
      [HolCore.Tactics.SUBGOAL_TAC HolBase.B "D"
       (← q r"!u. ((\n. (f':num->real^M->real^M->real^N) n x u) --> g' x u) sequentially")
@@ -2703,9 +2673,9 @@ def setupDVF [HolBase] (D : DerivativesDeps) (BDVA : DVA) (BDVB : DVB) (BDVD : D
     EXISTS_TAC (← q r"d1:real") THEN ASM_REWRITE_TAC [] THEN X_GEN_TAC (← q r"y:real^M") THEN
     DISCH_TAC THEN REMOVE_THEN "D2" (MP_TAC o SPEC (← q r"y:real^M")) THEN
     REMOVE_THEN "D1" (MP_TAC o SPEC (← q r"y:real^M")) THEN ANTS_TAC THENL
-     [ASM_MESON_TAC [REAL_LT_TRANS, NORM_SUB], ALL_TAC] THEN
+     [ASM_SMT_TAC [REAL_LT_TRANS, NORM_SUB], ALL_TAC] THEN
     FIRST_X_ASSUM (MP_TAC o SPEC (← q r"y:real^M")) THEN ANTS_TAC THENL
-     [ASM_MESON_TAC [REAL_LT_TRANS, NORM_SUB], ALL_TAC] THEN
+     [ASM_SMT_TAC [REAL_LT_TRANS, NORM_SUB], ALL_TAC] THEN
     MATCH_MP_TAC (← REAL_ARITH
      (← q r"d <= a + b + c
       ==> a <= e / &3 * n ==> b <= e / &3 * n ==> c <= e / &3 * n
@@ -2960,7 +2930,7 @@ def setupDVG [HolBase] (D : DerivativesDeps) (BDVA : DVA) (BDVB : DVB) : ExceptT
         f differentiable_on s /\ g differentiable_on s /\ bilinear h
         ==> (\x. h (f x) (g x)) differentiable_on s"
    (REWRITE_TAC [differentiable_on] THEN
-    MESON_TAC [BILINEAR_DIFFERENTIABLE_WITHIN_COMPOSE])
+    SMT_TAC [BILINEAR_DIFFERENTIABLE_WITHIN_COMPOSE])
 
   let DIFFERENTIABLE_AT_LIFT_DOT2 ← prove
    r"!f:real^M->real^N g x.
@@ -3216,7 +3186,7 @@ def setupDVH [HolBase] (D : DerivativesDeps) (BDVA : DVA) (BDVB : DVB) : ExceptT
          (← q r"!a y. (f':real^M->real^M->real^N) x (a % y) = a % f' x y")
         (fun th => REWRITE_TAC [th]) THENL
          [REPEAT GEN_TAC THEN MATCH_MP_TAC LINEAR_CMUL THEN
-          ASM_MESON_TAC [has_derivative],
+          ASM_SMT_TAC [has_derivative],
           REWRITE_TAC [← VECTOR_ARITH (← q r"x - (y + z):real^N = x - y - z")] THEN
           REWRITE_TAC [REAL_MUL_RID, VECTOR_SUB_LDISTRIB] THEN
           ASM_SIMP_TAC [VECTOR_MUL_ASSOC, REAL_MUL_LINV, REAL_LT_IMP_NZ] THEN
@@ -3558,7 +3528,7 @@ def setupDVI [HolBase] (D : DerivativesDeps) (BDVA : DVA) (BDVB : DVB) (BDVD : D
       MP_TAC THENL
        [REPEAT STRIP_TAC THEN
         W (MP_TAC o PART_MATCH (rand o rand) MATRIX_INVERTIBLE o snd) THEN
-        REWRITE_TAC [INVERTIBLE_DET_NZ] THEN ASM_MESON_TAC [has_derivative],
+        REWRITE_TAC [INVERTIBLE_DET_NZ] THEN ASM_SMT_TAC [has_derivative],
         GEN_REWRITE_TAC (LAND_CONV o ONCE_DEPTH_CONV) [RIGHT_IMP_EXISTS_THM]] THEN
       REWRITE_TAC [LEFT_IMP_EXISTS_THM, SKOLEM_THM] THEN
       X_GEN_TAC (← q r"g':real^N->real^N->real^N") THEN
@@ -3608,7 +3578,7 @@ def setupDVI [HolBase] (D : DerivativesDeps) (BDVA : DVA) (BDVB : DVB) (BDVD : D
             ASM_SIMP_TAC []] THEN
           MATCH_MP_TAC DIFFERENTIABLE_IMP_CONTINUOUS_ON THEN
           ASM_SIMP_TAC [DIFFERENTIABLE_ON_EQ_DIFFERENTIABLE_AT] THEN
-          REWRITE_TAC [FORALL_IN_IMAGE] THEN ASM_MESON_TAC [differentiable]]] THEN
+          REWRITE_TAC [FORALL_IN_IMAGE] THEN ASM_SMT_TAC [differentiable]]] THEN
       SUBGOAL_THEN (← q r"(f:real^N->real^N) continuous_on s") ASSUME_TAC THENL
        [MATCH_MP_TAC DIFFERENTIABLE_IMP_CONTINUOUS_ON THEN
         ASM_SIMP_TAC [DIFFERENTIABLE_ON_EQ_DIFFERENTIABLE_AT] THEN
@@ -3630,7 +3600,7 @@ def setupDVI [HolBase] (D : DerivativesDeps) (BDVA : DVA) (BDVB : DVB) (BDVD : D
         CONJ_TAC THENL [ASM_MESON_TAC [CONTINUOUS_ON_SUBSET], ALL_TAC] THEN
         ASM_SIMP_TAC [INTERIOR_OPEN] THEN
         MATCH_MP_TAC DIFFERENTIABLE_IMP_OPEN_MAP THEN
-        ASM_MESON_TAC [SUBSET, CLOSURE_SUBSET],
+        ASM_SMT_TAC [SUBSET, CLOSURE_SUBSET],
         ALL_TAC] THEN
       SUBGOAL_THEN
        (← q r"!e a b. &0 < e /\ a IN s /\ norm((f:real^N->real^N) a - b) <= e
@@ -3697,7 +3667,7 @@ def setupDVI [HolBase] (D : DerivativesDeps) (BDVA : DVA) (BDVB : DVB) (BDVD : D
           MAP_EVERY EXISTS_TAC
            [← q r"vec 0:real^N", ← q r"d / &2", ← q r"d / &2", ← q r"c:real^N->bool"] THEN
           ASM_REWRITE_TAC [REAL_HALF] THEN REPEAT CONJ_TAC THENL
-           [ASM_SIMP_TAC [VECTOR_SUB_REFL] THEN ASM_MESON_TAC [LINEAR_0],
+           [ASM_SIMP_TAC [VECTOR_SUB_REFL] THEN ASM_SMT_TAC [LINEAR_0],
             EXPAND_TAC "c" THEN REWRITE_TAC [CONNECTED_COMPONENT_IN_COMPONENTS] THEN
             ASM_REWRITE_TAC [IN_ELIM_THM, CENTRE_IN_BALL],
             MAP_EVERY X_GEN_TAC [← q r"z:real^N", ← q r"t:real"] THEN
@@ -3723,14 +3693,14 @@ def setupDVI [HolBase] (D : DerivativesDeps) (BDVA : DVA) (BDVB : DVB) (BDVD : D
                             ← q r"c:real^N->bool"] EXISTS_COMPONENT_SUPERSET) THEN
           ANTS_TAC THENL
            [REWRITE_TAC [CONJ_ASSOC] THEN
-            CONJ_TAC THENL [ALL_TAC, ASM_MESON_TAC [IN_COMPONENTS_CONNECTED]] THEN
+            CONJ_TAC THENL [ALL_TAC, ASM_SMT_TAC [IN_COMPONENTS_CONNECTED]] THEN
             MATCH_MP_TAC (← SET_RULE
              (← q r"~(c = {}) /\ c SUBSET s ==> c SUBSET s /\ ~(s = {})")) THEN
-            CONJ_TAC THENL [ASM_MESON_TAC [IN_COMPONENTS_NONEMPTY], ALL_TAC] THEN
+            CONJ_TAC THENL [ASM_SMT_TAC [IN_COMPONENTS_NONEMPTY], ALL_TAC] THEN
             FIRST_X_ASSUM (MP_TAC o MATCH_MP IN_COMPONENTS_SUBSET) THEN
             MP_TAC (← ISPECL [← q r"b:real^N", ← q r"e:real", ← q r"e0:real"] SUBSET_BALL) THEN
-            ASM SET_TAC [],
-            MATCH_MP_TAC MONO_EXISTS THEN ASM SET_TAC []]] THEN
+            ASM_SMT_TAC [],
+            MATCH_MP_TAC MONO_EXISTS THEN ASM_SMT_TAC []]] THEN
         SUBGOAL_THEN (← q r"&0 < e") ASSUME_TAC THENL
          [EXPAND_TAC "e" THEN REWRITE_TAC [NORM_POS_LT, VECTOR_SUB_EQ] THEN
           ASM_REWRITE_TAC [],
@@ -3739,7 +3709,7 @@ def setupDVI [HolBase] (D : DerivativesDeps) (BDVA : DVA) (BDVB : DVB) (BDVD : D
         SUBGOAL_THEN (← q r"(f':real^N->real^N->real^N) a h = f a - b") ASSUME_TAC THENL
          [EXPAND_TAC "h" THEN
           RULE_ASSUM_TAC (REWRITE_RULE [o_THM, I_THM, FUN_EQ_THM]) THEN
-          ASM SET_TAC [],
+          ASM_SMT_TAC [],
           UNDISCH_THEN (← q r"(g':real^N->real^N->real^N) a (f a - b) = h")
            (K ALL_TAC) THEN
           EXISTS_TAC (← q r"h:real^N") THEN ASM_REWRITE_TAC []] THEN
@@ -3783,7 +3753,7 @@ def setupDVI [HolBase] (D : DerivativesDeps) (BDVA : DVA) (BDVB : DVB) (BDVD : D
          [SUBGOAL_THEN (← q r"(p':real^N->real^N->real^1) a continuous_on UNIV")
           MP_TAC THENL
            [MATCH_MP_TAC LINEAR_CONTINUOUS_ON THEN
-            ASM_MESON_TAC [has_derivative],
+            ASM_SMT_TAC [has_derivative],
             ASM_SIMP_TAC [CONTINUOUS_ON_EQ_CONTINUOUS_AT, OPEN_UNIV, IN_UNIV]] THEN
           DISCH_THEN (MP_TAC o SPEC (← q r"h:real^N")) THEN
           REWRITE_TAC [continuous_at] THEN
@@ -3915,7 +3885,7 @@ def setupDVI [HolBase] (D : DerivativesDeps) (BDVA : DVA) (BDVB : DVB) (BDVD : D
         MAP_EVERY EXISTS_TAC [← q r"min (e0 / &2) e1:real", ← q r"&1 / (&4 * B)"] THEN
         ASM_SIMP_TAC [REAL_LT_MIN, REAL_LT_DIV, ← REAL_ARITH (← q r"&0 < &2 /\ &0 < &4"),
                       REAL_LT_MUL, REAL_LT_01, CBALL_MIN_INTER, IN_INTER] THEN
-        CONJ_TAC THENL [ASM SET_TAC [], X_GEN_TAC (← q r"y:real^N")] THEN
+        CONJ_TAC THENL [ASM_SMT_TAC [], X_GEN_TAC (← q r"y:real^N")] THEN
         REWRITE_TAC [IN_CBALL, dist] THEN STRIP_TAC THEN
         FIRST_ASSUM (MP_TAC o MATCH_MP (← NORM_ARITH
          (← q r"norm(x - y:real^N) <= e / &2 ==> &0 < e ==> norm(y - x) < e"))) THEN
@@ -3948,10 +3918,10 @@ def setupDVI [HolBase] (D : DerivativesDeps) (BDVA : DVA) (BDVB : DVB) (BDVD : D
         ASM_REWRITE_TAC [LEFT_IMP_EXISTS_THM] THEN
         MAP_EVERY X_GEN_TAC [← q r"p:real", ← q r"d:real"] THEN STRIP_TAC THEN
         SUBGOAL_THEN (← q r"linear((g':real^N->real^N->real^N) x)") MP_TAC THENL
-         [ASM_MESON_TAC [], DISCH_THEN (MP_TAC o MATCH_MP LINEAR_BOUNDED_POS)] THEN
+         [ASM_SMT_TAC [], DISCH_THEN (MP_TAC o MATCH_MP LINEAR_BOUNDED_POS)] THEN
         DISCH_THEN (X_CHOOSE_THEN (← q r"B:real") STRIP_ASSUME_TAC) THEN
         SUBGOAL_THEN (← q r"(f has_derivative (f':real^N->real^N->real^N) x) (at x)")
-        MP_TAC THENL [ASM_MESON_TAC [], REWRITE_TAC [HAS_DERIVATIVE_AT_ALT]] THEN
+        MP_TAC THENL [ASM_SMT_TAC [], REWRITE_TAC [HAS_DERIVATIVE_AT_ALT]] THEN
         DISCH_THEN (CONJUNCTS_THEN2 ASSUME_TAC
          (MP_TAC o SPEC (← q r"d * e / &2 / B:real"))) THEN
         ASM_SIMP_TAC [REAL_LT_MUL, REAL_LT_DIV, REAL_HALF] THEN
@@ -3969,7 +3939,7 @@ def setupDVI [HolBase] (D : DerivativesDeps) (BDVA : DVA) (BDVB : DVB) (BDVD : D
           MATCH_MP_TAC REAL_EQ_IMP_LE THEN ASM_SIMP_TAC [LINEAR_SUB] THEN
           AP_TERM_TAC THEN CONV_TAC (fun t => VECTOR_ARITH t),
           REMOVE_THEN "*" (MP_TAC o SPEC (← q r"z:real^N"))] THEN
-        ANTS_TAC THENL [ASM_MESON_TAC [NORM_SUB], ASM_REWRITE_TAC []] THEN
+        ANTS_TAC THENL [ASM_SMT_TAC [NORM_SUB], ASM_REWRITE_TAC []] THEN
         ABBREV_TAC (← q r"eta = b - (f:real^N->real^N) x - f' x (z - x)") THEN
         DISCH_TAC THEN TRANS_TAC REAL_LET_TRANS (← q r"B * norm(eta:real^N)") THEN
         ASM_REWRITE_TAC [] THEN ONCE_REWRITE_TAC [REAL_MUL_SYM] THEN
@@ -4036,12 +4006,12 @@ def setupDVI [HolBase] (D : DerivativesDeps) (BDVA : DVA) (BDVB : DVB) (BDVD : D
        [REWRITE_TAC [← SET_RULE (← q r"~({f x | P x} = {}) <=> ?x. P x")] THEN
         EXISTS_TAC (← q r"cball(x:real^N,r')") THEN
         REWRITE_TAC [SUBSET_REFL, COMPACT_CBALL, CONNECTED_CBALL] THEN
-        ASM_MESON_TAC [BALL_SUBSET_CBALL, SUBSET_CBALL, REAL_LT_IMP_LE, SUBSET],
+        ASM_SMT_TAC [BALL_SUBSET_CBALL, SUBSET_CBALL, REAL_LT_IMP_LE, SUBSET],
         EXISTS_TAC (← q r"&0") THEN X_GEN_TAC (← q r"k:real^N->bool") THEN STRIP_TAC THEN
         MATCH_MP_TAC REAL_LE_SUP THEN
         REWRITE_TAC [EXISTS_IN_GSPEC, FORALL_IN_GSPEC, NORM_POS_LE] THEN
         REWRITE_TAC [LEFT_EXISTS_AND_THM, RIGHT_EXISTS_AND_THM] THEN
-        CONJ_TAC THENL [ASM_MESON_TAC [], ALL_TAC] THEN
+        CONJ_TAC THENL [ASM_SMT_TAC [], ALL_TAC] THEN
         MP_TAC (← ISPECL [← q r"f:real^N->real^N", ← q r"k:real^N->bool"]
           COMPACT_CONTINUOUS_IMAGE) THEN
         ASM_REWRITE_TAC [] THEN ANTS_TAC THENL
@@ -4074,14 +4044,14 @@ def setupDVI [HolBase] (D : DerivativesDeps) (BDVA : DVA) (BDVB : DVB) (BDVD : D
         MP_TAC (← ISPECL [← q r"k:num->real^N->bool", ← q r"cball(x:real^N,r)"]
           COMPACT_HAUSDIST) THEN
         ASM_REWRITE_TAC [COMPACT_CBALL] THEN
-        ANTS_TAC THENL [ASM SET_TAC [], REWRITE_TAC [NOT_FORALL_THM]] THEN
+        ANTS_TAC THENL [ASM_SMT_TAC [], REWRITE_TAC [NOT_FORALL_THM]] THEN
         GEN_REWRITE_TAC LAND_CONV [SWAP_EXISTS_THM] THEN
         MATCH_MP_TAC MONO_EXISTS THEN X_GEN_TAC (← q r"c:real^N->bool") THEN
         DISCH_THEN (X_CHOOSE_THEN (← q r"q:num->num") STRIP_ASSUME_TAC) THEN
         ASM_REWRITE_TAC [NOT_IMP, ← GSYM CONJ_ASSOC] THEN CONJ_TAC THENL
          [MATCH_MP_TAC CONNECTED_HAUSDIST_LIMIT THEN
           EXISTS_TAC (← q r"(k:num->real^N->bool) o (q:num->num)") THEN
-          ASM_SIMP_TAC [o_THM, COMPACT_IMP_BOUNDED] THEN ASM SET_TAC [],
+          ASM_SIMP_TAC [o_THM, COMPACT_IMP_BOUNDED] THEN ASM_SMT_TAC [],
           ALL_TAC] THEN
         REWRITE_TAC [CONJ_ASSOC] THEN CONJ_TAC THENL
          [REWRITE_TAC [← SET_RULE (← q r"a IN s /\ b IN s <=> {a,b} SUBSET s")] THEN
@@ -4095,7 +4065,7 @@ def setupDVI [HolBase] (D : DerivativesDeps) (BDVA : DVA) (BDVB : DVB) (BDVD : D
            (← q r"(f:real^N->real^N) uniformly_continuous_on cball (x,r)")
           MP_TAC THENL
            [MATCH_MP_TAC COMPACT_UNIFORMLY_CONTINUOUS THEN
-            REWRITE_TAC [COMPACT_CBALL] THEN ASM_MESON_TAC [CONTINUOUS_ON_SUBSET],
+            REWRITE_TAC [COMPACT_CBALL] THEN ASM_SMT_TAC [CONTINUOUS_ON_SUBSET],
             REWRITE_TAC [HAUSDIST_UNIFORMLY_CONTINUOUS_ON]] THEN
           DISCH_THEN (MP_TAC o SPEC (← q r"a / &2")) THEN ASM_REWRITE_TAC [REAL_HALF] THEN
           DISCH_THEN (X_CHOOSE_THEN (← q r"de:real") STRIP_ASSUME_TAC) THEN
@@ -4124,7 +4094,7 @@ def setupDVI [HolBase] (D : DerivativesDeps) (BDVA : DVA) (BDVB : DVB) (BDVD : D
               MATCH_MP (← REAL_ARITH (← q r"x < a ==> y <= x ==> y <= a"))) THEN
             MATCH_MP_TAC REAL_LE_INV2 THEN
             REWRITE_TAC [← REAL_ARITH (← q r"&0 < &n + &1"), REAL_LE_RADD] THEN
-            ASM_MESON_TAC [MONOTONE_BIGGER, REAL_OF_NUM_LE],
+            ASM_SMT_TAC [MONOTONE_BIGGER, REAL_OF_NUM_LE],
             MATCH_MP_TAC (← REAL_ARITH
              (← q r"abs(x - y) <= h
               ==> x < e + a / &2 ==> h < a / &2 ==> y <= a + e"))] THEN
@@ -4162,12 +4132,12 @@ def setupDVI [HolBase] (D : DerivativesDeps) (BDVA : DVA) (BDVB : DVB) (BDVD : D
             ONCE_REWRITE_TAC [HAUSDIST_SYM]] THEN
           ASM_SIMP_TAC [FUN_IN_IMAGE, IMAGE_EQ_EMPTY] THEN
           REPEAT CONJ_TAC THEN
-          (MATCH_MP_TAC COMPACT_IMP_BOUNDED ORELSE ASM SET_TAC []) THEN
+          (MATCH_MP_TAC COMPACT_IMP_BOUNDED ORELSE ASM_SMT_TAC []) THEN
           MATCH_MP_TAC COMPACT_CONTINUOUS_IMAGE THEN
-          ASM_MESON_TAC [CONTINUOUS_ON_SUBSET, SUBSET_TRANS]],
+          ASM_SMT_TAC [CONTINUOUS_ON_SUBSET, SUBSET_TRANS]],
         ALL_TAC] THEN
       SUBGOAL_THEN (← q r"~(k:real^N->bool = {})") ASSUME_TAC THENL
-       [ASM SET_TAC [], ALL_TAC] THEN
+       [ASM_SMT_TAC [], ALL_TAC] THEN
       MP_TAC (← ISPEC (← q r"{norm((f:real^N->real^N) z - b) | z IN k}") SUP) THEN
       ASM_REWRITE_TAC [NOT_IMP, EXISTS_IN_GSPEC, FORALL_IN_GSPEC] THEN
       REPEAT CONJ_TAC THENL
@@ -4190,9 +4160,9 @@ def setupDVI [HolBase] (D : DerivativesDeps) (BDVA : DVA) (BDVB : DVB) (BDVD : D
           REWRITE_TAC [NOT_IMP, ← GSYM INFINITE] THEN CONJ_TAC THENL
            [MATCH_MP_TAC DIFFERENTIABLE_FINITE_PREIMAGES THEN
             EXISTS_TAC (← q r"f':real^N->real^N->real^N") THEN
-            ASM_REWRITE_TAC [] THEN CONJ_TAC THENL [ALL_TAC, ASM SET_TAC []] THEN
+            ASM_REWRITE_TAC [] THEN CONJ_TAC THENL [ALL_TAC, ASM_SMT_TAC []] THEN
             REPEAT STRIP_TAC THEN
-            MATCH_MP_TAC HAS_DERIVATIVE_AT_WITHIN THEN ASM SET_TAC [],
+            MATCH_MP_TAC HAS_DERIVATIVE_AT_WITHIN THEN ASM_SMT_TAC [],
             ASM_SIMP_TAC [CONNECTED_INFINITE_IFF_CARD_EQ,
                           CONNECTED_CARD_EQ_IFF_NONTRIVIAL] THEN
             ASM SET_TAC []],
@@ -4234,7 +4204,7 @@ def setupDVI [HolBase] (D : DerivativesDeps) (BDVA : DVA) (BDVB : DVB) (BDVD : D
         REWRITE_TAC [IN_SPHERE, dist] THEN X_GEN_TAC (← q r"z:real^N") THEN
         ONCE_REWRITE_TAC [NORM_SUB] THEN STRIP_TAC THEN
         SUBGOAL_THEN (← q r"d * r <= norm((f:real^N->real^N) z - w)") MP_TAC THENL
-         [ASM_MESON_TAC [], REWRITE_TAC [REAL_NOT_LE]] THEN
+         [ASM_SMT_TAC [], REWRITE_TAC [REAL_NOT_LE]] THEN
         MATCH_MP_TAC (← NORM_ARITH
          (← q r"!fz1. e <= &2 / &3 * dr /\ norm(fz - fz1) <= e /\
                 dist(fx,fz1) < dr / &3
@@ -4257,10 +4227,10 @@ def setupDVI [HolBase] (D : DerivativesDeps) (BDVA : DVA) (BDVB : DVB) (BDVD : D
       SUBGOAL_THEN (← q r"!u. u IN U ==> u SUBSET ball(x:real^N,r)") ASSUME_TAC THENL
        [EXPAND_TAC "U" THEN REWRITE_TAC [IN_ELIM_THM] THEN REPEAT STRIP_TAC THEN
         FIRST_X_ASSUM MATCH_MP_TAC THEN ASM_REWRITE_TAC [] THEN REPEAT STRIP_TAC
-        THENL [ASM_MESON_TAC [IN_COMPONENTS_CONNECTED], ALL_TAC] THEN
+        THENL [ASM_SMT_TAC [IN_COMPONENTS_CONNECTED], ALL_TAC] THEN
         FIRST_ASSUM (ASSUME_TAC o MATCH_MP IN_COMPONENTS_SUBSET) THEN
         REWRITE_TAC [← GSYM (← ONCE_REWRITE_RULE [DIST_SYM] dist), ← GSYM IN_CBALL] THEN
-        MATCH_MP_TAC (← REWRITE_RULE [SUBSET] BALL_SUBSET_CBALL) THEN ASM SET_TAC [],
+        MATCH_MP_TAC (← REWRITE_RULE [SUBSET] BALL_SUBSET_CBALL) THEN ASM_SMT_TAC [],
         ALL_TAC] THEN
       SUBGOAL_THEN
        (← q r"!u z. u IN U /\ z IN frontier u ==> (f:real^N->real^N) z IN sphere(b,e)")
@@ -4280,12 +4250,12 @@ def setupDVI [HolBase] (D : DerivativesDeps) (BDVA : DVA) (BDVB : DVB) (BDVD : D
           MATCH_MP_TAC (← SET_RULE (← q r"IMAGE f s SUBSET t ==> z IN s ==> f z IN t")) THEN
           MATCH_MP_TAC IMAGE_CLOSURE_SUBSET THEN
           REWRITE_TAC [CLOSED_CBALL] THEN CONJ_TAC THENL
-           [ASM_MESON_TAC [CONTINUOUS_ON_SUBSET],
+           [ASM_SMT_TAC [CONTINUOUS_ON_SUBSET],
             FIRST_X_ASSUM (MP_TAC o MATCH_MP IN_COMPONENTS_SUBSET) THEN
             MP_TAC (← ISPECL [← q r"b:real^N", ← q r"e:real"] BALL_SUBSET_CBALL) THEN
             SET_TAC []],
           SUBGOAL_THEN (← q r"(z:real^N) IN s") ASSUME_TAC THENL
-           [RULE_ASSUM_TAC (REWRITE_RULE [frontier]) THEN ASM SET_TAC [],
+           [RULE_ASSUM_TAC (REWRITE_RULE [frontier]) THEN ASM_SMT_TAC [],
             ALL_TAC] THEN
           SUBGOAL_THEN (← q r"(z:real^N) IN closure u") MP_TAC THENL
            [RULE_ASSUM_TAC (REWRITE_RULE [frontier, IN_DIFF]) THEN ASM_REWRITE_TAC [],
@@ -4296,7 +4266,7 @@ def setupDVI [HolBase] (D : DerivativesDeps) (BDVA : DVA) (BDVB : DVB) (BDVD : D
            (← q r"z IN UNIONS(components
                {x | x IN s /\ (f:real^N->real^N) x IN ball (b,e)})")
           MP_TAC THENL
-           [REWRITE_TAC [← GSYM UNIONS_COMPONENTS] THEN ASM SET_TAC [],
+           [REWRITE_TAC [← GSYM UNIONS_COMPONENTS] THEN ASM_SMT_TAC [],
             REWRITE_TAC [IN_UNIONS, LEFT_IMP_EXISTS_THM]] THEN
           X_GEN_TAC (← q r"u':real^N->bool") THEN STRIP_TAC THEN
           SUBGOAL_THEN (← q r"open(u:real^N->bool) /\ open(u':real^N->bool)")
@@ -4313,7 +4283,7 @@ def setupDVI [HolBase] (D : DerivativesDeps) (BDVA : DVA) (BDVB : DVB) (BDVD : D
           ASM_SIMP_TAC [OPEN_IN_OPEN_EQ, OPEN_UNION, SUBSET_UNION] THEN
           DISCH_THEN (MP_TAC o (fun th => do pure (← EQ_IMP_RULE th).2)) THEN
           ANTS_TAC THENL [ALL_TAC, ASM SET_TAC []] THEN
-          REWRITE_TAC [DISJOINT] THEN ASM_MESON_TAC [COMPONENTS_NONOVERLAP]],
+          REWRITE_TAC [DISJOINT] THEN ASM_SMT_TAC [COMPONENTS_NONOVERLAP]],
         ALL_TAC] THEN
       SUBGOAL_THEN
        (← q r"!u. u IN U ==> ~(u INTER {x | x IN s /\ (f:real^N->real^N) x = b} = {})")
@@ -4334,7 +4304,7 @@ def setupDVI [HolBase] (D : DerivativesDeps) (BDVA : DVA) (BDVB : DVB) (BDVD : D
          [← q r"u:real^N->bool", ← q r"ball(b:real^N,e)"]) THEN
         ASM_REWRITE_TAC [OPEN_BALL, CONNECTED_BALL, NOT_IMP] THEN
         REPEAT CONJ_TAC THENL
-         [ASM_MESON_TAC [BOUNDED_SUBSET, BOUNDED_BALL],
+         [ASM_SMT_TAC [BOUNDED_SUBSET, BOUNDED_BALL],
           FIRST_X_ASSUM (MATCH_MP_TAC o MATCH_MP (← REWRITE_RULE [IMP_CONJ_ALT]
             OPEN_COMPONENTS)) THEN
           MATCH_MP_TAC CONTINUOUS_OPEN_PREIMAGE THEN
@@ -4355,8 +4325,8 @@ def setupDVI [HolBase] (D : DerivativesDeps) (BDVA : DVA) (BDVB : DVB) (BDVD : D
          [MATCH_MP_TAC DIFFERENTIABLE_FINITE_PREIMAGES THEN
           EXISTS_TAC (← q r"f':real^N->real^N->real^N") THEN
           REWRITE_TAC [COMPACT_CBALL] THEN
-          CONJ_TAC THENL [REPEAT STRIP_TAC, ASM SET_TAC []] THEN
-          MATCH_MP_TAC HAS_DERIVATIVE_AT_WITHIN THEN ASM SET_TAC [],
+          CONJ_TAC THENL [REPEAT STRIP_TAC, ASM_SMT_TAC []] THEN
+          MATCH_MP_TAC HAS_DERIVATIVE_AT_WITHIN THEN ASM_SMT_TAC [],
           MATCH_MP_TAC (← REWRITE_RULE [IMP_CONJ_ALT] CARD_LE_FINITE)] THEN
         MATCH_MP_TAC CARD_LE_RELATIONAL_FULL THEN
         EXISTS_TAC (← q r"(IN):real^N->(real^N->bool)->bool") THEN
@@ -4375,7 +4345,7 @@ def setupDVI [HolBase] (D : DerivativesDeps) (BDVA : DVA) (BDVB : DVB) (BDVD : D
        [REWRITE_TAC [SUBSET, UNIONS_GSPEC, IN_ELIM_THM] THEN
         X_GEN_TAC (← q r"a:real^N") THEN DISCH_TAC THEN
         SUBGOAL_THEN (← q r"(a:real^N) IN s") ASSUME_TAC THENL
-         [ASM SET_TAC [], ALL_TAC] THEN
+         [ASM_SMT_TAC [], ALL_TAC] THEN
         REMOVE_THEN "L7" (MP_TAC o SPECL [← q r"e:real", ← q r"a:real^N", ← q r"b:real^N"]) THEN
         ASM_SIMP_TAC [LEFT_IMP_EXISTS_THM] THEN
         MAP_EVERY X_GEN_TAC
@@ -4389,7 +4359,7 @@ def setupDVI [HolBase] (D : DerivativesDeps) (BDVA : DVA) (BDVB : DVB) (BDVD : D
         ALL_TAC] THEN
       ASM_CASES_TAC (← q r"U:(real^N->bool)->bool = {}") THENL
        [ASM_REWRITE_TAC [← SET_RULE (← q r"{f x | x IN {}} = {}")] THEN
-        REWRITE_TAC [UNIONS_0] THEN ASM SET_TAC [],
+        REWRITE_TAC [UNIONS_0] THEN ASM_SMT_TAC [],
         DISCH_TAC] THEN
       SUBGOAL_THEN (← q r"!u:real^N->bool. u IN U ==> ~(k SUBSET closure u)")
       ASSUME_TAC THENL
@@ -4419,11 +4389,11 @@ def setupDVI [HolBase] (D : DerivativesDeps) (BDVA : DVA) (BDVB : DVB) (BDVD : D
           REMOVE_THEN "I1" (MP_TAC o SPEC (← q r"path_image g:real^N->bool")) THEN
           ASM_SIMP_TAC [COMPACT_PATH_IMAGE, CONNECTED_PATH_IMAGE] THEN
           REWRITE_TAC [← GSYM CONJ_ASSOC, NOT_IMP] THEN
-          CONJ_TAC THENL [ASM_MESON_TAC [PATHSTART_IN_PATH_IMAGE], ALL_TAC] THEN
-          CONJ_TAC THENL [ASM_MESON_TAC [PATHFINISH_IN_PATH_IMAGE], ALL_TAC] THEN
+          CONJ_TAC THENL [ASM_SMT_TAC [PATHSTART_IN_PATH_IMAGE], ALL_TAC] THEN
+          CONJ_TAC THENL [ASM_SMT_TAC [PATHFINISH_IN_PATH_IMAGE], ALL_TAC] THEN
           CONJ_TAC THENL
            [TRANS_TAC SUBSET_TRANS (← q r"ball(x:real^N,r)") THEN
-            REWRITE_TAC [BALL_SUBSET_CBALL] THEN ASM SET_TAC [],
+            REWRITE_TAC [BALL_SUBSET_CBALL] THEN ASM_SMT_TAC [],
             REWRITE_TAC [REAL_NOT_LE]] THEN
           MP_TAC (← ISPECL [← q r"IMAGE (f:real^N->real^N) (path_image g)", ← q r"b:real^N"]
             DISTANCE_ATTAINS_SUP) THEN
@@ -4432,7 +4402,7 @@ def setupDVI [HolBase] (D : DerivativesDeps) (BDVA : DVA) (BDVB : DVB) (BDVD : D
             ASM_SIMP_TAC [COMPACT_PATH_IMAGE] THEN
             FIRST_X_ASSUM (MATCH_MP_TAC o MATCH_MP (← REWRITE_RULE [IMP_CONJ]
               CONTINUOUS_ON_SUBSET)) THEN
-            FIRST_ASSUM (MP_TAC o MATCH_MP IN_COMPONENTS_SUBSET) THEN ASM SET_TAC [],
+            FIRST_ASSUM (MP_TAC o MATCH_MP IN_COMPONENTS_SUBSET) THEN ASM_SMT_TAC [],
             REWRITE_TAC [EXISTS_IN_IMAGE, FORALL_IN_IMAGE] THEN
             REWRITE_TAC [← ONCE_REWRITE_RULE [DIST_SYM] dist] THEN
             DISCH_THEN (X_CHOOSE_THEN (← q r"q:real^N") STRIP_ASSUME_TAC)] THEN
@@ -4443,7 +4413,7 @@ def setupDVI [HolBase] (D : DerivativesDeps) (BDVA : DVA) (BDVB : DVB) (BDVD : D
             ASM_REWRITE_TAC [FORALL_IN_IMAGE],
             FIRST_X_ASSUM (MP_TAC o MATCH_MP IN_COMPONENTS_SUBSET) THEN
             REWRITE_TAC [IN_BALL, ← ONCE_REWRITE_RULE [DIST_SYM] dist] THEN
-            ASM SET_TAC []]],
+            ASM_SMT_TAC []]],
         ALL_TAC] THEN
       SUBGOAL_THEN
        (← q r"?a:real^N. a IN k /\ !v. ~({u | u IN U /\ a IN closure u} SUBSET {v})")
@@ -4471,10 +4441,10 @@ def setupDVI [HolBase] (D : DerivativesDeps) (BDVA : DVA) (BDVB : DVB) (BDVD : D
           FIRST_X_ASSUM (MP_TAC o GEN_REWRITE_RULE I [pairwise]) THEN
           REWRITE_TAC [DISJOINT] THEN DISCH_THEN MATCH_MP_TAC THEN
           ASM_REWRITE_TAC [],
-          ASM SET_TAC [],
+          ASM_SMT_TAC [],
           UNDISCH_TAC (← q r"k SUBSET UNIONS {closure u:real^N->bool | u IN U}") THEN
           SUBGOAL_THEN (← q r"~((k:real^N->bool) SUBSET closure u)") MP_TAC THENL
-           [ASM_MESON_TAC [], ALL_TAC] THEN
+           [ASM_SMT_TAC [], ALL_TAC] THEN
           MATCH_MP_TAC (← SET_RULE
            (← q r"k INTER (t DIFF s) = {}
             ==> ~(k SUBSET s) ==> k SUBSET t ==> F")) THEN
@@ -4482,10 +4452,10 @@ def setupDVI [HolBase] (D : DerivativesDeps) (BDVA : DVA) (BDVB : DVB) (BDVD : D
            (← q r"k INTER  UNIONS {f x | x IN s DELETE a} = {}
             ==> k INTER (UNIONS {f x | x IN s} DIFF f a) = {}")) THEN
           REWRITE_TAC [INTER_UNIONS, EMPTY_UNIONS, FORALL_IN_GSPEC] THEN
-          ASM_MESON_TAC [IN_DELETE, INTER_COMM]],
+          ASM_SMT_TAC [IN_DELETE, INTER_COMM]],
         ALL_TAC] THEN
       REMOVE_THEN "L7" (MP_TAC o SPECL [← q r"e:real", ← q r"a:real^N", ← q r"b:real^N"]) THEN
-      ANTS_TAC THENL [ASM_REWRITE_TAC [] THEN ASM SET_TAC [], ALL_TAC] THEN
+      ANTS_TAC THENL [ASM_REWRITE_TAC [] THEN ASM_SMT_TAC [], ALL_TAC] THEN
       REWRITE_TAC [NOT_EXISTS_THM] THEN
       MAP_EVERY X_GEN_TAC [← q r"h:real^N", ← q r"l:real", ← q r"t0:real", ← q r"u0:real^N->bool"] THEN
       STRIP_TAC THEN
@@ -4501,7 +4471,7 @@ def setupDVI [HolBase] (D : DerivativesDeps) (BDVA : DVA) (BDVB : DVB) (BDVD : D
       STRIP_ASSUME_TAC THENL
        [FIRST_ASSUM (MP_TAC o SPEC (← q r"u0:real^N->bool") o MATCH_MP (← SET_RULE
          (← q r"(!v. ~(s SUBSET {v})) ==> !u. u IN s ==> ?v. v IN s /\ ~(v = u)"))) THEN
-        ASM SET_TAC [],
+        ASM_SMT_TAC [],
         ALL_TAC] THEN
       SUBGOAL_THEN
        (← q r"?t z. &0 < t /\ t < t0 /\ z IN u1 /\
@@ -4528,7 +4498,7 @@ def setupDVI [HolBase] (D : DerivativesDeps) (BDVA : DVA) (BDVB : DVB) (BDVD : D
           EXISTS_TAC (← q r"{x | x IN s /\ (f:real^N->real^N) x IN ball(b,e)}") THEN
           ASM SET_TAC []]] THEN
       SUBGOAL_THEN (← q r"(a:real^N) IN s") ASSUME_TAC THENL
-       [ASM SET_TAC [], ALL_TAC] THEN
+       [ASM_SMT_TAC [], ALL_TAC] THEN
       SUBGOAL_THEN (← q r"~((f:real^N->real^N) a = b)") ASSUME_TAC THENL
        [DISCH_TAC THEN
         UNDISCH_TAC (← q r"(u1:real^N->bool) IN U") THEN EXPAND_TAC "U" THEN
@@ -4558,7 +4528,7 @@ def setupDVI [HolBase] (D : DerivativesDeps) (BDVA : DVA) (BDVB : DVB) (BDVD : D
       (LABEL_TAC "L8") THENL
        [X_GEN_TAC (← q r"v:real^N->bool") THEN STRIP_TAC THEN
         REMOVE_THEN "L2" (MP_TAC o SPEC (← q r"a:real^N")) THEN
-        ANTS_TAC THENL [ASM SET_TAC [], REWRITE_TAC [LEFT_IMP_EXISTS_THM]] THEN
+        ANTS_TAC THENL [ASM_SMT_TAC [], REWRITE_TAC [LEFT_IMP_EXISTS_THM]] THEN
         MAP_EVERY X_GEN_TAC [← q r"rr:real", ← q r"dd:real"] THEN STRIP_TAC THEN
         SUBGOAL_THEN (← q r"?q. &0 < q /\ q < rr /\ ball(a:real^N,q) SUBSET v INTER s /\
                           cball(a,q) SUBSET s")
@@ -4596,7 +4566,7 @@ def setupDVI [HolBase] (D : DerivativesDeps) (BDVA : DVA) (BDVB : DVB) (BDVD : D
             REWRITE_TAC [NORM_MUL] THEN MATCH_MP_TAC (← REAL_ARITH
              (← q r"n <= e /\ x * n < &1 * n ==> x * n < e")) THEN
             CONJ_TAC THENL
-             [ONCE_REWRITE_TAC [NORM_SUB] THEN ASM_MESON_TAC [], ALL_TAC] THEN
+             [ONCE_REWRITE_TAC [NORM_SUB] THEN ASM_SMT_TAC [], ALL_TAC] THEN
             ASM_SIMP_TAC [REAL_LT_RMUL_EQ, NORM_POS_LT, VECTOR_SUB_EQ] THEN
             ASM_REAL_ARITH_TAC,
             ASM_SIMP_TAC [NORM_MUL, ← GSYM REAL_LT_RDIV_EQ, NORM_POS_LT,
@@ -4630,7 +4600,7 @@ def setupDVI [HolBase] (D : DerivativesDeps) (BDVA : DVA) (BDVB : DVB) (BDVD : D
              [CLOSURE_NONEMPTY_OPEN_INTER]) THEN
             ASM_SIMP_TAC [IN_ELIM_THM, CENTRE_IN_BALL, REAL_LT_MUL] THEN
             MATCH_MP_TAC CONTINUOUS_OPEN_PREIMAGE THEN
-            REWRITE_TAC [OPEN_BALL] THEN ASM_MESON_TAC [CONTINUOUS_ON_SUBSET]],
+            REWRITE_TAC [OPEN_BALL] THEN ASM_SMT_TAC [CONTINUOUS_ON_SUBSET]],
           REWRITE_TAC [← SET_RULE
            (← q r"s INTER IMAGE f t = {} <=> !x. x IN t ==> ~(f x IN s)")] THEN
           X_GEN_TAC (← q r"z:real^N") THEN DISCH_THEN (MP_TAC o MATCH_MP
@@ -4643,7 +4613,7 @@ def setupDVI [HolBase] (D : DerivativesDeps) (BDVA : DVA) (BDVB : DVB) (BDVD : D
               pure (ASSUME_TAC th THEN SUBST1_TAC (← SYM th))) THEN
             REWRITE_TAC [← ONCE_REWRITE_RULE [DIST_SYM] dist, REAL_NOT_LT] THEN
             FIRST_X_ASSUM MATCH_MP_TAC THEN ASM_SIMP_TAC [IN_CBALL, REAL_LT_IMP_LE],
-            REWRITE_TAC [← GSYM CBALL_DIFF_SPHERE] THEN ASM SET_TAC []]],
+            REWRITE_TAC [← GSYM CBALL_DIFF_SPHERE] THEN ASM_SMT_TAC []]],
         ALL_TAC] THEN
       REMOVE_THEN "L5"
        (MP_TAC o
@@ -4694,7 +4664,7 @@ def setupDVI [HolBase] (D : DerivativesDeps) (BDVA : DVA) (BDVB : DVB) (BDVD : D
       UNDISCH_TAC (← q r"(u1:real^N->bool) IN U") THEN EXPAND_TAC "U" THEN
       REWRITE_TAC [IN_ELIM_THM] THEN
       DISCH_THEN (MP_TAC o MATCH_MP IN_COMPONENTS_SUBSET o CONJUNCT1) THEN
-      ASM SET_TAC []))
+      ASM_SMT_TAC []))
 
   pure { INVERSE_FUNCTION_THEOREM }
 
@@ -4747,7 +4717,7 @@ def setupDVJ [HolBase] (D : DerivativesDeps) (BDVA : DVA) (BDVB : DVB) (BDVI : D
         LIM_SUB, OPEN_BALL, OPEN_CONTAINS_BALL, .. } := D.dg.pt.cvx.top4
   let { homeomorphism, OPEN_IN_OPEN_EQ, OPEN_UNIV, UNIT_INTERVAL_NONEMPTY, .. } :=
         D.dg.pt.cvx.top5
-  let { ASM_MESON_TAC, ASM_REAL_ARITH_TAC, MESON, MESON_TAC, NORM_ARITH, NUM_REDUCE_CONV,
+  let { ASM_REAL_ARITH_TAC, MESON, MESON_TAC, NORM_ARITH, NUM_REDUCE_CONV,
         REAL_ARITH, REAL_ARITH_TAC, REAL_FIELD, REAL_RAT_REDUCE_CONV, SET_RULE, SET_TAC,
         VECTOR_ARITH, .. } := D.dg.pt.cvx
   let { VEC_EQ, .. } := D.dg.pt.qvec
@@ -4779,7 +4749,7 @@ def setupDVJ [HolBase] (D : DerivativesDeps) (BDVA : DVA) (BDVB : DVB) (BDVI : D
             (!x. x IN s ==> det(matrix(f' x)) < &0)"
    (REPEAT STRIP_TAC THEN
     REWRITE_TAC [← GSYM (← REWRITE_RULE [real_gt] REAL_SGN_EQ)] THEN
-    MATCH_MP_TAC (← MESON [REAL_SGN_CASES]
+    MATCH_MP_TAC (← SMT [REAL_SGN_CASES]
      (← q r"(!x. x IN s ==> ~(real_sgn(f x) = &0)) /\
       (?c. !x. x IN s ==> real_sgn(f x) = c)
       ==> (!x. x IN s ==> real_sgn(f x) = &1) \/
@@ -4804,7 +4774,7 @@ def setupDVJ [HolBase] (D : DerivativesDeps) (BDVA : DVA) (BDVB : DVB) (BDVI : D
       ASM_REWRITE_TAC [] THEN DISCH_THEN (MP_TAC o SPEC (← q r"a:real^N")) THEN
       ASM_REWRITE_TAC [] THEN
       DISCH_THEN (X_CHOOSE_THEN (← q r"r:real") STRIP_ASSUME_TAC) THEN
-      EXISTS_TAC (← q r"r / &2") THEN ASM_REWRITE_TAC [REAL_HALF] THEN ASM SET_TAC [],
+      EXISTS_TAC (← q r"r / &2") THEN ASM_REWRITE_TAC [REAL_HALF] THEN ASM_SMT_TAC [],
       EXISTS_TAC (← q r"ball(a:real^N,r)") THEN
       ASM_REWRITE_TAC [OPEN_BALL, CENTRE_IN_BALL]] THEN
     MATCH_MP_TAC (← TAUT (← q r"p /\ (p ==> q) ==> p /\ q")) THEN CONJ_TAC THENL
@@ -4814,7 +4784,7 @@ def setupDVJ [HolBase] (D : DerivativesDeps) (BDVA : DVA) (BDVB : DVB) (BDVI : D
     X_GEN_TAC (← q r"b:real^N") THEN DISCH_TAC THEN CONV_TAC SYM_CONV THEN
     MATCH_MP_TAC HOMOTOPIC_LINEAR_MAPS_IMP THEN
     REWRITE_TAC [CONJ_ASSOC] THEN CONJ_TAC THENL
-     [ASM_MESON_TAC [has_derivative, SUBSET], ALL_TAC] THEN
+     [ASM_SMT_TAC [has_derivative, SUBSET], ALL_TAC] THEN
     SIMP_TAC [HOMOTOPIC_WITH_EUCLIDEAN_ALT] THEN EXISTS_TAC
      (← q r"\z. if fstcart z:real^1 = vec 0
           then (f':real^N->real^N->real^N) a (sndcart z)
@@ -4875,17 +4845,17 @@ def setupDVJ [HolBase] (D : DerivativesDeps) (BDVA : DVA) (BDVB : DVB) (BDVI : D
        [SUBGOAL_THEN
          (← q r"linear((f':real^N->real^N->real^N) a) /\ invertible(matrix(f' a))")
         MP_TAC THENL
-         [ASM_MESON_TAC [has_derivative, INVERTIBLE_DET_NZ], ALL_TAC] THEN
+         [ASM_SMT_TAC [has_derivative, INVERTIBLE_DET_NZ], ALL_TAC] THEN
         SIMP_TAC [IMP_CONJ, MATRIX_INVERTIBLE, FUN_EQ_THM, o_THM, I_THM] THEN
-        ASM_MESON_TAC [LINEAR_0],
+        ASM_SMT_TAC [LINEAR_0],
         ALL_TAC] THEN
       ASM_CASES_TAC (← q r"t = &1") THEN ASM_REWRITE_TAC [] THENL
        [SUBGOAL_THEN
          (← q r"linear((f':real^N->real^N->real^N) b) /\ invertible(matrix(f' b))")
         MP_TAC THENL
-         [ASM_MESON_TAC [has_derivative, SUBSET, INVERTIBLE_DET_NZ], ALL_TAC] THEN
+         [ASM_SMT_TAC [has_derivative, SUBSET, INVERTIBLE_DET_NZ], ALL_TAC] THEN
         SIMP_TAC [IMP_CONJ, MATRIX_INVERTIBLE, FUN_EQ_THM, o_THM, I_THM] THEN
-        ASM_MESON_TAC [LINEAR_0],
+        ASM_SMT_TAC [LINEAR_0],
         ALL_TAC] THEN
       REWRITE_TAC [VECTOR_MUL_EQ_0, REAL_DIV_EQ_0, REAL_ENTIRE] THEN
       ASM_SIMP_TAC [NORM_EQ_0, REAL_LT_IMP_NZ, REAL_SUB_0, VECTOR_SUB_EQ] THEN
@@ -5346,18 +5316,18 @@ def setupDVK [HolBase] (D : DerivativesDeps) (BDVA : DVA) (BDVB : DVB) (BDVD : D
       MATCH_MP_TAC HAS_DERIVATIVE_SUB THEN REWRITE_TAC [HAS_DERIVATIVE_CONST] THEN
       ONCE_REWRITE_TAC [← GSYM o_DEF] THEN MATCH_MP_TAC DIFF_CHAIN_WITHIN THEN
       ONCE_REWRITE_TAC [ETA_AX] THEN
-      ASM_MESON_TAC [HAS_DERIVATIVE_LINEAR, SUBSET, HAS_DERIVATIVE_AT_WITHIN],
+      ASM_SMT_TAC [HAS_DERIVATIVE_LINEAR, SUBSET, HAS_DERIVATIVE_AT_WITHIN],
       ALL_TAC] THEN
     SUBGOAL_THEN
      (← q r"(\w. w - g'((f':real^M->real^M->real^N) u w)) =
        g' o (\w. f' a w - f' u w)")
     SUBST1_TAC THENL
-     [REWRITE_TAC [FUN_EQ_THM, o_THM] THEN ASM_MESON_TAC [LINEAR_SUB],
+     [REWRITE_TAC [FUN_EQ_THM, o_THM] THEN ASM_SMT_TAC [LINEAR_SUB],
       ALL_TAC] THEN
     SUBGOAL_THEN (← q r"linear(\w. f' a w - (f':real^M->real^M->real^N) u w)")
     ASSUME_TAC THENL
      [MATCH_MP_TAC LINEAR_COMPOSE_SUB THEN ONCE_REWRITE_TAC [ETA_AX] THEN
-      ASM_MESON_TAC [has_derivative, SUBSET, CENTRE_IN_BALL],
+      ASM_SMT_TAC [has_derivative, SUBSET, CENTRE_IN_BALL],
       ALL_TAC] THEN
     MATCH_MP_TAC REAL_LE_TRANS THEN
     EXISTS_TAC
@@ -5444,7 +5414,7 @@ def setupDVK [HolBase] (D : DerivativesDeps) (BDVA : DVA) (BDVB : DVB) (BDVD : D
           EXISTS_TAC (← q r"t:real^N->bool") THEN ASM_REWRITE_TAC [] THEN
           X_GEN_TAC (← q r"y:real^N") THEN STRIP_TAC THEN CONV_TAC SYM_CONV] THEN
         MATCH_MP_TAC (← REWRITE_RULE [RIGHT_IMP_FORALL_THM] MATRIX_WORKS) THEN
-        ASM_MESON_TAC [has_derivative],
+        ASM_SMT_TAC [has_derivative],
         MATCH_MP_TAC MONO_FORALL THEN X_GEN_TAC (← q r"h:real^N") THEN DISCH_TAC THEN
         MATCH_MP_TAC LIM_TRANSFORM_WITHIN_OPEN THEN
         EXISTS_TAC (← q r"(\z. (g':real^N->real^N->real^N) (f z) h) o
@@ -5458,7 +5428,7 @@ def setupDVK [HolBase] (D : DerivativesDeps) (BDVA : DVA) (BDVB : DVB) (BDVD : D
          [SUBGOAL_THEN (← q r"x = (g:real^N->real^N)(f x)")
            (fun th => GEN_REWRITE_TAC LAND_CONV [th])
           THENL
-           [RULE_ASSUM_TAC (REWRITE_RULE [homeomorphism]) THEN ASM SET_TAC [],
+           [RULE_ASSUM_TAC (REWRITE_RULE [homeomorphism]) THEN ASM_SMT_TAC [],
             REWRITE_TAC [← GSYM CONTINUOUS_AT] THEN
             MATCH_MP_TAC DIFFERENTIABLE_IMP_CONTINUOUS_AT THEN
             REWRITE_TAC [differentiable] THEN
@@ -5627,7 +5597,7 @@ def setupDVL [HolBase] (D : DerivativesDeps) (BDVA : DVA) (BDVB : DVB) (BDVE : D
        [ASM SET_TAC [], ASM_SIMP_TAC [FORALL_IN_IMAGE]] THEN
       X_GEN_TAC (← q r"x:real^N") THEN DISCH_TAC THEN
       MP_TAC (← ISPEC (← q r"(f':real^N->real^N->real^N) x") MATRIX_INVERTIBLE) THEN
-      ANTS_TAC THENL [ASM_MESON_TAC [has_derivative], ALL_TAC] THEN
+      ANTS_TAC THENL [ASM_SMT_TAC [has_derivative], ALL_TAC] THEN
       ASM_SIMP_TAC [INVERTIBLE_DET_NZ] THEN
       MATCH_MP_TAC MONO_EXISTS THEN X_GEN_TAC (← q r"g':real^N->real^N") THEN
       STRIP_TAC THEN ASM_REWRITE_TAC [] THEN
@@ -5746,9 +5716,9 @@ def setupDVL [HolBase] (D : DerivativesDeps) (BDVA : DVA) (BDVB : DVB) (BDVE : D
       ASM_SIMP_TAC [OPEN_IN_OPEN_INTER, IN_INTER] THEN
       FIRST_ASSUM (ASSUME_TAC o MATCH_MP OPEN_IN_IMP_SUBSET) THEN
       MATCH_MP_TAC (← TAUT (← q r"p /\ (p ==> q) ==> p /\ q")) THEN
-      CONJ_TAC THENL [ASM SET_TAC [], DISCH_TAC] THEN
+      CONJ_TAC THENL [ASM_SMT_TAC [], DISCH_TAC] THEN
       MATCH_MP_TAC (← TAUT (← q r"p /\ (p ==> q) ==> p /\ q")) THEN CONJ_TAC THENL
-       [MP_TAC (← ISPEC (← q r"p:real^N->bool") CLOSEST_POINT_SELF) THEN ASM SET_TAC [],
+       [MP_TAC (← ISPEC (← q r"p:real^N->bool") CLOSEST_POINT_SELF) THEN ASM_SMT_TAC [],
         DISCH_TAC] THEN
       SUBGOAL_THEN (← q r"!x. x IN p ==> (h:real^N->real^N) x = f x") ASSUME_TAC THENL
        [EXPAND_TAC "h" THEN SIMP_TAC [CLOSEST_POINT_SELF] THEN
@@ -5774,7 +5744,7 @@ def setupDVL [HolBase] (D : DerivativesDeps) (BDVA : DVA) (BDVB : DVB) (BDVE : D
         ALL_TAC] THEN
       MATCH_MP_TAC (← TAUT (← q r"p /\ (p ==> q) ==> p /\ q")) THEN CONJ_TAC THENL
        [FIRST_ASSUM (MATCH_MP_TAC o MATCH_MP
-         (← MESON [HOMEOMORPHISM_EQ, HOMEOMORPHISM_OF_SUBSETS]
+         (← SMT [HOMEOMORPHISM_EQ, HOMEOMORPHISM_OF_SUBSETS]
           (← q r"homeomorphism(t,u) (f',g)
            ==> (!x. x IN t' ==> f' x = f x) /\
                t' SUBSET t /\ u' SUBSET u /\ IMAGE f' t' = u'
@@ -5785,13 +5755,13 @@ def setupDVL [HolBase] (D : DerivativesDeps) (BDVA : DVA) (BDVB : DVB) (BDVE : D
               (!x. x IN t ==> (h x IN p <=> x IN p))
               ==> IMAGE h (p INTER t) = p INTER u")) THEN
         EXISTS_TAC (← q r"f:real^N->real^N") THEN ASM_REWRITE_TAC [] THEN
-        CONJ_TAC THENL [ASM_MESON_TAC [homeomorphism], ASM SET_TAC []],
+        CONJ_TAC THENL [ASM_SMT_TAC [homeomorphism], ASM SET_TAC []],
         DISCH_TAC] THEN
       MATCH_MP_TAC (← TAUT (← q r"p /\ (p ==> q) ==> p /\ q")) THEN CONJ_TAC THENL
        [ALL_TAC,
         DISCH_TAC THEN ASM_SIMP_TAC [HAS_DERIVATIVE_AT_WITHIN] THEN
         SUBGOAL_THEN (← q r"u = IMAGE (h:real^N->real^N) t") SUBST1_TAC THENL
-         [ASM_MESON_TAC [homeomorphism], ONCE_REWRITE_TAC [IMP_CONJ_ALT]] THEN
+         [ASM_SMT_TAC [homeomorphism], ONCE_REWRITE_TAC [IMP_CONJ_ALT]] THEN
         REWRITE_TAC [FORALL_IN_IMAGE] THEN
         REPEAT (FIRST_X_ASSUM (MP_TAC o GEN_REWRITE_RULE I [HOMEOMORPHISM])) THEN
         ASM_SIMP_TAC [IN_INTER]] THEN
@@ -5811,7 +5781,7 @@ def setupDVL [HolBase] (D : DerivativesDeps) (BDVA : DVA) (BDVB : DVB) (BDVE : D
         ASM_SIMP_TAC [CLOSEST_POINT_SELF, VECTOR_SUB_REFL, VECTOR_ADD_RID]] THEN
       REMOVE_THEN "+" MP_TAC THEN
       SUBGOAL_THEN (← q r"u = IMAGE (h:real^N->real^N) t") SUBST1_TAC THENL
-       [ASM_MESON_TAC [homeomorphism], REWRITE_TAC [FORALL_IN_IMAGE]] THEN
+       [ASM_SMT_TAC [homeomorphism], REWRITE_TAC [FORALL_IN_IMAGE]] THEN
       DISCH_THEN (MP_TAC o SPEC (← q r"x:real^N")) THEN ASM_SIMP_TAC [] THEN
       DISCH_THEN (MP_TAC o MATCH_MP GATEAUX_DERIVATIVE o CONJUNCT1) THEN
       DISCH_THEN (MP_TAC o SPEC (← q r"z:real^N")) THEN
@@ -5842,9 +5812,9 @@ def setupDVL [HolBase] (D : DerivativesDeps) (BDVA : DVA) (BDVB : DVB) (BDVE : D
         STRIP_ASSUME_TAC THENL
          [RULE_ASSUM_TAC (REWRITE_RULE [HOMEOMORPHISM]) THEN ASM SET_TAC [],
           ASM_SIMP_TAC []] THEN
-        CONJ_TAC THENL [ALL_TAC, ASM SET_TAC []] THEN
+        CONJ_TAC THENL [ALL_TAC, ASM_SMT_TAC []] THEN
         MATCH_MP_TAC SUBSPACE_ADD THEN
-        ASM_SIMP_TAC [SUBSPACE_MUL] THEN ASM SET_TAC []]])
+        ASM_SIMP_TAC [SUBSPACE_MUL] THEN ASM_SMT_TAC []]])
 
   let INVERSE_FUNCTION_THEOREM_AFFINE ← (do
     let sp ← q r"subspace:(real^N->bool)->bool"
@@ -5936,7 +5906,7 @@ def setupDVL [HolBase] (D : DerivativesDeps) (BDVA : DVA) (BDVB : DVB) (BDVE : D
          [REPEAT STRIP_TAC THEN
           W (MP_TAC o PART_MATCH (rand o rand) MATRIX_INVERTIBLE o snd) THEN
           REWRITE_TAC [INVERTIBLE_DET_NZ] THEN
-          ASM_MESON_TAC [has_derivative, SUBSET],
+          ASM_SMT_TAC [has_derivative, SUBSET],
           GEN_REWRITE_TAC (LAND_CONV o ONCE_DEPTH_CONV)
            [RIGHT_IMP_EXISTS_THM]] THEN
         REWRITE_TAC [SKOLEM_THM, LEFT_IMP_EXISTS_THM] THEN
@@ -5946,7 +5916,7 @@ def setupDVL [HolBase] (D : DerivativesDeps) (BDVA : DVA) (BDVB : DVB) (BDVE : D
         RULE_ASSUM_TAC (REWRITE_RULE [SUBSET]) THEN
         ASM_SIMP_TAC [FORALL_IN_IMAGE, o_THM, SUBSET] THEN STRIP_TAC THEN
         SUBGOAL_THEN (← q r"u = IMAGE (f:real^N->real^N) t") SUBST1_TAC THENL
-         [ASM_MESON_TAC [homeomorphism], ASM_SIMP_TAC [FORALL_IN_IMAGE]] THEN
+         [ASM_SMT_TAC [homeomorphism], ASM_SIMP_TAC [FORALL_IN_IMAGE]] THEN
         X_GEN_TAC (← q r"x:real^N") THEN DISCH_TAC THEN
         MP_TAC (← ISPECL
          [← q r"f:real^N->real^N", ← q r"(f':real^N->real^N->real^N) x",
@@ -5955,10 +5925,10 @@ def setupDVL [HolBase] (D : DerivativesDeps) (BDVA : DVA) (BDVB : DVB) (BDVE : D
          HAS_DERIVATIVE_INVERSE_WITHIN) THEN
         ASM_SIMP_TAC [] THEN
         SUBGOAL_THEN (← q r"IMAGE (f:real^N->real^N) t = u") SUBST1_TAC THENL
-         [ASM_MESON_TAC [homeomorphism], ALL_TAC] THEN
+         [ASM_SMT_TAC [homeomorphism], ALL_TAC] THEN
         ANTS_TAC THENL [ALL_TAC, ASM_MESON_TAC [HAS_DERIVATIVE_WITHIN_OPEN_IN]] THEN
         CONJ_TAC THENL [ASM_MESON_TAC [HAS_DERIVATIVE_WITHIN_OPEN_IN], ALL_TAC] THEN
-        ASM_MESON_TAC [CONTINUOUS_ON_EQ_CONTINUOUS_WITHIN],
+        ASM_SMT_TAC [CONTINUOUS_ON_EQ_CONTINUOUS_WITHIN],
         REPEAT STRIP_TAC THEN
         FIRST_X_ASSUM (MP_TAC o ISPECL
          [← q r"(\x:real^N. --a + x) o f o (\x. a + x)",
@@ -6203,10 +6173,7 @@ def setupDVM [HolBase] (D : DerivativesDeps) (BDVA : DVA) (BDVB : DVB) (BDVC : D
    r"!f:real^1->real^N f' x.
         (f has_vector_derivative f') (at x)
         ==> vector_derivative f (at x) = f'"
-   (REPEAT STRIP_TAC THEN MATCH_MP_TAC VECTOR_DERIVATIVE_UNIQUE_AT THEN
-    MAP_EVERY EXISTS_TAC [← q r"f:real^1->real^N", ← q r"x:real^1"] THEN
-    ASM_REWRITE_TAC [vector_derivative] THEN CONV_TAC SELECT_CONV THEN
-    ASM_MESON_TAC [])
+   (SMT_TAC [VECTOR_DERIVATIVE_UNIQUE_AT, vector_derivative])
 
   let HAS_VECTOR_DERIVATIVE_COMPONENTWISE_WITHIN ← prove
    r"!(f:real^1->real^N) f' a s.
@@ -6233,14 +6200,14 @@ def setupDVM [HolBase] (D : DerivativesDeps) (BDVA : DVA) (BDVB : DVB) (BDVC : D
         1 <= i /\ i <= dimindex(:N)
         ==> ((\x. lift(f x$i)) has_vector_derivative lift(f'$i))
              (at a within s)"
-   (MESON_TAC [HAS_VECTOR_DERIVATIVE_COMPONENTWISE_WITHIN])
+   (SMT_TAC [HAS_VECTOR_DERIVATIVE_COMPONENTWISE_WITHIN])
 
   let HAS_VECTOR_DERIVATIVE_LIFT_COMPONENT_AT ← prove
    r"!(f:real^1->real^N) f' a i.
         (f has_vector_derivative f') (at a) /\
         1 <= i /\ i <= dimindex(:N)
         ==> ((\x. lift(f x$i)) has_vector_derivative lift(f'$i)) (at a)"
-   (MESON_TAC [HAS_VECTOR_DERIVATIVE_COMPONENTWISE_AT])
+   (SMT_TAC [HAS_VECTOR_DERIVATIVE_COMPONENTWISE_AT])
 
   let HAS_VECTOR_DERIVATIVE_WITHIN_1D ← prove
    r"!f:real^1->real^N s x.
@@ -6296,8 +6263,7 @@ def setupDVM [HolBase] (D : DerivativesDeps) (BDVA : DVA) (BDVB : DVB) (BDVC : D
          drop a < drop b /\ x IN interval[a,b] /\
          (f has_vector_derivative f') (at x within interval [a,b])
          ==> vector_derivative f (at x within interval [a,b]) = f'"
-   (ASM_MESON_TAC [VECTOR_DERIVATIVE_UNIQUE_WITHIN_CLOSED_INTERVAL,
-      VECTOR_DERIVATIVE_WORKS, differentiable, has_vector_derivative])
+   (SMT_TAC [VECTOR_DERIVATIVE_UNIQUE_WITHIN_CLOSED_INTERVAL, VECTOR_DERIVATIVE_WORKS, differentiable, has_vector_derivative])
 
   let HAS_VECTOR_DERIVATIVE_WITHIN_SUBSET ← prove
    r"!f s t x. (f has_vector_derivative f') (at x within s) /\ t SUBSET s
@@ -6476,17 +6442,7 @@ def setupDVM [HolBase] (D : DerivativesDeps) (BDVA : DVA) (BDVB : DVB) (BDVC : D
      x IN s
      ==> ((RESTRICTION s f has_vector_derivative f') (at x within s) <=>
           (f has_vector_derivative f') (at x within s))"
-   (INTRO_TAC "!f f' s x; x" THEN EQ_TAC THENL
-    [INTRO_TAC "hp" THEN
-     MATCH_MP_TAC HAS_VECTOR_DERIVATIVE_TRANSFORM_WITHIN THEN
-     MAP_EVERY EXISTS_TAC [← q r"RESTRICTION s f:real^1->real^N", ← q r"&1"] THEN
-     ASM_REWRITE_TAC [REAL_LT_01] THEN
-     SIMP_TAC [RESTRICTION],
-     INTRO_TAC "hp" THEN
-     MATCH_MP_TAC HAS_VECTOR_DERIVATIVE_TRANSFORM_WITHIN THEN
-     MAP_EVERY EXISTS_TAC [← q r"f:real^1->real^N", ← q r"&1"] THEN
-     ASM_REWRITE_TAC [REAL_LT_01] THEN
-     SIMP_TAC [RESTRICTION]])
+   (SMT_TAC [HAS_VECTOR_DERIVATIVE_TRANSFORM_WITHIN, REAL_LT_01, RESTRICTION])
 
   let BAIRE1_VECTOR_DERIVATIVE ← prove
    r"!f:real^1->real^N f' s.
@@ -6839,7 +6795,7 @@ def setupDVN [HolBase] (D : DerivativesDeps) (BDVA : DVA) (BDVB : DVB) (BDVD : D
       SUBGOAL_THEN
        (← q r"linear(lift o (f'((&1 - v) % a + v % b:real^N):real^N->real)) /\
         linear(lift o (f'((&1 - w) % a + w % b:real^N):real^N->real))")
-      MP_TAC THENL [ASM_MESON_TAC [has_derivative], ALL_TAC] THEN
+      MP_TAC THENL [ASM_SMT_TAC [has_derivative], ALL_TAC] THEN
       DISCH_THEN (CONJUNCTS_THEN (MP_TAC o MATCH_MP LINEAR_CMUL)) THEN
       ASM_REWRITE_TAC [o_THM, ← GSYM LIFT_NEG, ← GSYM LIFT_CMUL, LIFT_EQ] THEN
       REPEAT DISCH_TAC THEN ASM_REWRITE_TAC [] THEN

@@ -1024,10 +1024,10 @@ def hol_negate (tm : term) : Except String term :=
 /-- `hashek_of_proof S B P mem sub lem lit prf`.  `P`/`mem` are the Meson pth
     bundle + contrapositive cache (for `make_hol_contrapos`/`finish_RULE`). -/
 partial def hashek_of_proof (S : FolStores) (B : BoolThms) (P : Meson.MesonPths)
-    (mem : Meson.ContraposCache) (sub : Substarray.t) (lem : List thm) (lit : lit)
-    (prf : lproof) : IO (Except String thm) := do
+    (mem : Meson.ContraposCache) (hv : Int → hol_type → IO term) (sub : Substarray.t)
+    (lem : List thm) (lit : lit) (prf : lproof) : IO (Except String thm) := do
   let ilit ← Substarray.inst_lit sub lit
-  match ← FirstOrder.Mapping.hol_of_literal S ilit with
+  match ← FirstOrder.Mapping.hol_of_literal S hv ilit with
   | .error e => return .error e
   | .ok liti =>
     match prf with
@@ -1038,7 +1038,7 @@ partial def hashek_of_proof (S : FolStores) (B : BoolThms) (P : Meson.MesonPths)
       let mut curLem := lem
       let mut ths : List thm := []
       for (l, p) in prfs do
-        match ← hashek_of_proof S B P mem sub curLem l p with
+        match ← hashek_of_proof S B P mem hv sub curLem l p with
         | .error e => return .error e
         | .ok pth => curLem := pth :: curLem; ths := ths ++ [pth]
       match ← Meson.make_hol_contrapos B P mem hsh.1 hsh.2 with
@@ -1132,29 +1132,21 @@ def LEANCOP_DEEPEN (B : BoolThms) (dp : LeancopDeps) (opt : search_opts) (ths : 
       | .error e => return .error e
       | .ok hashek =>
         let hashek_neg := Fol_term.negate_lit hashek
-        match ← Recon.hashek_of_proof dp.S B dp.P dp.mem sub [] hashek_neg prf with
+        let hv ← FirstOrder.Mapping.mk_hol_of_var ths'
+        match ← Recon.hashek_of_proof dp.S B dp.P dp.mem hv sub [] hashek_neg prf with
         | .error e => return .error e
         | .ok th => return (EQ_MP dp.hashek.hashek_eq th)
-
-/-- Repeatedly `SPEC` a genvar under leading universals (for `PREPARE_LEAN_TAC`). -/
-private partial def specGenvarLoop (B : BoolThms) (th : thm) : IO thm := do
-  match Basics.dest_forall (concl th) with
-  | .error _ => return th
-  | .ok (v, _) =>
-    let gv ← genvar (type_of v)
-    match B.SPEC gv th with | .error _ => return th | .ok th' => specGenvarLoop B th'
 
 /-- `PREPARE_LEAN_TAC ths`: `PREPARE_COP_TAC` then leanCoP-specific CNF prep. -/
 def PREPARE_LEAN_TAC (B : BoolThms) (dp : LeancopDeps) (ths : List thm) : tactic :=
   let assumeTac : thm_tactic := fun th => Tactics.ASSUME_TAC B th
   let prenexCnf : thm → IO (Except String thm) :=
     fun th => HolCore.Simp.convRuleIO (HolCore.Simp.thencIO dp.D.prenex dp.D.weakCnf) th
-  let specGenvarRule : thm → IO (Except String thm) := fun th0 => do return .ok (← specGenvarLoop B th0)
   let assocRule : thm → IO (Except String thm) := fun th => HolCore.Simp.convRuleIO dp.D.assocDisj th
   Tactics.EVERY B [
     Prepare.PREPARE_COP_TAC B dp.D dp.hashek dp.notTFimp ths,
     Tactics.RULE_ASSUM_TAC B prenexCnf,
-    Tactics.RULE_ASSUM_TAC B specGenvarRule,
+    Meson.SPEC_ASSUMS_TAC B,
     Tactics.REPEAT B (Tactics.FIRST_X_ASSUM B (fun th => Meson.CONJUNCTS_THEN' B assumeTac th)),
     Tactics.RULE_ASSUM_TAC B assocRule,
     Tactics.REPEAT B (Tactics.FIRST_X_ASSUM B (fun th => Tactics.SUBST_VAR_TAC B th)) ]
@@ -1819,13 +1811,14 @@ def nth_conj (B : BoolThms) (i : Int) (th : thm) : IO (Except String thm) := do
   if ← copverb.get then stdPrintf s!"nth_conj {i} {← HolCore.Printer.string_of_term (concl th)}\n"
   return match (B.CONJUNCTS th)[i.toNat]? with | some t => .ok t | none => .error "nth_conj"
 
-def inst_var (S : FolStores) (sub : Substarray.t) (ty : hol_type) (v : Int) :
-    IO (Except String term) := do
+def inst_var (S : FolStores) (hv : Int → hol_type → IO term) (sub : Substarray.t)
+    (ty : hol_type) (v : Int) : IO (Except String term) := do
   let ftm ← Substarray.inst_tm sub (.Fvar v)
-  FirstOrder.Mapping.hol_of_term S ty ftm
+  FirstOrder.Mapping.hol_of_term S hv ty ftm
 
 /-- `spec_vars sub vs th`: `SPEC` the reconstructed HOL witnesses `vs` into `th`. -/
-def spec_vars (S : FolStores) (B : BoolThms) (sub : Substarray.t) (vs : List Int) (th : thm) :
+def spec_vars (S : FolStores) (B : BoolThms) (hv : Int → hol_type → IO term) (sub : Substarray.t)
+    (vs : List Int) (th : thm) :
     IO (Except String thm) := do
   -- thecops.ml 1291-1293
   if ← copverb.get then
@@ -1835,7 +1828,7 @@ def spec_vars (S : FolStores) (B : BoolThms) (sub : Substarray.t) (vs : List Int
   else
     let mut cur := th
     for (ty, v) in tys.zip vs do
-      match ← inst_var S sub ty v with
+      match ← inst_var S hv sub ty v with
       | .error e => return .error e
       | .ok w => match B.SPEC w cur with | .ok t => cur := t | .error e => return .error e
     return .ok cur
@@ -1844,6 +1837,7 @@ structure recon_data where
   problem : thm
   mapping : List (Int × Int)
   sub : Substarray.t
+  hv : Int → hol_type → IO term
 
 /- Build the `(matrix-index → conjunct/disjunct-position)` mapping. -/
 mutual
@@ -1858,8 +1852,9 @@ partial def matrix_index_mapping (mat : matrix mindex) : List (Int × Int) :=
     (i.1, idx) :: clause_index_mapping cl)).flatten
 end
 
-def mk_recon_data (problem : thm) (mat : matrix mindex) (sub : Substarray.t) : recon_data :=
-  { problem := problem, mapping := matrix_index_mapping mat, sub := sub }
+def mk_recon_data (problem : thm) (mat : matrix mindex) (sub : Substarray.t) : IO recon_data := do
+  return { problem := problem, mapping := matrix_index_mapping mat, sub := sub,
+           hv := ← FirstOrder.Mapping.mk_hol_of_var [problem] }
 
 /-- `prefix_problem data prefix`: descend the problem theorem along the prefix. -/
 def prefix_problem (S : FolStores) (B : BoolThms) (data : recon_data)
@@ -1873,7 +1868,7 @@ def prefix_problem (S : FolStores) (B : BoolThms) (data : recon_data)
     | .ok ri =>
     match ← nth_conj B ri cur with
     | .error e => return .error e
-    | .ok cj => match ← spec_vars S B data.sub v cj with
+    | .ok cj => match ← spec_vars S B data.hv data.sub v cj with
       | .error e => return .error e
       | .ok sv => match rel j with
         | .error e => return .error e
@@ -1912,7 +1907,7 @@ partial def bot_of_clause_ext (S : FolStores) (B : BoolThms) (data : recon_data)
   let _ := matL
   match ← nth_conj B i' th with
   | .error e => return .error e
-  | .ok cj => match ← spec_vars S B data.sub v cj with
+  | .ok cj => match ← spec_vars S B data.hv data.sub v cj with
     | .error e => return .error e
     | .ok thi => bot_of_litmat_ext S B data acc thi lmext
 partial def bot_of_litmat_ext (S : FolStores) (B : BoolThms) (data : recon_data)
@@ -1976,7 +1971,7 @@ partial def bot_of_proof (S : FolStores) (B : BoolThms) (data : recon_data)
     if ← copverb.get then stdPrintf s!"Decomposition {i'}: {← HolCore.Printer.string_of_term (concl th)}\n"
     match ← nth_conj B i' th with
     | .error e => return .error e
-    | .ok cj => match ← spec_vars S B data.sub v cj with
+    | .ok cj => match ← spec_vars S B data.hv data.sub v cj with
       | .error e => return .error e
       | .ok thi => do
         let djs := disjuncts (concl thi)
@@ -1988,7 +1983,7 @@ partial def bot_of_proof (S : FolStores) (B : BoolThms) (data : recon_data)
           | .ok (_, bots) => return (DISJ_CASES_LIST B thi bots)
   | (.Lit lit, prf) => do
     let ilit ← Substarray.inst_lit data.sub lit
-    match ← FirstOrder.Mapping.hol_of_literal S ilit with
+    match ← FirstOrder.Mapping.hol_of_literal S data.hv ilit with
     | .error e => return .error e
     | .ok liti => do
       -- thecops.ml 1376-1377
@@ -2147,7 +2142,7 @@ def NANOCOP_DEEPEN (B : BoolThms) (dp : NanocopDeps) (opt : search_opts) (ths : 
         if ← copverb.get then
           stdPrintf "Theorem\n"
           print_proof_def dp.S prfs
-        let data := Ncrecon.mk_recon_data th (copy_matrix 0 mat) sub
+        let data ← Ncrecon.mk_recon_data th (copy_matrix 0 mat) sub
         match ← Ncrecon.bot_of_proof dp.S B data [] th prfs with
         | .error e => return .error e
         | .ok bot =>

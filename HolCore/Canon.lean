@@ -940,10 +940,11 @@ private def selElimIConv (B : BoolThms) (S : SelLamPths) (tm : term) : IO (Excep
         match ← (funTyOf v fty : IO (Except String hol_type)) with
         | .error e => return .error e
         | .ok ty => fty := ty
-      let fn ← genvar fty
       return (← (do
         let itm ← liftExcept (mk_imp (concl th1) tm)
         let th2 ← liftExcept (do B.DISCH_ALL (← B.MP (← ASSUME itm) th1))
+        -- canon.ml 534: `fn = mk_genvar(genvar_index [lhand(concl th2)],fty)`.
+        let fn := mk_genvar (genvar_index [← liftExcept (lhand (concl th2))]) fty
         let atm ← liftExcept (list_mk_abs fvs t)
         let rawdef ← (mkEq2 fn atm : IO (Except String term))
         let def_ ← liftExcept (do B.GENL fvs (← SYM (← RIGHT_BETAS fvs (← ASSUME rawdef))))
@@ -1034,7 +1035,8 @@ private def lamb1Conv (B : BoolThms) (S : SelLamPths) (tm : term) : IO (Except S
       match list_mk_abs vs atm with
       | .error e => return .error e
       | .ok aatm =>
-        let f ← genvar (type_of aatm)
+        -- canon.ml 590: `f = mk_genvar(genvar_index [tm],type_of aatm)`.
+        let f := mk_genvar (genvar_index [tm]) (type_of aatm)
         return (← (do
           let eq ← (mkEq2 f aatm : IO (Except String term))
           let th1 ← liftExcept (do SYM (← RIGHT_BETAS vs (← ASSUME eq)))

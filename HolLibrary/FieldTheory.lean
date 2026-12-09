@@ -483,7 +483,7 @@ structure Subfields where
 def setupSubfields [HolBase] (D : FieldTheoryDeps) :
     ExceptT String IO Subfields := do
   -- @@SCOPE BEGIN
-  let { ASM_MESON_TAC, ASM_METIS_TAC, MESON_TAC, RING_TAC, SET_RULE, SET_TAC, TAUT,
+  let { ASM_MESON_TAC, RING_TAC, SET_RULE, SET_TAC, TAUT,
         new_definition, parse_as_infix, .. } := D
   let { CARRIER_SUBRING_GENERATED_SUBRING, CARRIER_SUBRING_OF, CONJ_ASSOC, EQ_IMP,
         EXISTS_IN_GSPEC, EXTENSION, .. } := D.core1
@@ -534,17 +534,17 @@ def setupSubfields [HolBase] (D : FieldTheoryDeps) :
     DISCH_THEN (CONJUNCTS_THEN2 ASSUME_TAC MP_TAC) THEN
     ASM_SIMP_TAC [CARRIER_SUBRING_GENERATED_SUBRING] THEN
     REWRITE_TAC [← CONJUNCT2 SUBRING_GENERATED] THEN STRIP_TAC THEN
-    ASM_METIS_TAC [RING_RINV_UNIQUE, SUBRING_OF_IMP_SUBSET, SUBSET])
+    ASM_SMT_TAC [RING_RINV_UNIQUE, SUBRING_OF_IMP_SUBSET, SUBSET])
 
   let IN_SUBFIELD_RINV ← prove
    r"!r s x:A. s subfield_of r /\ x IN s /\ ~(x = ring_0 r)
                ==> ring_inv r x IN s /\ ring_mul r (ring_inv r x) x = ring_1 r"
-   (MESON_TAC [IN_SUBFIELD_LINV, RING_MUL_SYM, SUBFIELD_OF_IMP_SUBSET, SUBSET])
+   (SMT_TAC [IN_SUBFIELD_LINV, RING_MUL_SYM, SUBFIELD_OF_IMP_SUBSET, SUBSET])
 
   let IN_SUBFIELD_INV ← prove
    r"!r s x:A. s subfield_of r /\ x IN s ==> ring_inv r x IN s"
    (REPEAT STRIP_TAC THEN
-    ASM_MESON_TAC [IN_SUBFIELD_LINV, RING_INV_0, IN_SUBRING_0, subfield_of])
+    ASM_SMT_TAC [IN_SUBFIELD_LINV, RING_INV_0, IN_SUBRING_0, subfield_of])
 
   let RING_INV_SUBRING_GENERATED ← prove
    r"!r s x:A.
@@ -837,7 +837,7 @@ structure SubfieldGenerated where
 def setupSubfieldGenerated [HolBase] (D : FieldTheoryDeps) (BSubfields : Subfields) :
     ExceptT String IO SubfieldGenerated := do
   -- @@SCOPE BEGIN
-  let { ASM_MESON_TAC, MESON_TAC, SET_RULE, SET_TAC, TAUT, new_definition, .. } := D
+  let { MESON_TAC, SET_RULE, SET_TAC, TAUT, new_definition, .. } := D
   let { AND_FORALL_THM, CARRIER_SUBRING_OF, CONJ_ASSOC, .. } := D.core1
   let { FINITE_SUBSET, .. } := D.core2
   let { INTERS_ANTIMONO, INTERS_GSPEC, INTER_SUBSET, IN_ELIM_THM, .. } := D.core3
@@ -899,7 +899,7 @@ def setupSubfieldGenerated [HolBase] (D : FieldTheoryDeps) (BSubfields : Subfiel
       FIRST_X_ASSUM (ASSUME_TAC o MATCH_MP SUBFIELD_OF_IMP_SUBSET) THEN
       RULE_ASSUM_TAC (REWRITE_RULE [SUBSET]),
       ALL_TAC] THEN
-    ASM_MESON_TAC [RING_ADD_SYM, RING_ADD_ASSOC, RING_ADD_LZERO, RING_ADD_LNEG,
+    ASM_SMT_TAC [RING_ADD_SYM, RING_ADD_ASSOC, RING_ADD_LZERO, RING_ADD_LNEG,
       RING_MUL_SYM, RING_MUL_ASSOC, RING_MUL_LID, RING_ADD_LDISTRIB])
 
   let CARRIER_SUBFIELD_GENERATED_FIELD ← prove
@@ -1238,7 +1238,7 @@ def setupSubfieldGenerated1 [HolBase] (D : FieldTheoryDeps) (BSubfields : Subfie
     MATCH_MP_TAC t1 THEN
     REWRITE_TAC [SUBRING_OF_IMP_SUBSET] THEN DISCH_TAC THEN
     ASM_REWRITE_TAC [subring_of, ← CONJUNCT2 SUBFIELD_GENERATED] THEN
-    ASM SET_TAC [RING_CARRIER_SUBFIELD_GENERATED_SUBSET]))
+    ASM_SMT_TAC [RING_CARRIER_SUBFIELD_GENERATED_SUBSET]))
 
   let SUBFIELD_OF_SUBFIELD_GENERATED_EQ ← prove
    r"!r h k:A->bool.
@@ -1518,7 +1518,7 @@ def setupSubfieldGenerated2 [HolBase] (D : FieldTheoryDeps) (BSubfields : Subfie
     DISCH_THEN (MP_TAC o MATCH_MP RING_ISOMORPHISM_IMP_ISOMORPHIC) THEN
     DISCH_THEN (MP_TAC o MATCH_MP ISOMORPHIC_RING_FIELDNESS) THEN
     ASM_REWRITE_TAC [ring_image] THEN
-    ASM_MESON_TAC [SUBRING_GENERATED_BY_HOMOMORPHIC_IMAGE,
+    ASM_SMT_TAC [SUBRING_GENERATED_BY_HOMOMORPHIC_IMAGE,
                   RING_MONOMORPHISM_IMP_HOMOMORPHISM, subring_of,
                   CARRIER_SUBRING_GENERATED_SUBRING])
 
@@ -1534,7 +1534,7 @@ def setupSubfieldGenerated2 [HolBase] (D : FieldTheoryDeps) (BSubfields : Subfie
        ← q r"{x | x IN ring_carrier r /\ (f:A->B) x IN h}"]
       SUBRING_GENERATED_BY_HOMOMORPHIC_IMAGE
     pure (REWRITE_TAC [subfield_of] THEN REPEAT STRIP_TAC THENL
-     [ASM_MESON_TAC [RING_MONOMORPHISM_IMP_HOMOMORPHISM,
+     [ASM_SMT_TAC [RING_MONOMORPHISM_IMP_HOMOMORPHISM,
                     SUBRING_OF_HOMOMORPHIC_PREIMAGE],
      ALL_TAC] THEN
     SUBGOAL_THEN
@@ -1717,7 +1717,7 @@ def setupSubfieldGenerated2 [HolBase] (D : FieldTheoryDeps) (BSubfields : Subfie
         field(subfield_generated r s) /\
         x IN ring_carrier(subfield_generated r s)
         ==> ring_inv r x IN ring_carrier(subfield_generated r s)"
-   (MESON_TAC [RING_INV_0, RING_0_IN_SUBFIELD_GENERATED,
+   (SMT_TAC [RING_INV_0, RING_0_IN_SUBFIELD_GENERATED,
               RING_INV, RING_INV_SUBFIELD_GENERATED])
 
   let RING_DIV_IN_SUBFIELD_GENERATED ← prove
@@ -1759,7 +1759,7 @@ def setupSubfieldGenerated2 [HolBase] (D : FieldTheoryDeps) (BSubfields : Subfie
       CONJ_TAC THENL [ASM SET_TAC [], MATCH_MP_TAC SUBFIELD_OF_FIELD_INV] THEN
       ASM_REWRITE_TAC [subring_of, IN_ELIM_THM, RING_0, RING_1] THEN
       SIMP_TAC [RING_NEG, RING_ADD, RING_MUL, RING_INV] THEN
-      ASM SET_TAC [RING_INV_0],
+      ASM_SMT_TAC [RING_INV_0],
       DISCH_TAC THEN REPEAT GEN_TAC THEN STRIP_TAC] THEN
     FIRST_X_ASSUM (MP_TAC o SPEC (← q r"subfield_generated r s:A ring")) THEN
     ASM_REWRITE_TAC [] THEN
@@ -2108,7 +2108,7 @@ def setupSubfieldQuotients [HolBase] (D : FieldTheoryDeps) (BSubfields : Subfiel
       SUBGOAL_THEN
         (← q r"ring_mul r (ring_mul r b c) x:A = ring_mul r b (ring_mul r c x)")
       SUBST1_TAC THENL [RING_TAC, ALL_TAC] THEN
-      ASM_MESON_TAC [SUBSET, RING_CARRIER_SUBRING_GENERATED_SUBSET,
+      ASM_SMT_TAC [SUBSET, RING_CARRIER_SUBRING_GENERATED_SUBSET,
                     RING_CARRIER_SUBFIELD_GENERATED_SUBSET,
                     RING_MUL_IN_SUBRING_GENERATED, RING_DIV]])
 
@@ -2149,7 +2149,7 @@ def setupSubfieldQuotients [HolBase] (D : FieldTheoryDeps) (BSubfields : Subfiel
       ASM_REWRITE_TAC [POLY_RING, POLY_CONST_SUBFIELD_GENERATED]] THEN
     ANTS_TAC THENL
      [GEN_TAC THEN REWRITE_TAC [poly_const] THEN
-      ASM SET_TAC [RING_0_IN_SUBFIELD_GENERATED,
+      ASM_SMT_TAC [RING_0_IN_SUBFIELD_GENERATED,
                   SUBRING_SUBSET_SUBFIELD_GENERATED],
       DISCH_THEN SUBST1_TAC THEN DISCH_THEN SUBST1_TAC] THEN
     ASM_REWRITE_TAC [← CONJUNCT2 SUBFIELD_GENERATED] THEN
@@ -2287,7 +2287,7 @@ def setupSubfieldQuotients [HolBase] (D : FieldTheoryDeps) (BSubfields : Subfiel
       SUBFIELD_GENERATED_BY_MONOMORPHIC_IMAGE) THEN
     ASM_SIMP_TAC [FIELD_SUBFIELD_GENERATED, SING_SUBSET, RING_0,
                   IMAGE_CLAUSES] THEN
-    ASM_MESON_TAC [RING_HOMOMORPHISM_0, RING_MONOMORPHISM_IMP_HOMOMORPHISM])
+    ASM_SMT_TAC [RING_HOMOMORPHISM_0, RING_MONOMORPHISM_IMP_HOMOMORPHISM])
 
   let PRIME_SUBFIELD_HOMOMORPHISM_EXISTS ← prove
    r"!(k:A ring) (l:B ring).
@@ -2509,7 +2509,7 @@ def setupFieldExtension [HolBase] (D : FieldTheoryDeps) (BSubfields : Subfields)
    r"!(h:A->B) k l.
         field_extension (k,l) h
         ==> IMAGE h (ring_carrier k) SUBSET ring_carrier l"
-   (MESON_TAC [FIELD_EXTENSION_IMP_HOMOMORPHISM, ring_homomorphism])
+   (SMT_TAC [FIELD_EXTENSION_IMP_HOMOMORPHISM, ring_homomorphism])
 
   let FIELD_EXTENSION_IMP_SUBSET_I ← prove
    r"!(k:A ring) l.
@@ -2573,7 +2573,7 @@ def setupFieldExtension [HolBase] (D : FieldTheoryDeps) (BSubfields : Subfields)
                                   I_THM, SUBSET, FORALL_IN_IMAGE]) THEN
     ASM_REWRITE_TAC [ring_monomorphism, ring_homomorphism, SUBSET,
                      FORALL_IN_IMAGE] THEN
-    ASM_MESON_TAC [RING_0, RING_1, RING_NEG, RING_ADD, RING_MUL])
+    ASM_SMT_TAC [RING_0, RING_1, RING_NEG, RING_ADD, RING_MUL])
 
   let FIELD_EXTENSION_SUBFIELD_GENERATED ← prove
    r"!(l:A ring) s.
@@ -2586,9 +2586,7 @@ def setupFieldExtension [HolBase] (D : FieldTheoryDeps) (BSubfields : Subfields)
    r"!(f:A->B) k l.
         (field k \/ field l) /\ ring_isomorphism (k,l) f
         ==> field_extension (k,l) f"
-   (REWRITE_TAC [field_extension] THEN
-    MESON_TAC [ISOMORPHIC_RING_FIELDNESS, isomorphic_ring,
-              RING_ISOMORPHISM_IMP_MONOMORPHISM])
+   (SMT_TAC [ISOMORPHIC_RING_FIELDNESS, RING_ISOMORPHISM_IMP_MONOMORPHISM, field_extension, isomorphic_ring])
 
   let FIELD_EXTENSION_SUBRING_GENERATED ← prove
    r"!(l:A ring) k.
@@ -2699,12 +2697,12 @@ def setupFieldExtension [HolBase] (D : FieldTheoryDeps) (BSubfields : Subfields)
     ANTS_TAC THENL
      [ASM_SIMP_TAC [PID_IMP_UFD, PID_POLY_RING, RING_UNIT_POLY_DOMAIN,
                    INTEGRAL_DOMAIN_POLY_RING, FIELD_IMP_INTEGRAL_DOMAIN] THEN
-      ASM_MESON_TAC [POLY_DEG_0, POLY_DEG_CONST, POLY_RING],
+      ASM_SMT_TAC [POLY_DEG_0, POLY_DEG_CONST, POLY_RING],
       DISCH_THEN (X_CHOOSE_THEN (← q r"q:(1->num)->A") STRIP_ASSUME_TAC)] THEN
     SUBGOAL_THEN (← q r"q IN ring_carrier(poly_ring (k:A ring) (:1))") ASSUME_TAC THENL
-     [ASM_MESON_TAC [ring_prime], ALL_TAC] THEN
+     [ASM_SMT_TAC [ring_prime], ALL_TAC] THEN
     ASM_CASES_TAC (← q r"q = ring_0 (poly_ring (k:A ring) (:1))") THENL
-     [ASM_MESON_TAC [ring_prime], ALL_TAC] THEN
+     [ASM_SMT_TAC [ring_prime], ALL_TAC] THEN
     MAP_EVERY ABBREV_TAC
      [← q r"j = ideal_generated (poly_ring (k:A ring) (:1)) {q}",
       ← q r"l = quotient_ring (poly_ring (k:A ring) (:1)) j",
@@ -2732,7 +2730,7 @@ def setupFieldExtension [HolBase] (D : FieldTheoryDeps) (BSubfields : Subfields)
     MATCH_MP_TAC t1 THEN
     CONJ_TAC THENL
      [REWRITE_TAC [IN_IMAGE] THEN
-      ASM_MESON_TAC [RING_MONOMORPHISM_ALT, POLY_EVAL,
+      ASM_SMT_TAC [RING_MONOMORPHISM_ALT, POLY_EVAL,
                     POLY_EVAL_HOMOMORPHIC_IMAGE],
       ALL_TAC] THEN
     CONJ_TAC THENL
@@ -2801,13 +2799,7 @@ def setupFieldExtension [HolBase] (D : FieldTheoryDeps) (BSubfields : Subfields)
         ==> ~(?x. x IN ring_carrier E /\
                   poly_eval E p x = ring_0 E /\
                   poly_eval E q x = ring_0 E)"
-   (REPEAT STRIP_TAC THEN
-    MP_TAC (← ISPECL [← q r"k:A ring", ← q r"E:A ring", ← q r"I:A->A",
-                   ← q r"p:(1->num)->A", ← q r"q:(1->num)->A"]
-      COPRIME_POLY_NO_COMMON_ROOT) THEN
-    ASM_REWRITE_TAC [I_O_ID] THEN EXISTS_TAC (← q r"x:A") THEN ASM_REWRITE_TAC [])
-
-  -- @@RETURN BEGIN
+   (SMT_TAC [COPRIME_POLY_NO_COMMON_ROOT, I_O_ID])
   return { field_extension, FIELD_EXTENSION_IMP_MONOMORPHISM,
            FIELD_EXTENSION_IMP_HOMOMORPHISM, FIELD_EXTENSION_IMP_SUBSET,
            FIELD_EXTENSION_IMP_SUBSET_I, FIELD_EXTENSION_CARRIER,
@@ -2889,7 +2881,7 @@ structure RingSpan where
 def setupRingSpan [HolBase] (D : FieldTheoryDeps) :
     ExceptT String IO RingSpan := do
   -- @@SCOPE BEGIN
-  let { ASM_MESON_TAC, ASM_METIS_TAC, MESON_TAC, RING_RULE, RING_TAC, SET_RULE,
+  let { ASM_MESON_TAC, MESON_TAC, RING_RULE, RING_TAC, SET_RULE,
         SET_TAC, basic_ss, .. } := D
   let { CONJ_ASSOC, EMPTY_SUBSET, EQ_IMP, EXTENSION, .. } := D.core1
   let { FIELD_MUL_LINV, FINITE_EMPTY, FINITE_INDUCT_STRONG, FINITE_SING, FINITE_UNION,
@@ -3000,7 +2992,7 @@ def setupRingSpan [HolBase] (D : FieldTheoryDeps) :
    (REPEAT GEN_TAC THEN
     SIMP_TAC [← GSYM SUBSET_ANTISYM_EQ, INTER_SUBSET, RING_SPAN_MONO] THEN
     REWRITE_TAC [SUBSET] THEN MATCH_MP_TAC ring_span_INDUCT THEN
-    ASM_MESON_TAC [RING_SPAN_0, RING_SPAN_ADD, RING_SPAN_MUL,
+    ASM_SMT_TAC [RING_SPAN_0, RING_SPAN_ADD, RING_SPAN_MUL,
                    RING_SPAN_INC, IN_INTER])
 
   let RING_SPAN_SPAN ← prove
@@ -3035,7 +3027,7 @@ def setupRingSpan [HolBase] (D : FieldTheoryDeps) :
    (REPEAT STRIP_TAC THEN REWRITE_TAC [← GSYM SUBSET_ANTISYM_EQ] THEN CONJ_TAC THEN
     REWRITE_TAC [SUBSET] THEN MATCH_MP_TAC ring_span_INDUCT THEN
     ASM_SIMP_TAC [RING_SPAN_ADD, RING_SPAN_0, RING_SPAN_INC] THEN
-    ASM_MESON_TAC [RING_SPAN_MUL])
+    ASM_SMT_TAC [RING_SPAN_MUL])
 
   let RING_SPAN_EQ_IMAGE ← prove
    r"!(h1:A->B) (h2:C->B) k1 k2 l.
@@ -3196,7 +3188,7 @@ def setupRingSpan [HolBase] (D : FieldTheoryDeps) :
       (← q r"~(b IN l) ==> l INTER (b INSERT s) = l INTER s")
     pure (REPEAT GEN_TAC THEN ASM_CASES_TAC (← q r"(b:B) IN ring_carrier l") THENL
      [ALL_TAC,
-      ASM_METIS_TAC [RING_SPAN_RESTRICT, s1]] THEN
+      ASM_SMT_TAC [RING_SPAN_RESTRICT, s1]] THEN
     REPLICATE_TAC 2 (DISCH_THEN (CONJUNCTS_THEN2 ASSUME_TAC MP_TAC)) THEN
     DISCH_THEN (CONJUNCTS_THEN2 MP_TAC ASSUME_TAC) THEN
     ASM_CASES_TAC (← q r"(a:B) IN ring_carrier l") THENL
@@ -3211,7 +3203,7 @@ def setupRingSpan [HolBase] (D : FieldTheoryDeps) :
     FIRST_ASSUM (STRIP_ASSUME_TAC o REWRITE_RULE [SUBSET, FORALL_IN_IMAGE] o
           GEN_REWRITE_RULE I [ring_homomorphism]) THEN
     ASM_CASES_TAC (← q r"c:A = ring_0 k") THENL
-     [ASM_MESON_TAC [RING_ADD_LZERO, RING_MUL_LZERO], STRIP_TAC] THEN
+     [ASM_SMT_TAC [RING_ADD_LZERO, RING_MUL_LZERO], STRIP_TAC] THEN
     MAP_EVERY EXISTS_TAC
      [(← q r"ring_neg l (ring_mul l ((h:A->B)(ring_inv k c)) x')"),
       (← q r"ring_inv k c:A")] THEN
@@ -3221,7 +3213,7 @@ def setupRingSpan [HolBase] (D : FieldTheoryDeps) :
      [RING_SPAN_NEG, RING_SPAN_MUL, RING_INV] THEN
     ASM_SIMP_TAC [RING_ADD_LDISTRIB, RING_ADD, RING_MUL, RING_INV] THEN
     MATCH_MP_TAC (← REWRITE_RULE [IMP_IMP] r3) THEN
-    ASM_MESON_TAC [FIELD_MUL_LINV, RING_INV, RING_MUL]))
+    ASM_SMT_TAC [FIELD_MUL_LINV, RING_INV, RING_MUL]))
 
   let RING_SPAN_FINITE ← prove
    r"!(h:A->B) k l s.
@@ -3289,7 +3281,7 @@ def setupRingSpan [HolBase] (D : FieldTheoryDeps) :
       RULE_ASSUM_TAC (REWRITE_RULE
        [ring_homomorphism, SUBSET, FORALL_IN_IMAGE]) THEN
       ASM_SIMP_TAC [o_THM] THEN
-      ASM_MESON_TAC [FUN_IN_IMAGE, RING_SPAN_0, RING_SPAN_ADD, RING_SPAN_MUL,
+      ASM_SMT_TAC [FUN_IN_IMAGE, RING_SPAN_0, RING_SPAN_ADD, RING_SPAN_MUL,
                     RING_SPAN_INC]])
 
   /- ---------------------------------------------------------------------- -/
@@ -3672,7 +3664,7 @@ def setupLinearAlgebra [HolBase] (D : FieldTheoryDeps) (BFieldExtension : FieldE
    r"!k l (f:A->B) g s.
         (!x. x IN ring_carrier k ==> f x = g x)
         ==> (ring_independent (k,l) f s <=> ring_independent (k,l) g s)"
-   (REWRITE_TAC [ring_independent] THEN MESON_TAC [RING_DEPENDENT_EQ])
+   (REWRITE_TAC [ring_independent] THEN SMT_TAC [RING_DEPENDENT_EQ])
 
   let RING_MATROID_INDEPENDENT ← prove
    r"!(h:A->B) k l.
@@ -3729,7 +3721,7 @@ def setupLinearAlgebra [HolBase] (D : FieldTheoryDeps) (BFieldExtension : FieldE
         field_extension(k,l) h /\ ring_spanning (k,l) h b ==> ~(b = {})"
    (REPEAT GEN_TAC THEN ASM_CASES_TAC (← q r"b:B->bool = {}") THEN
     ASM_REWRITE_TAC [field_extension, ring_spanning] THEN
-    MESON_TAC [RING_SPAN_EMPTY, ring_monomorphism, trivial_ring,
+    SMT_TAC [RING_SPAN_EMPTY, ring_monomorphism, trivial_ring,
                FIELD_IMP_NONTRIVIAL_RING])
 
   let RING_INDEPENDENT_EMPTY ← prove
@@ -3906,9 +3898,7 @@ def setupFinitary [HolBase] (D : FieldTheoryDeps) (BSubfields : Subfields) (BSub
         ring_independent (k,l) h s <=>
         s SUBSET ring_carrier l /\
         !t. FINITE t /\ t SUBSET s ==> ring_independent (k,l) h t"
-   (REPEAT GEN_TAC THEN REWRITE_TAC [ring_independent] THEN
-    GEN_REWRITE_TAC (LAND_CONV o ONCE_DEPTH_CONV) [RING_DEPENDENT_FINITARY] THEN
-    SET_TAC [])
+   (SMT_TAC [RING_DEPENDENT_FINITARY, ring_independent])
 
   let RING_INDEPENDENT_LE_SPAN ← prove
    r"!(h:A->B) k l s t.
@@ -3969,7 +3959,7 @@ def setupFinitary [HolBase] (D : FieldTheoryDeps) (BSubfields : Subfields) (BSub
        [ASM SET_TAC [], ALL_TAC] THEN
       DISCH_THEN (fun th => GEN_REWRITE_TAC (funpow 3 LAND_CONV) [th]) THEN
       ASM_SIMP_TAC [RING_SUM_CLAUSES, FINITE_DELETE, RING_MUL, IN_DELETE] THEN
-      COND_CASES_TAC THENL [ASM_MESON_TAC [RING_MUL], ALL_TAC] THEN
+      COND_CASES_TAC THENL [ASM_SMT_TAC [RING_MUL], ALL_TAC] THEN
       SUBGOAL_THEN (← q r"ring_mul l y (ring_mul l (h((c:B->A) a)) a) = ring_neg l a")
       SUBST1_TAC THENL
        [MATCH_MP_TAC (← REWRITE_RULE [IMP_IMP] r3) THEN
@@ -3984,7 +3974,7 @@ def setupFinitary [HolBase] (D : FieldTheoryDeps) (BSubfields : Subfields) (BSub
         DISCH_TAC] THEN
       EXISTS_TAC
        (← q r"\x. ring_mul k (ring_neg k (ring_inv k (c a))) ((c:B->A) x)") THEN
-      CONJ_TAC THENL [ASM_MESON_TAC [RING_MUL, RING_NEG, RING_INV], ALL_TAC] THEN
+      CONJ_TAC THENL [ASM_SMT_TAC [RING_MUL, RING_NEG, RING_INV], ALL_TAC] THEN
       FIRST_X_ASSUM (fun th => tactic_of do pure (GEN_REWRITE_TAC LAND_CONV [← SYM th])) THEN
       MATCH_MP_TAC RING_SUM_EQ THEN
       ASM_SIMP_TAC [RING_MUL, RING_NEG, RING_INV, IN_DELETE, RING_MUL_ASSOC] THEN
@@ -3998,7 +3988,7 @@ def setupFinitary [HolBase] (D : FieldTheoryDeps) (BSubfields : Subfields) (BSub
              !c. ring_sum l s (\x. ring_mul l (h(c x)) x) = ring_0 l /\
                  (!x. x IN s ==> c x IN ring_carrier k)
                  ==> (!x. x IN s ==> c x = ring_0 k))"
-   (SIMP_TAC [ring_independent, RING_DEPENDENT_FINITE] THEN MESON_TAC [])
+   (SMT_TAC [RING_DEPENDENT_FINITE, ring_independent])
 
   let RING_INDEPENDENT_FINITE_EQ ← prove
    r"!(h:A->B) k l s.
@@ -4020,12 +4010,12 @@ def setupFinitary [HolBase] (D : FieldTheoryDeps) (BSubfields : Subfields) (BSub
      [DISCH_TAC THEN
       MAP_EVERY X_GEN_TAC [← q r"c:B->A", ← q r"d:B->A"] THEN STRIP_TAC THEN
       FIRST_X_ASSUM (MP_TAC o SPEC (← q r"\x. ring_sub k ((d:B->A) x) (c x)")) THEN
-      ANTS_TAC THENL [ALL_TAC, ASM_MESON_TAC [RING_SUB_EQ_0, SUBSET]] THEN
+      ANTS_TAC THENL [ALL_TAC, ASM_SMT_TAC [RING_SUB_EQ_0, SUBSET]] THEN
       ASM_SIMP_TAC [RING_SUB] THEN FIRST_ASSUM (MP_TAC o MATCH_MP m2) THEN
       DISCH_THEN (SUBST1_TAC o SYM) THEN
       W (MP_TAC o PART_MATCH (rand o rand) RING_SUM_SUB o rand o snd) THEN
       ASM_REWRITE_TAC [] THEN ANTS_TAC THENL
-       [ASM_MESON_TAC [ring_homomorphism, RING_MUL, SUBSET, IN_IMAGE],
+       [ASM_SMT_TAC [ring_homomorphism, RING_MUL, SUBSET, IN_IMAGE],
         DISCH_THEN (SUBST1_TAC o SYM)] THEN
       MATCH_MP_TAC RING_SUM_EQ THEN
       FIRST_ASSUM (ASSUME_TAC o MATCH_MP RING_HOMOMORPHISM_SUB) THEN
@@ -4059,7 +4049,7 @@ def setupFinitary [HolBase] (D : FieldTheoryDeps) (BSubfields : Subfields) (BSub
           RING_INDEPENDENT_LE_SPAN) THEN
       ASM_SIMP_TAC [ring_independent, CARD_IMAGE_INJ, FINITE_IMAGE] THEN
       GEN_REWRITE_TAC LAND_CONV [← GSYM CONTRAPOS_THM] THEN SIMP_TAC [NOT_LE] THEN
-      ANTS_TAC THENL [ASM_MESON_TAC [CARD_IMAGE_INJ], ALL_TAC] THEN
+      ANTS_TAC THENL [ASM_SMT_TAC [CARD_IMAGE_INJ], ALL_TAC] THEN
       REWRITE_TAC [t3] THEN ANTS_TAC THENL
        [ASM SET_TAC [RING_SPAN_SUBSET],
         DISCH_THEN (CONJUNCTS_THEN2 ASSUME_TAC MP_TAC)] THEN
@@ -4128,7 +4118,7 @@ def setupFinitary [HolBase] (D : FieldTheoryDeps) (BSubfields : Subfields) (BSub
       ← q r"\j:L. RESTRICTION s (\i:K. (c:K->L->A) i j)", ← q r"t:L->bool",
       ← q r"IMAGE (b:K->K->A) s"] RING_DEPENDENT_SPAN_IMAGE) THEN
     ASM_SIMP_TAC [FINITE_IMAGE, SUBSET, FORALL_IN_IMAGE] THEN ANTS_TAC THENL
-     [CONJ_TAC THENL [ALL_TAC, ASM_MESON_TAC [CARD_IMAGE_LE, LET_TRANS]] THEN
+     [CONJ_TAC THENL [ALL_TAC, ASM_SMT_TAC [CARD_IMAGE_LE, LET_TRANS]] THEN
       X_GEN_TAC (← q r"j:L") THEN DISCH_TAC THEN
       SUBGOAL_THEN
        (← q r"RESTRICTION s (\i:K. (c:K->L->A) i j) =
@@ -4150,7 +4140,7 @@ def setupFinitary [HolBase] (D : FieldTheoryDeps) (BSubfields : Subfields) (BSub
         ASM_SIMP_TAC [] THEN
         MATCH_MP_TAC RING_SPAN_INC THEN ASM_SIMP_TAC [FUN_IN_IMAGE]],
       MATCH_MP_TAC MONO_EXISTS THEN X_GEN_TAC (← q r"x:L->A") THEN STRIP_TAC THEN
-      ASM_REWRITE_TAC [] THEN CONJ_TAC THENL [ASM_MESON_TAC [], ALL_TAC] THEN
+      ASM_REWRITE_TAC [] THEN CONJ_TAC THENL [ASM_SMT_TAC [], ALL_TAC] THEN
       X_GEN_TAC (← q r"i:K") THEN DISCH_TAC THEN
       FIRST_X_ASSUM (MP_TAC o (flip AP_THM (← q r"i:K")) o check (is_eq o concl)) THEN
       wPart (fun t => do rator (← lhand (← lhand t))) (fun t => do lhand (← rand t))
@@ -4271,7 +4261,7 @@ def setupFinitary [HolBase] (D : FieldTheoryDeps) (BSubfields : Subfields) (BSub
              ring_independent (k,l) f s)"
    (REPEAT STRIP_TAC THEN ASM_REWRITE_TAC [ring_independent] THEN
     MATCH_MP_TAC (← TAUT (← q r"(q <=> r) /\ p ==> (p /\ ~q <=> ~r)")) THEN CONJ_TAC THENL
-     [ASM_MESON_TAC [RING_DEPENDENT_MONOMORPHIC_IMAGE],
+     [ASM_SMT_TAC [RING_DEPENDENT_MONOMORPHIC_IMAGE],
       RULE_ASSUM_TAC (REWRITE_RULE [ring_homomorphism, ring_monomorphism]) THEN
       ASM SET_TAC []])
 
@@ -4328,7 +4318,7 @@ def setupFinitary [HolBase] (D : FieldTheoryDeps) (BSubfields : Subfields) (BSub
     X_GEN_TAC (← q r"n:B->bool") THEN REPEAT DISCH_TAC THEN
     RULE_ASSUM_TAC (REWRITE_RULE [IMP_IMP, RIGHT_IMP_FORALL_THM]) THEN
     SUBGOAL_THEN (← q r"!x:B. x IN n ==> x IN ring_carrier s") ASSUME_TAC THENL
-     [ASM_MESON_TAC [SUBSET, RING_SPAN_SUBSET], ALL_TAC] THEN
+     [ASM_SMT_TAC [SUBSET, RING_SPAN_SUBSET], ALL_TAC] THEN
     SUBGOAL_THEN (← q r"!x:B. x IN n ==> ring_neg s x IN n") ASSUME_TAC THENL
      [REPEAT STRIP_TAC THEN
       SUBGOAL_THEN
@@ -4375,7 +4365,7 @@ def setupFinitary [HolBase] (D : FieldTheoryDeps) (BSubfields : Subfields) (BSub
         EXISTS_TAC (← q r"ring_add s z1 z2:B") THEN ASM_SIMP_TAC [RING_SPAN_ADD] THEN
         SUBGOAL_THEN (← q r"(z1:B) IN ring_carrier s /\ (z2:B) IN ring_carrier s")
         STRIP_ASSUME_TAC THENL
-         [ASM_MESON_TAC [RING_SPAN_SUBSET, SUBSET], ALL_TAC] THEN
+         [ASM_SMT_TAC [RING_SPAN_SUBSET, SUBSET], ALL_TAC] THEN
         SUBGOAL_THEN
          (← q r"ring_add s (ring_mul s (ring_add s (h a) (h b)) e)
                    (ring_add s z1 z2) =
@@ -4428,7 +4418,7 @@ def setupFinitary [HolBase] (D : FieldTheoryDeps) (BSubfields : Subfields) (BSub
     SUBSET n")
     ASSUME_TAC THENL
      [REWRITE_TAC [UNION_SUBSET, SUBSET, FORALL_IN_IMAGE] THEN
-      ASM_SIMP_TAC [] THEN ASM SET_TAC [],
+      ASM_SIMP_TAC [] THEN ASM_SMT_TAC [],
       ASM_REWRITE_TAC []] THEN
     SUBGOAL_THEN
      (← q r"ring_span (r,s) (h:A->B)
@@ -4436,7 +4426,7 @@ def setupFinitary [HolBase] (D : FieldTheoryDeps) (BSubfields : Subfields) (BSub
     SUBSET n")
     ASSUME_TAC THENL
      [REWRITE_TAC [SUBSET] THEN MATCH_MP_TAC ring_span_INDUCT THEN
-      ASM_SIMP_TAC [] THEN ASM SET_TAC [],
+      ASM_SIMP_TAC [] THEN ASM_SMT_TAC [],
       ALL_TAC] THEN
     MATCH_MP_TAC SUBSET_ANTISYM THEN ASM_REWRITE_TAC [] THEN
     REWRITE_TAC [SUBSET] THEN X_GEN_TAC (← q r"y:B") THEN DISCH_TAC THEN
@@ -4446,7 +4436,7 @@ def setupFinitary [HolBase] (D : FieldTheoryDeps) (BSubfields : Subfields) (BSub
       ASM_REWRITE_TAC []] THEN
     DISCH_THEN (X_CHOOSE_THEN (← q r"c:A") (X_CHOOSE_THEN (← q r"w:B") STRIP_ASSUME_TAC)) THEN
     SUBGOAL_THEN (← q r"(c:A) IN ideal_generated r b") MP_TAC THENL
-     [ASM_REWRITE_TAC [] THEN ASM_MESON_TAC [],
+     [ASM_REWRITE_TAC [] THEN ASM_SMT_TAC [],
       MP_TAC (← ISPECL [(← q r"r:A ring"), (← q r"b:A->bool")] IDEAL_GENERATED_FINITE) THEN
       ANTS_TAC THENL [ASM_REWRITE_TAC [], DISCH_THEN SUBST1_TAC] THEN
       REWRITE_TAC [IN_ELIM_THM]] THEN
@@ -4462,7 +4452,7 @@ def setupFinitary [HolBase] (D : FieldTheoryDeps) (BSubfields : Subfields) (BSub
           ==> a IN ring_carrier r /\ (z:A->B) a IN ring_span (r,s) h g /\
               z a IN ring_carrier s")
     ASSUME_TAC THENL
-     [ASM_MESON_TAC [RING_SPAN_SUBSET, SUBSET], ALL_TAC] THEN
+     [ASM_SMT_TAC [RING_SPAN_SUBSET, SUBSET], ALL_TAC] THEN
     SUBGOAL_THEN
      (← q r"(y':B) IN ring_span (r,s) (h:A->B)
       (t0 UNION IMAGE (\a. ring_add s (ring_mul s ((h:A->B) a) e) (z a)) b)")
@@ -4472,7 +4462,7 @@ def setupFinitary [HolBase] (D : FieldTheoryDeps) (BSubfields : Subfields) (BSub
       MATCH_MP_TAC RING_SPAN_MUL THEN
       ASM_SIMP_TAC [] THEN MATCH_MP_TAC RING_SPAN_INC THEN
       REWRITE_TAC [IN_UNION, IN_IMAGE] THEN
-      CONJ_TAC THENL [ASM_MESON_TAC [], ALL_TAC] THEN
+      CONJ_TAC THENL [ASM_SMT_TAC [], ALL_TAC] THEN
       SUBGOAL_THEN (← q r"(a:A) IN ring_carrier r /\ (z:A->B) a IN ring_carrier s")
       STRIP_ASSUME_TAC THENL [ASM_SIMP_TAC [], ALL_TAC] THEN
       ASM_SIMP_TAC [RING_ADD, RING_MUL],
@@ -4546,7 +4536,7 @@ def setupFinitary [HolBase] (D : FieldTheoryDeps) (BSubfields : Subfields) (BSub
      (← q r"(w:B) IN ring_carrier s /\ (Y:B) IN ring_carrier s /\
     ring_mul s ((h:A->B) c) e IN ring_carrier s")
     STRIP_ASSUME_TAC THENL
-     [ASM_MESON_TAC [RING_SPAN_SUBSET, SUBSET, RING_MUL], ALL_TAC] THEN
+     [ASM_SMT_TAC [RING_SPAN_SUBSET, SUBSET, RING_MUL], ALL_TAC] THEN
     SUBGOAL_THEN (← q r"y = ring_add s (ring_sub s w Y) (y':B)") SUBST1_TAC THENL
      [ASM_REWRITE_TAC [] THEN
       MATCH_MP_TAC (← REWRITE_RULE [IMP_IMP] r4) THEN
@@ -4634,7 +4624,7 @@ def setupFinitary [HolBase] (D : FieldTheoryDeps) (BSubfields : Subfields) (BSub
     SUBGOAL_THEN
      (← q r"!c. c IN ring_carrier k ==> (h:A->B) c IN ring_carrier l")
     ASSUME_TAC THENL
-     [ASM_MESON_TAC [RING_HOMOMORPHISM_IN_CARRIER], ALL_TAC] THEN
+     [ASM_SMT_TAC [RING_HOMOMORPHISM_IN_CARRIER], ALL_TAC] THEN
     SUBGOAL_THEN
      (← q r"!p i. p IN ring_carrier(poly_ring k (:1))
           ==> coeff i (p:(1->num)->A) IN ring_carrier k")
@@ -5003,15 +4993,15 @@ def setupFinitary [HolBase] (D : FieldTheoryDeps) (BSubfields : Subfields) (BSub
     SUBGOAL_THEN (← q r"poly_deg k (m:(1->num)->A) = d") ASSUME_TAC THENL
      [MATCH_MP_TAC POLY_DEG_EQ_COEFF THEN ASM_REWRITE_TAC [] THEN
       REPEAT CONJ_TAC THENL
-       [ASM_MESON_TAC [RING_POLYNOMIAL_IMP_POWERSERIES, RING_POLYNOMIAL],
+       [ASM_SMT_TAC [RING_POLYNOMIAL_IMP_POWERSERIES, RING_POLYNOMIAL],
         X_GEN_TAC (← q r"i:num") THEN REPEAT COND_CASES_TAC THEN
         ASM_REWRITE_TAC [] THEN ASM_ARITH_TAC,
-        ASM_MESON_TAC [FIELD_NONTRIVIAL]],
+        ASM_SMT_TAC [FIELD_NONTRIVIAL]],
       ALL_TAC] THEN
     SUBGOAL_THEN (← q r"~(m = ring_0(poly_ring k (:1)):(1->num)->A)") ASSUME_TAC THENL
      [DISCH_THEN (MP_TAC o AP_TERM (← q r"coeff d:((1->num)->A)->A")) THEN
       ASM_REWRITE_TAC [POLY_RING_CLAUSES, COEFF_POLY_0] THEN
-      ASM_MESON_TAC [FIELD_NONTRIVIAL],
+      ASM_SMT_TAC [FIELD_NONTRIVIAL],
       ALL_TAC] THEN
     SUBGOAL_THEN
      (← q r"!x. x IN ring_carrier l
@@ -5116,7 +5106,7 @@ def setupFinitary [HolBase] (D : FieldTheoryDeps) (BSubfields : Subfields) (BSub
            (fun th => is_forall (concl th) &&
               (dest_forall (concl th)).toOption.any (fun (p : term × term) => let b := p.2;
                  is_imp b && (rand b).toOption.any is_exists))) THEN
-          ANTS_TAC THENL [ASM_REWRITE_TAC [] THEN ASM_MESON_TAC [], ALL_TAC] THEN
+          ANTS_TAC THENL [ASM_REWRITE_TAC [] THEN ASM_SMT_TAC [], ALL_TAC] THEN
           DISCH_THEN (X_CHOOSE_THEN (← q r"x:B") STRIP_ASSUME_TAC) THEN
           UNDISCH_TAC (← q r"~((act:((1->num)->A)->B->B) s x = ring_0 l)") THEN
           REWRITE_TAC [] THEN FIRST_X_ASSUM MATCH_MP_TAC THEN
@@ -5164,7 +5154,7 @@ def setupFinitary [HolBase] (D : FieldTheoryDeps) (BSubfields : Subfields) (BSub
      [MATCH_MP_TAC a3 THEN
       ASM_REWRITE_TAC [] THEN MATCH_MP_TAC POLY_DEG_LE_COEFF THEN
       ASM_REWRITE_TAC [] THEN CONJ_TAC THENL
-       [ASM_MESON_TAC [RING_POLYNOMIAL_IMP_POWERSERIES, RING_POLYNOMIAL],
+       [ASM_SMT_TAC [RING_POLYNOMIAL_IMP_POWERSERIES, RING_POLYNOMIAL],
         X_GEN_TAC (← q r"i:num") THEN COND_CASES_TAC THEN ASM_REWRITE_TAC [] THEN
         ASM_ARITH_TAC],
       ALL_TAC] THEN
@@ -5185,7 +5175,7 @@ def setupFinitary [HolBase] (D : FieldTheoryDeps) (BSubfields : Subfields) (BSub
         POLY_DEG_DIVIDES_LE_UNIVARIATE) THEN
       ANTS_TAC THENL
        [ASM_SIMP_TAC [FIELD_REGULAR, RING_1] THEN
-        ASM_MESON_TAC [FIELD_NONTRIVIAL],
+        ASM_SMT_TAC [FIELD_NONTRIVIAL],
         ASM_ARITH_TAC],
       ALL_TAC] THEN
     X_GEN_TAC (← q r"i:num") THEN DISCH_TAC THEN
@@ -5255,7 +5245,7 @@ def setupTowerLaw [HolBase] (D : FieldTheoryDeps) (BFieldExtension : FieldExtens
       ==> ring_spanning (k,m) (g o f) {ring_mul m (g x) y | x IN b /\ y IN c}"
    (REWRITE_TAC [RING_SPANNING_ALT] THEN REPEAT STRIP_TAC THENL
      [REWRITE_TAC [SUBSET, FORALL_IN_GSPEC] THEN
-      ASM_MESON_TAC [FIELD_EXTENSION_CARRIER, RING_MUL, SUBSET],
+      ASM_SMT_TAC [FIELD_EXTENSION_CARRIER, RING_MUL, SUBSET],
       FIRST_X_ASSUM (MATCH_MP_TAC o MATCH_MP
        (← REWRITE_RULE [IMP_CONJ] SUBSET_TRANS))] THEN
     REWRITE_TAC [SUBSET] THEN X_GEN_TAC (← q "w:C") THEN DISCH_TAC THEN
@@ -5284,11 +5274,11 @@ def setupTowerLaw [HolBase] (D : FieldTheoryDeps) (BFieldExtension : FieldExtens
     ASM_SIMP_TAC [FIELD_EXTENSION_IMP_HOMOMORPHISM] THEN DISCH_THEN (fun th =>
       W (MP_TAC o PART_MATCH (lhand o rand) th o lhand o lhand o snd)) THEN
     ANTS_TAC THENL
-     [ASM_MESON_TAC [FIELD_EXTENSION_CARRIER, SUBSET, RING_MUL],
+     [ASM_SMT_TAC [FIELD_EXTENSION_CARRIER, SUBSET, RING_MUL],
       DISCH_THEN SUBST1_TAC] THEN
     W (MP_TAC o PART_MATCH (rand o rand) RING_SUM_RMUL o lhand o snd) THEN
     REWRITE_TAC [o_DEF] THEN ANTS_TAC THENL
-     [ASM_MESON_TAC [FIELD_EXTENSION_CARRIER, SUBSET, RING_MUL],
+     [ASM_SMT_TAC [FIELD_EXTENSION_CARRIER, SUBSET, RING_MUL],
       DISCH_THEN (SUBST1_TAC o SYM)] THEN
     MATCH_MP_TAC RING_SPAN_SUM THEN X_GEN_TAC (← q "y:B") THEN DISCH_TAC THEN
     REWRITE_TAC [] THEN
@@ -5296,18 +5286,18 @@ def setupTowerLaw [HolBase] (D : FieldTheoryDeps) (BFieldExtension : FieldExtens
     ASM_SIMP_TAC [FIELD_EXTENSION_IMP_HOMOMORPHISM] THEN DISCH_THEN (fun th =>
       W (MP_TAC o PART_MATCH (lhand o rand) th o lhand o lhand o snd)) THEN
     ANTS_TAC THENL
-     [ASM_MESON_TAC [FIELD_EXTENSION_CARRIER, SUBSET, RING_MUL],
+     [ASM_SMT_TAC [FIELD_EXTENSION_CARRIER, SUBSET, RING_MUL],
       DISCH_THEN SUBST1_TAC] THEN
     W (MP_TAC o PART_MATCH (rand o rand) RING_MUL_ASSOC o lhand o snd) THEN
     ANTS_TAC THENL
-     [ASM_MESON_TAC [FIELD_EXTENSION_CARRIER, SUBSET, RING_MUL],
+     [ASM_SMT_TAC [FIELD_EXTENSION_CARRIER, SUBSET, RING_MUL],
       DISCH_THEN (SUBST1_TAC o SYM)] THEN
     MP_TAC (← ISPECL [← q r"(g:B->C) o (f:A->B)", ← q "k:A ring", ← q "m:C ring"]
           RING_SPAN_MUL) THEN
     REWRITE_TAC [o_DEF] THEN DISCH_THEN MATCH_MP_TAC THEN
     REPEAT (FIRST_X_ASSUM (ASSUME_TAC o MATCH_MP FIELD_EXTENSION_IMP_SUBSET)) THEN
     RULE_ASSUM_TAC (REWRITE_RULE [SUBSET, FORALL_IN_IMAGE]) THEN
-    REPEAT (CONJ_TAC THENL [ASM SET_TAC [], ALL_TAC]) THEN
+    REPEAT (CONJ_TAC THENL [ASM_SMT_TAC [], ALL_TAC]) THEN
     MATCH_MP_TAC RING_SPAN_INC THEN ASM_SIMP_TAC [RING_MUL] THEN ASM SET_TAC [])
 
   let (RING_INDEPENDENT_PRODUCTS, RING_INDEPENDENT_TRANS) ← (do
@@ -5358,13 +5348,13 @@ def setupTowerLaw [HolBase] (D : FieldTheoryDeps) (BFieldExtension : FieldExtens
          [MATCH_MP_TAC (← ONCE_REWRITE_RULE [IMP_CONJ] (← REWRITE_RULE [CONJ_ASSOC]
             INTEGRAL_DOMAIN_MUL_LCANCEL)) THEN
           RULE_ASSUM_TAC (REWRITE_RULE [field_extension, RING_MONOMORPHISM_ALT]) THEN
-          ASM_MESON_TAC [RING_INDEPENDENT_NONZERO, FIELD_IMP_INTEGRAL_DOMAIN],
+          ASM_SMT_TAC [RING_INDEPENDENT_NONZERO, FIELD_IMP_INTEGRAL_DOMAIN],
           ALL_TAC] THEN
         ASM_CASES_TAC (← q r"y:C = y'") THEN ASM_REWRITE_TAC [] THENL
          [W (MP_TAC o PART_MATCH (rand o rand o rand o rand o rand o lhand)
             INTEGRAL_DOMAIN_MUL_RCANCEL o rand o snd) THEN
           RULE_ASSUM_TAC (REWRITE_RULE [field_extension, ring_monomorphism]) THEN
-          ASM_MESON_TAC [RING_INDEPENDENT_NONZERO, FIELD_IMP_INTEGRAL_DOMAIN],
+          ASM_SMT_TAC [RING_INDEPENDENT_NONZERO, FIELD_IMP_INTEGRAL_DOMAIN],
           DISCH_TAC] THEN
         UNDISCH_TAC (← q r"ring_independent (l,m) (g:B->C) c") THEN
         REWRITE_TAC [ring_independent, ring_dependent] THEN
@@ -5378,7 +5368,7 @@ def setupTowerLaw [HolBase] (D : FieldTheoryDeps) (BFieldExtension : FieldExtens
         MP_TAC (← ISPECL [← q "l:B ring", ← q "m:C ring", ← q r"g:B->C"]
             FIELD_HOMOMORPHISM_DIV) THEN
         ANTS_TAC THENL
-         [ASM_MESON_TAC [field_extension, ring_monomorphism],
+         [ASM_SMT_TAC [field_extension, ring_monomorphism],
           ASM_SIMP_TAC [] THEN DISCH_THEN (K ALL_TAC)] THEN
         UNDISCH_TAC (← q r"ring_mul m ((g:B->C) x) y = ring_mul m (g x') y'") THEN
         SUBGOAL_THEN
@@ -5387,7 +5377,7 @@ def setupTowerLaw [HolBase] (D : FieldTheoryDeps) (BFieldExtension : FieldExtens
           (g:B->C) x IN ring_carrier m /\ (g:B->C) x' IN ring_carrier m /\
           ~(g x = ring_0 m)")
         MP_TAC THENL
-         [ASM_MESON_TAC [field_extension, RING_MONOMORPHISM_ALT,
+         [ASM_SMT_TAC [field_extension, RING_MONOMORPHISM_ALT,
                         RING_INDEPENDENT_NONZERO],
           POP_ASSUM_LIST (K ALL_TAC) THEN D.FIELD_TAC],
         DISCH_TAC] THEN
@@ -5400,7 +5390,7 @@ def setupTowerLaw [HolBase] (D : FieldTheoryDeps) (BFieldExtension : FieldExtens
         W (MP_TAC o PART_MATCH (lhand o rand) RING_INDEPENDENT_FINITE o snd) THEN
         ANTS_TAC THENL
          [ASM_SIMP_TAC [FINITE_PRODUCT_DEPENDENT] THEN
-          ASM_MESON_TAC [field_extension, ring_monomorphism,
+          ASM_SMT_TAC [field_extension, ring_monomorphism,
                         RING_HOMOMORPHISM_COMPOSE],
           DISCH_THEN SUBST1_TAC] THEN
         MATCH_MP_TAC t3 THEN CONJ_TAC THENL
@@ -5412,19 +5402,19 @@ def setupTowerLaw [HolBase] (D : FieldTheoryDeps) (BFieldExtension : FieldExtens
         W (MP_TAC o PART_MATCH (lhand o rand) RING_SUM_IMAGE o
            lhand o lhand o snd) THEN
         REWRITE_TAC [FORALL_PAIR_THM, IN_CROSS] THEN
-        ANTS_TAC THENL [ASM_MESON_TAC [], DISCH_THEN SUBST1_TAC] THEN
+        ANTS_TAC THENL [ASM_SMT_TAC [], DISCH_THEN SUBST1_TAC] THEN
         REWRITE_TAC [o_DEF] THEN ONCE_REWRITE_TAC [LAMBDA_PAIR_THM] THEN
         REWRITE_TAC [] THEN REWRITE_TAC [CROSS] THEN
         W (MP_TAC o PART_MATCH (rand o rand) RING_SUM_SUM_PRODUCT o
             lhand o lhand o snd) THEN
         ASM_REWRITE_TAC [] THEN ANTS_TAC THENL
-         [ASM_MESON_TAC [RING_MUL], DISCH_THEN (SUBST1_TAC o SYM)] THEN
+         [ASM_SMT_TAC [RING_MUL], DISCH_THEN (SUBST1_TAC o SYM)] THEN
         SUBGOAL_THEN (← q r"ring_independent(l,m) (g:B->C) c'") MP_TAC THENL
-         [ASM_MESON_TAC [RING_INDEPENDENT_MONO, SUBSET], ALL_TAC] THEN
+         [ASM_SMT_TAC [RING_INDEPENDENT_MONO, SUBSET], ALL_TAC] THEN
         W (MP_TAC o PART_MATCH (lhand o rand)
           RING_INDEPENDENT_FINITE o lhand o snd) THEN
         ANTS_TAC THENL
-         [ASM_MESON_TAC [field_extension, ring_monomorphism],
+         [ASM_SMT_TAC [field_extension, ring_monomorphism],
           DISCH_THEN SUBST1_TAC THEN DISCH_THEN (MP_TAC o CONJUNCT2)] THEN
         DISCH_THEN (MP_TAC o SPEC
          (← q r"\y:C. ring_sum l b'
@@ -5441,23 +5431,23 @@ def setupTowerLaw [HolBase] (D : FieldTheoryDeps) (BFieldExtension : FieldExtens
           ASM_SIMP_TAC [RING_MUL] THEN DISCH_THEN SUBST1_TAC THEN
           W (MP_TAC o PART_MATCH (rand o rand) RING_SUM_RMUL o rand o snd) THEN
           ASM_SIMP_TAC [o_THM] THEN ANTS_TAC THENL
-           [ASM_MESON_TAC [RING_MUL], DISCH_THEN (SUBST1_TAC o SYM)] THEN
+           [ASM_SMT_TAC [RING_MUL], DISCH_THEN (SUBST1_TAC o SYM)] THEN
           MATCH_MP_TAC RING_SUM_EQ THEN X_GEN_TAC (← q "x:B") THEN DISCH_TAC THEN
           REWRITE_TAC [] THEN
           W (MP_TAC o PART_MATCH (lhand o rand) RING_MUL_ASSOC o lhand o snd) THEN
-          ANTS_TAC THENL [ASM_MESON_TAC [RING_MUL], DISCH_THEN SUBST1_TAC] THEN
+          ANTS_TAC THENL [ASM_SMT_TAC [RING_MUL], DISCH_THEN SUBST1_TAC] THEN
           AP_THM_TAC THEN AP_TERM_TAC THEN
-          ASM_MESON_TAC [FIELD_EXTENSION_IMP_HOMOMORPHISM, RING_HOMOMORPHISM_MUL],
+          ASM_SMT_TAC [FIELD_EXTENSION_IMP_HOMOMORPHISM, RING_HOMOMORPHISM_MUL],
           GEN_REWRITE_TAC RAND_CONV [SWAP_FORALL_THM] THEN
           MATCH_MP_TAC MONO_FORALL] THEN
         X_GEN_TAC (← q "y:C") THEN ASM_CASES_TAC (← q r"(y:C) IN c'") THEN
         ASM_REWRITE_TAC [] THEN
         SUBGOAL_THEN (← q r"ring_independent(k,l) (f:A->B) b'") MP_TAC THENL
-         [ASM_MESON_TAC [RING_INDEPENDENT_MONO, SUBSET], ALL_TAC] THEN
+         [ASM_SMT_TAC [RING_INDEPENDENT_MONO, SUBSET], ALL_TAC] THEN
         W (MP_TAC o PART_MATCH (lhand o rand)
           RING_INDEPENDENT_FINITE o lhand o snd) THEN
         ANTS_TAC THENL
-         [ASM_MESON_TAC [field_extension, ring_monomorphism],
+         [ASM_SMT_TAC [field_extension, ring_monomorphism],
           DISCH_THEN SUBST1_TAC THEN DISCH_THEN (MP_TAC o CONJUNCT2)] THEN
         DISCH_THEN (MP_TAC o SPEC (← q r"\x. c(ring_mul m ((g:B->C) x) y):A")) THEN
         ASM_SIMP_TAC [RING_MUL],
@@ -5501,7 +5491,7 @@ def setupTowerLaw [HolBase] (D : FieldTheoryDeps) (BFieldExtension : FieldExtens
         MATCH_MP_TAC CARD_EQ_IMAGE THEN
         REWRITE_TAC [IMP_CONJ, RIGHT_FORALL_IMP_THM, FORALL_IN_GSPEC] THEN
         REWRITE_TAC [IMP_IMP, RIGHT_IMP_FORALL_THM, PAIR_EQ] THEN
-        ASM_MESON_TAC [RING_INDEPENDENT_PRODUCTS, ring_basis],
+        ASM_SMT_TAC [RING_INDEPENDENT_PRODUCTS, ring_basis],
         MATCH_MP_TAC CARD_EQ_REFL_IMP THEN
         REWRITE_TAC [← GSYM SUBSET_ANTISYM_EQ, FORALL_IN_IMAGE, FORALL_IN_CROSS,
                   FORALL_IN_GSPEC, SUBSET] THEN
@@ -5511,7 +5501,7 @@ def setupTowerLaw [HolBase] (D : FieldTheoryDeps) (BFieldExtension : FieldExtens
       MAP_EVERY EXISTS_TAC [← q r"(g:B->C) o (f:A->B)", ← q "k:A ring", ← q "m:C ring"] THEN
       ASM_REWRITE_TAC [] THEN
       REPEAT (CONJ_TAC THENL
-       [ASM_MESON_TAC [field_extension, ring_monomorphism,
+       [ASM_SMT_TAC [field_extension, ring_monomorphism,
                       RING_HOMOMORPHISM_COMPOSE],
          ALL_TAC]) THEN
       MATCH_MP_TAC RING_BASIS_TRANS THEN ASM_MESON_TAC []])
@@ -5672,7 +5662,7 @@ def setupFiniteExtension [HolBase] (D : FieldTheoryDeps) (BSubfieldGenerated : S
           finite_extension (k,l) h <=>
           field_extension (k,l) h /\ ?b. FINITE b /\ ring_basis (k,l) h b"
    (REWRITE_TAC [FINITE_EXTENSION_SPANNING] THEN
-    MESON_TAC [ring_basis, field_extension, ring_monomorphism,
+    SMT_TAC [ring_basis, field_extension, ring_monomorphism,
               RING_SPANNING_CONTAINS_BASIS, FINITE_SUBSET])
 
   let FINITE_EXTENSION_ANY ← prove
@@ -5714,13 +5704,13 @@ def setupFiniteExtension [HolBase] (D : FieldTheoryDeps) (BSubfieldGenerated : S
     MP_TAC (← ISPECL [← q r"(g:B->C) o (f:A->B)", ← q "k:A ring", ← q "m:C ring"]
           RING_BASIS_EXISTS) THEN
     ANTS_TAC THENL
-     [ASM_MESON_TAC [FIELD_EXTENSION_TRANS, field_extension, ring_monomorphism],
+     [ASM_SMT_TAC [FIELD_EXTENSION_TRANS, field_extension, ring_monomorphism],
       MATCH_MP_TAC MONO_EXISTS] THEN
     X_GEN_TAC (← q r"d:C->bool") THEN STRIP_TAC THEN ASM_REWRITE_TAC [] THEN
     MP_TAC (← ISPECL [← q "f:A->B", ← q "g:B->C", ← q "k:A ring", ← q "l:B ring", ← q "m:C ring",
                    ← q r"b:B->bool", ← q r"c:C->bool", ← q r"d:C->bool"]
           FIELD_EXTENSION_TOWER_LAW) THEN
-    ASM_MESON_TAC [CARD_MUL_FINITE, CARD_FINITE_CONG])
+    ASM_SMT_TAC [CARD_MUL_FINITE, CARD_FINITE_CONG])
 
   let FINITE_EXTENSION_TRANS_EQ ← prove
    r"!(f:A->B) (g:B->C) k l m.
@@ -5737,7 +5727,7 @@ def setupFiniteExtension [HolBase] (D : FieldTheoryDeps) (BSubfieldGenerated : S
     MP_TAC (← ISPECL [← q "f:A->B", ← q "k:A ring", ← q "l:B ring"] RING_BASIS_EXISTS) THEN
     MAP_EVERY (fun t =>
       ANTS_TAC THENL
-       [ASM_MESON_TAC [FIELD_EXTENSION_TRANS, field_extension, ring_monomorphism],
+       [ASM_SMT_TAC [FIELD_EXTENSION_TRANS, field_extension, ring_monomorphism],
         DISCH_THEN (X_CHOOSE_TAC t)])
      [← q r"b:B->bool", ← q r"c:C->bool", ← q r"d:C->bool"] THEN
     MP_TAC (← ISPECL [← q "f:A->B", ← q "g:B->C", ← q "k:A ring", ← q "l:B ring", ← q "m:C ring",
@@ -5753,7 +5743,7 @@ def setupFiniteExtension [HolBase] (D : FieldTheoryDeps) (BSubfieldGenerated : S
     ASM_REWRITE_TAC [] THEN REPEAT (DISCH_THEN SUBST1_TAC) THEN
     DISCH_THEN (MP_TAC o MATCH_MP CARD_FINITE_CONG) THEN
     REWRITE_TAC [CARD_MUL_FINITE_EQ] THEN
-    ASM_MESON_TAC [RING_SPANNING_IMP_NONEMPTY, ring_basis])
+    ASM_SMT_TAC [RING_SPANNING_IMP_NONEMPTY, ring_basis])
 
   let FINITE_EXTENSION_SUBFIELD_GENERATED ← prove
    r"!(h:A->B) k l s.
@@ -5830,7 +5820,7 @@ def setupFiniteExtension [HolBase] (D : FieldTheoryDeps) (BSubfieldGenerated : S
       ASM_REWRITE_TAC [] THEN MATCH_MP_TAC RING_SPAN_SUM THEN
       X_GEN_TAC (← q r"i:num") THEN REWRITE_TAC [IN_ELIM_THM] THEN DISCH_TAC THEN
       MATCH_MP_TAC RING_SPAN_MUL THEN ASM_SIMP_TAC [] THEN CONJ_TAC THENL
-       [ASM_MESON_TAC [RING_HOMOMORPHISM_IN_CARRIER],
+       [ASM_SMT_TAC [RING_HOMOMORPHISM_IN_CARRIER],
         MATCH_MP_TAC RING_SPAN_INC THEN ASM_SIMP_TAC [] THEN
         MATCH_MP_TAC FUN_IN_IMAGE THEN ASM_REWRITE_TAC [IN_ELIM_THM]],
       ALL_TAC] THEN
@@ -5907,15 +5897,15 @@ def setupFiniteExtension [HolBase] (D : FieldTheoryDeps) (BSubfieldGenerated : S
         FIELD_EXTENSION_TOWER_LAW) THEN
       ASM_REWRITE_TAC [] THEN DISCH_TAC THEN
       SUBGOAL_THEN (← q r"FINITE(d:C->bool)") ASSUME_TAC THENL
-       [ASM_MESON_TAC [CARD_MUL_FINITE, CARD_FINITE_CONG], ALL_TAC] THEN
+       [ASM_SMT_TAC [CARD_MUL_FINITE, CARD_FINITE_CONG], ALL_TAC] THEN
       SUBGOAL_THEN
        (← q r"extension_degree (k,l) (f:A->B) = CARD(b:B->bool) /\
         extension_degree (l,m) (g:B->C) = CARD(c:C->bool) /\
         extension_degree (k,m) ((g:B->C) o (f:A->B)) = CARD(d:C->bool)")
       (REPEAT_TCL CONJUNCTS_THEN SUBST1_TAC) THENL
        [REPEAT CONJ_TAC THEN MATCH_MP_TAC EXTENSION_DEGREE_EQ_CARD_BASIS THEN
-        ASM_MESON_TAC [field_extension, RING_MONOMORPHISM_IMP_HOMOMORPHISM],
-        ASM_MESON_TAC [CARD_MUL_C, CARD_EQ_CARD_IMP, CARD_MUL_FINITE]],
+        ASM_SMT_TAC [field_extension, RING_MONOMORPHISM_IMP_HOMOMORPHISM],
+        ASM_SMT_TAC [CARD_MUL_C, CARD_EQ_CARD_IMP, CARD_MUL_FINITE]],
       MP_TAC (← ISPECL [← q r"f:A->B", ← q r"g:B->C", ← q r"k:A ring", ← q r"l:B ring", ← q r"m:C ring"]
         FINITE_EXTENSION_TRANS_EQ) THEN
       ASM_REWRITE_TAC [] THEN DISCH_TAC THEN
@@ -5943,7 +5933,7 @@ def setupFiniteExtension [HolBase] (D : FieldTheoryDeps) (BSubfieldGenerated : S
     DISCH_THEN (fun th => tactic_of do
       pure (GEN_REWRITE_TAC RAND_CONV [← SYM th])) THEN
     REWRITE_TAC [EXTENSION, IN_IMAGE, IN_ELIM_THM] THEN
-    ASM_MESON_TAC [RING_MUL_RID, RING_HOMOMORPHISM_IN_CARRIER])
+    ASM_SMT_TAC [RING_MUL_RID, RING_HOMOMORPHISM_IN_CARRIER])
 
   let EXTENSION_DEGREE_REFL ← prove
    r"!k:A ring. field k ==> extension_degree(k,k) I = 1"
@@ -5975,7 +5965,7 @@ def setupFiniteExtension [HolBase] (D : FieldTheoryDeps) (BSubfieldGenerated : S
       | some c => pure (SUBST1_TAC (← SYM c))
       | none => throw "last") THEN
     REWRITE_TAC [EXTENSION, IN_IMAGE, IN_ELIM_THM] THEN
-    ASM_MESON_TAC [RING_MUL_RID, FIELD_EXTENSION_CARRIER])
+    ASM_SMT_TAC [RING_MUL_RID, FIELD_EXTENSION_CARRIER])
 
   let EXTENSION_DEGREE_EQ_IMAGE ← prove
    r"!(h1:A->B) (h2:C->B) k1 k2 l.
@@ -6186,7 +6176,7 @@ def setupFiniteExtension [HolBase] (D : FieldTheoryDeps) (BSubfieldGenerated : S
       (← REWRITE_RULE [IMP_CONJ] SUBSET_TRANS)) THEN
     MATCH_MP_TAC SUBFIELD_GENERATED_MINIMAL THEN CONJ_TAC THENL
      [REWRITE_TAC [UNION_SUBSET],
-      ASM_MESON_TAC [SUBFIELD_SUBFIELD_GENERATED, field_extension]] THEN
+      ASM_SMT_TAC [SUBFIELD_SUBFIELD_GENERATED, field_extension]] THEN
     CONJ_TAC THENL
      [FIRST_X_ASSUM (MATCH_MP_TAC o MATCH_MP r1) THEN
       MP_TAC (← ISPECL [← q "l:B ring", ← q "m:C ring", ← q "g:B->C"]
@@ -6203,7 +6193,7 @@ def setupFiniteExtension [HolBase] (D : FieldTheoryDeps) (BSubfieldGenerated : S
       REWRITE_TAC [SUBSET] THEN REPEAT STRIP_TAC THEN
       MATCH_MP_TAC SUBFIELD_GENERATED_INC THEN ASM_REWRITE_TAC [IN_UNION] THEN
       REWRITE_TAC [SUBSET, FORALL_IN_IMAGE, FORALL_IN_UNION] THEN
-      ASM_MESON_TAC [SUBSET, FIELD_EXTENSION_CARRIER]]))
+      ASM_SMT_TAC [SUBSET, FIELD_EXTENSION_CARRIER]]))
 
   let SUBFIELD_GENERATED_INSERT_FRACTIONS ← prove
    r"!(h:A->B) k l f x.
@@ -6284,7 +6274,7 @@ structure AlgebraicExtension where
 def setupAlgebraicExtension [HolBase] (D : FieldTheoryDeps) (BSubfieldGenerated : SubfieldGenerated) (BSubfieldGenerated1 : SubfieldGenerated1) (BSubfieldGenerated2 : SubfieldGenerated2) (BSubfieldQuotients : SubfieldQuotients) (BFieldExtension : FieldExtension) :
     ExceptT String IO AlgebraicExtension := do
   -- @@SCOPE BEGIN
-  let { ASM_MESON_TAC, MESON_TAC, SET_RULE, SET_TAC, TAUT, new_definition, .. } := D
+  let { ASM_MESON_TAC, MESON_TAC, SET_RULE, TAUT, new_definition, .. } := D
   let { FIELD_IMP_INTEGRAL_DOMAIN, FIELD_IMP_NONTRIVIAL_RING, FORALL_IN_IMAGE,
         FORALL_IN_INSERT, .. } := D.core2
   let { IMP_CONJ, INTEGRAL_DOMAIN_POLY_RING, IN_ELIM_THM, IN_POLY_RING_CARRIER,
@@ -6379,7 +6369,7 @@ def setupAlgebraicExtension [HolBase] (D : FieldTheoryDeps) (BSubfieldGenerated 
        [← q "h:A->B", ← q "k:A ring", ← q "l:B ring", ← q "{one}", ← q "{v:V}", ← q r"q:(V->num)->A",
         ← q r"\x:1. (v:V)", ← q r"(\v. x):V->B"] POLY_EXTEND_REINDEX)] THEN
     ASM_REWRITE_TAC [o_DEF, s1] THEN
-    ASM_MESON_TAC [IN_POLY_RING_CARRIER]))
+    ASM_SMT_TAC [IN_POLY_RING_CARRIER]))
 
   let ALGEBRAIC_IMP_FIELD_EXTENSION ← prove
    r"!(h:A->B) k l. algebraic_extension(k,l) h ==> field_extension(k,l) h"
@@ -6396,7 +6386,7 @@ def setupAlgebraicExtension [HolBase] (D : FieldTheoryDeps) (BSubfieldGenerated 
    (← do
     let t1 ← TAUT (← q r"(r ==> ~q) ==> p ==> q ==> ~r")
     pure (REPEAT STRIP_TAC THEN REWRITE_TAC [algebraic_over] THEN
-    EQ_TAC THENL [ALL_TAC, MESON_TAC [POLY_DEG_0, POLY_RING]] THEN
+    EQ_TAC THENL [ALL_TAC, SMT_TAC [POLY_DEG_0, POLY_RING]] THEN
     DISCH_THEN (CONJUNCTS_THEN2 ASSUME_TAC MP_TAC) THEN
     ASM_REWRITE_TAC [] THEN MATCH_MP_TAC MONO_EXISTS THEN
     X_GEN_TAC (← q r"p:(1->num)->A") THEN
@@ -6435,13 +6425,13 @@ def setupAlgebraicExtension [HolBase] (D : FieldTheoryDeps) (BSubfieldGenerated 
                  POLY_EXTEND_VAR, POLY_EXTEND_CONST, IN_UNIV, RING_SUB_REFL,
                  ← GSYM RING_POLYNOMIAL, RING_POLYNOMIAL_VAR, RING_SUB_EQ_0,
                  RING_POLYNOMIAL_CONST, RING_POLYNOMIAL_SUB] THEN
-    ASM_REWRITE_TAC [POLY_VAR_EQ_CONST] THEN ASM_MESON_TAC [ring_homomorphism])
+    ASM_REWRITE_TAC [POLY_VAR_EQ_CONST] THEN ASM_SMT_TAC [ring_homomorphism])
 
   let ALGEBRAIC_OVER_IMAGE ← prove
    r"!(h:A->B) k l x.
           field_extension(k,l) h /\ x IN ring_carrier k
           ==> algebraic_over(k,l) h (h x)"
-   (MESON_TAC [ALGEBRAIC_OVER_IMAGE_GEN, field_extension, ring_monomorphism,
+   (SMT_TAC [ALGEBRAIC_OVER_IMAGE_GEN, field_extension, ring_monomorphism,
               FIELD_IMP_NONTRIVIAL_RING])
 
   let ALGEBRAIC_OVER_IMAGE_SUBSET ← prove
@@ -6525,14 +6515,14 @@ def setupAlgebraicExtension [HolBase] (D : FieldTheoryDeps) (BSubfieldGenerated 
     MP_TAC (← ISPECL [← q "k:A ring", ← q r"s:A->bool", ← q "(:1)", ← q r"p:(1->num)->A"]
           POLY_OVER_SUBFIELD_GENERATED_DENOMINATOR) THEN
     ASM_REWRITE_TAC [] THEN ANTS_TAC THENL
-     [ASM_MESON_TAC [field_extension, FIELD_SUBFIELD_GENERATED],
+     [ASM_SMT_TAC [field_extension, FIELD_SUBFIELD_GENERATED],
       DISCH_THEN (X_CHOOSE_THEN (← q "d:A") STRIP_ASSUME_TAC)] THEN
     EXISTS_TAC (← q r"poly_mul k (poly_const k d) p:(1->num)->A") THEN
     ASM_REWRITE_TAC [] THEN CONJ_TAC THENL
      [MP_TAC (← EQ_IMP_RULE (← ISPECL [← q "subfield_generated k s:A ring", ← q "(:1)"]
           INTEGRAL_DOMAIN_POLY_RING)).2 THEN
       ANTS_TAC THENL
-       [ASM_MESON_TAC [FIELD_SUBFIELD_GENERATED,
+       [ASM_SMT_TAC [FIELD_SUBFIELD_GENERATED,
                       FIELD_IMP_INTEGRAL_DOMAIN, field_extension],
         REWRITE_TAC [integral_domain]] THEN
       DISCH_THEN (MP_TAC o SPECL
@@ -6548,7 +6538,7 @@ def setupAlgebraicExtension [HolBase] (D : FieldTheoryDeps) (BSubfieldGenerated 
         REWRITE_TAC [POLY_SUBFIELD_GENERATED_CLAUSES] THEN
         ASM_SIMP_TAC [POLY_RING],
         ASM_REWRITE_TAC [POLY_SUBFIELD_GENERATED_CLAUSES] THEN
-        ASM_MESON_TAC [POLY_CONST_0, POLY_CONST_EQ, POLY_RING]],
+        ASM_SMT_TAC [POLY_CONST_0, POLY_CONST_EQ, POLY_RING]],
       MP_TAC (← ISPECL [← q "k:A ring", ← q "l:B ring", ← q "h:A->B", ← q r"(\v. x):1->B",
                      ← q r"poly_const k d:(1->num)->A", ← q r"p:(1->num)->A"]
           POLY_EXTEND_MUL) THEN
@@ -6556,7 +6546,7 @@ def setupAlgebraicExtension [HolBase] (D : FieldTheoryDeps) (BSubfieldGenerated 
       DISCH_THEN MATCH_MP_TAC THEN
       ASM_SIMP_TAC [RING_POLYNOMIAL_CONST, FIELD_EXTENSION_IMP_HOMOMORPHISM] THEN
       ASM_REWRITE_TAC [ring_polynomial, ring_powerseries] THEN
-      (ASM SET_TAC [RING_CARRIER_SUBFIELD_GENERATED_SUBSET,
+      (ASM_SMT_TAC [RING_CARRIER_SUBFIELD_GENERATED_SUBSET,
                   RING_CARRIER_SUBRING_GENERATED_SUBSET])]))
 
   -- @@RETURN BEGIN
@@ -6601,7 +6591,7 @@ def setupAlgebraicOverBasics [HolBase] (D : FieldTheoryDeps) (BFieldExtension : 
   let { IMP_CONJ_ALT, INFINITE, INSERT_SUBSET, IN_ELIM_THM, IN_INSERT, IN_NUMSEG,
         IN_SING, LEFT_IMP_EXISTS_THM, LE_0, .. } := D.core3
   let { MONOMIAL_DEG_LE_POLY_DEG, MONOMIAL_DEG_UNIVARIATE, MONOMIAL_VARS_UNIVARIATE,
-        MONO_EXISTS, POLY_0, POLY_DEG_LE_EQ, POLY_DIVISION, .. } := D.core4
+        POLY_0, POLY_DEG_LE_EQ, POLY_DIVISION, .. } := D.core4
   let { POLY_EXTEND, POLY_EXTEND_ADD, POLY_EXTEND_EQ, POLY_EXTEND_EVALUATE,
         POLY_EXTEND_MUL, POLY_EXTEND_UNIVARIATE, POLY_MONOMIAL_IN_CARRIER, POLY_RING,
         RING_0, RING_ADD_LZERO, .. } := D.core5
@@ -6627,8 +6617,7 @@ def setupAlgebraicOverBasics [HolBase] (D : FieldTheoryDeps) (BFieldExtension : 
         ==> (algebraic_over (k,l) h a <=>
              ~ring_monomorphism (poly_ring k (:1),l)
                                 (poly_extend(k,l) h (\v. a)))"
-   (SIMP_TAC [RING_MONOMORPHISM_ALT, RING_HOMOMORPHISM_POLY_EXTEND] THEN
-    MESON_TAC [algebraic_over])
+   (SMT_TAC [RING_HOMOMORPHISM_POLY_EXTEND, RING_MONOMORPHISM_ALT, algebraic_over])
 
   let ALGEBRAIC_EXTENSION ← prove
    r"!(f:A->B) k l.
@@ -6650,7 +6639,7 @@ def setupAlgebraicOverBasics [HolBase] (D : FieldTheoryDeps) (BFieldExtension : 
                     poly_eval l (f o p) x = ring_0 l"
    (REPEAT GEN_TAC THEN
     REWRITE_TAC [field_extension, ALGEBRAIC_EXTENSION, ring_monomorphism] THEN
-    REWRITE_TAC [poly_eval] THEN MESON_TAC [POLY_EXTEND_EVALUATE])
+    REWRITE_TAC [poly_eval] THEN SMT_TAC [POLY_EXTEND_EVALUATE])
 
   let ALGEBRAIC_OVER_EQ ← prove
    r"!k l a (f:A->B) f'.
@@ -6658,14 +6647,7 @@ def setupAlgebraicOverBasics [HolBase] (D : FieldTheoryDeps) (BFieldExtension : 
           (!x. x IN ring_carrier k ==> f' x = f x) /\
           algebraic_over (k,l) f a
           ==> algebraic_over (k,l) f' a"
-   (REPEAT GEN_TAC THEN REWRITE_TAC [algebraic_over] THEN
-    REPEAT (DISCH_THEN (CONJUNCTS_THEN2 ASSUME_TAC MP_TAC)) THEN
-    ASM_REWRITE_TAC [] THEN MATCH_MP_TAC MONO_EXISTS THEN
-    X_GEN_TAC (← q "p:(1->num)->A") THEN STRIP_TAC THEN ASM_REWRITE_TAC [] THEN
-    FIRST_X_ASSUM (fun th => tactic_of do
-      pure (GEN_REWRITE_TAC RAND_CONV [← SYM th])) THEN
-    MATCH_MP_TAC POLY_EXTEND_EQ THEN EXISTS_TAC (← q "(:1)") THEN
-    ASM_REWRITE_TAC [])
+   (SMT_TAC [POLY_EXTEND_EQ, algebraic_over])
 
   let ALGEBRAIC_OVER_EQ_EQ ← prove
    r"!k l a (f:A->B) f'.
@@ -6680,7 +6662,7 @@ def setupAlgebraicOverBasics [HolBase] (D : FieldTheoryDeps) (BFieldExtension : 
         (!x. x IN ring_carrier k ==> f' x = f x)
         ==> algebraic_extension (k,l) f'"
    (REWRITE_TAC [algebraic_extension] THEN
-    MESON_TAC [ALGEBRAIC_OVER_EQ, FIELD_EXTENSION_EQ, field_extension,
+    SMT_TAC [ALGEBRAIC_OVER_EQ, FIELD_EXTENSION_EQ, field_extension,
               RING_MONOMORPHISM_IMP_HOMOMORPHISM])
 
   let FINITE_IMP_ALGEBRAIC_EXTENSION_EXPLICIT ← prove
@@ -6715,7 +6697,7 @@ def setupAlgebraicOverBasics [HolBase] (D : FieldTheoryDeps) (BFieldExtension : 
      [REWRITE_TAC [← GSYM RING_POLYNOMIAL, ring_polynomial, ring_powerseries,
              MONOMIAL_VARS_UNIVARIATE, INFINITE, FINITE_MONOMIAL_VARS_1] THEN
       EXPAND_TAC "p" THEN CONJ_TAC THENL
-       [ASM SET_TAC [RING_POW, RING_0, IN_NUMSEG, LE_0], ALL_TAC] THEN
+       [ASM_SMT_TAC [RING_POW, RING_0, IN_NUMSEG, LE_0], ALL_TAC] THEN
       MATCH_MP_TAC FINITE_SUBSET THEN
       EXISTS_TAC (← q "UNIONS {{m | m one = i} | i IN {i:num | i <= n}}") THEN
       CONJ_TAC THENL [ALL_TAC, SET_TAC []] THEN
@@ -6766,7 +6748,7 @@ def setupAlgebraicOverBasics [HolBase] (D : FieldTheoryDeps) (BFieldExtension : 
               ← q "b:B->bool", ← q "CARD(b:B->bool)"]
         FINITE_IMP_ALGEBRAIC_EXTENSION_EXPLICIT) THEN
     ASM_REWRITE_TAC [HAS_SIZE, SUBSET_REFL] THEN
-    ASM_MESON_TAC [field_extension, RING_MONOMORPHISM_IMP_HOMOMORPHISM])
+    ASM_SMT_TAC [field_extension, RING_MONOMORPHISM_IMP_HOMOMORPHISM])
 
   let RING_SIMPLE_EXTENSION_SPAN ← prove
    r"!(h:A->B) k l a.
@@ -6831,7 +6813,7 @@ def setupAlgebraicOverBasics [HolBase] (D : FieldTheoryDeps) (BFieldExtension : 
     ASM_SIMP_TAC [RING_MUL_LZERO, RING_SPAN_0, RING_POW] THEN
     MATCH_MP_TAC RING_SPAN_MUL THEN ASM_REWRITE_TAC [] THEN
     REPEAT (CONJ_TAC THENL
-     [ASM_MESON_TAC [POLY_MONOMIAL_IN_CARRIER, RING_POLYNOMIAL], ALL_TAC]) THEN
+     [ASM_SMT_TAC [POLY_MONOMIAL_IN_CARRIER, RING_POLYNOMIAL], ALL_TAC]) THEN
     MATCH_MP_TAC RING_SPAN_INC THEN ASM_SIMP_TAC [RING_POW] THEN
     MATCH_MP_TAC s1 THEN
     POP_ASSUM MP_TAC THEN
@@ -6869,7 +6851,7 @@ structure AlgebraicExtensionProps where
 def setupAlgebraicExtensionProps [HolBase] (D : FieldTheoryDeps) (BSubfieldGenerated : SubfieldGenerated) (BFieldExtension : FieldExtension) (BFiniteExtension : FiniteExtension) (BAlgebraicExtension : AlgebraicExtension) (BAlgebraicOverBasics : AlgebraicOverBasics) :
     ExceptT String IO AlgebraicExtensionProps := do
   -- @@SCOPE BEGIN
-  let { ASM_MESON_TAC, MESON_TAC, SET_RULE, SET_TAC, TAUT, .. } := D
+  let { ASM_MESON_TAC, SET_RULE, SET_TAC, TAUT, .. } := D
   let { CONJ_ASSOC, CONTRAPOS_THM, EMPTY_SUBSET, EQ_IMP, EQ_SYM_EQ, .. } := D.core1
   let { FIELD_IMP_INTEGRAL_DOMAIN, FIELD_POLY_RING, FIELD_QUOTIENT_RING, FINITE_IMAGE,
         FINITE_INDUCT_STRONG, FINITE_NUMSEG_LT, FIRST_RING_ISOMORPHISM_THEOREM,
@@ -7036,7 +7018,7 @@ def setupAlgebraicExtensionProps [HolBase] (D : FieldTheoryDeps) (BSubfieldGener
       EXISTS_TAC (← q "k:A ring") THEN ASM_REWRITE_TAC [],
       FIRST_ASSUM (MP_TAC o ISPEC (← q "p:(1->num)->A") o
           MATCH_MP (← REWRITE_RULE [IMP_CONJ] POLY_EQ_0_MONOMORPHIC_IMAGE)) THEN
-      ASM_MESON_TAC [POLY_RING, RING_POLYNOMIAL],
+      ASM_SMT_TAC [POLY_RING, RING_POLYNOMIAL],
       MP_TAC (← ISPECL
        [← q "k:A ring", ← q "l:B ring", ← q "m:C ring", ← q "f:A->B", ← q "g:B->C"]
        RING_HOMOMORPHISM_COMPOSE) THEN
@@ -7050,7 +7032,7 @@ def setupAlgebraicExtensionProps [HolBase] (D : FieldTheoryDeps) (BSubfieldGener
         ring_isomorphism (k,l) f /\ ring_homomorphism (l,m) g
         ==> (algebraic_over (k,m) (g o f) z <=> algebraic_over (l,m) g z)"
    (REPEAT STRIP_TAC THEN EQ_TAC THENL
-     [ASM_MESON_TAC [ALGEBRAIC_OVER_FROM_MONOMORPHIC_IMAGE,
+     [ASM_SMT_TAC [ALGEBRAIC_OVER_FROM_MONOMORPHIC_IMAGE,
                     RING_ISOMORPHISM_IMP_MONOMORPHISM],
       DISCH_TAC] THEN
     FIRST_X_ASSUM (X_CHOOSE_THEN (← q "f':B->A") STRIP_ASSUME_TAC o
@@ -7062,7 +7044,7 @@ def setupAlgebraicExtensionProps [HolBase] (D : FieldTheoryDeps) (BSubfieldGener
     MAP_EVERY EXISTS_TAC [← q "f':B->A", ← q "l:B ring"] THEN
     REWRITE_TAC [CONJ_ASSOC] THEN CONJ_TAC THENL
      [ALL_TAC, MATCH_MP_TAC ALGEBRAIC_OVER_EQ THEN EXISTS_TAC (← q "g:B->C")] THEN
-    ASM_MESON_TAC [o_THM, ALGEBRAIC_OVER_EQ, RING_ISOMORPHISMS_ISOMORPHISM,
+    ASM_SMT_TAC [o_THM, ALGEBRAIC_OVER_EQ, RING_ISOMORPHISMS_ISOMORPHISM,
                   RING_ISOMORPHISM_IMP_MONOMORPHISM, RING_HOMOMORPHISM_COMPOSE,
                   RING_ISOMORPHISM_IMP_HOMOMORPHISM])
 
@@ -7094,9 +7076,7 @@ def setupAlgebraicExtensionProps [HolBase] (D : FieldTheoryDeps) (BSubfieldGener
         field_extension (k,l) f /\ field_extension (l,m) g /\
         algebraic_over (k,m) (g o f) z
         ==> algebraic_over (l,m) g z"
-   (REWRITE_TAC [field_extension] THEN
-    MESON_TAC [ALGEBRAIC_OVER_FROM_MONOMORPHIC_IMAGE,
-              RING_MONOMORPHISM_IMP_HOMOMORPHISM])
+   (SMT_TAC [ALGEBRAIC_OVER_FROM_MONOMORPHIC_IMAGE, RING_MONOMORPHISM_IMP_HOMOMORPHISM, field_extension])
 
   let FINITE_FINITELY_GENERATED_ALGEBRAIC_EXTENSION ← prove
    r"!(h:A->B) k l b.
@@ -7115,7 +7095,7 @@ def setupAlgebraicExtensionProps [HolBase] (D : FieldTheoryDeps) (BSubfieldGener
     REWRITE_TAC [EMPTY_SUBSET, INSERT_SUBSET, UNION_EMPTY, NOT_IN_EMPTY] THEN
     CONJ_TAC THENL
      [MATCH_MP_TAC FINITE_EXTENSION_ISOMORPHISM THEN
-      ASM_MESON_TAC [field_extension, RING_ISOMORPHISM_ONTO_IMAGE, ring_image],
+      ASM_SMT_TAC [field_extension, RING_ISOMORPHISM_ONTO_IMAGE, ring_image],
       REWRITE_TAC [FORALL_IN_INSERT]] THEN
     MAP_EVERY X_GEN_TAC [← q "y:B", ← q "b:B->bool"] THEN
     DISCH_THEN (fun th => tactic_of do
@@ -7157,7 +7137,7 @@ def setupAlgebraicExtensionProps [HolBase] (D : FieldTheoryDeps) (BSubfieldGener
     REWRITE_TAC [algebraic_extension] THEN
     DISCH_THEN (CONJUNCTS_THEN2 MP_TAC STRIP_ASSUME_TAC) THEN
     REWRITE_TAC [finitely_generated_extension] THEN
-    ASM_MESON_TAC [FINITE_FINITELY_GENERATED_ALGEBRAIC_EXTENSION, SUBSET,
+    ASM_SMT_TAC [FINITE_FINITELY_GENERATED_ALGEBRAIC_EXTENSION, SUBSET,
       SUBRING_EQ_SUBFIELD_GENERATED, finite_extension, field_extension])
 
   -- @@RETURN BEGIN
@@ -7264,7 +7244,7 @@ def setupAlgebraicExtMisc [HolBase] (D : FieldTheoryDeps) (BSubfieldQuotients : 
 
   let ALGEBRAIC_EXTENSION_REFL ← prove
    r"!k:A ring. algebraic_extension (k,k) I <=> field k"
-   (MESON_TAC [ALGEBRAIC_EXTENSION, field_extension,
+   (SMT_TAC [ALGEBRAIC_EXTENSION, field_extension,
               ALGEBRAIC_EXTENSION_ISOMORPHISM, RING_ISOMORPHISM_I])
 
   let ALGEBRAIC_EXTENSION_TRANS ← prove
@@ -7305,17 +7285,17 @@ def setupAlgebraicExtMisc [HolBase] (D : FieldTheoryDeps) (BSubfieldQuotients : 
       SIMP_TAC [IMAGE_SUBSET, RING_CARRIER_SUBRING_GENERATED_SUBSET] THEN
       RULE_ASSUM_TAC (REWRITE_RULE
        [field_extension, ring_monomorphism, ring_homomorphism]) THEN
-      ASM SET_TAC []] THEN
+      ASM_SMT_TAC []] THEN
     MATCH_MP_TAC a3 THEN CONJ_TAC THENL
      [MATCH_MP_TAC FINITE_FINITELY_GENERATED_ALGEBRAIC_EXTENSION THEN
       ASM_REWRITE_TAC [FORALL_IN_GSPEC] THEN
       ONCE_REWRITE_TAC [SIMPLE_IMAGE_GEN] THEN
       SIMP_TAC [FINITE_IMAGE, FINITE_NUMSEG_LE] THEN
       REPEAT STRIP_TAC THEN FIRST_X_ASSUM MATCH_MP_TAC THEN
-      ASM_MESON_TAC [POLY_MONOMIAL_IN_CARRIER],
+      ASM_SMT_TAC [POLY_MONOMIAL_IN_CARRIER],
       DISCH_TAC] THEN
     MATCH_MP_TAC FINITE_SIMPLE_ALGEBRAIC_EXTENSION THEN CONJ_TAC THENL
-     [ASM_MESON_TAC [FIELD_EXTENSION_FROM_SUBRING_GENERATED,
+     [ASM_SMT_TAC [FIELD_EXTENSION_FROM_SUBRING_GENERATED,
                     finite_extension, field_extension],
       ASM_REWRITE_TAC [algebraic_over]] THEN
     EXISTS_TAC (← q r"p:(1->num)->B") THEN
@@ -7327,9 +7307,9 @@ def setupAlgebraicExtMisc [HolBase] (D : FieldTheoryDeps) (BSubfieldQuotients : 
     REWRITE_TAC [FORALL_FUN_FROM_1] THEN X_GEN_TAC (← q r"m:num") THEN
     ASM_CASES_TAC (← q r"m:num <= poly_deg l (p:(1->num)->B)") THENL
      [MATCH_MP_TAC SUBRING_GENERATED_INC THEN
-      CONJ_TAC THENL [REWRITE_TAC [UNION_SUBSET], ASM SET_TAC []] THEN
+      CONJ_TAC THENL [REWRITE_TAC [UNION_SUBSET], ASM_SMT_TAC []] THEN
       REWRITE_TAC [SUBSET, FORALL_IN_GSPEC, FORALL_IN_IMAGE] THEN
-      CONJ_TAC THENL [ALL_TAC, ASM_MESON_TAC [POLY_MONOMIAL_IN_CARRIER]] THEN
+      CONJ_TAC THENL [ALL_TAC, ASM_SMT_TAC [POLY_MONOMIAL_IN_CARRIER]] THEN
       RULE_ASSUM_TAC (REWRITE_RULE
        [field_extension, ring_monomorphism, ring_homomorphism]) THEN
       ASM SET_TAC [],
@@ -7362,18 +7342,18 @@ def setupAlgebraicExtMisc [HolBase] (D : FieldTheoryDeps) (BSubfieldQuotients : 
                      ← q r"(f:A->B) o (p:(1->num)->A)"]
           POLY_EVAL_HOMOMORPHIC_IMAGE) THEN
       ASM_SIMP_TAC [FIELD_EXTENSION_IMP_HOMOMORPHISM] THEN ANTS_TAC THENL
-       [ASM_MESON_TAC [IN_RING_POLYNOMIAL_CARRIER_COMPOSE,
+       [ASM_SMT_TAC [IN_RING_POLYNOMIAL_CARRIER_COMPOSE,
                       FIELD_EXTENSION_IMP_HOMOMORPHISM],
         DISCH_THEN (fun th => tactic_of do pure (SUBST1_TAC (← SYM th))) THEN
-        ASM_MESON_TAC [POLY_EVAL, RING_MONOMORPHISM_ALT,
+        ASM_SMT_TAC [POLY_EVAL, RING_MONOMORPHISM_ALT,
                       FIELD_EXTENSION_IMP_MONOMORPHISM]],
       DISCH_TAC THEN X_GEN_TAC (← q r"z:C") THEN DISCH_TAC THEN
       FIRST_X_ASSUM (MP_TAC o SPEC (← q r"z:C")) THEN ASM_REWRITE_TAC [] THEN
       DISCH_THEN (X_CHOOSE_THEN (← q r"p:(1->num)->A") STRIP_ASSUME_TAC) THEN
       EXISTS_TAC (← q r"(f:A->B) o (p:(1->num)->A)") THEN REPEAT CONJ_TAC THENL
-       [ASM_MESON_TAC [IN_RING_POLYNOMIAL_CARRIER_COMPOSE,
+       [ASM_SMT_TAC [IN_RING_POLYNOMIAL_CARRIER_COMPOSE,
                       FIELD_EXTENSION_IMP_HOMOMORPHISM],
-        ASM_MESON_TAC [POLY_EQ_0_MONOMORPHIC_IMAGE, RING_POLYNOMIAL, POLY_CLAUSES,
+        ASM_SMT_TAC [POLY_EQ_0_MONOMORPHIC_IMAGE, RING_POLYNOMIAL, POLY_CLAUSES,
                       FIELD_EXTENSION_IMP_MONOMORPHISM],
         FIRST_X_ASSUM (fun th => tactic_of do pure (GEN_REWRITE_TAC RAND_CONV [← SYM th])) THEN
         ASM_SIMP_TAC [POLY_EXTEND_EVALUATE, FIELD_EXTENSION_IMP_HOMOMORPHISM] THEN
@@ -7411,7 +7391,7 @@ def setupAlgebraicExtMisc [HolBase] (D : FieldTheoryDeps) (BSubfieldQuotients : 
       wPartWhole (fun c => do lhand (← rand c)) POLY_ROOT_BOUND THEN
       ANTS_TAC THENL [ASM_SIMP_TAC [FIELD_IMP_INTEGRAL_DOMAIN], SIMP_TAC []] THEN
       CONJ_TAC THENL
-       [ASM_MESON_TAC [IN_RING_POLYNOMIAL_CARRIER_COMPOSE, ring_monomorphism],
+       [ASM_SMT_TAC [IN_RING_POLYNOMIAL_CARRIER_COMPOSE, ring_monomorphism],
         FIRST_X_ASSUM (MP_TAC o check (is_neg o concl))] THEN
       REWRITE_TAC [CONTRAPOS_THM, FUN_EQ_THM, o_THM] THEN
       REWRITE_TAC [POLY_RING, POLY_0] THEN
@@ -7532,7 +7512,7 @@ structure MinimalPolynomial where
 def setupMinimalPolynomial [HolBase] (D : FieldTheoryDeps) (BFieldExtension : FieldExtension) (BRingSpan : RingSpan) (BLinearAlgebra : LinearAlgebra) (BFinitary : Finitary) (BFiniteExtension : FiniteExtension) (BAlgebraicExtension : AlgebraicExtension) (BAlgebraicOverBasics : AlgebraicOverBasics) (BAlgebraicExtensionProps : AlgebraicExtensionProps) :
     ExceptT String IO MinimalPolynomial := do
   -- @@SCOPE BEGIN
-  let { ASM_ARITH_TAC, ASM_MESON_TAC, MESON_TAC, SELECT_CONV, SET_RULE, SET_TAC, TAUT,
+  let { ASM_ARITH_TAC, ASM_MESON_TAC, MESON_TAC, SET_RULE, SET_TAC, TAUT,
         new_definition, .. } := D
   let { CARRIER_SUBRING_GENERATED_SUBRING, EQ_IMP, ETA_AX, EXTENSION, .. } := D.core1
   let { FIELD_IMP_INTEGRAL_DOMAIN, FINITE_IMAGE, FINITE_NUMSEG_LT, FORALL_IN_GSPEC,
@@ -7641,11 +7621,11 @@ def setupMinimalPolynomial [HolBase] (D : FieldTheoryDeps) (BFieldExtension : Fi
     X_GEN_TAC (← q r"q:(1->num)->A") THEN STRIP_TAC THEN
     ASM_SIMP_TAC [← GSYM RING_POLYNOMIAL, LE_1, IRREDUCIBLE_IMP_POLY_DEG_NZ] THEN
     CONJ_TAC THENL
-     [ASM_MESON_TAC [ring_irreducible, POLY_RING_CLAUSES], ALL_TAC] THEN
+     [ASM_SMT_TAC [ring_irreducible, POLY_RING_CLAUSES], ALL_TAC] THEN
     MP_TAC (← ISPECL [← q r"poly_ring (k:A ring) (:1)", ← q r"l:B ring",
                       ← q r"ev:((1->num)->A)->B", ← q r"m:(1->num)->A", ← q r"q:(1->num)->A"]
       RING_DIVIDES_HOMOMORPHIC_IMAGE) THEN
-    ASM_MESON_TAC [ring_associates, RING_DIVIDES_ZERO])
+    ASM_SMT_TAC [ring_associates, RING_DIVIDES_ZERO])
 
   let MINIMAL_POLYNOMIAL ← prove
    r"!(h:A->B) k l x.
@@ -7658,12 +7638,7 @@ def setupMinimalPolynomial [HolBase] (D : FieldTheoryDeps) (BFieldExtension : Fi
                              (minimal_polynomial (k,l) h x) /\
             poly_extend (k,l) h (\v. x) (minimal_polynomial (k,l) h x) =
             ring_0 l"
-   (REPEAT GEN_TAC THEN STRIP_TAC THEN
-    REWRITE_TAC [minimal_polynomial] THEN ASM_REWRITE_TAC [] THEN
-    CONV_TAC SELECT_CONV THEN
-    MP_TAC (← ISPECL [← q r"h:A->B", ← q r"k:A ring", ← q r"l:B ring", ← q r"x:B"]
-      ALGEBRAIC_OVER_EXISTS_MONIC_IRREDUCIBLE) THEN
-    ASM_REWRITE_TAC [] THEN MESON_TAC [])
+   (SMT_TAC [ALGEBRAIC_OVER_EXISTS_MONIC_IRREDUCIBLE, minimal_polynomial])
 
   let MINIMAL_POLYNOMIAL_IN_CARRIER ← prove
    r"!(h:A->B) k l x.
@@ -7714,7 +7689,7 @@ def setupMinimalPolynomial [HolBase] (D : FieldTheoryDeps) (BFieldExtension : Fi
                       ← q r"(f:A->B) o minimal_polynomial (k,l) f a"]
       POLY_EVAL_HOMOMORPHIC_IMAGE) THEN
     ASM_REWRITE_TAC [o_ASSOC] THEN ANTS_TAC THENL
-     [ASM_MESON_TAC [ALGEBRAIC_OVER_IN_CARRIER,
+     [ASM_SMT_TAC [ALGEBRAIC_OVER_IN_CARRIER,
                      IN_RING_POLYNOMIAL_CARRIER_COMPOSE],
       DISCH_THEN (SUBST1_TAC o SYM) THEN MATCH_MP_TAC RING_HOMOMORPHISM_0 THEN
       FIRST_ASSUM ACCEPT_TAC])
@@ -7779,7 +7754,7 @@ def setupMinimalPolynomial [HolBase] (D : FieldTheoryDeps) (BFieldExtension : Fi
       MP_TAC (← ISPECL [← q r"poly_ring (k:A ring) (:1)", ← q r"mp:(1->num)->A",
                         ← q r"q:(1->num)->A"] RING_IRREDUCIBLE_COPRIME_EQ) THEN
       ASM_REWRITE_TAC [] THEN CONV_TAC (fun t => (TAUT t).run),
-      ASM_MESON_TAC [MONIC_ASSOCIATES_EQ, INTEGRAL_DOMAIN_POLY_RING,
+      ASM_SMT_TAC [MONIC_ASSOCIATES_EQ, INTEGRAL_DOMAIN_POLY_RING,
                      FIELD_IMP_INTEGRAL_DOMAIN, field_extension]])
 
   let MINIMAL_POLYNOMIAL_ROOTS_IRREDUCIBLE ← prove
@@ -7798,7 +7773,7 @@ def setupMinimalPolynomial [HolBase] (D : FieldTheoryDeps) (BFieldExtension : Fi
     SUBGOAL_THEN (← q r"algebraic_over(k,l) (h:A->B) a") ASSUME_TAC THENL
      [REWRITE_TAC [algebraic_over] THEN ASM_REWRITE_TAC [] THEN
       EXISTS_TAC (← q r"p:(1->num)->A") THEN ASM_REWRITE_TAC [] THEN
-      ASM_MESON_TAC [ring_irreducible],
+      ASM_SMT_TAC [ring_irreducible],
       ALL_TAC] THEN
     ABBREV_TAC (← q r"q = minimal_polynomial (k,l) (h:A->B) a") THEN
     MP_TAC (← ISPECL [← q r"h:A->B", ← q r"k:A ring", ← q r"l:B ring", ← q r"a:B"]
@@ -7816,7 +7791,7 @@ def setupMinimalPolynomial [HolBase] (D : FieldTheoryDeps) (BFieldExtension : Fi
      [SUBGOAL_THEN (← q r"ring_associates (poly_ring k (:1)) (q:(1->num)->A) p")
        (fun th => MESON_TAC [th, ring_associates]) THEN
       MATCH_MP_TAC RING_NONUNIT_DIVIDES_IRREDUCIBLE THEN
-      ASM_REWRITE_TAC [] THEN ASM_MESON_TAC [ring_irreducible],
+      ASM_REWRITE_TAC [] THEN ASM_SMT_TAC [ring_irreducible],
       ALL_TAC] THEN
     SUBGOAL_THEN
      (← q r"!u v. ring_divides (poly_ring k (:1)) u v
@@ -7832,14 +7807,14 @@ def setupMinimalPolynomial [HolBase] (D : FieldTheoryDeps) (BFieldExtension : Fi
       MP_TAC (← ISPECL [← q r"l:B ring", ← q r"x:B", ← q r"(h:A->B) o (v:(1->num)->A)"]
         POLY_DIVIDES_X_MINUS_ROOT_EQ) THEN
       ASM_REWRITE_TAC [] THEN ANTS_TAC THENL
-       [ASM_MESON_TAC [ring_divides], DISCH_THEN (SUBST1_TAC o SYM)] THEN
+       [ASM_SMT_TAC [ring_divides], DISCH_THEN (SUBST1_TAC o SYM)] THEN
       MATCH_MP_TAC RING_DIVIDES_TRANS THEN
       EXISTS_TAC (← q r"(h:A->B) o (u:(1->num)->A)") THEN ASM_REWRITE_TAC [] THEN
       MP_TAC (← ISPECL [← q r"l:B ring", ← q r"x:B", ← q r"(h:A->B) o (u:(1->num)->A)"]
         POLY_DIVIDES_X_MINUS_ROOT_EQ) THEN
-      ASM_REWRITE_TAC [] THEN ASM_MESON_TAC [ring_divides],
+      ASM_REWRITE_TAC [] THEN ASM_SMT_TAC [ring_divides],
       ALL_TAC] THEN
-    REWRITE_TAC [EXTENSION, IN_ELIM_THM] THEN ASM_MESON_TAC [])
+    REWRITE_TAC [EXTENSION, IN_ELIM_THM] THEN ASM_SMT_TAC [])
 
   let MINIMAL_POLYNOMIAL_ASSOCIATES_IRREDUCIBLE ← prove
    r"!(h:A->B) k l p x.
@@ -7858,13 +7833,13 @@ def setupMinimalPolynomial [HolBase] (D : FieldTheoryDeps) (BFieldExtension : Fi
     SUBGOAL_THEN (← q r"algebraic_over(k,l) (h:A->B) x") ASSUME_TAC THENL
      [REWRITE_TAC [algebraic_over] THEN ASM_REWRITE_TAC [] THEN
       EXISTS_TAC (← q r"p:(1->num)->A") THEN ASM_REWRITE_TAC [] THEN
-      ASM_MESON_TAC [ring_irreducible],
+      ASM_SMT_TAC [ring_irreducible],
       ALL_TAC] THEN
     ASM_REWRITE_TAC [] THEN
     MATCH_MP_TAC (← TAUT (← q r"p /\ (p ==> q) ==> p /\ q")) THEN CONJ_TAC THENL
      [MATCH_MP_TAC RING_NONUNIT_DIVIDES_IRREDUCIBLE THEN
       ASM_SIMP_TAC [MINIMAL_POLYNOMIAL_DIVIDES] THEN
-      ASM_MESON_TAC [MINIMAL_POLYNOMIAL_IRREDUCIBLE, ring_irreducible],
+      ASM_SMT_TAC [MINIMAL_POLYNOMIAL_IRREDUCIBLE, ring_irreducible],
       DISCH_TAC THEN MATCH_MP_TAC POLY_DEG_ASSOCIATES THEN
       EXISTS_TAC (← q r"(:1)") THEN
       ASM_MESON_TAC [field_extension, FIELD_IMP_INTEGRAL_DOMAIN]])
@@ -7980,7 +7955,7 @@ def setupMinimalPolynomial [HolBase] (D : FieldTheoryDeps) (BFieldExtension : Fi
     DISCH_THEN (X_CHOOSE_THEN (← q r"p:(1->num)->A") STRIP_ASSUME_TAC) THEN
     MP_TAC (← ISPECL [← q r"h:A->B", ← q r"k:A ring", ← q r"l:B ring", ← q r"x:B", ← q r"p:(1->num)->A"]
       MINIMAL_POLYNOMIAL_DEG_LE) THEN
-    ASM_REWRITE_TAC [] THEN ANTS_TAC THENL [ASM_MESON_TAC [], ASM_ARITH_TAC])
+    ASM_REWRITE_TAC [] THEN ANTS_TAC THENL [ASM_SMT_TAC [], ASM_ARITH_TAC])
 
   let MINIMAL_POLYNOMIAL_DEG_EQ_1 ← prove
    r"!(h:A->B) k l x.
@@ -8120,7 +8095,7 @@ def setupMinimalPolynomial [HolBase] (D : FieldTheoryDeps) (BFieldExtension : Fi
       pure (GEN_REWRITE_TAC RAND_CONV [← SYM th])) THEN
     CONV_TAC SYM_CONV THEN MATCH_MP_TAC EXTENSION_DEGREE_EQ_CARD_BASIS THEN
     ASM_SIMP_TAC [RING_SIMPLE_ALGEBRAIC_EXTENSION_BASIS] THEN
-    ASM_MESON_TAC [field_extension, FIELD_EXTENSION_IMP_HOMOMORPHISM,
+    ASM_SMT_TAC [field_extension, FIELD_EXTENSION_IMP_HOMOMORPHISM,
                    FINITE_IMP_FIELD_EXTENSION,
                    FINITE_SIMPLE_ALGEBRAIC_EXTENSION])
 
@@ -8143,7 +8118,7 @@ def setupMinimalPolynomial [HolBase] (D : FieldTheoryDeps) (BFieldExtension : Fi
       RING_INDEPENDENT_MONOMORPHIC_IMAGE) THEN
     ASM_REWRITE_TAC [IMAGE_I, I_O_ID] THEN DISCH_THEN MATCH_MP_TAC THEN
     REWRITE_TAC [I_DEF, RING_MONOMORPHISM_INCLUSION] THEN
-    ASM_MESON_TAC [RING_INDEPENDENT_IMP_SUBSET, FIELD_EXTENSION_IMP_HOMOMORPHISM,
+    ASM_SMT_TAC [RING_INDEPENDENT_IMP_SUBSET, FIELD_EXTENSION_IMP_HOMOMORPHISM,
                    FINITE_IMP_FIELD_EXTENSION,
                    FINITE_SIMPLE_ALGEBRAIC_EXTENSION])
 
@@ -8289,14 +8264,12 @@ def setupAlgebraicField [HolBase] (D : FieldTheoryDeps) (BSubfields : Subfields)
   let ALGEBRAIC_OVER_0 ← prove
    r"!(h:A->B) k l.
         field_extension (k,l) h ==> algebraic_over(k,l) h (ring_0 l)"
-   (MESON_TAC [ALGEBRAIC_OVER_IMAGE, field_extension, ring_monomorphism,
-              RING_HOMOMORPHISM_0, RING_0])
+   (SMT_TAC [ALGEBRAIC_OVER_IMAGE, RING_0, RING_HOMOMORPHISM_0, field_extension, ring_monomorphism])
 
   let ALGEBRAIC_OVER_1 ← prove
    r"!(h:A->B) k l.
         field_extension (k,l) h ==> algebraic_over(k,l) h (ring_1 l)"
-   (MESON_TAC [ALGEBRAIC_OVER_IMAGE, field_extension, ring_monomorphism,
-              RING_HOMOMORPHISM_1, RING_1])
+   (SMT_TAC [ALGEBRAIC_OVER_IMAGE, RING_1, RING_HOMOMORPHISM_1, field_extension, ring_monomorphism])
 
   let (ALGEBRAIC_OVER_NEG, ALGEBRAIC_OVER_INV) ← CONJ_PAIR (← prove
    r"(!(h:A->B) k l a.
@@ -8329,7 +8302,7 @@ def setupAlgebraicField [HolBase] (D : FieldTheoryDeps) (BSubfields : Subfields)
     RULE_ASSUM_TAC (REWRITE_RULE
      [algebraic_over, field_extension,
       ring_monomorphism, ring_homomorphism]) THEN
-    ASM SET_TAC []))
+    ASM_SMT_TAC []))
 
   let (ALGEBRAIC_OVER_ADD, ALGEBRAIC_OVER_MUL) ← CONJ_PAIR (← prove
    r"(!(h:A->B) k l a b.
@@ -8360,7 +8333,7 @@ def setupAlgebraicField [HolBase] (D : FieldTheoryDeps) (BSubfields : Subfields)
     RULE_ASSUM_TAC (REWRITE_RULE
      [algebraic_over, field_extension,
       ring_monomorphism, ring_homomorphism]) THEN
-    ASM SET_TAC []))
+    ASM_SMT_TAC []))
 
   let ALGEBRAIC_OVER_SUB ← prove
    r"!(h:A->B) k l a b.
@@ -8492,7 +8465,7 @@ def setupAlgebraicField [HolBase] (D : FieldTheoryDeps) (BSubfields : Subfields)
         algebraic_extension (k,l) f /\
         field_extension (l,m) g
         ==> (algebraic_over (k,m) (g o f) x <=> algebraic_over (l,m) g x)"
-   (ASM_MESON_TAC [ALGEBRAIC_OVER_FROM_MONOMORPHIC_IMAGE, ALGEBRAIC_OVER_TRANS,
+   (ASM_SMT_TAC [ALGEBRAIC_OVER_FROM_MONOMORPHIC_IMAGE, ALGEBRAIC_OVER_TRANS,
                   algebraic_extension, field_extension, ring_monomorphism])
 
   let ALGEBRAIC_OVER_POW_EQ ← prove
@@ -8572,7 +8545,7 @@ def setupFiniteExt [HolBase] (D : FieldTheoryDeps) (BFieldExtension : FieldExten
   let { PRIME_SUBRING, RESTRICTION, RING_0_IN_SUBRING_GENERATED, RING_CHAR_FINITE, .. } := D.core5
   let { RING_MONOMORPHISM_INCLUSION, .. } := D.core6
   let { RING_POW_IN_SUBRING_GENERATED, RING_SUM_EQ, SIMPLE_IMAGE_GEN, .. } := D.core7
-  let { SUBRING_GENERATED_INC_GEN, SUBSET, SUBSET_REFL, TRIVIAL_RING_HAS_SIZE_1, .. } := D.core8
+  let { SUBRING_GENERATED_INC_GEN, SUBSET, TRIVIAL_RING_HAS_SIZE_1, .. } := D.core8
   let { ring_monomorphism, .. } := D.core9
   let { FINITE_INTEGRAL_DOMAIN_CYCLIC, FINITE_INTEGRAL_DOMAIN_IMP_FIELD,
         FINITE_SUBRING_GENERATED, INTEGRAL_DOMAIN_SUBRING_GENERATED, .. } := D.core10
@@ -8581,17 +8554,14 @@ def setupFiniteExt [HolBase] (D : FieldTheoryDeps) (BFieldExtension : FieldExten
   let { RING_SPAN_FINITE, RING_SPAN_SELF, .. } := BRingSpan
   let { ring_basis, ring_spanning, .. } := BLinearAlgebra
   let { RING_INDEPENDENT_FINITE_EQ, .. } := BFinitary
-  let { FINITE_EXTENSION_BASIS, FINITE_IMP_FIELD_EXTENSION, finite_extension, .. } := BFiniteExtension
+  let { FINITE_EXTENSION_BASIS, finite_extension, .. } := BFiniteExtension
   -- @@SCOPE END
 
   let FINITE_EQ_FIELD_EXTENSION ← prove
    r"!(h:A->B) k l.
         FINITE(ring_carrier l)
         ==> (finite_extension(k,l) h <=> field_extension(k,l) h)"
-   (REPEAT STRIP_TAC THEN EQ_TAC THEN
-    REWRITE_TAC [FINITE_IMP_FIELD_EXTENSION] THEN
-    REWRITE_TAC [finite_extension] THEN
-    ASM_MESON_TAC [RING_SPAN_SELF, SUBSET_REFL])
+   (SMT_TAC [RING_SPAN_SELF, finite_extension])
 
   let HAS_SIZE_FINITE_EXTENSION ← prove
    r"!(h:A->B) k l b.
@@ -8620,17 +8590,17 @@ def setupFiniteExt [HolBase] (D : FieldTheoryDeps) (BFieldExtension : FieldExten
       MP_TAC (← ISPECL [← q r"h:A->B", ← q r"k:A ring", ← q r"l:B ring", ← q r"b:B->bool"]
           RING_INDEPENDENT_FINITE_EQ) THEN
       ASM_REWRITE_TAC [] THEN ANTS_TAC THENL
-       [ASM_MESON_TAC [field_extension, ring_monomorphism], ALL_TAC] THEN
+       [ASM_SMT_TAC [field_extension, ring_monomorphism], ALL_TAC] THEN
       REPEAT (MATCH_MP_TAC MONO_FORALL THEN GEN_TAC) THEN
       REPEAT STRIP_TAC THEN GEN_REWRITE_TAC I [FUN_EQ_THM] THEN
-      ASM_MESON_TAC []]))
+      ASM_SMT_TAC []]))
 
   let FINITE_FINITE_FIELD_EXTENSION ← prove
    r"!(h:A->B) k l.
         FINITE(ring_carrier k)
         ==> (finite_extension(k,l) h <=>
              field_extension(k,l) h /\ FINITE(ring_carrier l))"
-   (MESON_TAC [FINITE_EQ_FIELD_EXTENSION, FINITE_EXTENSION_BASIS,
+   (SMT_TAC [FINITE_EQ_FIELD_EXTENSION, FINITE_EXTENSION_BASIS,
               HAS_SIZE, HAS_SIZE_FINITE_EXTENSION, ring_basis])
 
   let CARD_FINITE_EXTENSION ← prove
@@ -9063,7 +9033,7 @@ def setupAlgDepDefs [HolBase] (D : FieldTheoryDeps) (BSubfieldGenerated : Subfie
    (← do
     let a1 ← TAUT (← q r"(r ==> ~q) ==> p ==> q ==> ~r")
     pure (REPEAT STRIP_TAC THEN REWRITE_TAC [algebraically_dependent] THEN
-    EQ_TAC THENL [ALL_TAC, MESON_TAC [POLY_DEG_0, POLY_RING]] THEN
+    EQ_TAC THENL [ALL_TAC, SMT_TAC [POLY_DEG_0, POLY_RING]] THEN
     DISCH_THEN (CONJUNCTS_THEN2 ASSUME_TAC MP_TAC) THEN
     ASM_REWRITE_TAC [] THEN MATCH_MP_TAC MONO_EXISTS THEN
     X_GEN_TAC (← q r"p:(B->num)->A") THEN
@@ -9302,7 +9272,7 @@ def setupAlgDepSpan [HolBase] (D : FieldTheoryDeps) (BSubfieldGenerated : Subfie
           wPart (fun c => do rand c) (fun c => do rand (← rand c))
             SUBFIELD_GENERATED_SUBSET_CARRIER_SUBSET THEN
           RULE_ASSUM_TAC (REWRITE_RULE [ring_monomorphism, ring_homomorphism]) THEN
-          ASM SET_TAC []]],
+          ASM_SMT_TAC []]],
       ALL_TAC] THEN
     ONCE_REWRITE_TAC [← GSYM SUBRING_GENERATED_BY_SUBFIELD_GENERATED] THEN
     MATCH_MP_TAC FIELD_EXTENSION_FROM_SUBRING_GENERATED THEN
@@ -9421,9 +9391,7 @@ def setupAlgDepSpan [HolBase] (D : FieldTheoryDeps) (BSubfieldGenerated : Subfie
         field_extension (k,l) h /\
         algebraically_independent (k,l) h s /\ x IN s
         ==> transcendental_over (k,l) h x"
-   (REPEAT STRIP_TAC THEN REWRITE_TAC [← GSYM ALGEBRAICALLY_INDEPENDENT_SING] THEN
-    MATCH_MP_TAC ALGEBRAICALLY_INDEPENDENT_MONO THEN
-    ASM_MESON_TAC [SING_SUBSET])
+   (SMT_TAC [ALGEBRAICALLY_INDEPENDENT_MONO, ALGEBRAICALLY_INDEPENDENT_SING])
 
   let ALGEBRAICALLY_INDEPENDENT_IMP_DISJOINT ← prove
    r"!(h:A->B) k l s.
@@ -9605,7 +9573,7 @@ def setupAlgSpanDepIndep [HolBase] (D : FieldTheoryDeps) (BSubfields : Subfields
         FIRST_ASSUM (MP_TAC o GEN_REWRITE_RULE I [ring_isomorphisms]) THEN
         REWRITE_TAC [ring_homomorphism, SUBSET, FORALL_IN_IMAGE] THEN
         STRIP_TAC THEN ASM_SIMP_TAC [] THEN DISCH_THEN (SUBST1_TAC o SYM) THEN
-        CONJ_TAC THENL [ASM_MESON_TAC [], ALL_TAC]] THEN
+        CONJ_TAC THENL [ASM_SMT_TAC [], ALL_TAC]] THEN
       FIRST_X_ASSUM (fun th => tactic_of do pure (GEN_REWRITE_TAC RAND_CONV [← SYM th])) THEN
       MATCH_MP_TAC POLY_EXTEND_EQ THEN EXISTS_TAC (← q r"{a:B}") THEN
       ASM_SIMP_TAC [IN_SING],
@@ -9629,15 +9597,7 @@ def setupAlgSpanDepIndep [HolBase] (D : FieldTheoryDeps) (BSubfields : Subfields
              a IN ring_carrier l /\ algebraically_dependent (k,l) h s \/
              ~(a IN s) /\ s SUBSET ring_carrier l /\
              a IN algebraic_span (k,l) h s)"
-   (REPEAT STRIP_TAC THEN
-    ASM_CASES_TAC (← q r"algebraically_dependent (k,l) (h:A->B) s") THEN
-    ASM_SIMP_TAC [ALGEBRAICALLY_DEPENDENT_FROM_INSERT] THEN
-    FIRST_ASSUM (ASSUME_TAC o MATCH_MP ALGEBRAICALLY_DEPENDENT_IMP_SUBSET) THEN
-    ASM_CASES_TAC (← q r"(a:B) IN ring_carrier l") THEN ASM_REWRITE_TAC [] THENL
-     [MATCH_MP_TAC ALGEBRAICALLY_DEPENDENT_MONO THEN ASM SET_TAC [],
-      ASM_REWRITE_TAC [algebraically_dependent, INSERT_SUBSET] THEN
-      ASM_CASES_TAC (← q r"(a:B) IN s") THENL [ASM SET_TAC [], ALL_TAC] THEN
-      ASM SET_TAC [ALGEBRAIC_SPAN_SUBSET]])
+   (SMT_TAC [ALGEBRAICALLY_DEPENDENT_FROM_INSERT, ALGEBRAICALLY_DEPENDENT_MONO, ALGEBRAIC_SPAN_SUBSET, algebraically_dependent])
 
   let ALGEBRAICALLY_INDEPENDENT_INSERT ← prove
    r"!(h:A->B) k l s a.
@@ -9945,7 +9905,7 @@ def setupAlgebraicMatroid [HolBase] (D : FieldTheoryDeps) (BFieldExtension : Fie
         ==> (matroid_dependent(algebraic_matroid (k,l) h) =
              algebraically_dependent (k,l) h)"
    (REWRITE_TAC [FUN_EQ_THM] THEN
-    MESON_TAC [matroid_dependent, algebraically_independent,
+    SMT_TAC [matroid_dependent, algebraically_independent,
               ALGEBRAIC_MATROID_INDEPENDENT, ALGEBRAIC_MATROID,
               ALGEBRAICALLY_DEPENDENT_IMP_SUBSET])
 
@@ -10033,7 +9993,7 @@ def setupAlgebraicMatroid [HolBase] (D : FieldTheoryDeps) (BFieldExtension : Fie
      REPEAT CONJ_TAC THENL
       [FIRST_ASSUM (MP_TAC o MATCH_MP RING_MONOMORPHISM_IMP_HOMOMORPHISM) THEN
        REWRITE_TAC [ring_homomorphism] THEN ASM SET_TAC [],
-       ASM_MESON_TAC [RING_MONOMORPHISM_EQ_0],
+       ASM_SMT_TAC [RING_MONOMORPHISM_EQ_0],
        ALL_TAC]) THEN
     FIRST_ASSUM (STRIP_ASSUME_TAC o GEN_REWRITE_RULE I [IN_POLY_RING_CARRIER])
     THENL
@@ -10059,7 +10019,7 @@ def setupAlgebraicMatroid [HolBase] (D : FieldTheoryDeps) (BFieldExtension : Fie
      [ASM_MESON_TAC [RING_MONOMORPHISM_EQ_0, POLY_EXTEND], ALL_TAC] THEN
     REWRITE_TAC [ETA_AX] THEN DISCH_THEN (SUBST1_TAC o SYM) THEN
     SUBGOAL_THEN (← q r"(g:B->C) (ring_0 l) = ring_0 m") SUBST1_TAC THENL
-     [ASM_MESON_TAC [ring_monomorphism, ring_homomorphism],
+     [ASM_SMT_TAC [ring_monomorphism, ring_homomorphism],
       DISCH_THEN (SUBST1_TAC o SYM)] THEN
     MATCH_MP_TAC POLY_EXTEND_EQ THEN
     EXISTS_TAC (← q r"IMAGE (g:B->C) s") THEN ASM SET_TAC []))
@@ -10144,7 +10104,7 @@ def setupAlgebraicTrans [HolBase] (D : FieldTheoryDeps) (BSubfieldGenerated : Su
         ==> (algebraic_over (k,m) (g o f) (g z) <=>
              algebraic_over (k,l) f z)"
    (REWRITE_TAC [← GSYM ALGEBRAICALLY_DEPENDENT_SING, ← GSYM SING_SUBSET] THEN
-    MESON_TAC [ALGEBRAICALLY_DEPENDENT_MONOMORPHIC_IMAGE, IMAGE_CLAUSES])
+    SMT_TAC [ALGEBRAICALLY_DEPENDENT_MONOMORPHIC_IMAGE, IMAGE_CLAUSES])
 
   let MINIMAL_POLYNOMIAL_MONOMORPHIC_IMAGE ← prove
    r"!(f:A->B) (g:B->C) k l m x.
@@ -10168,7 +10128,7 @@ def setupAlgebraicTrans [HolBase] (D : FieldTheoryDeps) (BSubfieldGenerated : Su
                   IN_UNIV] THEN
     SUBGOAL_THEN (← q r"(g:B->C) o (\v:1. x) = (\v. g x)") SUBST1_TAC THENL
      [REWRITE_TAC [FUN_EQ_THM, o_THM], DISCH_THEN (SUBST1_TAC o SYM)] THEN
-    ASM_MESON_TAC [RING_MONOMORPHISM_EQ_0, POLY_EXTEND])
+    ASM_SMT_TAC [RING_MONOMORPHISM_EQ_0, POLY_EXTEND])
 
   let MINIMAL_POLYNOMIAL_SUBRING_GENERATED ← prove
    r"!(h:A->B) k l s x.
@@ -10200,7 +10160,7 @@ def setupAlgebraicTrans [HolBase] (D : FieldTheoryDeps) (BSubfieldGenerated : Su
     X_GEN_TAC (← q r"z:B") THEN DISCH_TAC THEN
     REWRITE_TAC [algebraic_span] THEN
     REWRITE_TAC [IN_INSERT, IN_ELIM_THM] THEN BINOP_TAC THENL
-     [ASM_MESON_TAC [RING_MONOMORPHISM_EQ_0], ALL_TAC] THEN
+     [ASM_SMT_TAC [RING_MONOMORPHISM_EQ_0], ALL_TAC] THEN
     MP_TAC (← ISPECL
      [← q r"I:B->B", ← q r"g:B->C",
       ← q r"subring_generated l (IMAGE (f:A->B) (ring_carrier k) UNION s)",
@@ -10331,7 +10291,7 @@ def setupAlgebraicTrans [HolBase] (D : FieldTheoryDeps) (BSubfieldGenerated : Su
       ==> DISJOINT (IMAGE g s) t /\
           transcendence_basis (k,m) (g o f) (IMAGE g s UNION t)"
    (REWRITE_TAC [transcendence_basis] THEN
-    MESON_TAC [ALGEBRAICALLY_INDEPENDENT_TRANS, ALGEBRAICALLY_SPANNING_TRANS])
+    SMT_TAC [ALGEBRAICALLY_INDEPENDENT_TRANS, ALGEBRAICALLY_SPANNING_TRANS])
 
   let TRANSCENDENCE_BASIS_TOWER_LAW ← prove
    r"!(f:A->B) (g:B->C) k l m b c d.
@@ -10346,7 +10306,7 @@ def setupAlgebraicTrans [HolBase] (D : FieldTheoryDeps) (BSubfieldGenerated : Su
       ← q r"IMAGE (g:B->C) b UNION c", ← q r"d:C->bool"]
      TRANSCENDENCE_BASES_CARD_EQ) THEN
     ANTS_TAC THENL
-     [ASM_MESON_TAC [FIELD_EXTENSION_TRANS, TRANSCENDENCE_BASIS_TRANS],
+     [ASM_SMT_TAC [FIELD_EXTENSION_TRANS, TRANSCENDENCE_BASIS_TRANS],
       MATCH_MP_TAC (← REWRITE_RULE [IMP_CONJ] CARD_EQ_TRANS)] THEN
     ONCE_REWRITE_TAC [CARD_EQ_SYM] THEN
     TRANS_TAC CARD_EQ_TRANS (← q r"IMAGE (g:B->C) b +_c (c:C->bool)") THEN
@@ -10394,7 +10354,7 @@ def setupAlgebraicTrans [HolBase] (D : FieldTheoryDeps) (BSubfieldGenerated : Su
     FIRST_ASSUM (STRIP_ASSUME_TAC o GEN_REWRITE_RULE I [field_extension]) THEN
     SUBGOAL_THEN (← q r"field k /\ ring_monomorphism(k,l) (f:A->B)")
     STRIP_ASSUME_TAC THENL
-     [ASM_MESON_TAC [algebraic_extension, field_extension], ALL_TAC] THEN
+     [ASM_SMT_TAC [algebraic_extension, field_extension], ALL_TAC] THEN
     REWRITE_TAC [algebraic_extension] THEN
     MATCH_MP_TAC a1 THEN CONJ_TAC THENL
      [ASM_SIMP_TAC [field_extension, FIELD_SUBFIELD_GENERATED] THEN
@@ -10448,7 +10408,7 @@ def setupAlgebraicTrans [HolBase] (D : FieldTheoryDeps) (BSubfieldGenerated : Su
       ANTS_TAC THENL
        [ASM_SIMP_TAC [RING_MONOMORPHISM_IMP_HOMOMORPHISM] THEN
         RULE_ASSUM_TAC (REWRITE_RULE [ring_monomorphism, ring_homomorphism]) THEN
-        ASM SET_TAC [],
+        ASM_SMT_TAC [],
         DISCH_THEN (SUBST1_TAC o SYM)] THEN
       wPart (fun c => do rand c) (fun c => do rand c) SUBRING_SUBSET_SUBFIELD_GENERATED THEN
       MATCH_MP_TAC (← REWRITE_RULE [IMP_CONJ] SUBSET_TRANS) THEN
@@ -10820,7 +10780,7 @@ def setupTotallyTranscendental [HolBase] (D : FieldTheoryDeps) (BSubfields : Sub
                       ring_polynomial, ring_powerseries] THEN
           RULE_ASSUM_TAC (REWRITE_RULE [subfield_of]) THEN
           ASM_SIMP_TAC [CARRIER_SUBRING_GENERATED_SUBRING] THEN
-          RULE_ASSUM_TAC (REWRITE_RULE [subring_of]) THEN ASM SET_TAC [],
+          RULE_ASSUM_TAC (REWRITE_RULE [subring_of]) THEN ASM_SMT_TAC [],
           ALL_TAC] THEN
         SUBGOAL_THEN
          (← q r"z:A = ring_mul l (ring_inv l (q m)) (ring_mul l z (q(m:1->num)))")
@@ -11037,7 +10997,7 @@ def setupFinitelyGeneratedTransEq [HolBase] (D : FieldTheoryDeps) (BSubfields : 
         DISCH_TAC THEN
         FIRST_ASSUM (ASSUME_TAC o MATCH_MP ALGEBRAIC_IMP_FIELD_EXTENSION) THEN
         SUBGOAL_THEN (← q r"field(k:A ring) /\ field(l:B ring) /\ field(m:C ring)")
-        STRIP_ASSUME_TAC THENL [ASM_MESON_TAC [field_extension], ALL_TAC] THEN
+        STRIP_ASSUME_TAC THENL [ASM_SMT_TAC [field_extension], ALL_TAC] THEN
         ASM_REWRITE_TAC [FINITELY_GENERATED_EXTENSION] THEN REWRITE_TAC [n1] THEN
         REWRITE_TAC [n2] THEN
         DISCH_THEN (MP_TAC o MATCH_MP choice_lemma) THEN
@@ -11054,12 +11014,12 @@ def setupFinitelyGeneratedTransEq [HolBase] (D : FieldTheoryDeps) (BSubfields : 
          [DISCH_THEN (fun th => tactic_of do
             pure (ONCE_REWRITE_TAC [← GSYM th] THEN ASSUME_TAC th)) THEN
           REWRITE_TAC [SUBFIELD_SUBFIELD_GENERATED_EQ] THEN
-          CONJ_TAC THENL [ASM_MESON_TAC [FIELD_SUBFIELD_GENERATED], ALL_TAC] THEN
+          CONJ_TAC THENL [ASM_SMT_TAC [FIELD_SUBFIELD_GENERATED], ALL_TAC] THEN
           CONJ_TAC THENL
            [GEN_TAC THEN REWRITE_TAC [SUBSET] THEN REPEAT STRIP_TAC THEN
             MATCH_MP_TAC SUBFIELD_GENERATED_INC_GEN THEN
             REPEAT (FIRST_X_ASSUM (MP_TAC o MATCH_MP FIELD_EXTENSION_IMP_SUBSET)) THEN
-            ASM SET_TAC [],
+            ASM_SMT_TAC [],
             ALL_TAC] THEN
           MATCH_MP_TAC TRANSITIVE_STEPWISE_LT THEN
           REWRITE_TAC [PSUBSET_TRANS] THEN X_GEN_TAC (← q r"n:num") THEN
@@ -11108,7 +11068,7 @@ def setupFinitelyGeneratedTransEq [HolBase] (D : FieldTheoryDeps) (BSubfields : 
             MATCH_MP_TAC ALGEBRAIC_OVER_SUBRING_GENERATED THEN
             ASM_SIMP_TAC [CARRIER_SUBFIELD_GENERATED_SUBFIELD] THEN
             REPEAT CONJ_TAC THENL
-             [ASM_MESON_TAC [FIELD_EXTENSION_TRANS],
+             [ASM_SMT_TAC [FIELD_EXTENSION_TRANS],
               REWRITE_TAC [SUBSET, FORALL_IN_IMAGE, o_THM] THEN
               REPEAT STRIP_TAC THEN EXPAND_TAC "B" THEN REWRITE_TAC [] THEN
               MATCH_MP_TAC SUBFIELD_GENERATED_INC_GEN,
@@ -11118,8 +11078,8 @@ def setupFinitelyGeneratedTransEq [HolBase] (D : FieldTheoryDeps) (BSubfields : 
                            RING_MONOMORPHISM_IMP_HOMOMORPHISM] THEN
               SUBGOAL_THEN (← q r"(x:B) IN ring_carrier l") ASSUME_TAC THENL
                [RULE_ASSUM_TAC (REWRITE_RULE [subfield_of, subring_of]) THEN
-                ASM SET_TAC [],
-                ASM_MESON_TAC [algebraic_extension]],
+                ASM_SMT_TAC [],
+                ASM_SMT_TAC [algebraic_extension]],
               EXPAND_TAC "B" THEN REWRITE_TAC [] THEN
               MATCH_MP_TAC SUBFIELD_GENERATED_INC_GEN] THEN
             RULE_ASSUM_TAC (REWRITE_RULE
@@ -11226,7 +11186,7 @@ def setupFinitelyGeneratedTransEq [HolBase] (D : FieldTheoryDeps) (BSubfields : 
         SUBGOAL_THEN (← q r"!i j. (y:num->C) i IN B j <=> i < j") ASSUME_TAC THENL
          [ASM SET_TAC [NOT_LE, LE_SUC_LT, LT_CASES], ALL_TAC] THEN
         SUBGOAL_THEN (← q r"!i j. (y:num->C) i = y j <=> i = j") ASSUME_TAC THENL
-         [MATCH_MP_TAC WLOG_LT THEN ASM SET_TAC [], ALL_TAC] THEN
+         [MATCH_MP_TAC WLOG_LT THEN ASM_SMT_TAC [], ALL_TAC] THEN
         FIRST_ASSUM (MP_TAC o SPEC (← q r"IMAGE (y:num->C) (:num)") o MATCH_MP
          (← REWRITE_RULE [IMP_CONJ] MATROID_DIMENSION_GE_FINITE_CARD)) THEN
         ASM_SIMP_TAC [FINITE_IMAGE_INJ_EQ] THEN
@@ -11303,7 +11263,7 @@ def setupFinitelyGeneratedTransEq [HolBase] (D : FieldTheoryDeps) (BSubfields : 
       ANTS_TAC THENL [ASM_MESON_TAC [FIELD_EXTENSION_TRANS], ALL_TAC] THEN
       DISCH_THEN (X_CHOOSE_TAC (← q r"c:C->bool")) THEN
       SUBGOAL_THEN (← q r"FINITE(b:B->bool)") ASSUME_TAC THENL
-       [ASM_MESON_TAC [FINITELY_GENERATED_ALGEBRAICALLY_INDEPENDENT_IMP_FINITE,
+       [ASM_SMT_TAC [FINITELY_GENERATED_ALGEBRAICALLY_INDEPENDENT_IMP_FINITE,
                       TRANSCENDENCE_BASIS_IMP_ALGEBRAICALLY_INDEPENDENT,
                       TRANSCENDENCE_BASIS_CARD_LE_LEFT, CARD_LE_FINITE],
         ALL_TAC] THEN
@@ -11327,7 +11287,7 @@ def setupFinitelyGeneratedTransEq [HolBase] (D : FieldTheoryDeps) (BSubfields : 
             MATCH_MP TRANSCENDENCE_BASIS_IMP_SUBSET)) THEN
           RULE_ASSUM_TAC (REWRITE_RULE
            [field_extension, ring_monomorphism, ring_homomorphism]) THEN
-          ASM SET_TAC []],
+          ASM_SMT_TAC []],
         ALL_TAC] THEN
       MP_TAC (← ISPECL
        [← q r"I:B->B", ← q r"g:B->C",
@@ -11335,7 +11295,7 @@ def setupFinitelyGeneratedTransEq [HolBase] (D : FieldTheoryDeps) (BSubfields : 
         ← q r"l:B ring", ← q r"m:C ring"] main_lemma) THEN
       ASM_REWRITE_TAC [I_O_ID] THEN DISCH_THEN MATCH_MP_TAC THEN
       CONJ_TAC THENL
-       [ASM_MESON_TAC [ALGEBRAICALLY_SPANNING, transcendence_basis], ALL_TAC] THEN
+       [ASM_SMT_TAC [ALGEBRAICALLY_SPANNING, transcendence_basis], ALL_TAC] THEN
       REWRITE_TAC [FINITELY_GENERATED_EXTENSION] THEN CONJ_TAC THENL
        [ONCE_REWRITE_TAC [← GSYM SUBRING_GENERATED_BY_SUBFIELD_GENERATED] THEN
         MATCH_MP_TAC FIELD_EXTENSION_FROM_SUBRING_GENERATED THEN
@@ -11355,7 +11315,7 @@ def setupFinitelyGeneratedTransEq [HolBase] (D : FieldTheoryDeps) (BSubfields : 
         MATCH_MP TRANSCENDENCE_BASIS_IMP_SUBSET)) THEN
       RULE_ASSUM_TAC (REWRITE_RULE
        [field_extension, ring_monomorphism, ring_homomorphism]) THEN
-      ASM SET_TAC []))
+      ASM_SMT_TAC []))
 
   -- @@RETURN BEGIN
   return { FINITELY_GENERATED_EXTENSION_TRANS_EQ }
@@ -11433,7 +11393,7 @@ def setupAcfBasic [HolBase] (D : FieldTheoryDeps) (BFieldExtension : FieldExtens
      (← q r"(g:B->A) o (p:(1->num)->B) IN ring_carrier(poly_ring k (:1)) /\
       poly_deg (k:A ring) ((g:B->A) o (p:(1->num)->B)) =
       poly_deg (l:B ring) p") STRIP_ASSUME_TAC THENL
-     [ASM_MESON_TAC [IN_RING_POLYNOMIAL_CARRIER_COMPOSE,
+     [ASM_SMT_TAC [IN_RING_POLYNOMIAL_CARRIER_COMPOSE,
         RING_ISOMORPHISM_IMP_HOMOMORPHISM, POLY_DEG_MONOMORPHIC_IMAGE,
         RING_POLYNOMIAL, RING_ISOMORPHISM_IMP_MONOMORPHISM], ALL_TAC] THEN
     FIRST_X_ASSUM (MP_TAC o SPEC (← q r"(g:B->A) o (p:(1->num)->B)")) THEN
@@ -11441,7 +11401,7 @@ def setupAcfBasic [HolBase] (D : FieldTheoryDeps) (BFieldExtension : FieldExtens
     DISCH_THEN (X_CHOOSE_THEN (← q r"y:A") STRIP_ASSUME_TAC) THEN
     EXISTS_TAC (← q r"(f:A->B) y") THEN
     SUBGOAL_THEN (← q r"(f:A->B) y IN ring_carrier l") ASSUME_TAC THENL
-     [ASM_MESON_TAC [RING_ISOMORPHISM_IMP_HOMOMORPHISM,
+     [ASM_SMT_TAC [RING_ISOMORPHISM_IMP_HOMOMORPHISM,
                      ring_homomorphism, SUBSET, FUN_IN_IMAGE],
       ASM_REWRITE_TAC []] THEN
     SUBGOAL_THEN (← q r"(f:A->B) o (g:B->A) o (p:(1->num)->B) = p") ASSUME_TAC THENL
@@ -11502,7 +11462,7 @@ def setupAcfBasic [HolBase] (D : FieldTheoryDeps) (BFieldExtension : FieldExtens
       SUBGOAL_THEN (← q r"(c:A) = ring_0 k") SUBST_ALL_TAC THENL
        [FIRST_X_ASSUM (MP_TAC o SPEC (← q r"ring_0 (k:A ring)")) THEN
         REWRITE_TAC [RING_0] THEN ASM_SIMP_TAC [POLY_EVAL_CONST],
-        ASM_MESON_TAC [POLY_CONST_0, POLY_RING_CLAUSES]], ALL_TAC] THEN
+        ASM_SMT_TAC [POLY_CONST_0, POLY_RING_CLAUSES]], ALL_TAC] THEN
     FIRST_X_ASSUM (MP_TAC o SPEC
      (← q r"poly_add (k:A ring) P (poly_1 k:(1->num)->A)")) THEN
     REWRITE_TAC [NOT_IMP, NOT_EXISTS_THM] THEN CONJ_TAC THENL [CONJ_TAC THENL
@@ -11527,7 +11487,7 @@ def setupAcfBasic [HolBase] (D : FieldTheoryDeps) (BFieldExtension : FieldExtens
     STRIP_TAC THEN SUBGOAL_THEN
       (← q r"ring_monomorphism(k:A ring,l:B ring) (f:A->B) /\ field(l:B ring) /\
        ring_homomorphism(k:A ring,l:B ring) (f:A->B)") STRIP_ASSUME_TAC THENL
-     [ASM_MESON_TAC [field_extension,
+     [ASM_SMT_TAC [field_extension,
        RING_MONOMORPHISM_IMP_HOMOMORPHISM], ALL_TAC] THEN SUBGOAL_THEN
      (← q r"ring_homomorphism(poly_ring (k:A ring) (:1), poly_ring (l:B ring) (:1))
                         (\p:(1->num)->A. (f:A->B) o p)") ASSUME_TAC THENL
@@ -11547,12 +11507,12 @@ def setupAcfBasic [HolBase] (D : FieldTheoryDeps) (BFieldExtension : FieldExtens
       FIRST_ASSUM (MP_TAC o MATCH_MP POLY_DEG_EQ_0) THEN ASM_REWRITE_TAC [] THEN
       DISCH_THEN (X_CHOOSE_THEN (← q r"c:A") STRIP_ASSUME_TAC) THEN
       SUBGOAL_THEN (← q r"~(c = ring_0 (k:A ring))") ASSUME_TAC THENL
-       [ASM_MESON_TAC [POLY_CONST_0, POLY_RING_CLAUSES], ALL_TAC] THEN
+       [ASM_SMT_TAC [POLY_CONST_0, POLY_RING_CLAUSES], ALL_TAC] THEN
       SUBGOAL_THEN (← q r"(f:A->B) c = ring_0 (l:B ring)") ASSUME_TAC THENL
       [UNDISCH_TAC (← q r"poly_eval (l:B ring) ((f:A->B) o (p:(1->num)->A)) (x:B) =
          ring_0 l") THEN SUBGOAL_THEN
          (← q r"(f:A->B) c IN ring_carrier (l:B ring)") ASSUME_TAC THENL
-        [ASM_MESON_TAC [ring_homomorphism, SUBSET, IN_IMAGE], ALL_TAC] THEN
+        [ASM_SMT_TAC [ring_homomorphism, SUBSET, IN_IMAGE], ALL_TAC] THEN
        SUBGOAL_THEN
          (← q r"(f:A->B) o (poly_const (k:A ring) c:(1->num)->A) =
           (poly_const (l:B ring) (f c):(1->num)->B)") ASSUME_TAC THENL
@@ -11580,7 +11540,7 @@ def setupAcfBasic [HolBase] (D : FieldTheoryDeps) (BFieldExtension : FieldExtens
      SUBGOAL_THEN (← q r"ring_polynomial (k:A ring) (q:(1->num)->A) /\
       poly_sub k (poly_var k one) (poly_const k (y:A)):(1->num)->A
        IN ring_carrier(poly_ring (k:A ring) (:1))") STRIP_ASSUME_TAC THENL
-     [CONJ_TAC THENL [ASM_MESON_TAC [RING_POLYNOMIAL],
+     [CONJ_TAC THENL [ASM_SMT_TAC [RING_POLYNOMIAL],
        MATCH_MP_TAC POLY_X_MINUS_A_IN_CARRIER THEN ASM_REWRITE_TAC []],
       ALL_TAC] THEN
      SUBGOAL_THEN (← q r"~(q:(1->num)->A = poly_0 (k:A ring))") ASSUME_TAC THENL
@@ -11590,7 +11550,7 @@ def setupAcfBasic [HolBase] (D : FieldTheoryDeps) (BFieldExtension : FieldExtens
         MATCH_MP_TAC RING_MUL_RZERO THEN MATCH_MP_TAC RING_SUB THEN
         REWRITE_TAC [← GSYM RING_POLYNOMIAL] THEN
         ASM_SIMP_TAC [RING_POLYNOMIAL_VAR, RING_POLYNOMIAL_CONST],
-        REWRITE_TAC [POLY_CLAUSES] THEN ASM_MESON_TAC []], ALL_TAC] THEN
+        REWRITE_TAC [POLY_CLAUSES] THEN ASM_SMT_TAC []], ALL_TAC] THEN
      SUBGOAL_THEN (← q r"poly_deg (k:A ring) (q:(1->num)->A) < n") ASSUME_TAC THENL
      [MP_TAC (← ISPECL [← q r"k:A ring", ← q r"y:A", ← q r"q:(1->num)->A"]
         POLY_DEG_MUL_X_MINUS_A) THEN
@@ -11628,7 +11588,7 @@ def setupAcfBasic [HolBase] (D : FieldTheoryDeps) (BFieldExtension : FieldExtens
       ALL_TAC] THEN
      SUBGOAL_THEN (← q r"(f:A->B) y IN ring_carrier (l:B ring) /\
       ring_polynomial (l:B ring) ((f:A->B) o (q:(1->num)->A))")
-      STRIP_ASSUME_TAC THENL [ASM_MESON_TAC [ring_homomorphism, SUBSET, IN_IMAGE,
+      STRIP_ASSUME_TAC THENL [ASM_SMT_TAC [ring_homomorphism, SUBSET, IN_IMAGE,
        RING_POLYNOMIAL, IN_RING_POLYNOMIAL_CARRIER_COMPOSE], ALL_TAC] THEN
      SUBGOAL_THEN (← q r"ring_sub (l:B ring) (x:B) ((f:A->B) y) = ring_0 l \/
        poly_eval (l:B ring) ((f:A->B) o (q:(1->num)->A)) (x:B) = ring_0 l")
@@ -11649,7 +11609,7 @@ def setupAcfBasic [HolBase] (D : FieldTheoryDeps) (BFieldExtension : FieldExtens
      DISCH_THEN (DISJ_CASES_TAC) THENL
      [-- Case 1: ring_sub l x (f y) = 0, so x = f y
       REWRITE_TAC [IN_IMAGE] THEN EXISTS_TAC (← q r"y:A") THEN ASM_REWRITE_TAC [] THEN
-      ASM_MESON_TAC [RING_SUB_EQ_0],
+      ASM_SMT_TAC [RING_SUB_EQ_0],
       FIRST_X_ASSUM (MP_TAC o SPEC (← q r"poly_deg (k:A ring) (q:(1->num)->A)")) THEN
         ASM_REWRITE_TAC [] THEN
       DISCH_THEN (MP_TAC o SPECL [← q r"x:B", ← q r"q:(1->num)->A"]) THEN
@@ -11726,14 +11686,14 @@ def setupAcfSplit [HolBase] (D : FieldTheoryDeps) (BAcfBasic : AcfBasic) :
       REPEAT STRIP_TAC THEN ASM_REWRITE_TAC [] THEN
       MATCH_MP_TAC IRREDUCIBLE_ROOT_IMP_DEG_EQ_1 THEN
       FIRST_X_ASSUM (MP_TAC o SPEC (← q r"p:(1->num)->A")) THEN
-      ASM_MESON_TAC [FIELD_POLY_DEG_EQ_0, ring_irreducible, POLY_RING,
+      ASM_SMT_TAC [FIELD_POLY_DEG_EQ_0, ring_irreducible, POLY_RING,
                      FIELD_IMP_INTEGRAL_DOMAIN],
       STRIP_TAC THEN ASM_REWRITE_TAC [algebraically_closed_field] THEN
       X_GEN_TAC (← q r"p:(1->num)->A") THEN STRIP_TAC THEN
       SUBGOAL_THEN (← q r"integral_domain (k:A ring) /\
         ~((p:(1->num)->A) = ring_0 (poly_ring k (:1)))") STRIP_ASSUME_TAC THENL
        [CONJ_TAC THENL [ASM_SIMP_TAC [FIELD_IMP_INTEGRAL_DOMAIN],
-          ASM_MESON_TAC [POLY_DEG_0, POLY_RING_CLAUSES]], ALL_TAC] THEN
+          ASM_SMT_TAC [POLY_DEG_0, POLY_RING_CLAUSES]], ALL_TAC] THEN
       SUBGOAL_THEN (← q r"~ring_unit (poly_ring (k:A ring) (:1)) (p:(1->num)->A)")
       ASSUME_TAC THENL [ASM_SIMP_TAC [RING_UNIT_POLY_DOMAIN] THEN STRIP_TAC THEN
         UNDISCH_TAC (← q r"~(poly_deg (k:A ring) (p:(1->num)->A) = 0)") THEN
@@ -11745,7 +11705,7 @@ def setupAcfSplit [HolBase] (D : FieldTheoryDeps) (BAcfBasic : AcfBasic) :
         ASM_SIMP_TAC [PID_POLY_RING], ALL_TAC] THEN
       DISCH_THEN (X_CHOOSE_THEN (← q r"q:(1->num)->A") STRIP_ASSUME_TAC) THEN
       MP_TAC (← ISPECL [← q r"k:A ring", ← q r"q:(1->num)->A"] POLY_DEG_1_ROOT) THEN
-      ANTS_TAC THENL [ASM_MESON_TAC [ring_irreducible, RING_POLYNOMIAL,
+      ANTS_TAC THENL [ASM_SMT_TAC [ring_irreducible, RING_POLYNOMIAL,
                        POLY_RING_CLAUSES, IN_ELIM_THM], ALL_TAC] THEN
       DISCH_THEN (X_CHOOSE_THEN (← q r"x:A") STRIP_ASSUME_TAC) THEN
       EXISTS_TAC (← q r"x:A") THEN ASM_REWRITE_TAC [] THEN
@@ -11760,8 +11720,7 @@ def setupAcfSplit [HolBase] (D : FieldTheoryDeps) (BAcfBasic : AcfBasic) :
         algebraically_closed_field k
         ==> (ring_irreducible (poly_ring k (:1)) p <=>
              p IN ring_carrier (poly_ring k (:1)) /\ poly_deg k p = 1)"
-   (MESON_TAC [POLY_DEG_1_IMP_IRREDUCIBLE, RING_IRREDUCIBLE_IN_CARRIER,
-              ALGEBRAICALLY_CLOSED_FIELD_EQ_IRREDUCIBLES])
+   (SMT_TAC [ALGEBRAICALLY_CLOSED_FIELD_EQ_IRREDUCIBLES, POLY_DEG_1_IMP_IRREDUCIBLE, RING_IRREDUCIBLE_IN_CARRIER])
 
   let ALGEBRAICALLY_CLOSED_FIELD_POLY_SPLITS ← prove
    r"!(k:A ring) p.
@@ -11850,13 +11809,13 @@ def setupAcfSplit [HolBase] (D : FieldTheoryDeps) (BAcfBasic : AcfBasic) :
     SUBGOAL_THEN (← q r"IMAGE (f:A->B) u HAS_SIZE n") MP_TAC THENL
      [MATCH_MP_TAC HAS_SIZE_IMAGE_INJ THEN ASM_REWRITE_TAC [] THEN
       EXPAND_TAC "u" THEN REWRITE_TAC [IN_ELIM_THM] THEN
-      ASM_MESON_TAC [ring_monomorphism],
+      ASM_SMT_TAC [ring_monomorphism],
       REWRITE_TAC [HAS_SIZE] THEN STRIP_TAC] THEN
     MATCH_MP_TAC CARD_SUBSET_LE THEN ASM_REWRITE_TAC [] THEN
     EXPAND_TAC "u" THEN REWRITE_TAC [SUBSET, FORALL_IN_IMAGE, IN_ELIM_THM] THEN
     X_GEN_TAC (← q r"x:A") THEN STRIP_TAC THEN
     ASM_SIMP_TAC [← GSYM RING_HOMOMORPHISM_POW] THEN
-    ASM_MESON_TAC [RING_HOMOMORPHISM_IN_CARRIER, RING_HOMOMORPHISM_1])
+    ASM_SMT_TAC [RING_HOMOMORPHISM_IN_CARRIER, RING_HOMOMORPHISM_1])
 
   let ALGEBRAICALLY_CLOSED_FIELD_EQ_POLY_SPLITS ← prove
    r"!k:A ring.
@@ -11873,14 +11832,14 @@ def setupAcfSplit [HolBase] (D : FieldTheoryDeps) (BAcfBasic : AcfBasic) :
       SUBGOAL_THEN
        (← q r"q IN ring_carrier(poly_ring (k:A ring) (:1)) /\ ~(q = poly_0 k)")
       STRIP_ASSUME_TAC THENL
-       [ASM_MESON_TAC [ring_irreducible, RING_IRREDUCIBLE_IN_CARRIER,
+       [ASM_SMT_TAC [ring_irreducible, RING_IRREDUCIBLE_IN_CARRIER,
                        POLY_RING_CLAUSES],
         ALL_TAC] THEN
       FIRST_X_ASSUM (MP_TAC o SPEC (← q r"q:(1->num)->A")) THEN ASM_REWRITE_TAC [] THEN
       MP_TAC (← ISPECL [← q r"k:A ring", ← q r"q:(1->num)->A"]
         POLY_SPLITS_EQ_IRREDUCIBLES) THEN
       ASM_REWRITE_TAC [] THEN DISCH_TAC THEN
-      ASM_MESON_TAC [RING_DIVIDES_REFL, ring_irreducible]])
+      ASM_SMT_TAC [RING_DIVIDES_REFL, ring_irreducible]])
 
   let ALGEBRAICALLY_CLOSED_FIELD_EQ_POLY_SPLITS_ALT ← prove
    r"!k:A ring.
@@ -11900,13 +11859,7 @@ def setupAcfSplit [HolBase] (D : FieldTheoryDeps) (BAcfBasic : AcfBasic) :
                p = poly_mul k
                  (poly_sub k (poly_var k one) (poly_const k a)) q /\
                poly_deg k q + 1 = poly_deg k p"
-   (REWRITE_TAC [algebraically_closed_field] THEN REPEAT STRIP_TAC THEN
-    FIRST_X_ASSUM (MP_TAC o SPEC (← q r"p:(1->num)->A")) THEN
-    ASM_REWRITE_TAC [] THEN MATCH_MP_TAC MONO_EXISTS THEN
-    X_GEN_TAC (← q r"a:A") THEN STRIP_TAC THEN
-    MP_TAC (← ISPECL [← q r"k:A ring", ← q r"p:(1->num)->A", ← q r"a:A"]
-          POLY_ROOT_DECOMPOSE) THEN
-    ASM_REWRITE_TAC [RING_POLYNOMIAL] THEN MESON_TAC [])
+   (SMT_TAC [POLY_ROOT_DECOMPOSE, RING_POLYNOMIAL, algebraically_closed_field])
 
   let ALGEBRAICALLY_CLOSED_FIELD_SPLITS ← prove
    r"!(k:A ring) p.
@@ -11919,12 +11872,7 @@ def setupAcfSplit [HolBase] (D : FieldTheoryDeps) (BAcfBasic : AcfBasic) :
                         (ring_product (poly_ring k (:1)) (1..poly_deg k p)
                            (\i. poly_sub k (poly_var k one)
                                            (poly_const k (a i))))"
-   (REPEAT STRIP_TAC THEN
-    MP_TAC (← ISPECL [← q r"k:A ring", ← q r"p:(1->num)->A"]
-      ALGEBRAICALLY_CLOSED_FIELD_POLY_SPLITS) THEN
-    ASM_REWRITE_TAC [POLY_SPLITS_CASES])
-
-  -- @@RETURN BEGIN
+   (SMT_TAC [ALGEBRAICALLY_CLOSED_FIELD_POLY_SPLITS, POLY_SPLITS_CASES])
   return { ALGEBRAICALLY_CLOSED_FIELD_EQ_IRREDUCIBLES,
            IRREDUCIBLE_ALGEBRAICALLY_CLOSED_FIELD,
            ALGEBRAICALLY_CLOSED_FIELD_POLY_SPLITS,
@@ -12047,7 +11995,7 @@ structure SimpleExtendHom where
 def setupSimpleExtendHom [HolBase] (D : FieldTheoryDeps) (BFieldExtension : FieldExtension) (BAlgebraicExtension : AlgebraicExtension) (BAlgebraicExtensionProps : AlgebraicExtensionProps) (BMinimalPolynomial : MinimalPolynomial) (BAcfBasic : AcfBasic) :
     ExceptT String IO SimpleExtendHom := do
   -- @@SCOPE BEGIN
-  let { ASM_MESON_TAC, MESON_TAC, SET_RULE, .. } := D
+  let { MESON_TAC, SET_RULE, .. } := D
   let { FIELD_IMP_INTEGRAL_DOMAIN, IMAGE_POLY_EXTEND_1, .. } := D.core2
   let { IN_ELIM_THM, IN_INSERT, IN_RING_POLYNOMIAL_CARRIER_COMPOSE, .. } := D.core3
   let { MONO_EXISTS, POLY_CONST, POLY_DEG_MONOMORPHIC_IMAGE, .. } := D.core4
@@ -12147,7 +12095,7 @@ def setupSimpleExtendHom [HolBase] (D : FieldTheoryDeps) (BFieldExtension : Fiel
     FIRST_ASSUM (MP_TAC o SPEC (← q r"(g:A->C) o (m:(1->num)->A)") o CONJUNCT2 o
       GEN_REWRITE_RULE I [algebraically_closed_field]) THEN
     ANTS_TAC THENL
-     [ASM_MESON_TAC [IN_RING_POLYNOMIAL_CARRIER_COMPOSE, RING_POLYNOMIAL,
+     [ASM_SMT_TAC [IN_RING_POLYNOMIAL_CARRIER_COMPOSE, RING_POLYNOMIAL,
                      POLY_DEG_MONOMORPHIC_IMAGE, IRREDUCIBLE_IMP_POLY_DEG_NZ,
                      RING_MONOMORPHISM_IMP_HOMOMORPHISM],
       DISCH_THEN (X_CHOOSE_THEN (← q r"b:C") STRIP_ASSUME_TAC)] THEN
@@ -12252,9 +12200,9 @@ def setupClosureExtendHom [HolBase] (D : FieldTheoryDeps) (BSubfields : Subfield
             (← CONJ (← ASSUME (← q r"G1:(B#C)->bool IN cc"))
                   (← ASSUME (← q r"G2:(B#C)->bool IN cc")))))) THENL
          [EXISTS_TAC (← q r"G2:(B#C)->bool") THEN ASM_REWRITE_TAC [] THEN
-           ASM_MESON_TAC [SUBSET, IN_IMAGE],
+           ASM_SMT_TAC [SUBSET, IN_IMAGE],
           EXISTS_TAC (← q r"G1:(B#C)->bool") THEN ASM_REWRITE_TAC [] THEN
-            ASM_MESON_TAC [SUBSET, IN_IMAGE]],
+            ASM_SMT_TAC [SUBSET, IN_IMAGE]],
         ALL_TAC] THEN SUBGOAL_THEN
         (← q r"IMAGE FST (G0:(B#C)->bool) subring_of (l:B ring)")
         ASSUME_TAC THENL [SUBRING_OF_G0_FROM_CH_P, ALL_TAC] THEN
@@ -12276,7 +12224,7 @@ def setupClosureExtendHom [HolBase] (D : FieldTheoryDeps) (BSubfields : Subfield
        ring_monomorphism(k:A ring,l:B ring) f /\ integral_domain (l:B ring) /\
        ring_monomorphism(k:A ring,l':C ring) g /\
        ring_homomorphism(k:A ring,l:B ring) (f:A->B)") STRIP_ASSUME_TAC THENL
-     [ASM_MESON_TAC [algebraic_extension, field_extension,
+     [ASM_SMT_TAC [algebraic_extension, field_extension,
        ALGEBRAICALLY_CLOSED_FIELD_IMP_FIELD, FIELD_IMP_INTEGRAL_DOMAIN,
        FIELD_RING_HOMOMORPHISM_MONOMORPHISM, FIELD_IMP_NONTRIVIAL_RING,
        ring_monomorphism], ALL_TAC] THEN
@@ -12299,14 +12247,14 @@ def setupClosureExtendHom [HolBase] (D : FieldTheoryDeps) (BSubfields : Subfield
         EXISTS_TAC (← q r"G0:(B#C)->bool") THEN
         SUBGOAL_THEN (← q r"!a1 a2:A. a1 IN ring_carrier k /\ a2 IN ring_carrier k /\
                      (f:A->B) a1 = f a2 ==> a1 = a2")
-          (LABEL_TAC "INJ") THENL [ASM_MESON_TAC [ring_monomorphism],
+          (LABEL_TAC "INJ") THENL [ASM_SMT_TAC [ring_monomorphism],
             ALL_TAC] THEN
         SUBGOAL_THEN (← q r"!a:A. a IN ring_carrier k
                  ==> (@y:C. ((f:A->B) a, y) IN G0) = (g:A->C) a")
           (LABEL_TAC "SELECT") THENL [X_GEN_TAC (← q r"a:A") THEN DISCH_TAC THEN
           MATCH_MP_TAC SELECT_UNIQUE THEN X_GEN_TAC (← q r"c:C") THEN
           EXPAND_TAC "G0" THEN REWRITE_TAC [IN_ELIM_THM, PAIR_EQ] THEN
-          ASM_MESON_TAC [], ALL_TAC] THEN SUBGOAL_THEN
+          ASM_SMT_TAC [], ALL_TAC] THEN SUBGOAL_THEN
           (← q r"IMAGE FST (G0:(B#C)->bool) = IMAGE (f:A->B) (ring_carrier k)")
           ASSUME_TAC THENL [EXPAND_TAC "G0" THEN
           REWRITE_TAC [EXTENSION, IN_IMAGE, IN_ELIM_THM,
@@ -12320,7 +12268,7 @@ def setupClosureExtendHom [HolBase] (D : FieldTheoryDeps) (BSubfields : Subfield
           FIRST_ASSUM (fun th => tactic_of do pure (MATCH_MP_TAC (← REWRITE_RULE [SUBSET, FORALL_IN_IMAGE] (←
             CONJUNCT1 (← GEN_REWRITE_RULE I [ring_homomorphism] th))))) THEN
           ASM_REWRITE_TAC [], EXPAND_TAC "G0" THEN
-          REWRITE_TAC [IN_ELIM_THM, PAIR_EQ] THEN ASM_MESON_TAC [],
+          REWRITE_TAC [IN_ELIM_THM, PAIR_EQ] THEN ASM_SMT_TAC [],
           MATCH_MP_TAC SUBFIELD_OF_MONOMORPHIC_IMAGE THEN
           EXISTS_TAC (← q r"k:A ring") THEN ASM_SIMP_TAC [CARRIER_SUBFIELD_OF],
             SET_TAC [],
@@ -12343,7 +12291,7 @@ def setupClosureExtendHom [HolBase] (D : FieldTheoryDeps) (BSubfields : Subfield
               ASM_REWRITE_TAC [],
               REWRITE_TAC [RING_KERNEL_TO_SUBRING_GENERATED] THEN SUBGOAL_THEN
                 (← q r"ring_kernel(k:A ring,l:B ring) f = {ring_0 k}")
-                SUBST1_TAC THENL [ASM_MESON_TAC [RING_MONOMORPHISM], ALL_TAC] THEN
+                SUBST1_TAC THENL [ASM_SMT_TAC [RING_MONOMORPHISM], ALL_TAC] THEN
               REWRITE_TAC [SING_SUBSET] THEN MATCH_MP_TAC RING_KERNEL_0 THEN
                 ASM_REWRITE_TAC []],
             ALL_TAC] THEN -- Continuation: transfer from h' to the @-function
@@ -12358,18 +12306,18 @@ def setupClosureExtendHom [HolBase] (D : FieldTheoryDeps) (BSubfields : Subfield
           ASM_SIMP_TAC [CARRIER_SUBRING_GENERATED_SUBRING] THEN
           REWRITE_TAC [FORALL_IN_IMAGE] THEN X_GEN_TAC (← q r"a:A") THEN DISCH_TAC THEN
           SUBGOAL_THEN (← q r"(@y:C. ((f:A->B) a,y) IN G0) = (g:A->C) a")
-            SUBST1_TAC THENL [ASM_MESON_TAC [], ALL_TAC] THEN ASM_MESON_TAC []],
+            SUBST1_TAC THENL [ASM_SMT_TAC [], ALL_TAC] THEN ASM_SMT_TAC []],
         X_GEN_TAC (← q r"cc:((B#C)->bool)->bool") THEN BETA_TAC THEN
         DISCH_THEN (CONJUNCTS_THEN2
           (X_CHOOSE_THEN (← q r"G_w:(B#C)->bool") (LABEL_TAC "GW"))
           (CONJUNCTS_THEN2 (LABEL_TAC "CH_P") (LABEL_TAC "CH_ORD"))) THEN
         SUBGOAL_THEN (← q r"!G:(B#C)->bool. G IN cc ==>
              !x:B y1:C y2:C. (x,y1) IN G /\ (x,y2) IN G ==> y1 = y2")
-          ASSUME_TAC THENL [ASM_MESON_TAC [], ALL_TAC] THEN
+          ASSUME_TAC THENL [ASM_SMT_TAC [], ALL_TAC] THEN
         SUBGOAL_THEN (← q r"!x:B y1:C y2:C.
              (x,y1) IN UNIONS cc /\ (x,y2) IN UNIONS cc ==> y1 = y2")
           (LABEL_TAC "UFUNC") THENL
-         [REWRITE_TAC [IN_UNIONS] THEN ASM_MESON_TAC [SUBSET], ALL_TAC] THEN
+         [REWRITE_TAC [IN_UNIONS] THEN ASM_SMT_TAC [SUBSET], ALL_TAC] THEN
         SUBGOAL_THEN (← q r"!G:(B#C)->bool. G IN cc ==> !x:B. x IN IMAGE FST G ==>
                (@y:C. (x,y) IN UNIONS cc) = (@y. (x,y) IN G)")
           (LABEL_TAC "SELECT_UNION") THENL
@@ -12382,8 +12330,8 @@ def setupClosureExtendHom [HolBase] (D : FieldTheoryDeps) (BSubfields : Subfield
               STRIP_ASSUME_TAC THENL
              [MP_TAC (← ASSUME (← q r"x0:B IN IMAGE FST (G0:(B#C)->bool)")) THEN
               REWRITE_TAC [IN_IMAGE, EXISTS_PAIR_THM, FST, PAIR_EQ] THEN
-              MESON_TAC [], ALL_TAC] THEN ASM_MESON_TAC [IN_UNIONS],
-            ASM_MESON_TAC [IN_UNIONS]], ALL_TAC] THEN
+              MESON_TAC [], ALL_TAC] THEN ASM_SMT_TAC [IN_UNIONS],
+            ASM_SMT_TAC [IN_UNIONS]], ALL_TAC] THEN
         SUBGOAL_THEN (← q r"IMAGE FST (UNIONS cc:(B#C)->bool) subring_of (l:B ring)")
           (LABEL_TAC "SR") THENL [REWRITE_TAC [IMAGE_UNIONS] THEN
           MATCH_MP_TAC SUBRING_OF_UNIONS THEN REPEAT CONJ_TAC THENL
@@ -12406,26 +12354,26 @@ def setupClosureExtendHom [HolBase] (D : FieldTheoryDeps) (BSubfields : Subfield
                ASM_REWRITE_TAC []],
           ALL_TAC] THEN REPEAT CONJ_TAC THENL
          [-- 1. UNIONS cc SUBSET carrier l CROSS carrier l'
-          REWRITE_TAC [UNIONS_SUBSET] THEN ASM_MESON_TAC [],
+          REWRITE_TAC [UNIONS_SUBSET] THEN ASM_SMT_TAC [],
           -- 2. Functional
           USE_THEN "UFUNC" ACCEPT_TAC, -- 3. subfield_of
           REWRITE_TAC [subfield_of] THEN CONJ_TAC THENL [USE_THEN "SR" ACCEPT_TAC,
             ASM_SIMP_TAC [field, ← CONJUNCT2 SUBRING_GENERATED,
                           CARRIER_SUBRING_GENERATED_SUBRING] THEN
-            CONJ_TAC THENL [ASM_MESON_TAC [FIELD_NONTRIVIAL], ALL_TAC] THEN
+            CONJ_TAC THENL [ASM_SMT_TAC [FIELD_NONTRIVIAL], ALL_TAC] THEN
             X_GEN_TAC (← q r"x0:B") THEN STRIP_TAC THEN
             SUBGOAL_THEN (← q r"?G0. (G0:(B#C)->bool) IN cc /\ (x0:B) IN IMAGE FST G0")
               STRIP_ASSUME_TAC THENL [ASM_MESON_TAC [IN_IMAGE, IN_UNIONS],
               ALL_TAC] THEN
             SUBGOAL_THEN (← q r"IMAGE FST (G0:(B#C)->bool) subfield_of (l:B ring)")
-              ASSUME_TAC THENL [ASM_MESON_TAC [], ALL_TAC] THEN SUBGOAL_THEN
+              ASSUME_TAC THENL [ASM_SMT_TAC [], ALL_TAC] THEN SUBGOAL_THEN
               (← q r"ring_inv (l:B ring) (x0:B) IN IMAGE FST (G0:(B#C)->bool)")
               ASSUME_TAC THENL [MATCH_MP_TAC IN_SUBFIELD_INV THEN
                 ASM_REWRITE_TAC [], ALL_TAC] THEN
             SUBGOAL_THEN (← q r"(x0:B) IN ring_carrier (l:B ring)")
-              ASSUME_TAC THENL [ASM_MESON_TAC [subring_of, SUBSET], ALL_TAC] THEN
+              ASSUME_TAC THENL [ASM_SMT_TAC [subring_of, SUBSET], ALL_TAC] THEN
             EXISTS_TAC (← q r"ring_inv (l:B ring) (x0:B)") THEN CONJ_TAC THENL
-             [ASM_MESON_TAC [IN_IMAGE, IN_UNIONS], ASM_SIMP_TAC [FIELD_MUL_RINV]]],
+             [ASM_SMT_TAC [IN_IMAGE, IN_UNIONS], ASM_SIMP_TAC [FIELD_MUL_RINV]]],
           USE_THEN "CH_P" (fun ch_p => USE_THEN "GW" (fun gw => tactic_of do
               pure (STRIP_ASSUME_TAC (← MATCH_MP (← SPEC (← q r"G_w:(B#C)->bool") ch_p) gw)))) THEN
           MATCH_MP_TAC SUBSET_TRANS THEN
@@ -12442,7 +12390,7 @@ def setupClosureExtendHom [HolBase] (D : FieldTheoryDeps) (BSubfields : Subfield
             MATCH_MP_TAC RING_HOMOMORPHISM_EQ THEN
             EXISTS_TAC (← q r"\x:B. @y:C. (x,y) IN (G0:(B#C)->bool)") THEN
               CONJ_TAC THENL
-             [ASM_MESON_TAC [],
+             [ASM_SMT_TAC [],
               ASM_SIMP_TAC [CARRIER_SUBRING_GENERATED_SUBRING] THEN
               X_GEN_TAC (← q r"x0:B") THEN DISCH_TAC THEN
               CONV_TAC (DEPTH_CONV BETA_CONV) THEN
@@ -12490,13 +12438,13 @@ def setupClosureExtendHom [HolBase] (D : FieldTheoryDeps) (BSubfields : Subfield
             USE_THEN "GW" (fun gw => tactic_of do pure (MP_TAC (← SPEC (← q r"(f:A->B) a0")
                 (← MATCH_MP (← SPEC (← q r"G_w:(B#C)->bool") su) gw))))) THEN
           ASM_REWRITE_TAC [] THEN DISCH_THEN SUBST1_TAC THEN
-          ASM_MESON_TAC []]], -- end chain closure
+          ASM_SMT_TAC []]], -- end chain closure
       DISCH_THEN (X_CHOOSE_THEN (← q r"G:(B#C)->bool") STRIP_ASSUME_TAC) THEN
       SUBGOAL_THEN (← q r"IMAGE FST (G:(B#C)->bool) = ring_carrier (l:B ring)")
         ASSUME_TAC THENL [-- Proof: IMAGE FST G = ring_carrier l
         REWRITE_TAC [← GSYM SUBSET_ANTISYM_EQ] THEN CONJ_TAC THENL
          [-- Easy: IMAGE FST G SUBSET ring_carrier l
-          ASM_MESON_TAC [SUBFIELD_OF_IMP_SUBSET], ALL_TAC] THEN
+          ASM_SMT_TAC [SUBFIELD_OF_IMP_SUBSET], ALL_TAC] THEN
         REWRITE_TAC [SUBSET] THEN X_GEN_TAC (← q r"a:B") THEN DISCH_TAC THEN
         ASM_CASES_TAC (← q r"(a:B) IN IMAGE FST (G:(B#C)->bool)") THENL
          [ASM_REWRITE_TAC [], ALL_TAC] THEN SUBGOAL_THEN
@@ -12505,7 +12453,7 @@ def setupClosureExtendHom [HolBase] (D : FieldTheoryDeps) (BSubfields : Subfield
            ring_monomorphism (subring_generated (l:B ring)
                 (IMAGE FST (G:(B#C)->bool)), l) I") STRIP_ASSUME_TAC THENL
          [REPEAT CONJ_TAC THENL
-           [ASM_MESON_TAC [subfield_of], ASM_MESON_TAC [SUBFIELD_IMP_SUBRING_OF],
+           [ASM_SMT_TAC [subfield_of], ASM_SMT_TAC [SUBFIELD_IMP_SUBRING_OF],
             REWRITE_TAC [I_DEF, RING_MONOMORPHISM_INCLUSION]], ALL_TAC] THEN
         SUBGOAL_THEN (← q r"ring_carrier(subring_generated (l:B ring)
             (IMAGE FST (G:(B#C)->bool))) = IMAGE FST G") ASSUME_TAC THENL
@@ -12517,14 +12465,14 @@ def setupClosureExtendHom [HolBase] (D : FieldTheoryDeps) (BSubfields : Subfield
            [MP_TAC (← ISPECL [← q r"f:A->B", ← q r"k:A ring", ← q r"l:B ring", ← q r"a:B"]
               ALGEBRAIC_OVER_RANGE) THEN ASM_REWRITE_TAC [] THEN
             DISCH_THEN (fun th => tactic_of do pure (REWRITE_TAC [← GSYM th])) THEN
-            ASM_MESON_TAC [algebraic_extension], ASM_MESON_TAC []], ALL_TAC] THEN
+            ASM_SMT_TAC [algebraic_extension], ASM_SMT_TAC []], ALL_TAC] THEN
         -- Monomorphism of h_G
         SUBGOAL_THEN (← q r"ring_monomorphism
             (subring_generated (l:B ring) (IMAGE FST (G:(B#C)->bool)), l':C ring)
             (\x:B. @y:C. (x,y) IN G)") ASSUME_TAC THENL
          [MATCH_MP_TAC FIELD_RING_HOMOMORPHISM_MONOMORPHISM THEN
            ASM_REWRITE_TAC [] THEN
-          ASM_MESON_TAC [FIELD_IMP_NONTRIVIAL_RING], ALL_TAC] THEN MP_TAC (← ISPECL
+          ASM_SMT_TAC [FIELD_IMP_NONTRIVIAL_RING], ALL_TAC] THEN MP_TAC (← ISPECL
           [← q r"subring_generated (l:B ring) (IMAGE FST (G:(B#C)->bool))",
            ← q r"l:B ring", ← q r"l':C ring", ← q r"I:B->B",
            ← q r"(\x:B. @y:C. (x,y) IN (G:(B#C)->bool)):B->C", ← q r"a:B"]
@@ -12539,7 +12487,7 @@ def setupClosureExtendHom [HolBase] (D : FieldTheoryDeps) (BSubfields : Subfield
              ← q r"subring_generated (l:B ring) (IMAGE FST (G:(B#C)->bool))",
              ← q r"l:B ring", ← q r"a:B"] FIELD_SIMPLE_ALGEBRAIC_EXTENSION_GEN) THEN
           ASM_REWRITE_TAC [IMAGE_I] THEN DISCH_THEN MATCH_MP_TAC THEN
-          ASM_MESON_TAC [ring_monomorphism], ALL_TAC] THEN
+          ASM_SMT_TAC [ring_monomorphism], ALL_TAC] THEN
         SUBGOAL_THEN (← q r"(S':B->bool) subfield_of (l:B ring) /\
           (a:B) IN (S':B->bool)") STRIP_ASSUME_TAC THENL
          [EXPAND_TAC "S'" THEN CONJ_TAC THENL
@@ -12554,14 +12502,14 @@ def setupClosureExtendHom [HolBase] (D : FieldTheoryDeps) (BSubfields : Subfield
             CONJ_TAC THENL [SET_TAC [], ALL_TAC] THEN
             MATCH_MP_TAC SUBRING_GENERATED_SUBSET_CARRIER_SUBSET THEN
             REWRITE_TAC [INSERT_SUBSET] THEN
-            ASM_MESON_TAC [SUBFIELD_OF_IMP_SUBSET, SUBSET],
+            ASM_SMT_TAC [SUBFIELD_OF_IMP_SUBSET, SUBSET],
             REWRITE_TAC [RING_CARRIER_SUBRING_GENERATED_SUBSET]], ALL_TAC] THEN
         SUBGOAL_THEN (← q r"(!x:B y1:C y2:C.
              (x,y1) IN (G:(B#C)->bool) /\ (x,y2) IN G ==> y1 = y2) /\
            (!x:A. x IN ring_carrier k
                  ==> (@y:C. ((f:A->B) x,y) IN (G:(B#C)->bool)) =
                      (g:A->C) x)") STRIP_ASSUME_TAC THENL
-         [CONJ_TAC THEN ASM_MESON_TAC [], ALL_TAC] THEN
+         [CONJ_TAC THEN ASM_SMT_TAC [], ALL_TAC] THEN
         SUBGOAL_THEN (← q r"IMAGE FST (IMAGE (\x:B. (x, (h':B->C) x)) (S':B->bool))
            = (S':B->bool)") ASSUME_TAC THENL
          [REWRITE_TAC [EXTENSION, IN_IMAGE, EXISTS_PAIR_THM, FST, PAIR_EQ] THEN
@@ -12571,7 +12519,7 @@ def setupClosureExtendHom [HolBase] (D : FieldTheoryDeps) (BSubfields : Subfield
                                               THENL
          [REPEAT STRIP_TAC THEN MATCH_MP_TAC SELECT_UNIQUE THEN
           X_GEN_TAC (← q r"c':C") THEN
-          REWRITE_TAC [IN_IMAGE, PAIR_EQ] THEN ASM_MESON_TAC [], ALL_TAC] THEN
+          REWRITE_TAC [IN_IMAGE, PAIR_EQ] THEN ASM_SMT_TAC [], ALL_TAC] THEN
         -- Apply maximality: G = IMAGE (\x. (x, h' x)) S'
         SUBGOAL_THEN
           (← q r"(G:(B#C)->bool) = IMAGE (\x:B. (x, (h':B->C) x)) (S':B->bool)")
@@ -12583,12 +12531,12 @@ def setupClosureExtendHom [HolBase] (D : FieldTheoryDeps) (BSubfields : Subfield
                [-- 1
                 REWRITE_TAC [SUBSET, FORALL_IN_IMAGE, IN_CROSS] THEN
                 X_GEN_TAC (← q r"b':B") THEN DISCH_TAC THEN CONJ_TAC THENL
-                 [ASM_MESON_TAC [SUBSET], ALL_TAC] THEN EXPAND_TAC "S'" THEN
-                ASM_MESON_TAC [ring_homomorphism, SUBSET, IN_IMAGE],
+                 [ASM_SMT_TAC [SUBSET], ALL_TAC] THEN EXPAND_TAC "S'" THEN
+                ASM_SMT_TAC [ring_homomorphism, SUBSET, IN_IMAGE],
                 -- 2
                 REWRITE_TAC [IN_IMAGE, PAIR_EQ] THEN MESON_TAC [],
                 -- 4
-                ASM_MESON_TAC [SUBSET_TRANS], -- 5: ring_homomorphism
+                ASM_SMT_TAC [SUBSET_TRANS], -- 5: ring_homomorphism
                 SUBGOAL_THEN (← q r"subring_generated (l:B ring) (S':B->bool) =
                    subring_generated l
                      ((a:B) INSERT IMAGE FST (G:(B#C)->bool))") SUBST1_TAC THENL
@@ -12605,25 +12553,25 @@ def setupClosureExtendHom [HolBase] (D : FieldTheoryDeps) (BSubfields : Subfield
                 SUBGOAL_THEN (← q r"(f:A->B) x0 IN (S':B->bool) /\
                   (f:A->B) x0 IN IMAGE FST (G:(B#C)->bool)") STRIP_ASSUME_TAC
                     THENL
-                 [CONJ_TAC THEN ASM_MESON_TAC [SUBSET, IN_IMAGE], ALL_TAC] THEN
+                 [CONJ_TAC THEN ASM_SMT_TAC [SUBSET, IN_IMAGE], ALL_TAC] THEN
                 SUBGOAL_THEN (← q r"(@y:C. ((f:A->B) x0,y) IN
                     IMAGE (\x:B. (x,(h':B->C) x)) (S':B->bool)) =
-                   (h':B->C) ((f:A->B) x0)") SUBST1_TAC THENL [ASM_MESON_TAC [],
+                   (h':B->C) ((f:A->B) x0)") SUBST1_TAC THENL [ASM_SMT_TAC [],
                      ALL_TAC] THEN
-                ASM_MESON_TAC []], -- G SUBSET G'
+                ASM_SMT_TAC []], -- G SUBSET G'
               REWRITE_TAC [SUBSET, FORALL_PAIR_THM, IN_IMAGE, PAIR_EQ] THEN
               MAP_EVERY X_GEN_TAC [← q r"x0:B", ← q r"y0:C"] THEN DISCH_TAC THEN
               SUBGOAL_THEN (← q r"(x0:B) IN (S':B->bool)") ASSUME_TAC THENL
-               [ASM_MESON_TAC [SUBSET, IN_IMAGE, FST], ALL_TAC] THEN
+               [ASM_SMT_TAC [SUBSET, IN_IMAGE, FST], ALL_TAC] THEN
               EXISTS_TAC (← q r"x0:B") THEN ASM_REWRITE_TAC [] THEN
               SUBGOAL_THEN (← q r"(h':B->C) x0 =
                 (@y:C. (x0,y) IN (G:(B#C)->bool))") SUBST1_TAC THENL
-               [ASM_MESON_TAC [IN_IMAGE, FST], ALL_TAC] THEN
+               [ASM_SMT_TAC [IN_IMAGE, FST], ALL_TAC] THEN
               CONV_TAC SYM_CONV THEN MATCH_MP_TAC SELECT_UNIQUE THEN
-              X_GEN_TAC (← q r"z:C") THEN ASM_MESON_TAC []],
-            DISCH_THEN ACCEPT_TAC], ALL_TAC] THEN ASM_MESON_TAC [], ALL_TAC] THEN
+              X_GEN_TAC (← q r"z:C") THEN ASM_SMT_TAC []],
+            DISCH_THEN ACCEPT_TAC], ALL_TAC] THEN ASM_SMT_TAC [], ALL_TAC] THEN
       EXISTS_TAC (← q r"\x:B. @y:C. (x,y) IN (G:(B#C)->bool)") THEN
-      ASM_MESON_TAC [SUBRING_GENERATED_RING_CARRIER]]))
+      ASM_SMT_TAC [SUBRING_GENERATED_RING_CARRIER]]))
 
   let ALGEBRAIC_CLOSURE_EXTEND_HOMOMORPHISM_ROOT ← prove
    r"!(k:A ring) (l:B ring) (l':C ring) (f:A->B) (g:A->C) a b.
@@ -12649,10 +12597,10 @@ def setupClosureExtendHom [HolBase] (D : FieldTheoryDeps) (BSubfields : Subfield
      (← q r"field_extension (k,K) (f:A->B) /\ field_extension (K,l) (I:B->B)")
     STRIP_ASSUME_TAC THENL
      [EXPAND_TAC "K" THEN CONJ_TAC THENL
-       [ASM_MESON_TAC [FINITE_SIMPLE_ALGEBRAIC_EXTENSION,
+       [ASM_SMT_TAC [FINITE_SIMPLE_ALGEBRAIC_EXTENSION,
                        FINITE_IMP_FIELD_EXTENSION],
         MATCH_MP_TAC FIELD_EXTENSION_FROM_SUBRING_GENERATED THEN
-        ASM_MESON_TAC [FIELD_EXTENSION_REFL, FIELD_SIMPLE_ALGEBRAIC_EXTENSION,
+        ASM_SMT_TAC [FIELD_EXTENSION_REFL, FIELD_SIMPLE_ALGEBRAIC_EXTENSION,
                        field_extension]],
       ALL_TAC] THEN
     ANTS_TAC THENL
@@ -12664,7 +12612,7 @@ def setupClosureExtendHom [HolBase] (D : FieldTheoryDeps) (BSubfields : Subfield
     SUBGOAL_THEN (← q r"(a:B) IN ring_carrier K") ASSUME_TAC THENL
      [EXPAND_TAC "K" THEN MATCH_MP_TAC SUBRING_GENERATED_INC_GEN THEN
       ASM_REWRITE_TAC [IN_INSERT],
-      ASM_MESON_TAC [FIELD_EXTENSION_CARRIER]])
+      ASM_SMT_TAC [FIELD_EXTENSION_CARRIER]])
 
   -- @@RETURN BEGIN
   return { ALGEBRAIC_CLOSURE_EXTEND_HOMOMORPHISM,
@@ -12857,7 +12805,7 @@ def setupAlgebraicClosureExistsId [HolBase] (D : FieldTheoryDeps) (BFieldExtensi
       REWRITE_TAC [FIELD_EXTENSION_REFL] THEN SUBGOAL_THEN (← q r"!f:A ring. f IN c
                    ==> field f /\ ring_monomorphism(k,f) I /\
                        algebraic_extension(k,f) I") ASSUME_TAC THENL
-       [ASM_MESON_TAC [ALGEBRAIC_EXTENSION, field_extension],
+       [ASM_SMT_TAC [ALGEBRAIC_EXTENSION, field_extension],
         FIRST_X_ASSUM ((K ALL_TAC : thm → tactic) o SPECL [← q r"k:A ring", ← q r"k:A ring"])] THEN
       SUBGOAL_THEN (← q r"field(l:A ring)") ASSUME_TAC THENL
        [REWRITE_TAC [field, ← GSYM TRIVIAL_RING_10] THEN CONJ_TAC THENL
@@ -12872,7 +12820,7 @@ def setupAlgebraicClosureExistsId [HolBase] (D : FieldTheoryDeps) (BFieldExtensi
         ASM_REWRITE_TAC [ring_monomorphism, ring_homomorphism, I_THM] THEN
         STRIP_TAC THEN DISCH_THEN (CONJUNCTS_THEN2 MP_TAC STRIP_ASSUME_TAC) THEN
         REWRITE_TAC [field] THEN DISCH_THEN (MP_TAC o SPEC (← q r"a:A") o CONJUNCT2) THEN
-        ASM_MESON_TAC [], ASM_SIMP_TAC []] THEN
+        ASM_SMT_TAC [], ASM_SIMP_TAC []] THEN
       SUBGOAL_THEN (← q r"field_extension (k,l) (I:A->A)") ASSUME_TAC THENL
        [GEN_REWRITE_TAC RAND_CONV [← GSYM I_O_ID] THEN
         MATCH_MP_TAC FIELD_EXTENSION_TRANS THEN
@@ -12883,7 +12831,7 @@ def setupAlgebraicClosureExistsId [HolBase] (D : FieldTheoryDeps) (BFieldExtensi
         EXISTS_TAC (← q r"f0:A ring") THEN ASM_MESON_TAC [],
           ALL_TAC] THEN
       MATCH_MP_TAC a2 THEN CONJ_TAC THENL
-       [ASM_MESON_TAC [ALGEBRAIC_EXTENSION, field_extension],
+       [ASM_SMT_TAC [ALGEBRAIC_EXTENSION, field_extension],
         ASM_REWRITE_TAC [ALGEBRAIC_EXTENSION]] THEN
       REWRITE_TAC [UNIONS_GSPEC, FORALL_IN_GSPEC] THEN X_GEN_TAC (← q r"z:A") THEN
       DISCH_THEN (X_CHOOSE_THEN (← q r"f:A ring") STRIP_ASSUME_TAC) THEN
@@ -12928,7 +12876,7 @@ def setupAlgebraicClosureExistsId [HolBase] (D : FieldTheoryDeps) (BFieldExtensi
     MATCH_MP_TAC a3 THEN DISCH_TAC THEN
     MP_TAC (← ISPECL [← q r"l:A ring", ← q r"p:(1->num)->A"]
      KRONECKER_SIMPLE_FIELD_EXTENSION) THEN
-    ANTS_TAC THENL [ASM_MESON_TAC [field_extension], ALL_TAC] THEN
+    ANTS_TAC THENL [ASM_SMT_TAC [field_extension], ALL_TAC] THEN
     REWRITE_TAC [LEFT_IMP_EXISTS_THM] THEN MAP_EVERY X_GEN_TAC
      [← q r"m:(((1->num)->A)->bool)ring", ← q r"h:A->((1->num)->A)->bool",
       ← q r"z:((1->num)->A)->bool"] THEN STRIP_TAC THEN
@@ -12940,7 +12888,7 @@ def setupAlgebraicClosureExistsId [HolBase] (D : FieldTheoryDeps) (BFieldExtensi
     ASM_REWRITE_TAC [NOT_IMP] THEN CONJ_TAC THENL
      [ASM_REWRITE_TAC [algebraic_over] THEN EXISTS_TAC (← q r"p:(1->num)->A") THEN
       ASM_SIMP_TAC [POLY_EXTEND_EVALUATE, ← GSYM poly_eval] THEN
-      ASM_MESON_TAC [POLY_DEG_0, POLY_RING], DISCH_TAC] THEN SUBGOAL_THEN
+      ASM_SMT_TAC [POLY_DEG_0, POLY_RING], DISCH_TAC] THEN SUBGOAL_THEN
      (← q r"?h':(((1->num)->A)->bool)->A.
           (!x y. x IN ring_carrier m /\ y IN ring_carrier m /\ h' x = h' y
                  ==> x = y) /\
@@ -13010,7 +12958,7 @@ structure AlgebraicClosure where
 def setupAlgebraicClosure [HolBase] (D : FieldTheoryDeps) (BFieldExtension : FieldExtension) (BAlgebraicExtension : AlgebraicExtension) (BAlgebraicOverBasics : AlgebraicOverBasics) (BAlgebraicExtMisc : AlgebraicExtMisc) (BAlgebraicField : AlgebraicField) (BAcfBasic : AcfBasic) (BClosureExtendHom : ClosureExtendHom) (BAlgebraicClosureExistsId : AlgebraicClosureExistsId) :
     ExceptT String IO AlgebraicClosure := do
   -- @@SCOPE BEGIN
-  let { ASM_MESON_TAC, MESON_TAC, SET_TAC, TAUT, .. } := D
+  let { ASM_MESON_TAC, SET_TAC, TAUT, .. } := D
   let { CANTOR_THM_UNIV, CARD_EQ_IMP_LE, CARD_EQ_SYM, CARD_LET_TRANS, CARD_LE_MUL,
         CARD_LE_REFL, CARD_LE_SUBSET, CARD_LE_TRANS, CARD_LE_UNIV, CARD_LT_IMP_LE,
         CARD_MUL_FINITE_EQ, CARD_MUL_LID, CARD_MUL_RID, CARD_SING_LE, EQ_IMP, .. } := D.core1
@@ -13086,7 +13034,7 @@ def setupAlgebraicClosure [HolBase] (D : FieldTheoryDeps) (BFieldExtension : Fie
       MATCH_MP_TAC ISOMORPHIC_RING_CARD_EQ THEN ASM_REWRITE_TAC [],
       MATCH_MP_TAC MONO_EXISTS] THEN X_GEN_TAC (← q r"l:B ring") THEN DISCH_TAC THEN
     SUBGOAL_THEN (← q r"field(l:B ring)") ASSUME_TAC THENL
-     [ASM_MESON_TAC [ALGEBRAIC_EXTENSION, field_extension,
+     [ASM_SMT_TAC [ALGEBRAIC_EXTENSION, field_extension,
                     ISOMORPHIC_RING_FIELDNESS], ALL_TAC] THEN
     FIRST_ASSUM (X_CHOOSE_TAC (← q r"f:A->A#num->bool") o
       GEN_REWRITE_RULE I [isomorphic_ring]) THEN
@@ -13122,7 +13070,7 @@ def setupAlgebraicClosure [HolBase] (D : FieldTheoryDeps) (BFieldExtension : Fie
        [RULE_ASSUM_TAC (REWRITE_RULE [RING_ISOMORPHISM]) THEN ASM SET_TAC [],
         DISCH_TAC] THEN FIRST_X_ASSUM (MP_TAC o AP_TERM (← q r"g:(A#num->bool)->B")) THEN
       MATCH_MP_TAC EQ_IMP THEN BINOP_TAC THENL
-       [ALL_TAC, ASM_MESON_TAC [RING_ISOMORPHISM, RING_HOMOMORPHISM_0]] THEN
+       [ALL_TAC, ASM_SMT_TAC [RING_ISOMORPHISM, RING_HOMOMORPHISM_0]] THEN
       MP_TAC (← ISPECL [← q r"l':(A#num->bool)ring", ← q r"l:B ring", ← q r"w:A#num->bool",
        ← q r"g:(A#num->bool)->B", ← q r"(g':B->A#num->bool) o (p:(1->num)->B)"]
           POLY_EVAL_HOMOMORPHIC_IMAGE) THEN MP_TAC (← ISPECL
@@ -13156,7 +13104,7 @@ def setupAlgebraicClosure [HolBase] (D : FieldTheoryDeps) (BFieldExtension : Fie
    (REPEAT STRIP_TAC THEN SUBGOAL_THEN (← q r"field (l:B ring) /\ field (l':C ring) /\
        ring_homomorphism(k:A ring,l':C ring) g /\
        field_extension(k:A ring,l:B ring) f") STRIP_ASSUME_TAC THENL
-     [REPEAT CONJ_TAC THEN ASM_MESON_TAC [ALGEBRAICALLY_CLOSED_FIELD_IMP_FIELD,
+     [REPEAT CONJ_TAC THEN ASM_SMT_TAC [ALGEBRAICALLY_CLOSED_FIELD_IMP_FIELD,
        algebraic_extension, field_extension, ring_monomorphism], ALL_TAC] THEN
     MP_TAC (← ISPECL [← q r"k:A ring", ← q r"l:B ring", ← q r"l':C ring", ← q r"f:A->B", ← q r"g:A->C"]
       ALGEBRAIC_CLOSURE_EXTEND_HOMOMORPHISM) THEN ASM_REWRITE_TAC [] THEN
@@ -13176,7 +13124,7 @@ def setupAlgebraicClosure [HolBase] (D : FieldTheoryDeps) (BFieldExtension : Fie
     DISCH_THEN (SUBST1_TAC o SYM) THEN
     MATCH_MP_TAC (← ISPECL [← q r"k:A ring", ← q r"l':C ring", ← q r"x:C",
       ← q r"g:A->C", ← q r"((h:B->C) o (f:A->B)):A->C"] ALGEBRAIC_OVER_EQ) THEN
-    ASM_REWRITE_TAC [o_THM] THEN ASM_MESON_TAC [algebraic_extension])
+    ASM_REWRITE_TAC [o_THM] THEN ASM_SMT_TAC [algebraic_extension])
 
   let ALGEBRAIC_CLOSURE_UNIQUE ← prove
    r"!(k:A ring) (l:B ring) (l':C ring) (f:A->B) (g:A->C).
@@ -13184,7 +13132,7 @@ def setupAlgebraicClosure [HolBase] (D : FieldTheoryDeps) (BFieldExtension : Fie
         algebraic_extension(k,l') g /\ algebraically_closed_field l'
         ==> l isomorphic_ring l'"
    (REWRITE_TAC [isomorphic_ring] THEN
-    MESON_TAC [ALGEBRAIC_CLOSURE_UNIQUE_EXPLICIT])
+    SMT_TAC [ALGEBRAIC_CLOSURE_UNIQUE_EXPLICIT])
 
   -- @@RETURN BEGIN
   return { ALGEBRAIC_CLOSURE_EXISTS, ALGEBRAIC_CLOSURE_EXISTS_BIGENOUGH,
@@ -13243,7 +13191,7 @@ def setupSplitsOver [HolBase] (D : FieldTheoryDeps) (BFieldExtension : FieldExte
     SUBGOAL_THEN (← q r"((h:A->B) o (p:(1->num)->A)) IN ring_carrier(poly_ring l (:1))")
      ASSUME_TAC THENL
      [MATCH_MP_TAC IN_RING_POLYNOMIAL_CARRIER_COMPOSE THEN
-      ASM_MESON_TAC [ring_monomorphism], ALL_TAC] THEN
+      ASM_SMT_TAC [ring_monomorphism], ALL_TAC] THEN
     SUBGOAL_THEN (← q r"~((h:A->B) o (p:(1->num)->A) = poly_0 l)") ASSUME_TAC THENL
      [ASM_MESON_TAC [POLY_EQ_0_MONOMORPHIC_IMAGE], ALL_TAC] THEN
     MP_TAC (← ISPECL [← q r"l:B ring", ← q r"(h:A->B) o (p:(1->num)->A)"]
@@ -13269,7 +13217,7 @@ def setupSplitsOver [HolBase] (D : FieldTheoryDeps) (BFieldExtension : FieldExte
     SUBGOAL_THEN (← q r"((h:A->B) o (p:(1->num)->A)) IN ring_carrier(poly_ring l (:1))")
      ASSUME_TAC THENL
      [MATCH_MP_TAC IN_RING_POLYNOMIAL_CARRIER_COMPOSE THEN
-      ASM_MESON_TAC [ring_monomorphism], ALL_TAC] THEN
+      ASM_SMT_TAC [ring_monomorphism], ALL_TAC] THEN
     SUBGOAL_THEN (← q r"~((h:A->B) o (p:(1->num)->A) = poly_0 l)") ASSUME_TAC THENL
      [ASM_MESON_TAC [POLY_EQ_0_MONOMORPHIC_IMAGE], ALL_TAC] THEN
     SUBGOAL_THEN (← q r"poly_deg l ((h:A->B) o (p:(1->num)->A)) = poly_deg k p")
@@ -13322,12 +13270,7 @@ def setupSplitsOver [HolBase] (D : FieldTheoryDeps) (BFieldExtension : FieldExte
         ==> CARD {x | x IN ring_carrier l /\
                       poly_eval l (h o p) x = ring_0 l} =
             poly_deg k p"
-   (REWRITE_TAC [field_extension, poly_splits_over] THEN REPEAT STRIP_TAC THEN
-    MP_TAC (← ISPECL [← q r"l:B ring", ← q r"(h:A->B) o (p:(1->num)->A)"]
-      POLY_SPLITS_SQUAREFREE_ROOT_COUNT) THEN
-    ASM_SIMP_TAC [FIELD_IMP_INTEGRAL_DOMAIN] THEN DISCH_THEN SUBST1_TAC THEN
-    MATCH_MP_TAC POLY_DEG_MONOMORPHIC_IMAGE THEN
-    ASM_MESON_TAC [RING_POLYNOMIAL])
+   (SMT_TAC [FIELD_IMP_INTEGRAL_DOMAIN, POLY_DEG_MONOMORPHIC_IMAGE, POLY_SPLITS_SQUAREFREE_ROOT_COUNT, RING_POLYNOMIAL, field_extension, poly_splits_over])
 
   let POLY_SPLITS_OVER_SEPARABLE_ROOT_COUNT ← prove
    r"!(h:A->B) k l p.
@@ -13509,7 +13452,7 @@ def setupSplittingExtension [HolBase] (D : FieldTheoryDeps) (BSubfields : Subfie
     ANTS_TAC THENL [ALL_TAC, SIMP_TAC []] THEN REPEAT CONJ_TAC THENL
      [ASM_MESON_TAC [field_extension, FIELD_IMP_INTEGRAL_DOMAIN],
       MATCH_MP_TAC IN_RING_POLYNOMIAL_CARRIER_COMPOSE THEN
-      ASM_MESON_TAC [field_extension, ring_monomorphism],
+      ASM_SMT_TAC [field_extension, ring_monomorphism],
       REWRITE_TAC [POLY_RING] THEN
       ASM_MESON_TAC [field_extension, POLY_EQ_0_MONOMORPHIC_IMAGE,
                      RING_POLYNOMIAL]])
@@ -13529,7 +13472,7 @@ def setupSplittingExtension [HolBase] (D : FieldTheoryDeps) (BSubfields : Subfie
     EXISTS_TAC (← q r"p:(1->num)->A") THEN ASM_REWRITE_TAC [← CONJUNCT2 POLY_RING] THEN
     wPart lhand (fun t => do lhand (← rand t)) POLY_EXTEND_EVALUATE THEN
     ASM_REWRITE_TAC [← GSYM poly_eval] THEN
-    ASM_MESON_TAC [field_extension, ring_monomorphism])
+    ASM_SMT_TAC [field_extension, ring_monomorphism])
 
   let SPLITTING_IMP_FINITE_EXTENSION ← prove
    r"!(h:A->B) k l p.
@@ -13684,11 +13627,11 @@ def setupSplittingExtension [HolBase] (D : FieldTheoryDeps) (BSubfields : Subfie
      [MAP_EVERY EXPAND_TAC ["r", "r'"] THEN
       REWRITE_TAC [SUBSET, IN_ELIM_THM] THEN X_GEN_TAC (← q r"x:B") THEN STRIP_TAC THEN
       SUBGOAL_THEN (← q r"(x:B) IN ring_carrier(subfield_generated l (s UNION t))")
-      ASSUME_TAC THENL [ASM SET_TAC [], ASM_REWRITE_TAC []] THEN
+      ASSUME_TAC THENL [ASM_SMT_TAC [], ASM_REWRITE_TAC []] THEN
       SUBGOAL_THEN
        (← q r"(h:A->B) o (p:(1->num)->A) IN
         ring_carrier(poly_ring (subfield_generated l (s UNION t)) (:1))")
-      ASSUME_TAC THENL [ASM_MESON_TAC [SUBSET_UNION, SUBSET_TRANS], ALL_TAC] THEN
+      ASSUME_TAC THENL [ASM_SMT_TAC [SUBSET_UNION, SUBSET_TRANS], ALL_TAC] THEN
       MP_TAC (← ISPECL [← q r"l:B ring", ← q r"s UNION t:B->bool",
                         ← q r"(h:A->B) o (p:(1->num)->A)", ← q r"x:B"]
         POLY_EVAL_SUBFIELD_GENERATED) THEN
@@ -13710,7 +13653,7 @@ def setupSplittingExtension [HolBase] (D : FieldTheoryDeps) (BSubfields : Subfie
         let c ← q r"s:B->bool"
         if !((← liftExcept (rand (concl th))) == c) then throw "check"
         pure (GEN_REWRITE_TAC LAND_CONV [← SYM th])) THEN
-      MATCH_MP_TAC SUBFIELD_GENERATED_MONO THEN ASM SET_TAC [],
+      MATCH_MP_TAC SUBFIELD_GENERATED_MONO THEN ASM_SMT_TAC [],
       MATCH_MP_TAC SUBSET_CARRIER_SUBFIELD_GENERATED THEN
       ASM_SIMP_TAC [SUBFIELD_OF_IMP_SUBSET] THEN SET_TAC []])
 
@@ -13761,7 +13704,7 @@ def setupSplittingExtension [HolBase] (D : FieldTheoryDeps) (BSubfields : Subfie
       ALL_TAC] THEN
     SUBGOAL_THEN (← q r"~(p:(1->num)->A = poly_0 k) /\ ~(q:(1->num)->A = poly_0 k)")
     STRIP_ASSUME_TAC THENL
-     [ASM_MESON_TAC [POLY_MUL_0], ALL_TAC] THEN
+     [ASM_SMT_TAC [POLY_MUL_0], ALL_TAC] THEN
     SUBGOAL_THEN
      (← q r"poly_splits l ((h:A->B) o (p:(1->num)->A)) /\
       poly_splits l ((h:A->B) o (q:(1->num)->A))")
@@ -13781,7 +13724,7 @@ def setupSplittingExtension [HolBase] (D : FieldTheoryDeps) (BSubfields : Subfie
         REWRITE_TAC [ring_divides, POLY_RING_CLAUSES, IN_ELIM_THM,
                      SUBSET_UNIV] THEN
         ASM_SIMP_TAC [RING_POLYNOMIAL_MUL] THEN
-        ASM_MESON_TAC [POLY_MUL_SYM, RING_POLYNOMIAL_IMP_POWERSERIES]]),
+        ASM_SMT_TAC [POLY_MUL_SYM, RING_POLYNOMIAL_IMP_POWERSERIES]]),
       ALL_TAC] THEN
     CONJ_TAC THENL
      [MATCH_MP_TAC SPLITTING_EXTENSION_GENERATED_BY_ROOTS THEN
@@ -13865,7 +13808,7 @@ def setupSplittingExtension [HolBase] (D : FieldTheoryDeps) (BSubfields : Subfie
       REWRITE_TAC [SUBSET, NOT_FORALL_THM, NOT_IMP, IN_ELIM_THM] THEN
       DISCH_THEN (X_CHOOSE_THEN (← q r"a:B") STRIP_ASSUME_TAC) THEN
       SUBGOAL_THEN (← q r"algebraic_over(k,l) (I:B->B) a") ASSUME_TAC THENL
-       [ASM_MESON_TAC [FINITE_IMP_ALGEBRAIC_EXTENSION, algebraic_extension],
+       [ASM_SMT_TAC [FINITE_IMP_ALGEBRAIC_EXTENSION, algebraic_extension],
         ALL_TAC] THEN
       MP_TAC (← ISPECL [← q r"I:B->B", ← q r"k:B ring", ← q r"l:B ring", ← q r"a:B"]
         MINIMAL_POLYNOMIAL_DEG_EQ_1) THEN
@@ -13891,7 +13834,7 @@ def setupSplittingExtension [HolBase] (D : FieldTheoryDeps) (BSubfields : Subfie
       STRIP_ASSUME_TAC THENL
        [ASM_REWRITE_TAC [RING_POLYNOMIAL] THEN DISCH_TAC THEN
         UNDISCH_TAC (← q r"~(p:(1->num)->B = poly_0 k)") THEN ASM_REWRITE_TAC [] THEN
-        ASM_MESON_TAC [POLY_MUL_0, RING_POLYNOMIAL],
+        ASM_SMT_TAC [POLY_MUL_0, RING_POLYNOMIAL],
         ALL_TAC] THEN
       SUBGOAL_THEN
        (← q r"poly_deg k (poly_mul k (f:(1->num)->B) g) =
@@ -13940,7 +13883,7 @@ def setupSplittingExtension [HolBase] (D : FieldTheoryDeps) (BSubfields : Subfie
         SUBGOAL_THEN
          (← q r"field_extension(k,L) (I:B->B) /\ field_extension(L,l) (I:B->B)")
         STRIP_ASSUME_TAC THENL
-         [ASM_MESON_TAC [SPLITTING_IMP_FIELD_EXTENSION], ALL_TAC] THEN
+         [ASM_SMT_TAC [SPLITTING_IMP_FIELD_EXTENSION], ALL_TAC] THEN
         MP_TAC (← REWRITE_RULE [I_O_ID] (← ISPECL
          [← q r"I:B->B", ← q r"I:B->B", ← q r"k:B ring", ← q r"L:B ring", ← q r"l:B ring"]
          EXTENSION_DEGREE_TOWER_LAW)) THEN
@@ -14024,7 +13967,7 @@ def setupSplittingExtension [HolBase] (D : FieldTheoryDeps) (BSubfields : Subfie
         SUBGOAL_THEN
          (← q r"ring_carrier l UNION ring_carrier K:B->bool = ring_carrier l")
         SUBST1_TAC THENL
-         [ASM_MESON_TAC [FIELD_EXTENSION_IMP_SUBSET_I, ls2],
+         [ASM_SMT_TAC [FIELD_EXTENSION_IMP_SUBSET_I, ls2],
           REWRITE_TAC [SUBFIELD_GENERATED_RING_CARRIER]],
         ALL_TAC] THEN
       FIRST_X_ASSUM (fun th => tactic_of do
@@ -14044,7 +13987,7 @@ def setupSplittingExtension [HolBase] (D : FieldTheoryDeps) (BSubfields : Subfie
       ANTS_TAC THENL
        [ASM_REWRITE_TAC [] THEN EXPAND_TAC "K" THEN
         wPart lhand (fun t => do lhand (← rand t)) POLY_EVAL_SUBRING_GENERATED THEN
-        ANTS_TAC THENL [ASM_MESON_TAC [], DISCH_THEN SUBST1_TAC] THEN
+        ANTS_TAC THENL [ASM_SMT_TAC [], DISCH_THEN SUBST1_TAC] THEN
         ASM_REWRITE_TAC [← CONJUNCT2 SUBRING_GENERATED],
         ALL_TAC] THEN
       REWRITE_TAC [ring_divides] THEN
@@ -14108,7 +14051,7 @@ def setupSplittingExtension [HolBase] (D : FieldTheoryDeps) (BSubfields : Subfie
       SUBGOAL_THEN
        (← q r"field_extension(K,L) (I:B->B) /\ field_extension(L,l) (I:B->B)")
       STRIP_ASSUME_TAC THENL
-       [ASM_MESON_TAC [SPLITTING_IMP_FIELD_EXTENSION], ALL_TAC] THEN
+       [ASM_SMT_TAC [SPLITTING_IMP_FIELD_EXTENSION], ALL_TAC] THEN
       MP_TAC (← REWRITE_RULE [I_O_ID] (← ISPECL
        [← q r"I:B->B", ← q r"I:B->B", ← q r"k:B ring", ← q r"K:B ring", ← q r"l:B ring"]
        EXTENSION_DEGREE_TOWER_LAW)) THEN
@@ -14160,7 +14103,7 @@ def setupSplittingExtension [HolBase] (D : FieldTheoryDeps) (BSubfields : Subfie
                         ← q r"l:B ring", ← q r"(h:A->B) o (p:(1->num)->A)"] lemma) THEN
       ASM_REWRITE_TAC [POLY_DEG_SUBFIELD_GENERATED] THEN ANTS_TAC THENL
        [MATCH_MP_TAC POLY_DEG_MONOMORPHIC_IMAGE THEN
-        ASM_MESON_TAC [splitting_extension, RING_POLYNOMIAL],
+        ASM_SMT_TAC [splitting_extension, RING_POLYNOMIAL],
         MATCH_MP_TAC EQ_IMP THEN AP_THM_TAC THEN AP_TERM_TAC THEN
         MATCH_MP_TAC EXTENSION_DEGREE_EQ_IMAGE THEN
         ASM_SIMP_TAC [CARRIER_SUBFIELD_GENERATED_SUBFIELD, IMAGE_I]]))
@@ -14186,7 +14129,7 @@ def setupSplittingExtension [HolBase] (D : FieldTheoryDeps) (BSubfields : Subfie
     MATCH_MP_TAC ALGEBRAICALLY_CLOSED_FIELD_POLY_SPLITS THEN
     ASM_REWRITE_TAC [] THEN MATCH_MP_TAC IN_RING_POLYNOMIAL_CARRIER_COMPOSE THEN
     EXISTS_TAC (← q r"k:A ring") THEN
-    ASM_MESON_TAC [field_extension, ring_monomorphism])
+    ASM_SMT_TAC [field_extension, ring_monomorphism])
 
   let SPLITTING_EXTENSION_EXISTS ← prove
    r"!(k:A ring) p.
@@ -14203,7 +14146,7 @@ def setupSplittingExtension [HolBase] (D : FieldTheoryDeps) (BSubfields : Subfie
     MATCH_MP_TAC SPLITTING_EXTENSION_GENERATED_BY_ROOTS THEN
     ASM_REWRITE_TAC [poly_splits_over] THEN
     MATCH_MP_TAC ALGEBRAICALLY_CLOSED_FIELD_POLY_SPLITS THEN
-    ASM_MESON_TAC [IN_RING_POLYNOMIAL_CARRIER_COMPOSE,
+    ASM_SMT_TAC [IN_RING_POLYNOMIAL_CARRIER_COMPOSE,
                    FIELD_EXTENSION_IMP_HOMOMORPHISM])
 
   let SPLITTING_EXTENSION_EXISTS_BIGENOUGH ← prove
@@ -14221,7 +14164,7 @@ def setupSplittingExtension [HolBase] (D : FieldTheoryDeps) (BSubfields : Subfie
     MATCH_MP_TAC SPLITTING_EXTENSION_GENERATED_BY_ROOTS THEN
     ASM_REWRITE_TAC [poly_splits_over] THEN
     MATCH_MP_TAC ALGEBRAICALLY_CLOSED_FIELD_POLY_SPLITS THEN
-    ASM_MESON_TAC [IN_RING_POLYNOMIAL_CARRIER_COMPOSE,
+    ASM_SMT_TAC [IN_RING_POLYNOMIAL_CARRIER_COMPOSE,
                    FIELD_EXTENSION_IMP_HOMOMORPHISM])
 
   let SPLITTING_EXTENSION_IMAGE ← prove
@@ -14244,7 +14187,7 @@ def setupSplittingExtension [HolBase] (D : FieldTheoryDeps) (BSubfields : Subfie
       DISCH_THEN (SUBST1_TAC o SYM)] THEN
     REWRITE_TAC [IMAGE_UNION, IMAGE_o, ← GSYM o_ASSOC] THEN
     REPEAT AP_TERM_TAC THEN MATCH_MP_TAC POLY_ROOTS_MONOMORPHIC_IMAGE THEN
-    ASM_MESON_TAC [FIELD_IMP_INTEGRAL_DOMAIN, POLY_EQ_0_MONOMORPHIC_IMAGE,
+    ASM_SMT_TAC [FIELD_IMP_INTEGRAL_DOMAIN, POLY_EQ_0_MONOMORPHIC_IMAGE,
                    RING_POLYNOMIAL])
 
   let SPLITTING_EXTENSION_IMAGES_EQ ← prove
@@ -14298,7 +14241,6 @@ structure SplittingUnique where
 def setupSplittingUnique [HolBase] (D : FieldTheoryDeps) (BSubfieldGenerated2 : SubfieldGenerated2) (BFieldExtension : FieldExtension) (BAlgebraicExtension : AlgebraicExtension) (BAcfBasic : AcfBasic) (BClosureExtendHom : ClosureExtendHom) (BAlgebraicClosure : AlgebraicClosure) (BSplittingExtension : SplittingExtension) :
     ExceptT String IO SplittingUnique := do
   -- @@SCOPE BEGIN
-  let { ASM_MESON_TAC, MESON_TAC, .. } := D
   let { FIELD_IMP_NONTRIVIAL_RING, FIELD_RING_HOMOMORPHISM_MONOMORPHISM, .. } := D.core2
   let { I_O_ID, .. } := D.core3
   let { MONO_EXISTS, .. } := D.core4
@@ -14329,7 +14271,7 @@ def setupSplittingUnique [HolBase] (D : FieldTheoryDeps) (BSubfieldGenerated2 : 
                   field_extension(k:A ring,l':C ring) h' /\
                   field(l:B ring) /\ field(l':C ring)")
     STRIP_ASSUME_TAC THENL
-     [ASM_MESON_TAC [SPLITTING_IMP_ALGEBRAIC_EXTENSION,
+     [ASM_SMT_TAC [SPLITTING_IMP_ALGEBRAIC_EXTENSION,
                      SPLITTING_IMP_FIELD_EXTENSION, field_extension],
       ALL_TAC] THEN
     MP_TAC (← ISPEC (← q r"l':C ring") ALGEBRAIC_CLOSURE_EXISTS_BIGENOUGH) THEN
@@ -14340,10 +14282,10 @@ def setupSplittingUnique [HolBase] (D : FieldTheoryDeps) (BSubfieldGenerated2 : 
                       ← q r"(g:C->C#num) o (h':A->C)"]
       ALGEBRAIC_CLOSURE_EXTEND_HOMOMORPHISM) THEN
     ASM_REWRITE_TAC [o_THM] THEN ANTS_TAC THENL
-     [ASM_MESON_TAC [FIELD_EXTENSION_TRANS, FIELD_EXTENSION_IMP_HOMOMORPHISM],
+     [ASM_SMT_TAC [FIELD_EXTENSION_TRANS, FIELD_EXTENSION_IMP_HOMOMORPHISM],
       DISCH_THEN (X_CHOOSE_THEN (← q r"f:B->C#num") STRIP_ASSUME_TAC)] THEN
     SUBGOAL_THEN (← q r"field_extension(l:B ring,om:(C#num)ring) f") ASSUME_TAC THENL
-     [ASM_MESON_TAC [field_extension, FIELD_RING_HOMOMORPHISM_MONOMORPHISM,
+     [ASM_SMT_TAC [field_extension, FIELD_RING_HOMOMORPHISM_MONOMORPHISM,
                      FIELD_IMP_NONTRIVIAL_RING,
                      ALGEBRAICALLY_CLOSED_FIELD_IMP_FIELD],
       ALL_TAC] THEN
@@ -14360,7 +14302,7 @@ def setupSplittingUnique [HolBase] (D : FieldTheoryDeps) (BSubfieldGenerated2 : 
       GEN_REWRITE_RULE I [ring_isomorphism]) THEN
     REWRITE_TAC [RING_ISOMORPHISMS_ISOMORPHISM] THEN STRIP_TAC THEN
     EXISTS_TAC (← q r"(g':C#num->C) o (f:B->C#num)") THEN
-    ASM_MESON_TAC [RING_ISOMORPHISM_COMPOSE, FIELD_EXTENSION_CARRIER, o_THM])
+    ASM_SMT_TAC [RING_ISOMORPHISM_COMPOSE, FIELD_EXTENSION_CARRIER, o_THM])
 
   let SPLITTING_EXTENSION_EXTEND_HOMOMORPHISM ← prove
    r"!(h:A->B) (g:A->C) k l m p.
@@ -14395,7 +14337,7 @@ def setupSplittingUnique [HolBase] (D : FieldTheoryDeps) (BSubfieldGenerated2 : 
         splitting_extension(k,l) h p /\ splitting_extension(k,l') h' p
         ==> l isomorphic_ring l'"
    (REWRITE_TAC [isomorphic_ring] THEN
-    MESON_TAC [SPLITTING_EXTENSION_UNIQUE_EXPLICIT])
+    SMT_TAC [SPLITTING_EXTENSION_UNIQUE_EXPLICIT])
 
   -- @@RETURN BEGIN
   return { SPLITTING_EXTENSION_UNIQUE_EXPLICIT, SPLITTING_EXTENSION_EXTEND_HOMOMORPHISM,
@@ -14594,7 +14536,7 @@ structure NormalEmbeddings where
 def setupNormalEmbeddings [HolBase] (D : FieldTheoryDeps) (BFieldExtension : FieldExtension) (BAlgebraicExtension : AlgebraicExtension) (BMinimalPolynomial : MinimalPolynomial) (BAcfBasic : AcfBasic) (BAcfSplit : AcfSplit) (BClosureExtendHom : ClosureExtendHom) (BSplitsOver : SplitsOver) (BNormalExtension : NormalExtension) :
     ExceptT String IO NormalEmbeddings := do
   -- @@SCOPE BEGIN
-  let { ASM_MESON_TAC, MESON_TAC, SET_TAC, .. } := D
+  let { MESON_TAC, SET_TAC, .. } := D
   let { EXTENSION, .. } := D.core1
   let { FIELD_IMP_INTEGRAL_DOMAIN, FIELD_IMP_NONTRIVIAL_RING,
         FIELD_RING_HOMOMORPHISM_MONOMORPHISM, FORALL_IN_IMAGE, FUN_EQ_THM, .. } := D.core2
@@ -14644,7 +14586,7 @@ def setupNormalEmbeddings [HolBase] (D : FieldTheoryDeps) (BFieldExtension : Fie
     FIRST_X_ASSUM (STRIP_ASSUME_TAC o GEN_REWRITE_RULE I [normal_extension]) THEN
     FIRST_ASSUM (ASSUME_TAC o MATCH_MP ALGEBRAIC_IMP_FIELD_EXTENSION) THEN
     SUBGOAL_THEN (← q r"algebraic_over (k,l) (h:A->B) x") ASSUME_TAC THENL
-     [ASM_MESON_TAC [algebraic_extension], ALL_TAC] THEN
+     [ASM_SMT_TAC [algebraic_extension], ALL_TAC] THEN
     ABBREV_TAC (← q r"p = minimal_polynomial (k,l) (h:A->B) x") THEN
     MP_TAC (← ISPECL [← q r"h:A->B", ← q r"k:A ring", ← q r"l:B ring", ← q r"x:B"]
       MINIMAL_POLYNOMIAL) THEN
@@ -14670,14 +14612,14 @@ def setupNormalEmbeddings [HolBase] (D : FieldTheoryDeps) (BFieldExtension : Fie
      [ASM_REWRITE_TAC [] THEN REPEAT CONJ_TAC THENL
        [MATCH_MP_TAC FIELD_RING_HOMOMORPHISM_MONOMORPHISM THEN
         ASM_SIMP_TAC [INTEGRAL_DOMAIN_IMP_NONTRIVIAL_RING] THEN
-        ASM_MESON_TAC [field_extension],
-        ASM_MESON_TAC [POLY_EQ_0_MONOMORPHIC_IMAGE, RING_POLYNOMIAL],
+        ASM_SMT_TAC [field_extension],
+        ASM_SMT_TAC [POLY_EQ_0_MONOMORPHIC_IMAGE, RING_POLYNOMIAL],
         FIRST_X_ASSUM (MP_TAC o SPEC (← q r"p:(1->num)->A")) THEN
         ASM_REWRITE_TAC [poly_splits_over] THEN DISCH_THEN MATCH_MP_TAC THEN
         EXISTS_TAC (← q r"x:B") THEN ASM_REWRITE_TAC []],
       ALL_TAC] THEN
     SUBGOAL_THEN (← q r"(f:B->C) x IN ring_carrier m") ASSUME_TAC THENL
-     [ASM_MESON_TAC [RING_HOMOMORPHISM_IN_CARRIER], ALL_TAC] THEN
+     [ASM_SMT_TAC [RING_HOMOMORPHISM_IN_CARRIER], ALL_TAC] THEN
     REWRITE_TAC [EXTENSION, IN_IMAGE, IN_ELIM_THM] THEN
     DISCH_THEN (MP_TAC o SPEC (← q r"(f:B->C) x")) THEN
     ASM_REWRITE_TAC [] THEN MESON_TAC [])
@@ -14706,7 +14648,7 @@ def setupNormalEmbeddings [HolBase] (D : FieldTheoryDeps) (BFieldExtension : Fie
     FIRST_ASSUM (ASSUME_TAC o MATCH_MP ALGEBRAIC_IMP_FIELD_EXTENSION) THEN
     FIRST_ASSUM (STRIP_ASSUME_TAC o GEN_REWRITE_RULE I [field_extension]) THEN
     SUBGOAL_THEN (← q r"ring_homomorphism(k,m) ((j:B->C) o (h:A->B))") ASSUME_TAC THENL
-     [ASM_MESON_TAC [RING_HOMOMORPHISM_COMPOSE,
+     [ASM_SMT_TAC [RING_HOMOMORPHISM_COMPOSE,
                      RING_MONOMORPHISM_IMP_HOMOMORPHISM],
       ALL_TAC] THEN
     MP_TAC (← ISPECL [← q r"l:B ring", ← q r"m:C ring", ← q r"j:B->C",
@@ -14724,7 +14666,7 @@ def setupNormalEmbeddings [HolBase] (D : FieldTheoryDeps) (BFieldExtension : Fie
       ASM_SIMP_TAC [RING_MONOMORPHISM_IMP_HOMOMORPHISM],
       X_GEN_TAC (← q r"b:C") THEN STRIP_TAC] THEN
     SUBGOAL_THEN (← q r"algebraic_over (k,l) (h:A->B) a") ASSUME_TAC THENL
-     [ASM_MESON_TAC [algebraic_extension], ALL_TAC] THEN
+     [ASM_SMT_TAC [algebraic_extension], ALL_TAC] THEN
     ABBREV_TAC (← q r"q = minimal_polynomial (k,l) (h:A->B) a") THEN
     MP_TAC (← ISPECL [← q r"h:A->B", ← q r"k:A ring", ← q r"l:B ring", ← q r"a:B"]
       MINIMAL_POLYNOMIAL) THEN
@@ -14856,7 +14798,7 @@ def setupFiniteNormal [HolBase] (D : FieldTheoryDeps) (BSubfieldGenerated : Subf
                     {x | x IN ring_carrier l /\
                          poly_eval l (h o p) x = ring_0 l}))
               h"
-   (MESON_TAC [SPLITTING_EXTENSION_GENERATED_BY_ROOTS,
+   (SMT_TAC [SPLITTING_EXTENSION_GENERATED_BY_ROOTS,
                SPLITTING_EXTENSION_IMP_NORMAL])
 
   let SPLITTING_EQ_FINITE_NORMAL_EXTENSION ← prove
@@ -15004,7 +14946,7 @@ def setupNormalInvariance [HolBase] (D : FieldTheoryDeps) (BSubfieldGenerated : 
     FIRST_ASSUM (STRIP_ASSUME_TAC o GEN_REWRITE_RULE I [field_extension] o
       MATCH_MP ALGEBRAIC_IMP_FIELD_EXTENSION) THEN
     SUBGOAL_THEN (← q r"field(l':D ring)") ASSUME_TAC THENL
-     [ASM_MESON_TAC [FIELD_EXTENSION_ISOMORPHISM, field_extension], ALL_TAC] THEN
+     [ASM_SMT_TAC [FIELD_EXTENSION_ISOMORPHISM, field_extension], ALL_TAC] THEN
     SUBGOAL_THEN (← q r"algebraic_extension(k',l') (h':C->D)") ASSUME_TAC THENL
      [MATCH_MP_TAC ALGEBRAIC_EXTENSION_EQ THEN
       EXISTS_TAC (← q r"((g:B->D) o (h:A->B)) o (f':C->A)") THEN CONJ_TAC THENL
@@ -15013,7 +14955,7 @@ def setupNormalInvariance [HolBase] (D : FieldTheoryDeps) (BSubfieldGenerated : 
         MATCH_MP_TAC ALGEBRAIC_EXTENSION_TRANS THEN EXISTS_TAC (← q r"l:B ring") THEN
         ASM_SIMP_TAC [ALGEBRAIC_EXTENSION_ISOMORPHISM],
         REWRITE_TAC [o_THM] THEN
-        ASM_MESON_TAC [RING_ISOMORPHISM_IMP_HOMOMORPHISM,
+        ASM_SMT_TAC [RING_ISOMORPHISM_IMP_HOMOMORPHISM,
                        RING_HOMOMORPHISM_IN_CARRIER]],
       ALL_TAC] THEN
     MP_TAC (← ISPEC (← q r"l':D ring") ALGEBRAIC_CLOSURE_EXISTS_BIGENOUGH) THEN
@@ -15029,7 +14971,7 @@ def setupNormalInvariance [HolBase] (D : FieldTheoryDeps) (BSubfieldGenerated : 
      (← q r"!x. x IN ring_carrier k
           ==> (g':D->D#num) (g((h:A->B) x)) = j (g (h x))")
     ASSUME_TAC THENL
-     [ASM_MESON_TAC [RING_ISOMORPHISM_IMP_HOMOMORPHISM,
+     [ASM_SMT_TAC [RING_ISOMORPHISM_IMP_HOMOMORPHISM,
                      RING_HOMOMORPHISM_IN_CARRIER],
       ALL_TAC] THEN
     MP_TAC (← ISPECL [← q r"l:B ring", ← q r"l':D ring", ← q r"g:B->D"] RING_ISOMORPHISM) THEN
@@ -15039,7 +14981,7 @@ def setupNormalInvariance [HolBase] (D : FieldTheoryDeps) (BSubfieldGenerated : 
     MAP_EVERY EXISTS_TAC [← q r"h:A->B", ← q r"k:A ring", ← q r"n:(D#num)ring"] THEN
     ASM_SIMP_TAC [FIELD_IMP_INTEGRAL_DOMAIN, ALGEBRAICALLY_CLOSED_FIELD_IMP_FIELD,
                   o_THM] THEN
-    ASM_MESON_TAC [RING_HOMOMORPHISM_COMPOSE])
+    ASM_SMT_TAC [RING_HOMOMORPHISM_COMPOSE])
 
   let NORMAL_EXTENSION_INTERMEDIATE ← prove
    r"!(f:A->B) (g:B->C) k l m.
@@ -15083,10 +15025,10 @@ def setupNormalInvariance [HolBase] (D : FieldTheoryDeps) (BSubfieldGenerated : 
                     IMAGE (f':C->D) (ring_carrier l')") THEN
     ABBREV_TAC (← q r"c = subfield_generated m (s:D->bool)") THEN
     SUBGOAL_THEN (← q r"field(m:D ring)") ASSUME_TAC THENL
-     [ASM_MESON_TAC [field_extension], ALL_TAC] THEN
+     [ASM_SMT_TAC [field_extension], ALL_TAC] THEN
     SUBGOAL_THEN (← q r"(s:D->bool) SUBSET ring_carrier m") ASSUME_TAC THENL
      [EXPAND_TAC "s" THEN REWRITE_TAC [UNION_SUBSET] THEN
-      ASM_MESON_TAC [FIELD_EXTENSION_IMP_SUBSET],
+      ASM_SMT_TAC [FIELD_EXTENSION_IMP_SUBSET],
       ALL_TAC] THEN
     SUBGOAL_THEN
      (← q r"field_extension(l,c) (f:B->D) /\ field_extension(l',c) (f':C->D)")
@@ -15103,7 +15045,7 @@ def setupNormalInvariance [HolBase] (D : FieldTheoryDeps) (BSubfieldGenerated : 
                     SUBFIELD_GENERATED_SUBSET_CARRIER_SUBSET],
       ALL_TAC] THEN
     SUBGOAL_THEN (← q r"field_extension(k,c) ((f:B->D) o (h:A->B))") ASSUME_TAC THENL
-     [ASM_MESON_TAC [FIELD_EXTENSION_TRANS, NORMAL_IMP_FIELD_EXTENSION],
+     [ASM_SMT_TAC [FIELD_EXTENSION_TRANS, NORMAL_IMP_FIELD_EXTENSION],
       ALL_TAC] THEN
     MP_TAC (← ISPEC (← q r"c:D ring") ALGEBRAIC_CLOSURE_EXISTS_BIGENOUGH) THEN
     ASM_REWRITE_TAC [LEFT_IMP_EXISTS_THM] THEN
@@ -15126,7 +15068,7 @@ def setupNormalInvariance [HolBase] (D : FieldTheoryDeps) (BSubfieldGenerated : 
             ALGEBRAIC_OVER_EQ_EQ) THEN
           ANTS_TAC THENL
            [ASM_SIMP_TAC [o_THM] THEN
-            ASM_MESON_TAC [FIELD_EXTENSION_TRANS, NORMAL_IMP_FIELD_EXTENSION,
+            ASM_SMT_TAC [FIELD_EXTENSION_TRANS, NORMAL_IMP_FIELD_EXTENSION,
                            FIELD_EXTENSION_IMP_HOMOMORPHISM],
             DISCH_THEN (SUBST1_TAC o SYM)]] THEN
         MATCH_MP_TAC ALGEBRAIC_OVER_TRANS THENL
@@ -15168,7 +15110,7 @@ def setupNormalInvariance [HolBase] (D : FieldTheoryDeps) (BSubfieldGenerated : 
            ==> (g o (f':C->D)) ((h':A->C) x) = (j o f') (h' x))")
     STRIP_ASSUME_TAC THENL
      [REWRITE_TAC [o_THM] THEN RULE_ASSUM_TAC (REWRITE_RULE [o_THM]) THEN
-      ASM_MESON_TAC [],
+      ASM_SMT_TAC [],
       ALL_TAC] THEN
     MP_TAC (← ISPECL [← q r"c:D ring", ← q r"n:(D#num)ring", ← q r"j:D->D#num", ← q r"s:D->bool"]
       SUBFIELD_GENERATED_BY_MONOMORPHIC_IMAGE) THEN
@@ -15364,7 +15306,7 @@ def setupPerfectField [HolBase] (D : FieldTheoryDeps) (BFieldExtension : FieldEx
        [MATCH_MP_TAC POLY_DERIV_EQ_0_COEFF THEN ASM_REWRITE_TAC [],
         CONV_TAC SYM_CONV THEN MATCH_MP_TAC RING_SUM_EQ_0 THEN
         X_GEN_TAC (← q r"j:num") THEN REWRITE_TAC [] THEN
-        COND_CASES_TAC THEN ASM_MESON_TAC [divides]]]))
+        COND_CASES_TAC THEN ASM_SMT_TAC [divides]]]))
 
   let PERFECT_FIELD_IMP_SEPARABLE ← prove
    r"!(k:A ring) p.
@@ -15504,7 +15446,7 @@ def setupPerfectField [HolBase] (D : FieldTheoryDeps) (BFieldExtension : FieldEx
     FIRST_ASSUM (MP_TAC o CONJUNCT2 o GEN_REWRITE_RULE I [ring_epimorphism]) THEN
     DISCH_THEN (SUBST1_TAC o SYM) THEN
     REWRITE_TAC [FORALL_IN_IMAGE, EXISTS_IN_IMAGE] THEN
-    ASM_MESON_TAC [RING_HOMOMORPHISM_POW, RING_EPIMORPHISM_IMP_HOMOMORPHISM])
+    ASM_SMT_TAC [RING_HOMOMORPHISM_POW, RING_EPIMORPHISM_IMP_HOMOMORPHISM])
 
   let PERFECT_FIELD_ISOMORPHIC_IMAGE ← prove
    r"!(r:A ring) (r':B ring) f.
@@ -15608,7 +15550,7 @@ def setupPerfectField [HolBase] (D : FieldTheoryDeps) (BFieldExtension : FieldEx
                   PID_POLY_RING, PID_IMP_UFD] THEN
     ANTS_TAC THENL
      [REWRITE_TAC [← CONJUNCT2 POLY_RING_CLAUSES] THEN
-      ASM_MESON_TAC [POLY_DEG_UNIT, POLY_DEG_0, FIELD_IMP_INTEGRAL_DOMAIN,
+      ASM_SMT_TAC [POLY_DEG_UNIT, POLY_DEG_0, FIELD_IMP_INTEGRAL_DOMAIN,
                      PRIME_IMP_NZ],
       DISCH_THEN (X_CHOOSE_THEN (← q r"q:(1->num)->A") STRIP_ASSUME_TAC)] THEN
     FIRST_ASSUM (ASSUME_TAC o MATCH_MP RING_IRREDUCIBLE_IN_CARRIER) THEN
@@ -15626,7 +15568,7 @@ def setupPerfectField [HolBase] (D : FieldTheoryDeps) (BFieldExtension : FieldEx
       REWRITE_TAC [RING_DIVIDES_ZERO] THEN
       MATCH_MP_TAC t1 THEN
       MATCH_MP_TAC RING_SUB_EQ_0 THEN
-      ASM_MESON_TAC [RING_POW, RING_HOMOMORPHISM_IN_CARRIER],
+      ASM_SMT_TAC [RING_POW, RING_HOMOMORPHISM_IN_CARRIER],
       ALL_TAC] THEN
     SUBGOAL_THEN (← q r"poly_deg k (q:(1->num)->A) = 1") MP_TAC THENL
      [MATCH_MP_TAC a2 THEN
@@ -15661,11 +15603,11 @@ def setupPerfectField [HolBase] (D : FieldTheoryDeps) (BFieldExtension : FieldEx
     ASM_SIMP_TAC [RING_POW] THEN DISCH_THEN (SUBST1_TAC o SYM) THEN
     ASM_SIMP_TAC [RING_HOMOMORPHISM_POW] THEN
     FIRST_X_ASSUM MATCH_MP_TAC THEN
-    CONJ_TAC THENL [ASM_MESON_TAC [RING_HOMOMORPHISM_IN_CARRIER], ALL_TAC] THEN
+    CONJ_TAC THENL [ASM_SMT_TAC [RING_HOMOMORPHISM_IN_CARRIER], ALL_TAC] THEN
     MP_TAC (← ISPECL [← q r"k:A ring", ← q r"l:(A#num)ring", ← q r"y:A", ← q r"h:A->A#num",
                       ← q r"q:(1->num)->A"] POLY_EVAL_HOMOMORPHIC_IMAGE) THEN
     ASM_REWRITE_TAC [] THEN DISCH_THEN (SUBST1_TAC o SYM) THEN
-    ASM_MESON_TAC [RING_HOMOMORPHISM_0]))
+    ASM_SMT_TAC [RING_HOMOMORPHISM_0]))
 
   let PERFECT_FIELD_EQ_IRREDUCIBLE_DERIV_NONZERO ← prove
    r"!k:A ring.
@@ -15870,13 +15812,13 @@ def setupSeparableExtension [HolBase] (D : FieldTheoryDeps) (BFieldExtension : F
      (← q r"field k /\ field l /\ ring_homomorphism (k,l) (f:A->B) /\
       field_extension (k,m) ((g:B->C) o f)")
     STRIP_ASSUME_TAC THENL
-     [ASM_MESON_TAC [field_extension, FIELD_EXTENSION_IMP_HOMOMORPHISM,
+     [ASM_SMT_TAC [field_extension, FIELD_EXTENSION_IMP_HOMOMORPHISM,
                      FIELD_EXTENSION_TRANS],
       ALL_TAC] THEN
     SUBGOAL_THEN
      (← q r"algebraic_over (k,m) ((g:B->C) o (f:A->B)) x /\ algebraic_over (l,m) g x")
     STRIP_ASSUME_TAC THENL
-     [ASM_MESON_TAC [SEPARABLE_ELEMENT_IMP_ALGEBRAIC,
+     [ASM_SMT_TAC [SEPARABLE_ELEMENT_IMP_ALGEBRAIC,
                      ALGEBRAIC_OVER_FIELD_EXTENSION],
       ALL_TAC] THEN
     UNDISCH_TAC (← q r"separable_element (k,m) ((g:B->C) o (f:A->B)) x") THEN
@@ -15986,7 +15928,7 @@ def setupSeparableRoots [HolBase] (D : FieldTheoryDeps) (BFieldExtension : Field
     FIRST_ASSUM (STRIP_ASSUME_TAC o GEN_REWRITE_RULE I [field_extension]) THEN
     FIRST_ASSUM (ASSUME_TAC o MATCH_MP RING_MONOMORPHISM_IMP_HOMOMORPHISM) THEN
     ASM_CASES_TAC (← q r"(p:(1->num)->A) IN ring_carrier(poly_ring k (:1))") THENL
-     [ALL_TAC, ASM_MESON_TAC [poly_separable, ring_coprime]] THEN
+     [ALL_TAC, ASM_SMT_TAC [poly_separable, ring_coprime]] THEN
     TRANS_TAC EQ_TRANS (← q r"poly_separable l ((h:A->B) o p)") THEN CONJ_TAC THENL
      [ASM_MESON_TAC [POLY_SEPARABLE_MONOMORPHIC_IMAGE,
                      POLY_SEPARABLE_FROM_MONOMORPHIC_IMAGE],
@@ -15997,7 +15939,7 @@ def setupSeparableRoots [HolBase] (D : FieldTheoryDeps) (BFieldExtension : Field
      (← q r"(h:A->B) o (p:(1->num)->A) IN ring_carrier(poly_ring l (:1)) /\
       (h o p = poly_0 l <=> p = poly_0 k) /\ poly_deg l (h o p) = poly_deg k p")
     STRIP_ASSUME_TAC THENL
-     [ASM_MESON_TAC [IN_RING_POLYNOMIAL_CARRIER_COMPOSE, RING_POLYNOMIAL,
+     [ASM_SMT_TAC [IN_RING_POLYNOMIAL_CARRIER_COMPOSE, RING_POLYNOMIAL,
                      POLY_EQ_0_MONOMORPHIC_IMAGE, POLY_DEG_MONOMORPHIC_IMAGE],
       ASM_REWRITE_TAC [← CONJUNCT1 (← CONJUNCT2 POLY_RING_CLAUSES)]])
 
@@ -16087,8 +16029,8 @@ def setupSeparableRoots [HolBase] (D : FieldTheoryDeps) (BFieldExtension : Field
                        poly_eval l (h o p) x = ring_0 l} =
              poly_deg k p)"
    (REPEAT STRIP_TAC THEN EQ_TAC THENL
-     [ASM_MESON_TAC [POLY_SPLITS_OVER_SEPARABLE_ROOT_COUNT],
-      ASM_MESON_TAC [POLY_INSEPARABLE_ROOTS_LT_DEG, LT_REFL]])
+     [ASM_SMT_TAC [POLY_SPLITS_OVER_SEPARABLE_ROOT_COUNT],
+      ASM_SMT_TAC [POLY_INSEPARABLE_ROOTS_LT_DEG, LT_REFL]])
 
   let POLY_SPLITS_OVER_DISTINCT_ROOTS ← prove
    r"!(h:A->B) k l p s.
@@ -16202,7 +16144,7 @@ structure HomomorphismsIndependent where
 def setupHomomorphismsIndependent [HolBase] (D : FieldTheoryDeps) :
     ExceptT String IO HomomorphismsIndependent := do
   -- @@SCOPE BEGIN
-  let { ASM_MESON_TAC, RING_RULE, SET_TAC, .. } := D
+  let { RING_RULE, .. } := D
   let { FINITE_INDUCT_STRONG, FINITE_INSERT, FORALL_IN_INSERT, .. } := D.core2
   let { INSERT_SUBSET, INTEGRAL_DOMAIN_MUL_EQ_0, IN_INSERT, .. } := D.core3
   let { NOT_IN_EMPTY, .. } := D.core4
@@ -16235,7 +16177,7 @@ def setupHomomorphismsIndependent [HolBase] (D : FieldTheoryDeps) :
               ==> (f:K->A->B) i x IN ring_carrier l /\
                   ring_mul l (d i) (f i x) IN ring_carrier l")
       ASSUME_TAC THENL
-       [ASM_MESON_TAC [RING_HOMOMORPHISM_IN_CARRIER, RING_MUL], ALL_TAC] THEN
+       [ASM_SMT_TAC [RING_HOMOMORPHISM_IN_CARRIER, RING_MUL], ALL_TAC] THEN
       SUBGOAL_THEN (← q r"ring_mul k (y:A) x IN ring_carrier k") ASSUME_TAC THENL
        [ASM_SIMP_TAC [RING_MUL], ALL_TAC] THEN
       TRANS_TAC EQ_TRANS
@@ -16293,16 +16235,16 @@ def setupHomomorphismsIndependent [HolBase] (D : FieldTheoryDeps) :
         MP_TAC (← MP ih (← ASSUME (← q r"(t:K->bool) SUBSET s"))))) THEN
       SUBGOAL_THEN
        (← q r"!i. i IN a INSERT t ==> ring_homomorphism(k,l) ((f:K->A->B) i)")
-      ASSUME_TAC THENL [ASM SET_TAC [], ALL_TAC] THEN
+      ASSUME_TAC THENL [ASM_SMT_TAC [], ALL_TAC] THEN
       SUBGOAL_THEN
        (← q r"!i x. i IN a INSERT t /\ x IN ring_carrier k
               ==> (f:K->A->B) i x IN ring_carrier l")
-      ASSUME_TAC THENL [ASM_MESON_TAC [RING_HOMOMORPHISM_IN_CARRIER], ALL_TAC] THEN
+      ASSUME_TAC THENL [ASM_SMT_TAC [RING_HOMOMORPHISM_IN_CARRIER], ALL_TAC] THEN
       DISCH_THEN (fun ih => tactic_of do
         pure (SUBGOAL_THEN (← q r"!i. i IN t ==> (d:K->B) i = ring_0 l") ASSUME_TAC THENL
          [X_GEN_TAC (← q r"i:K") THEN DISCH_TAC THEN
           FIRST_X_ASSUM (MP_TAC o SPECL [← q r"i:K", ← q r"a:K"]) THEN
-          ANTS_TAC THENL [ASM SET_TAC [], ALL_TAC] THEN
+          ANTS_TAC THENL [ASM_SMT_TAC [], ALL_TAC] THEN
           DISCH_THEN (X_CHOOSE_THEN (← q r"y:A") STRIP_ASSUME_TAC) THEN
           MP_TAC (← SPEC
            (← q r"\j. ring_mul l (d j) (ring_sub l ((f:K->A->B) j y) (f a y))") ih) THEN
@@ -16438,7 +16380,7 @@ def setupHomExtensions [HolBase] (D : FieldTheoryDeps) (BSubfieldGenerated : Sub
     CONJ_TAC THENL
      [MATCH_MP_TAC RING_HOMOMORPHISM_EQ THEN EXISTS_TAC (← q r"f:B->C") THEN
       ASM_SIMP_TAC [RESTRICTION],
-      ASM_MESON_TAC [RESTRICTION, RING_HOMOMORPHISM_IN_CARRIER]])
+      ASM_SMT_TAC [RESTRICTION, RING_HOMOMORPHISM_IN_CARRIER]])
 
   let RING_HOMOMORPHISM_EXTENSIONS_NONEMPTY ← prove
    r"!(h:A->B) (g:A->C) k l m.
@@ -16502,7 +16444,7 @@ def setupHomExtensions [HolBase] (D : FieldTheoryDeps) (BSubfieldGenerated : Sub
       CONJ_TAC THENL
        [FIRST_X_ASSUM (MP_TAC o
           REWRITE_RULE [ring_homomorphism_extensions, IN_ELIM_THM]) THEN
-        ASM_MESON_TAC [RING_HOMOMORPHISM_IN_CARRIER],
+        ASM_SMT_TAC [RING_HOMOMORPHISM_IN_CARRIER],
         FIRST_X_ASSUM (fun th => tactic_of do
           let c ← q r"minimal_polynomial (k,K) (h:A->B) a"
           if !((← liftExcept (lhand (concl th))) == c) then throw "check"
@@ -16585,7 +16527,7 @@ def setupHomExtensions [HolBase] (D : FieldTheoryDeps) (BSubfieldGenerated : Sub
       (CONJUNCTS_THEN2 ASSUME_TAC (LABEL_TAC "l"))) o CONJUNCT2) THEN
     SUBGOAL_THEN (← q r"!x. x IN b ==> algebraic_over(k,l) (h:A->B) x")
     ASSUME_TAC THENL
-     [ASM_MESON_TAC [algebraic_extension, SUBSET], ALL_TAC] THEN
+     [ASM_SMT_TAC [algebraic_extension, SUBSET], ALL_TAC] THEN
     SUBGOAL_THEN
      (← q r"ring_product (poly_ring k (:1)) b (minimal_polynomial(k,l) (h:A->B))
       IN ring_carrier(poly_ring k (:1)) /\
@@ -16638,7 +16580,7 @@ def setupHomExtensions [HolBase] (D : FieldTheoryDeps) (BSubfieldGenerated : Sub
       MP_TAC (← ISPECL [← q r"k:A ring", ← q r"l:B ring", ← q r"m:C ring", ← q r"h:A->B",
                         ← q r"(j:B->C) o (h:A->B)", ← q r"y:B", ← q r"r:C"]
         ALGEBRAIC_CLOSURE_EXTEND_HOMOMORPHISM_ROOT) THEN
-      ANTS_TAC THENL [ASM SET_TAC [], REWRITE_TAC [o_THM]] THEN
+      ANTS_TAC THENL [ASM_SMT_TAC [], REWRITE_TAC [o_THM]] THEN
       MATCH_MP_TAC MONO_EXISTS THEN X_GEN_TAC (← q r"e:B->C") THEN
       STRIP_TAC THEN ASM_REWRITE_TAC [] THEN ASM SET_TAC [],
       ALL_TAC,
@@ -16660,7 +16602,7 @@ def setupHomExtensions [HolBase] (D : FieldTheoryDeps) (BSubfieldGenerated : Sub
       SUBFIELD_GENERATED_BY_MONOMORPHIC_IMAGE) THEN
     ANTS_TAC THENL
      [ASM_SIMP_TAC [FIELD_SUBFIELD_GENERATED, UNION_SUBSET] THEN
-      ASM_MESON_TAC [FIELD_EXTENSION_IMP_SUBSET],
+      ASM_SMT_TAC [FIELD_EXTENSION_IMP_SUBSET],
       DISCH_THEN (SUBST1_TAC o SYM)] THEN
     MATCH_MP_TAC SUBFIELD_GENERATED_MONO THEN
     REWRITE_TAC [IMAGE_UNION, UNION_SUBSET] THEN CONJ_TAC THENL
@@ -16674,7 +16616,7 @@ def setupHomExtensions [HolBase] (D : FieldTheoryDeps) (BSubfieldGenerated : Sub
     X_GEN_TAC (← q r"y:B") THEN DISCH_TAC THEN
     MATCH_MP_TAC (← SET_RULE (← q r"(x:C) IN t ==> x IN s UNION t")) THEN
     SUBGOAL_THEN (← q r"(y:B) IN ring_carrier l") ASSUME_TAC THENL
-     [ASM SET_TAC [], ALL_TAC] THEN
+     [ASM_SMT_TAC [], ALL_TAC] THEN
     SUBGOAL_THEN (← q r"(e:B->C) y IN ring_carrier m") ASSUME_TAC THENL
      [MATCH_MP_TAC RING_HOMOMORPHISM_IN_CARRIER THEN
       EXISTS_TAC (← q r"l:B ring") THEN ASM_REWRITE_TAC [],
@@ -16782,7 +16724,7 @@ def setupHomExtensionsCount [HolBase] (D : FieldTheoryDeps) (BFieldExtension : F
                           ← q r"k:A ring", ← q r"l:B ring", ← q r"n:D ring"]
           RESTRICTION_IN_RING_HOMOMORPHISM_EXTENSIONS) THEN
         REWRITE_TAC [ring_homomorphism_extensions, IN_ELIM_THM, o_THM] THEN
-        DISCH_THEN MATCH_MP_TAC THEN ASM_MESON_TAC [RING_HOMOMORPHISM_COMPOSE],
+        DISCH_THEN MATCH_MP_TAC THEN ASM_SMT_TAC [RING_HOMOMORPHISM_COMPOSE],
         DISCH_THEN (X_CHOOSE_THEN (← q r"t:B->D") STRIP_ASSUME_TAC) THEN
         ASM_REWRITE_TAC [] THEN X_GEN_TAC (← q r"x:A") THEN DISCH_TAC THEN
         SUBGOAL_THEN (← q r"(f:A->B) x IN ring_carrier l") ASSUME_TAC THENL
@@ -16831,7 +16773,7 @@ def setupHomExtensionsCount [HolBase] (D : FieldTheoryDeps) (BFieldExtension : F
       SUBGOAL_THEN (← q r"ring_monomorphism(k:A ring,m:C ring) g") ASSUME_TAC THENL
        [MATCH_MP_TAC FIELD_RING_HOMOMORPHISM_MONOMORPHISM THEN
         ASM_SIMP_TAC [INTEGRAL_DOMAIN_IMP_NONTRIVIAL_RING] THEN
-        ASM_MESON_TAC [field_extension],
+        ASM_SMT_TAC [field_extension],
         ALL_TAC] THEN
       SUBGOAL_THEN
        (← q r"(g:A->C) o (p:(1->num)->A) IN ring_carrier(poly_ring m (:1)) /\
@@ -16840,8 +16782,8 @@ def setupHomExtensionsCount [HolBase] (D : FieldTheoryDeps) (BFieldExtension : F
        [REPEAT CONJ_TAC THENL
          [MATCH_MP_TAC IN_RING_POLYNOMIAL_CARRIER_COMPOSE THEN
           EXISTS_TAC (← q r"k:A ring") THEN ASM_REWRITE_TAC [],
-          ASM_MESON_TAC [POLY_EQ_0_MONOMORPHIC_IMAGE, RING_POLYNOMIAL],
-          ASM_MESON_TAC [POLY_DEG_MONOMORPHIC_IMAGE, RING_POLYNOMIAL]],
+          ASM_SMT_TAC [POLY_EQ_0_MONOMORPHIC_IMAGE, RING_POLYNOMIAL],
+          ASM_SMT_TAC [POLY_DEG_MONOMORPHIC_IMAGE, RING_POLYNOMIAL]],
         ALL_TAC] THEN
       MP_TAC (← ISPECL [← q r"m:C ring", ← q r"(g:A->C) o (p:(1->num)->A)"]
         POLY_ROOT_BOUND) THEN
@@ -16853,8 +16795,8 @@ def setupHomExtensionsCount [HolBase] (D : FieldTheoryDeps) (BFieldExtension : F
       ASM_REWRITE_TAC [] THEN STRIP_TAC THEN EXPAND_TAC "R" THEN
       MATCH_MP_TAC POLY_SPLITS_OVER_SEPARABLE_ROOT_COUNT THEN
       ASM_SIMP_TAC [field_extension, ALGEBRAICALLY_CLOSED_FIELD_IMP_FIELD] THEN
-      CONJ_TAC THENL [ASM_MESON_TAC [field_extension], ALL_TAC] THEN
-      CONJ_TAC THENL [ALL_TAC, ASM_MESON_TAC [separable_element]] THEN
+      CONJ_TAC THENL [ASM_SMT_TAC [field_extension], ALL_TAC] THEN
+      CONJ_TAC THENL [ALL_TAC, ASM_SMT_TAC [separable_element]] THEN
       REWRITE_TAC [poly_splits_over] THEN
       MATCH_MP_TAC ALGEBRAICALLY_CLOSED_FIELD_POLY_SPLITS THEN
       ASM_REWRITE_TAC [])
@@ -16936,13 +16878,13 @@ def setupHomExtensionsCount [HolBase] (D : FieldTheoryDeps) (BFieldExtension : F
         SUBST1_TAC THENL
          [MATCH_MP_TAC s1 THEN
           REWRITE_TAC [IN_IMAGE] THEN EXISTS_TAC (← q r"ring_1 k:A") THEN
-          ASM_MESON_TAC [RING_HOMOMORPHISM_1, RING_1,
+          ASM_SMT_TAC [RING_HOMOMORPHISM_1, RING_1,
                          FIELD_EXTENSION_IMP_HOMOMORPHISM],
           ALL_TAC] THEN
         MP_TAC (← ISPECL [← q r"h:A->B", ← q r"g:A->C", ← q r"k:A ring", ← q r"l:B ring", ← q r"m:C ring",
                           ← q r"ring_1 l:B"] lemma) THEN
         ASM_SIMP_TAC [ALGEBRAIC_OVER_1] THEN
-        ASM_MESON_TAC [separable_extension, RING_1],
+        ASM_SMT_TAC [separable_extension, RING_1],
         ALL_TAC] THEN
       MAP_EVERY X_GEN_TAC [← q r"x:B", ← q r"s:B->bool"] THEN
       REWRITE_TAC [INSERT_SUBSET] THEN
@@ -16964,22 +16906,22 @@ def setupHomExtensionsCount [HolBase] (D : FieldTheoryDeps) (BFieldExtension : F
        [MATCH_MP_TAC t2 THEN
         REPEAT CONJ_TAC THENL
          [EXPAND_TAC "K" THEN MATCH_MP_TAC FIELD_ALGEBRAIC_EXTENSION THEN
-          ASM_MESON_TAC [algebraic_extension, SUBSET],
+          ASM_SMT_TAC [algebraic_extension, SUBSET],
           DISCH_TAC THEN EXPAND_TAC "K" THEN
           MATCH_MP_TAC FIELD_EXTENSION_FROM_SUBRING_GENERATED THEN
           ASM_REWRITE_TAC [FIELD_EXTENSION_REFL] THEN
-          ASM_MESON_TAC [field_extension],
+          ASM_SMT_TAC [field_extension],
           DISCH_TAC THEN MATCH_MP_TAC FIELD_EXTENSION_INTO_INTERMEDIATE THEN
           EXISTS_TAC (← q r"l:B ring") THEN ASM_REWRITE_TAC [] THEN
           EXPAND_TAC "K" THEN REWRITE_TAC [SUBSET, FORALL_IN_IMAGE] THEN
           REPEAT STRIP_TAC THEN MATCH_MP_TAC SUBRING_GENERATED_INC_GEN THEN
           ASM_SIMP_TAC [IN_UNION, FUN_IN_IMAGE] THEN
-          ASM_MESON_TAC [FIELD_EXTENSION_CARRIER]],
+          ASM_SMT_TAC [FIELD_EXTENSION_CARRIER]],
         ALL_TAC] THEN
       SUBGOAL_THEN (← q r"algebraic_over (K,l) I (x:B)") ASSUME_TAC THENL
        [MATCH_MP_TAC ALGEBRAIC_OVER_FIELD_EXTENSION THEN
         MAP_EVERY EXISTS_TAC [← q r"h:A->B", ← q r"k:A ring"] THEN
-        ASM_REWRITE_TAC [I_O_ID] THEN ASM_MESON_TAC [algebraic_extension],
+        ASM_REWRITE_TAC [I_O_ID] THEN ASM_SMT_TAC [algebraic_extension],
         ALL_TAC] THEN
       ABBREV_TAC
        (← q r"K' = subring_generated l ((x:B) INSERT IMAGE I (ring_carrier K))") THEN
@@ -17063,7 +17005,7 @@ def setupHomExtensionsCount [HolBase] (D : FieldTheoryDeps) (BFieldExtension : F
         REWRITE_TAC [SUBSET, FORALL_IN_IMAGE] THEN
         X_GEN_TAC (← q r"y:B") THEN DISCH_TAC THEN
         SUBGOAL_THEN (← q r"algebraic_over (k,l) (h:A->B) y") ASSUME_TAC THENL
-         [ASM_MESON_TAC [algebraic_extension], ALL_TAC] THEN
+         [ASM_SMT_TAC [algebraic_extension], ALL_TAC] THEN
         MP_TAC (← ISPECL [← q r"h:A->B", ← q r"g:A->C", ← q r"s:B->C", ← q r"k:A ring", ← q r"l:B ring",
                           ← q r"m:C ring", ← q r"y:B"] RING_HOMOMORPHISM_EXTENSIONS_ROOT) THEN
         ASM_REWRITE_TAC [] THEN
@@ -17084,7 +17026,7 @@ def setupHomExtensionsCount [HolBase] (D : FieldTheoryDeps) (BFieldExtension : F
           POLY_ROOTS_MONOMORPHIC_IMAGE) THEN
         ANTS_TAC THENL
          [ASM_SIMP_TAC [FIELD_IMP_INTEGRAL_DOMAIN] THEN CONJ_TAC THENL
-           [ASM_MESON_TAC [POLY_EQ_0_MONOMORPHIC_IMAGE, RING_POLYNOMIAL],
+           [ASM_SMT_TAC [POLY_EQ_0_MONOMORPHIC_IMAGE, RING_POLYNOMIAL],
             MATCH_MP_TAC ALGEBRAICALLY_CLOSED_FIELD_POLY_SPLITS THEN
             ASM_REWRITE_TAC [] THEN
             MATCH_MP_TAC IN_RING_POLYNOMIAL_CARRIER_COMPOSE THEN
@@ -17111,7 +17053,7 @@ def setupHomExtensionsCount [HolBase] (D : FieldTheoryDeps) (BFieldExtension : F
         MAP_EVERY X_GEN_TAC [← q r"s1:B->D", ← q r"s2:B->D"] THEN STRIP_TAC THEN
         MATCH_MP_TAC EXTENSIONAL_EQ THEN EXISTS_TAC (← q r"ring_carrier l:B->bool") THEN
         ASM_REWRITE_TAC [] THEN
-        ASM_MESON_TAC [RING_MONOMORPHISM_INJECTIVE_EQ,
+        ASM_SMT_TAC [RING_MONOMORPHISM_INJECTIVE_EQ,
                        RING_HOMOMORPHISM_IN_CARRIER]] THEN
       REWRITE_TAC [EXTENSION, IN_IMAGE] THEN X_GEN_TAC (← q r"s:B->C") THEN EQ_TAC THENL
        [DISCH_TAC,
@@ -17120,7 +17062,7 @@ def setupHomExtensionsCount [HolBase] (D : FieldTheoryDeps) (BFieldExtension : F
           REWRITE_RULE [ring_homomorphism_extensions, IN_ELIM_THM]))) THEN
         MATCH_MP_TAC RESTRICTION_IN_RING_HOMOMORPHISM_EXTENSIONS THEN
         ASM_REWRITE_TAC [o_THM] THEN
-        ASM_MESON_TAC [RING_HOMOMORPHISM_COMPOSE,
+        ASM_SMT_TAC [RING_HOMOMORPHISM_COMPOSE,
                        RING_MONOMORPHISM_IMP_HOMOMORPHISM]] THEN
       UNDISCH_TAC
        (← q r"(s:B->C) IN ring_homomorphism_extensions (k,l,m) (h:A->B,g:A->C)") THEN
@@ -17146,14 +17088,14 @@ def setupHomExtensionsCount [HolBase] (D : FieldTheoryDeps) (BFieldExtension : F
         ASM_SIMP_TAC [RESTRICTION, o_THM] THEN
         X_GEN_TAC (← q r"y:B") THEN DISCH_TAC THEN CONV_TAC SYM_CONV THEN
         FIRST_X_ASSUM MATCH_MP_TAC THEN ASM_REWRITE_TAC [] THEN
-        ASM_MESON_TAC [SUBSET, FUN_IN_IMAGE],
+        ASM_SMT_TAC [SUBSET, FUN_IN_IMAGE],
         MATCH_MP_TAC RESTRICTION_IN_RING_HOMOMORPHISM_EXTENSIONS THEN
         ASM_SIMP_TAC [RING_MONOMORPHISM_IMP_HOMOMORPHISM, o_THM] THEN
         CONJ_TAC THENL
          [MATCH_MP_TAC RING_HOMOMORPHISM_COMPOSE THEN
           EXISTS_TAC (← q r"subring_generated m (IMAGE (f:D->C) (ring_carrier n))") THEN
           ASM_SIMP_TAC [RING_HOMOMORPHISM_INTO_SUBRING],
-          ASM_MESON_TAC [RING_MONOMORPHISM_IMP_HOMOMORPHISM,
+          ASM_SMT_TAC [RING_MONOMORPHISM_IMP_HOMOMORPHISM,
                          RING_HOMOMORPHISM_IN_CARRIER]]])
     prove
      r"!(h:A->B) (g:A->C) (g':A->D) k l m m'.
@@ -17286,12 +17228,12 @@ def setupSeparableDegree [HolBase] (D : FieldTheoryDeps) (BFieldExtension : Fiel
       ANTS_TAC THENL
        [ASM_REWRITE_TAC [] THEN MATCH_MP_TAC RING_HOMOMORPHISM_COMPOSE THEN
         EXISTS_TAC (← q r"l:B ring") THEN
-        ASM_MESON_TAC [ALGEBRAIC_IMP_FIELD_EXTENSION,
+        ASM_SMT_TAC [ALGEBRAIC_IMP_FIELD_EXTENSION,
                        FIELD_EXTENSION_IMP_HOMOMORPHISM],
         DISCH_TAC] THEN
       FIRST_ASSUM (SUBST1_TAC o MATCH_MP CARD_FINITE_CONG) THEN
       COND_CASES_TAC THEN ASM_REWRITE_TAC [] THEN
-      ASM_MESON_TAC [CARD_EQ_CARD_IMP]])
+      ASM_SMT_TAC [CARD_EQ_CARD_IMP]])
 
   let HAS_SIZE_SEPARABLE_DEGREE ← prove
    r"!(h:A->B) (g:A->C) k l m.
@@ -17356,7 +17298,7 @@ def setupSeparableDegree [HolBase] (D : FieldTheoryDeps) (BFieldExtension : Fiel
     DISCH_THEN (X_CHOOSE_THEN (← q r"t0:B->A#num") (fun th => ASSUME_TAC th THEN
       (STRIP_ASSUME_TAC o REWRITE_RULE [ring_homomorphism_extensions, IN_ELIM_THM]) th)) THEN
     SUBGOAL_THEN (← q r"algebraic_extension (k,m) ((g:B->C) o (f:A->B))")
-    ASSUME_TAC THENL [ASM_MESON_TAC [ALGEBRAIC_EXTENSION_TRANS], ALL_TAC] THEN
+    ASSUME_TAC THENL [ASM_SMT_TAC [ALGEBRAIC_EXTENSION_TRANS], ALL_TAC] THEN
     MP_TAC (← ISPECL [← q r"(g:B->C) o (f:A->B)", ← q r"j:A->A#num", ← q r"k:A ring",
                       ← q r"m:C ring", ← q r"n:(A#num)ring"] SEPARABLE_DEGREE) THEN
     MP_TAC (← ISPECL [← q r"f:A->B", ← q r"j:A->A#num", ← q r"k:A ring", ← q r"l:B ring",
@@ -17414,7 +17356,7 @@ def setupSeparableDegree [HolBase] (D : FieldTheoryDeps) (BFieldExtension : Fiel
     FIRST_ASSUM (SUBST1_TAC o MATCH_MP CARD_FINITE_CONG) THEN
     SUBGOAL_THEN (← q r"~((X:(B->A#num)->bool) = {}) /\ ~((Y:(C->A#num)->bool) = {})")
     STRIP_ASSUME_TAC THENL
-     [ASM SET_TAC [], ASM_REWRITE_TAC [CARD_MUL_FINITE_EQ]] THEN
+     [ASM_SMT_TAC [], ASM_REWRITE_TAC [CARD_MUL_FINITE_EQ]] THEN
     ASM_CASES_TAC (← q r"FINITE(X:(B->A#num)->bool)") THEN
     ASM_CASES_TAC (← q r"FINITE(Y:(C->A#num)->bool)") THEN
     ASM_REWRITE_TAC [MULT_CLAUSES] THEN
@@ -17460,7 +17402,7 @@ def setupSeparableDegree [HolBase] (D : FieldTheoryDeps) (BFieldExtension : Fiel
                       ← q r"m:(A#num)ring", ← q r"a:B"] SEPARABLE_DEGREE_SIMPLE) THEN
     ASM_SIMP_TAC [EXTENSION_DEGREE_SIMPLE, FIELD_EXTENSION_IMP_HOMOMORPHISM] THEN
     DISCH_THEN SUBST1_TAC THEN MATCH_MP_TAC POLY_INSEPARABLE_ROOTS_LT_DEG THEN
-    ASM_MESON_TAC [MINIMAL_POLYNOMIAL, separable_element])
+    ASM_SMT_TAC [MINIMAL_POLYNOMIAL, separable_element])
 
   let SEPARABLE_DEGREE_EQ_EXTENSION_DEGREE ← prove
    r"!(h:A->B) k l.
@@ -17623,7 +17565,7 @@ def setupSeparableDegree [HolBase] (D : FieldTheoryDeps) (BFieldExtension : Fiel
       ASM_REWRITE_TAC [] THEN STRIP_TAC THEN
       SUBGOAL_THEN (← q r"poly_separable l (q:(1->num)->B)") ASSUME_TAC THENL
        [EXPAND_TAC "q" THEN REWRITE_TAC [← GSYM separable_element] THEN
-        ASM_MESON_TAC [separable_extension],
+        ASM_SMT_TAC [separable_extension],
         ALL_TAC] THEN
       MP_TAC (← ISPECL [← q r"l:B ring", ← q r"ring_carrier l:B->bool", ← q r"(:1)",
                         ← q r"q:(1->num)->B"]
@@ -17638,12 +17580,12 @@ def setupSeparableDegree [HolBase] (D : FieldTheoryDeps) (BFieldExtension : Fiel
       STRIP_ASSUME_TAC THENL
        [EXPAND_TAC "K" THEN REPEAT CONJ_TAC THENL
          [MATCH_MP_TAC FINITE_FINITELY_GENERATED_ALGEBRAIC_EXTENSION THEN
-          ASM_MESON_TAC [algebraic_extension, SUBSET],
+          ASM_SMT_TAC [algebraic_extension, SUBSET],
           MATCH_MP_TAC FIELD_EXTENSION_FROM_SUBRING_GENERATED THEN
           REWRITE_TAC [FIELD_EXTENSION_REFL] THEN CONJ_TAC THENL
-           [ASM_MESON_TAC [field_extension], ALL_TAC] THEN
+           [ASM_SMT_TAC [field_extension], ALL_TAC] THEN
           MATCH_MP_TAC FIELD_ALGEBRAIC_EXTENSION THEN
-          ASM_MESON_TAC [algebraic_extension, SUBSET],
+          ASM_SMT_TAC [algebraic_extension, SUBSET],
           FIRST_X_ASSUM (MATCH_MP_TAC o MATCH_MP s1) THEN
           MATCH_MP_TAC RING_CARRIER_POLY_SUBRING_GENERATED_MONO THEN
           SET_TAC []],
@@ -17670,13 +17612,13 @@ def setupSeparableDegree [HolBase] (D : FieldTheoryDeps) (BFieldExtension : Fiel
         EXISTS_TAC (← q r"q:(1->num)->B") THEN
         ASM_SIMP_TAC [MINIMAL_POLYNOMIAL_IN_CARRIER,
                       MINIMAL_POLYNOMIAL_DIVIDES] THEN
-        CONJ_TAC THENL [ASM_MESON_TAC [field_extension], ALL_TAC] THEN
+        CONJ_TAC THENL [ASM_SMT_TAC [field_extension], ALL_TAC] THEN
         CONJ_TAC THENL
          [EXPAND_TAC "K" THEN ASM_REWRITE_TAC [POLY_EXTEND_FROM_SUBRING_GENERATED],
           MATCH_MP_TAC POLY_SEPARABLE_FROM_MONOMORPHIC_IMAGE THEN
           MAP_EVERY EXISTS_TAC [← q r"l:B ring", ← q r"I:B->B"] THEN
           ASM_REWRITE_TAC [I_O_ID] THEN
-          ASM_MESON_TAC [field_extension]],
+          ASM_SMT_TAC [field_extension]],
         ALL_TAC] THEN
       MP_TAC (← ISPECL [← q r"g:B->C", ← q r"K:B ring", ← q r"m:C ring", ← q r"z:C"]
         SEPARABLE_EXTENSION_SIMPLE) THEN
@@ -17697,7 +17639,7 @@ def setupSeparableDegree [HolBase] (D : FieldTheoryDeps) (BFieldExtension : Fiel
        [EXPAND_TAC "L" THEN CONJ_TAC THENL
          [MATCH_MP_TAC MINIMAL_POLYNOMIAL_SUBRING_GENERATED THEN
           ASM_REWRITE_TAC [IN_INSERT, IMAGE_o] THEN CONJ_TAC THENL
-           [ASM_MESON_TAC [RING_HOMOMORPHISM_COMPOSE,
+           [ASM_SMT_TAC [RING_HOMOMORPHISM_COMPOSE,
                            FIELD_EXTENSION_IMP_HOMOMORPHISM],
             MP_TAC (← ISPECL [← q r"f:A->B", ← q r"k:A ring", ← q r"K:B ring"]
               FIELD_EXTENSION_IMP_SUBSET) THEN
@@ -17706,14 +17648,14 @@ def setupSeparableDegree [HolBase] (D : FieldTheoryDeps) (BFieldExtension : Fiel
           ASM_REWRITE_TAC [IN_INSERT]],
         ALL_TAC] THEN
       REWRITE_TAC [separable_extension, separable_element] THEN
-      ASM_MESON_TAC []))
+      ASM_SMT_TAC []))
 
   let SEPARABLE_EXTENSION_TRANS_EQ ← prove
    r"!(f:A->B) (g:B->C) k l m.
         field_extension (k,l) f /\ field_extension (l,m) g
         ==> (separable_extension (k,m) (g o f) <=>
              separable_extension (k,l) f /\ separable_extension (l,m) g)"
-   (MESON_TAC [SEPARABLE_EXTENSION_TRANS, SEPARABLE_EXTENSION_SUBFIELD,
+   (SMT_TAC [SEPARABLE_EXTENSION_TRANS, SEPARABLE_EXTENSION_SUBFIELD,
                SEPARABLE_EXTENSION_INTERMEDIATE])
 
   let SEPARABLE_EXTENSION_GENERATED_BY_SEPARABLE ← prove
@@ -17729,7 +17671,7 @@ def setupSeparableDegree [HolBase] (D : FieldTheoryDeps) (BFieldExtension : Fiel
     MATCH_MP_TAC FINITE_INDUCT_STRONG THEN
     REWRITE_TAC [UNION_EMPTY, NOT_IN_EMPTY, FORALL_IN_INSERT] THEN CONJ_TAC THENL
      [MATCH_MP_TAC SEPARABLE_EXTENSION_ISOMORPHISM THEN
-      ASM_MESON_TAC [field_extension, RING_ISOMORPHISM_ONTO_IMAGE, ring_image],
+      ASM_SMT_TAC [field_extension, RING_ISOMORPHISM_ONTO_IMAGE, ring_image],
       ALL_TAC] THEN
     MAP_EVERY X_GEN_TAC [← q r"y:B", ← q r"b:B->bool"] THEN
     DISCH_THEN (fun th => STRIP_TAC THEN MP_TAC th THEN ASM_REWRITE_TAC []) THEN
@@ -17866,7 +17808,7 @@ def setupSeparablePowers [HolBase] (D : FieldTheoryDeps) (BFieldExtension : Fiel
     MAP_EVERY X_GEN_TAC [← q r"m:(B#num)ring", ← q r"j:B->B#num"] THEN STRIP_TAC THEN
     FIRST_ASSUM (ASSUME_TAC o MATCH_MP ALGEBRAIC_IMP_FIELD_EXTENSION) THEN
     SUBGOAL_THEN (← q r"field_extension(k,m) ((j:B->B#num) o (h:A->B))")
-    ASSUME_TAC THENL [ASM_MESON_TAC [FIELD_EXTENSION_TRANS], ALL_TAC] THEN
+    ASSUME_TAC THENL [ASM_SMT_TAC [FIELD_EXTENSION_TRANS], ALL_TAC] THEN
     FIRST_X_ASSUM (fun th => tactic_of do
       let c ← q r"field_extension(l:B ring,m:(B#num)ring) j"
       if !(concl th == c) then throw "check"
@@ -17895,7 +17837,7 @@ def setupSeparablePowers [HolBase] (D : FieldTheoryDeps) (BFieldExtension : Fiel
                     RING_POLYNOMIAL_CONST],
       ALL_TAC] THEN
     SUBGOAL_THEN (← q r"(h:A->B) a IN ring_carrier l") ASSUME_TAC THENL
-     [ASM_MESON_TAC [FIELD_EXTENSION_CARRIER], ALL_TAC] THEN
+     [ASM_SMT_TAC [FIELD_EXTENSION_CARRIER], ALL_TAC] THEN
     SUBGOAL_THEN (← q r"ring_divides (poly_ring k (:1)) (f:(1->num)->A) g")
     ASSUME_TAC THENL
      [MP_TAC (← ISPECL [← q r"h:A->B", ← q r"k:A ring", ← q r"l:B ring", ← q r"x:B", ← q r"g:(1->num)->A"]
@@ -17935,13 +17877,13 @@ def setupSeparablePowers [HolBase] (D : FieldTheoryDeps) (BFieldExtension : Fiel
       ASM_SIMP_TAC [],
       ALL_TAC] THEN
     SUBGOAL_THEN (← q r"(j:B->B#num) x IN ring_carrier m") ASSUME_TAC THENL
-     [ASM_MESON_TAC [RING_HOMOMORPHISM_IN_CARRIER], ALL_TAC] THEN
+     [ASM_SMT_TAC [RING_HOMOMORPHISM_IN_CARRIER], ALL_TAC] THEN
     ASM_SIMP_TAC [RING_SUB_EQ_0, RING_POW] THEN
     MP_TAC (← ISPECL [← q r"m:(B#num)ring", ← q r"n:num"]
       RING_MONOMORPHISM_FROBENIUS_ITERATE) THEN
     SUBGOAL_THEN (← q r"ring_char(m:(B#num)ring) = ring_char(k:A ring)")
     SUBST1_TAC THENL
-     [ASM_MESON_TAC [RING_CHAR_MONOMORPHIC_IMAGE, field_extension], ALL_TAC] THEN
+     [ASM_SMT_TAC [RING_CHAR_MONOMORPHIC_IMAGE, field_extension], ALL_TAC] THEN
     ASM_SIMP_TAC [FIELD_IMP_INTEGRAL_DOMAIN] THEN
     DISCH_THEN (MP_TAC o SPECL [← q r"z:B#num", ← q r"(j:B->B#num) x"] o MATCH_MP
       (← REWRITE_RULE [IMP_CONJ] RING_MONOMORPHISM_INJECTIVE_EQ)) THEN
@@ -18067,7 +18009,7 @@ def setupSeparablePowers [HolBase] (D : FieldTheoryDeps) (BFieldExtension : Fiel
         ASM_SIMP_TAC [POLY_EXTEND_SUB, POLY_EXTEND_VARPOW, POLY_EXTEND_CONST,
                       RING_POLYNOMIAL_POW, RING_POLYNOMIAL_VAR,
                       RING_POLYNOMIAL_CONST] THEN
-        MATCH_MP_TAC RING_SUB_REFL THEN ASM_MESON_TAC [FIELD_EXTENSION_CARRIER]],
+        MATCH_MP_TAC RING_SUB_REFL THEN ASM_SMT_TAC [FIELD_EXTENSION_CARRIER]],
       ALL_TAC] THEN
     SUBGOAL_THEN (← q r"~poly_separable k (f:(1->num)->A)") ASSUME_TAC THENL
      [DISCH_TAC THEN
@@ -18428,7 +18370,7 @@ def setupPurelyInseparable [HolBase] (D : FieldTheoryDeps) (BSubfieldGenerated :
                     SEPARABLE_IMP_FIELD_EXTENSION] THEN
       EXPAND_TAC "L" THEN
       REWRITE_TAC [← REWRITE_RULE [← GSYM I_DEF] RING_MONOMORPHISM_INCLUSION],
-      DISCH_THEN SUBST1_TAC THEN ASM_MESON_TAC [separable_extension]])
+      DISCH_THEN SUBST1_TAC THEN ASM_SMT_TAC [separable_extension]])
 
   let PURELY_INSEPARABLE_EXTENSION_PERFECT ← prove
    r"!(h:A->B) k l.
@@ -18703,7 +18645,7 @@ def setupPurelyInseparableDegree [HolBase] (D : FieldTheoryDeps) (BSubfieldGener
           FIRST_ASSUM ACCEPT_TAC]],
       ALL_TAC] THEN
     SUBGOAL_THEN (← q r"algebraic_over(K,l) (I:B->B) x") ASSUME_TAC THENL
-     [ASM_MESON_TAC [FINITE_IMP_ALGEBRAIC_EXTENSION, algebraic_extension],
+     [ASM_SMT_TAC [FINITE_IMP_ALGEBRAIC_EXTENSION, algebraic_extension],
       ALL_TAC] THEN
     MP_TAC (← ISPECL [← q r"I:B->B", ← q r"K:B ring", ← q r"l:B ring", ← q r"x:B"]
       MINIMAL_POLYNOMIAL_DEG_EQ_CHAR) THEN
@@ -18747,7 +18689,7 @@ def setupPurelyInseparableDegree [HolBase] (D : FieldTheoryDeps) (BSubfieldGener
     ANTS_TAC THENL
      [ASM_REWRITE_TAC [] THEN CONJ_TAC THENL
        [EXPAND_TAC "K1'" THEN REWRITE_TAC [RING_CHAR_SUBRING_GENERATED] THEN
-        ASM_MESON_TAC [RING_CHAR_MONOMORPHIC_IMAGE, field_extension],
+        ASM_SMT_TAC [RING_CHAR_MONOMORPHIC_IMAGE, field_extension],
         X_GEN_TAC (← q r"y:B") THEN DISCH_TAC THEN
         FIRST_X_ASSUM ((fun (ocq5 : _) => fun th => tactic_of do
           let c ← q r"K:B ring"
@@ -18868,14 +18810,14 @@ def setupPurelyInseparableDegree [HolBase] (D : FieldTheoryDeps) (BSubfieldGener
       RING_MONOMORPHISM_FROBENIUS_ITERATE) THEN
     SUBGOAL_THEN (← q r"ring_char(m:(A#num)ring) = ring_char(k:A ring)")
     SUBST1_TAC THENL
-     [ASM_MESON_TAC [RING_CHAR_MONOMORPHIC_IMAGE], ALL_TAC] THEN
+     [ASM_SMT_TAC [RING_CHAR_MONOMORPHIC_IMAGE], ALL_TAC] THEN
     ASM_SIMP_TAC [FIELD_IMP_INTEGRAL_DOMAIN] THEN
     DISCH_THEN (MP_TAC o SPECL [← q r"(s:B->A#num) x", ← q r"(t:B->A#num) x"] o
       MATCH_MP (← REWRITE_RULE [IMP_CONJ] RING_MONOMORPHISM_INJECTIVE_EQ)) THEN
     SUBGOAL_THEN
      (← q r"(s:B->A#num) x IN ring_carrier m /\ (t:B->A#num) x IN ring_carrier m")
     STRIP_ASSUME_TAC THENL
-     [ASM_MESON_TAC [RING_HOMOMORPHISM_IN_CARRIER], ALL_TAC] THEN
+     [ASM_SMT_TAC [RING_HOMOMORPHISM_IN_CARRIER], ALL_TAC] THEN
     ASM_REWRITE_TAC [] THEN DISCH_THEN (SUBST1_TAC o SYM) THEN
     MP_TAC (← ISPECL [← q r"l:B ring", ← q r"m:(A#num)ring", ← q r"s:B->A#num"]
       RING_HOMOMORPHISM_POW) THEN
@@ -19097,7 +19039,7 @@ def setupFreeBasesField [HolBase] (D : FieldTheoryDeps) (BFieldExtension : Field
   let { SUBSET, SUBSET_ANTISYM_EQ, .. } := D.core8
   let { ring_monomorphism, .. } := D.core9
   let { BASIS_COORDINATES_BASIS, CARD_IMAGE_EQ_INJ, CARD_IMAGE_LE, CARD_NUMSEG_LT,
-        CARD_SUBSET_LE, EQ_TRANS, FREE_BASIS_PROJECTIVE, FREE_BASIS_RING_SUM_IMAGE,
+        CARD_SUBSET_LE, FREE_BASIS_PROJECTIVE, FREE_BASIS_RING_SUM_IMAGE,
         HAS_SIZE_INDEX, PROJECTIVE_BASIS_EXPAND, PROJECTIVE_BASIS_IN_CARRIER,
         RING_HOMOMORPHISM_IN_CARRIER, .. } := D.core10
   let { free_basis, .. } := D.core11
@@ -19241,18 +19183,7 @@ def setupFreeBasesField [HolBase] (D : FieldTheoryDeps) (BFieldExtension : Field
    r"!(h:A->B) k l n g.
         field k /\ ring_homomorphism(k,l) h /\ free_basis (k,l) h n g
         ==> n = extension_degree (k,l) h"
-   (REPEAT STRIP_TAC THEN
-    MP_TAC (← ISPECL [← q r"h:A->B", ← q r"k:A ring", ← q r"l:B ring", ← q r"n:num", ← q r"g:num->B"]
-      FREE_BASIS_FIELD) THEN
-    ASM_REWRITE_TAC [] THEN STRIP_TAC THEN
-    MP_TAC (← ISPECL [← q r"h:A->B", ← q r"k:A ring", ← q r"l:B ring",
-                      ← q r"IMAGE (g:num->B) {i:num | i < n}"]
-      EXTENSION_DEGREE_EQ_CARD_BASIS) THEN
-    ASM_SIMP_TAC [FINITE_IMAGE, FINITE_NUMSEG_LT] THEN DISCH_THEN SUBST1_TAC THEN
-    TRANS_TAC EQ_TRANS (← q r"CARD {i:num | i < n}") THEN CONJ_TAC THENL
-     [REWRITE_TAC [CARD_NUMSEG_LT],
-      CONV_TAC SYM_CONV THEN MATCH_MP_TAC CARD_IMAGE_INJ THEN
-      ASM_REWRITE_TAC [FINITE_NUMSEG_LT, IN_ELIM_THM]])
+   (SMT_TAC [CARD_IMAGE_INJ, CARD_NUMSEG_LT, EXTENSION_DEGREE_EQ_CARD_BASIS, FINITE_IMAGE, FINITE_NUMSEG_LT, FREE_BASIS_FIELD])
 
   let FREE_BASIS_SPANNING_DEGREE ← prove
    r"!(h:A->B) k l n g.
@@ -19274,7 +19205,7 @@ def setupFreeBasesField [HolBase] (D : FieldTheoryDeps) (BFieldExtension : Field
       ASM_REWRITE_TAC [] THEN MATCH_MP_TAC RING_SPAN_SUM THEN
       X_GEN_TAC (← q r"i:num") THEN REWRITE_TAC [IN_ELIM_THM] THEN DISCH_TAC THEN
       MATCH_MP_TAC RING_SPAN_MUL THEN ASM_SIMP_TAC [] THEN CONJ_TAC THENL
-       [ASM_MESON_TAC [RING_HOMOMORPHISM_IN_CARRIER],
+       [ASM_SMT_TAC [RING_HOMOMORPHISM_IN_CARRIER],
         MATCH_MP_TAC RING_SPAN_INC THEN ASM_SIMP_TAC [] THEN
         MATCH_MP_TAC FUN_IN_IMAGE THEN ASM_REWRITE_TAC [IN_ELIM_THM]],
       ALL_TAC] THEN
@@ -19322,18 +19253,7 @@ def setupFreeBasesField [HolBase] (D : FieldTheoryDeps) (BFieldExtension : Field
         field k /\ ring_homomorphism(k,l) h /\
         FINITE s /\ ring_spanning (k,l) h s
         ==> ?g. free_basis (k,l) h (extension_degree (k,l) h) g"
-   (REPEAT STRIP_TAC THEN
-    MP_TAC (← INST [(← q r"s:B->bool", ← q r"b:B->bool")]
-     (← ISPECL [← q r"h:A->B", ← q r"k:A ring", ← q r"l:B ring"]
-       RING_SPANNING_CONTAINS_BASIS)) THEN
-    ASM_REWRITE_TAC [] THEN
-    DISCH_THEN (X_CHOOSE_THEN (← q r"b:B->bool") STRIP_ASSUME_TAC) THEN
-    SUBGOAL_THEN (← q r"FINITE(b:B->bool)") ASSUME_TAC THENL
-     [ASM_MESON_TAC [FINITE_SUBSET], ALL_TAC] THEN
-    MP_TAC (← ISPECL [← q r"h:A->B", ← q r"k:A ring", ← q r"l:B ring", ← q r"b:B->bool"]
-      EXTENSION_DEGREE_EQ_CARD_BASIS) THEN
-    ASM_REWRITE_TAC [] THEN DISCH_THEN SUBST1_TAC THEN
-    MATCH_MP_TAC FREE_BASIS_FROM_RING_BASIS THEN ASM_REWRITE_TAC [])
+   (SMT_TAC [EXTENSION_DEGREE_EQ_CARD_BASIS, FINITE_SUBSET, FREE_BASIS_FROM_RING_BASIS, RING_SPANNING_CONTAINS_BASIS])
 
   let FINITE_EXTENSION_FREE_BASIS ← prove
    r"!(h:A->B) k l.
@@ -19343,7 +19263,7 @@ def setupFreeBasesField [HolBase] (D : FieldTheoryDeps) (BFieldExtension : Field
     DISCH_THEN (CONJUNCTS_THEN2 ASSUME_TAC
      (X_CHOOSE_THEN (← q r"b:B->bool") STRIP_ASSUME_TAC)) THEN
     MATCH_MP_TAC FREE_BASIS_EXISTS THEN EXISTS_TAC (← q r"b:B->bool") THEN
-    ASM_MESON_TAC [field_extension, ring_monomorphism, ring_basis])
+    ASM_SMT_TAC [field_extension, ring_monomorphism, ring_basis])
 
   let FREE_BASIS_IMP_FINITE_EXTENSION ← prove
    r"!(h:A->B) k l n g.
@@ -19439,7 +19359,7 @@ def setupNormTraceBase [HolBase] (D : FieldTheoryDeps) (BFieldExtension : FieldE
   let { RING_MUL_LZERO, .. } := D.core7
   let { ring_pow, .. } := D.core9
   let { ALGEBRA_NORM_EQ_0_FREE_BASIS, ALGEBRA_TRACE_NORM_BASE_FREE_BASIS,
-        ALGEBRA_TRACE_NORM_NO_PROJECTIVE_BASIS, LT_NZ, .. } := D.core10
+        ALGEBRA_TRACE_NORM_NO_PROJECTIVE_BASIS, .. } := D.core10
   let { RING_OF_NUM_0, .. } := D.core11
   let { FIELD_EXTENSION_IMP_HOMOMORPHISM, field_extension, .. } := BFieldExtension
   let { EXTENSION_DEGREE_EQ_0, FINITE_IMP_FIELD_EXTENSION, .. } := BFiniteExtension
@@ -19471,16 +19391,7 @@ def setupNormTraceBase [HolBase] (D : FieldTheoryDeps) (BFieldExtension : FieldE
    r"!(h:A->B) k l x.
         finite_extension(k,l) h /\ x IN ring_carrier l
         ==> (algebra_norm(k,l) h x = ring_0 k <=> x = ring_0 l)"
-   (REPEAT STRIP_TAC THEN
-    FIRST_ASSUM (ASSUME_TAC o MATCH_MP FINITE_IMP_FIELD_EXTENSION) THEN
-    FIRST_ASSUM (X_CHOOSE_TAC (← q r"g:num->B") o
-      MATCH_MP FINITE_EXTENSION_FREE_BASIS) THEN
-    MATCH_MP_TAC ALGEBRA_NORM_EQ_0_FREE_BASIS THEN
-    MAP_EVERY EXISTS_TAC [← q r"extension_degree(k,l) (h:A->B)", ← q r"g:num->B"] THEN
-    ASM_SIMP_TAC [LT_NZ, EXTENSION_DEGREE_EQ_0] THEN
-    ASM_MESON_TAC [field_extension, RING_MONOMORPHISM_IMP_HOMOMORPHISM])
-
-  -- @@RETURN BEGIN
+   (SMT_TAC [ALGEBRA_NORM_EQ_0_FREE_BASIS, EXTENSION_DEGREE_EQ_0, FINITE_EXTENSION_FREE_BASIS, FINITE_IMP_FIELD_EXTENSION, RING_MONOMORPHISM_IMP_HOMOMORPHISM, field_extension])
   return { ALGEBRA_TRACE_NORM_BASE, ALGEBRA_NORM_EQ_0 }
   -- @@RETURN END
 
@@ -19590,7 +19501,7 @@ def setupNormTraceIntermediate [HolBase] (D : FieldTheoryDeps) (BFieldExtension 
                       ← q r"\t. ring_mul m ((g:B->C)(b(t MOD p))) ((c:num->C)(t DIV p))",
                       ← q r"d:num->C", ← q r"(g:B->C) y"] MUL_MATRIX_CHARPOLY_BASIS) THEN
     ANTS_TAC THENL
-     [ASM_REWRITE_TAC [] THEN ASM_MESON_TAC [RING_HOMOMORPHISM_IN_CARRIER],
+     [ASM_REWRITE_TAC [] THEN ASM_SMT_TAC [RING_HOMOMORPHISM_IN_CARRIER],
       DISCH_THEN SUBST1_TAC] THEN
     MATCH_MP_TAC MUL_MATRIX_CHARPOLY_INTERMEDIATE THEN ASM_REWRITE_TAC [])
 
@@ -19792,7 +19703,7 @@ def setupFieldCharpoly [HolBase] (D : FieldTheoryDeps) (BSubfieldGenerated : Sub
     ABBREV_TAC (← q r"n = extension_degree(k,K) (h:A->B)") THEN
     SUBGOAL_THEN (← q r"(x:B) IN ring_carrier K") ASSUME_TAC THENL
      [EXPAND_TAC "K" THEN MATCH_MP_TAC SUBFIELD_GENERATED_INC_GEN THEN
-      ASM_MESON_TAC [IN_INSERT, ALGEBRAIC_OVER_IN_CARRIER],
+      ASM_SMT_TAC [IN_INSERT, ALGEBRAIC_OVER_IN_CARRIER],
       ALL_TAC] THEN
     MP_TAC (← ISPECL [← q r"h:A->B", ← q r"k:A ring", ← q r"l:B ring", ← q r"x:B", ← q r"n:num", ← q r"c:num->B"]
       FIELD_CHARPOLY_SIMPLE) THEN
@@ -20201,7 +20112,7 @@ structure EmbeddingDivides where
 def setupEmbeddingDivides [HolBase] (D : FieldTheoryDeps) (BSubfieldGenerated : SubfieldGenerated) (BSubfieldGenerated1 : SubfieldGenerated1) (BSubfieldGenerated2 : SubfieldGenerated2) (BFieldExtension : FieldExtension) (BFiniteExtension : FiniteExtension) (BAlgebraicExtension : AlgebraicExtension) (BAlgebraicOverBasics : AlgebraicOverBasics) (BMinimalPolynomial : MinimalPolynomial) (BAcfBasic : AcfBasic) (BHomExtensions : HomExtensions) (BSeparableDegree : SeparableDegree) (BSeparableClosure : SeparableClosure) (BPurelyInseparable : PurelyInseparable) (BPurelyInseparableDegree : PurelyInseparableDegree) (BInseparableDegree : InseparableDegree) (BEmbeddingsPrelims : EmbeddingsPrelims) :
     ExceptT String IO EmbeddingDivides := do
   -- @@SCOPE BEGIN
-  let { ASM_MESON_TAC, MESON_TAC, SET_TAC, TAUT, .. } := D
+  let { MESON_TAC, TAUT, .. } := D
   let { EQ_IMP, .. } := D.core1
   let { FIELD_IMP_INTEGRAL_DOMAIN, FIELD_IMP_NONTRIVIAL_RING,
         FIELD_RING_HOMOMORPHISM_MONOMORPHISM, FUN_EQ_THM, IMAGE_I, .. } := D.core2
@@ -20297,9 +20208,9 @@ def setupEmbeddingDivides [HolBase] (D : FieldTheoryDeps) (BSubfieldGenerated : 
     FIRST_ASSUM (ASSUME_TAC o
       MATCH_MP PURELY_INSEPARABLE_IMP_ALGEBRAIC_EXTENSION) THEN
     SUBGOAL_THEN (← q r"separable_degree(S,K) (I:B->B) = 1") ASSUME_TAC THENL
-     [ASM_MESON_TAC [SEPARABLE_DEGREE_EQ_1], ALL_TAC] THEN
+     [ASM_SMT_TAC [SEPARABLE_DEGREE_EQ_1], ALL_TAC] THEN
     SUBGOAL_THEN (← q r"algebraic_over(S,K) (I:B->B) x") ASSUME_TAC THENL
-     [ASM_MESON_TAC [algebraic_extension], ALL_TAC] THEN
+     [ASM_SMT_TAC [algebraic_extension], ALL_TAC] THEN
     SUBGOAL_THEN
      (← q r"subring_generated K ((x:B) INSERT IMAGE (I:B->B) (ring_carrier S)) = K")
     ASSUME_TAC THENL
@@ -20316,7 +20227,7 @@ def setupEmbeddingDivides [HolBase] (D : FieldTheoryDeps) (BSubfieldGenerated : 
              ((x:B) INSERT IMAGE (h:A->B) (ring_carrier k)) = K"))) THEN
         REWRITE_TAC [SUBFIELD_GENERATED_IDEMPOT, SUBSET_REFL],
         MATCH_MP_TAC SUBFIELD_GENERATED_MONO THEN REWRITE_TAC [IMAGE_I] THEN
-        ASM SET_TAC []],
+        ASM_SMT_TAC []],
       ALL_TAC] THEN
     ABBREV_TAC (← q r"mu = minimal_polynomial(S,K) (I:B->B) x") THEN
     SUBGOAL_THEN (← q r"extension_degree(S,K) (I:B->B) = poly_deg S (mu:(1->num)->B)")
@@ -20332,7 +20243,7 @@ def setupEmbeddingDivides [HolBase] (D : FieldTheoryDeps) (BSubfieldGenerated : 
       ALL_TAC] THEN
     SUBGOAL_THEN (← q r"ring_monomorphism(S,m) (t:B->C)") ASSUME_TAC THENL
      [MATCH_MP_TAC FIELD_RING_HOMOMORPHISM_MONOMORPHISM THEN
-      ASM_MESON_TAC [field_extension, FIELD_IMP_NONTRIVIAL_RING],
+      ASM_SMT_TAC [field_extension, FIELD_IMP_NONTRIVIAL_RING],
       ALL_TAC] THEN
     MP_TAC (← ISPECL [← q r"I:B->B", ← q r"t:B->C", ← q r"S:B ring", ← q r"K:B ring", ← q r"m:C ring",
                       ← q r"x:B"] SEPARABLE_DEGREE_SIMPLE) THEN
@@ -20517,7 +20428,7 @@ def setupMinpolyEmbeddings [HolBase] (D : FieldTheoryDeps) (BFieldExtension : Fi
     SUBGOAL_THEN (← q r"!s:B->C. s IN E ==> s x IN ring_carrier m") ASSUME_TAC THENL
      [EXPAND_TAC "E" THEN
       REWRITE_TAC [ring_homomorphism_extensions, IN_ELIM_THM] THEN
-      ASM_MESON_TAC [RING_HOMOMORPHISM_IN_CARRIER],
+      ASM_SMT_TAC [RING_HOMOMORPHISM_IN_CARRIER],
       ALL_TAC] THEN
     SUBGOAL_THEN
      (← q r"!s:B->C. s IN E
@@ -20569,7 +20480,7 @@ def setupMinpolyEmbeddings [HolBase] (D : FieldTheoryDeps) (BFieldExtension : Fi
       ALL_TAC] THEN
     SUBGOAL_THEN (← q r"ring_monomorphism(k,m) (g:A->C)") ASSUME_TAC THENL
      [MATCH_MP_TAC FIELD_RING_HOMOMORPHISM_MONOMORPHISM THEN
-      ASM_MESON_TAC [field_extension, FIELD_IMP_NONTRIVIAL_RING],
+      ASM_SMT_TAC [field_extension, FIELD_IMP_NONTRIVIAL_RING],
       ALL_TAC] THEN
     SUBGOAL_THEN
      (← q r"(g:A->C) o p IN ring_carrier(poly_ring m (:1)) /\
@@ -20599,7 +20510,7 @@ def setupMinpolyEmbeddings [HolBase] (D : FieldTheoryDeps) (BFieldExtension : Fi
     ASSUME_TAC THENL
      [MAP_EVERY X_GEN_TAC [← q r"s:B->C", ← q r"t:B->C"] THEN STRIP_TAC THEN
       SUBGOAL_THEN (← q r"~((s:B->C) x = t x)") ASSUME_TAC THENL
-       [ASM_MESON_TAC [], ALL_TAC] THEN
+       [ASM_SMT_TAC [], ALL_TAC] THEN
       SUBGOAL_THEN (← q r"(s:B->C) x IN ring_carrier m /\ (t:B->C) x IN ring_carrier m")
       STRIP_ASSUME_TAC THENL [ASM_SIMP_TAC [], ALL_TAC] THEN
       SUBGOAL_THEN (← q r"poly_pow (m:C ring) = ring_pow (poly_ring m (:1))")
@@ -20649,7 +20560,6 @@ structure MinpolyCoeffEmbeddings where
 def setupMinpolyCoeffEmbeddings [HolBase] (D : FieldTheoryDeps) (BFiniteExtension : FiniteExtension) (BAlgebraicOverBasics : AlgebraicOverBasics) (BMinimalPolynomial : MinimalPolynomial) (BAcfBasic : AcfBasic) (BHomExtensions : HomExtensions) (BSeparableDegree : SeparableDegree) (BInseparableDegree : InseparableDegree) (BEmbeddingsPrelims : EmbeddingsPrelims) (BMinpolyEmbeddings : MinpolyEmbeddings) :
     ExceptT String IO MinpolyCoeffEmbeddings := do
   -- @@SCOPE BEGIN
-  let { ASM_MESON_TAC, .. } := D
   let { FIELD_IMP_INTEGRAL_DOMAIN, HAS_SIZE, .. } := D.core2
   let { INTEGRAL_DOMAIN_IMP_NONTRIVIAL_RING, IN_ELIM_THM, .. } := D.core3
   let { POLY_DEG_X_MINUS_A, .. } := D.core4
@@ -20742,7 +20652,7 @@ def setupMinpolyCoeffEmbeddings [HolBase] (D : FieldTheoryDeps) (BFiniteExtensio
     SUBGOAL_THEN (← q r"!s:B->C. s IN E ==> s x IN ring_carrier m") ASSUME_TAC THENL
      [EXPAND_TAC "E" THEN
       REWRITE_TAC [ring_homomorphism_extensions, IN_ELIM_THM] THEN
-      ASM_MESON_TAC [RING_HOMOMORPHISM_IN_CARRIER],
+      ASM_SMT_TAC [RING_HOMOMORPHISM_IN_CARRIER],
       ALL_TAC] THEN
     SUBGOAL_THEN (← q r"(p:(1->num)->A) IN ring_carrier(poly_ring k (:1))")
     ASSUME_TAC THENL
@@ -20994,7 +20904,7 @@ def setupTraceNormEmbeddings [HolBase] (D : FieldTheoryDeps) (BFieldExtension : 
     SUBGOAL_THEN (← q r"!t:B->C. t IN E ==> t x IN ring_carrier m") ASSUME_TAC THENL
      [EXPAND_TAC "E" THEN
       REWRITE_TAC [ring_homomorphism_extensions, IN_ELIM_THM] THEN
-      ASM_MESON_TAC [RING_HOMOMORPHISM_IN_CARRIER],
+      ASM_SMT_TAC [RING_HOMOMORPHISM_IN_CARRIER],
       ALL_TAC] THEN
     MP_TAC (← ISPECL [← q r"h:A->B", ← q r"I:B->B", ← q r"k:A ring", ← q r"K:B ring", ← q r"l:B ring"]
       INSEPARABLE_DEGREE_TOWER) THEN
@@ -21269,7 +21179,7 @@ def setupTraceNormSpecial [HolBase] (D : FieldTheoryDeps) (BFieldExtension : Fie
        [EXPAND_TAC "E" THEN
         SIMP_TAC [ring_homomorphism_extensions, IN_ELIM_THM] THEN
         MAP_EVERY X_GEN_TAC [← q r"f:B->B#num", ← q r"g:B->B#num"] THEN STRIP_TAC THEN
-        ASM_MESON_TAC [EXTENSIONAL_EQ],
+        ASM_SMT_TAC [EXTENSIONAL_EQ],
         ALL_TAC] THEN
       MATCH_MP_TAC m1 THEN
       DISCH_TAC THEN
@@ -21282,7 +21192,7 @@ def setupTraceNormSpecial [HolBase] (D : FieldTheoryDeps) (BFieldExtension : Fie
         TRANS_TAC EQ_TRANS (← q r"ring_sum n E (\f:B->B#num. f x)") THEN CONJ_TAC THENL
          [MATCH_MP_TAC RING_SUM_EQ THEN X_GEN_TAC (← q r"f:B->B#num") THEN DISCH_TAC THEN
           REWRITE_TAC [] THEN MATCH_MP_TAC RING_MUL_LID THEN
-          ASM_MESON_TAC [RING_HOMOMORPHISM_IN_CARRIER],
+          ASM_SMT_TAC [RING_HOMOMORPHISM_IN_CARRIER],
           MP_TAC (← ISPECL [← q r"h:A->B", ← q r"(j:B->B#num) o (h:A->B)", ← q r"k:A ring",
                             ← q r"l:B ring", ← q r"n:(B#num)ring", ← q r"x:B"]
             ALGEBRA_TRACE_NORM_EMBEDDINGS_SEPARABLE) THEN
@@ -21364,7 +21274,7 @@ def setupTraceNormTower [HolBase] (D : FieldTheoryDeps) (BFieldExtension : Field
        (← q r"ring_homomorphism(k,l) (f:A->B) /\ ring_homomorphism(l,m) (g:B->C) /\
       field_extension(k,m) (g o f)")
       STRIP_ASSUME_TAC THENL
-       [ASM_MESON_TAC [FIELD_EXTENSION_IMP_HOMOMORPHISM, FIELD_EXTENSION_TRANS],
+       [ASM_SMT_TAC [FIELD_EXTENSION_IMP_HOMOMORPHISM, FIELD_EXTENSION_TRANS],
         ALL_TAC] THEN
       SUBGOAL_THEN
        (← q r"~(?n d e. projective_basis (k,m) ((g:B->C) o (f:A->B)) n d e)")
@@ -21525,7 +21435,7 @@ structure PrimitiveSeparating where
 def setupPrimitiveSeparating [HolBase] (D : FieldTheoryDeps) (BFieldExtension : FieldExtension) (BFiniteExtension : FiniteExtension) (BAlgebraicExtension : AlgebraicExtension) (BAlgebraicOverBasics : AlgebraicOverBasics) (BAlgebraicExtensionProps : AlgebraicExtensionProps) (BMinimalPolynomial : MinimalPolynomial) (BAcfBasic : AcfBasic) (BHomExtensions : HomExtensions) (BHomExtensionsCount : HomExtensionsCount) :
     ExceptT String IO PrimitiveSeparating := do
   -- @@SCOPE BEGIN
-  let { ASM_ARITH_TAC, ASM_MESON_TAC, MESON, TAUT, .. } := D
+  let { ASM_ARITH_TAC, ASM_MESON_TAC, TAUT, .. } := D
   let { CARD_EQ_SYM, CARD_FINITE_CONG, CARD_IMAGE_INJ, .. } := D.core1
   let { FIELD_IMP_INTEGRAL_DOMAIN, FORALL_IN_IMAGE, HAS_SIZE, IMAGE_I, .. } := D.core2
   let { IN_ELIM_THM, IN_IMAGE, IN_INSERT, I_O_ID, .. } := D.core3
@@ -21557,8 +21467,8 @@ def setupPrimitiveSeparating [HolBase] (D : FieldTheoryDeps) (BFieldExtension : 
                     f a = f' a
                     ==> f = f')"
    (← do
-    -- right to left: the MESON, then the TAUT
-    let m2 ← MESON [CARD_FINITE_CONG, CARD_EQ_CARD_IMP, CARD_EQ_SYM]
+    -- right to left: the SMT, then the TAUT
+    let m2 ← SMT [CARD_FINITE_CONG, CARD_EQ_CARD_IMP, CARD_EQ_SYM]
      (← q r"!s:(B->C)->bool t:C->bool.
         s =_c t /\ FINITE s ==> FINITE t /\ CARD t = CARD s")
     let t1 ← TAUT (← q r"p /\ (q ==> r) ==> (p <=> q) ==> r")
@@ -21594,7 +21504,7 @@ def setupPrimitiveSeparating [HolBase] (D : FieldTheoryDeps) (BFieldExtension : 
        [MATCH_MP_TAC FINITE_SIMPLE_ALGEBRAIC_EXTENSION THEN ASM_REWRITE_TAC [],
         MATCH_MP_TAC FIELD_EXTENSION_FROM_SUBRING_GENERATED THEN
         REWRITE_TAC [FIELD_EXTENSION_REFL] THEN CONJ_TAC THENL
-         [ASM_MESON_TAC [field_extension],
+         [ASM_SMT_TAC [field_extension],
           MATCH_MP_TAC FIELD_SIMPLE_ALGEBRAIC_EXTENSION THEN ASM_REWRITE_TAC []]],
       ALL_TAC] THEN
     MP_TAC (← REWRITE_RULE [I_O_ID, IMAGE_I] (← ISPECL
@@ -21998,7 +21908,7 @@ def setupPrimitiveElement [HolBase] (D : FieldTheoryDeps) (BFieldExtension : Fie
     MP_TAC (← ISPECL [← q r"h:A->B", ← q r"k:A ring", ← q r"l:B ring", ← q r"b:B->bool"]
       FINITE_FINITELY_GENERATED_ALGEBRAIC_EXTENSION) THEN
     ANTS_TAC THENL
-     [ASM_MESON_TAC [SEPARABLE_IMP_ALGEBRAIC_EXTENSION, algebraic_extension,
+     [ASM_SMT_TAC [SEPARABLE_IMP_ALGEBRAIC_EXTENSION, algebraic_extension,
                      SUBSET],
       ALL_TAC] THEN
     MP_TAC (← ISPECL [← q r"l:B ring", ← q r"IMAGE (h:A->B) (ring_carrier k) UNION b"]
@@ -22548,7 +22458,7 @@ def setupFiniteFieldUniqueness [HolBase] (D : FieldTheoryDeps) (BSubfieldGenerat
     X_GEN_TAC (← q r"a:A") THEN STRIP_TAC THEN
     SUBGOAL_THEN (← q r"(h:A->B) a IN ring_carrier l /\ ~(h a = ring_0 l)")
     STRIP_ASSUME_TAC THENL
-     [ASM_MESON_TAC [RING_HOMOMORPHISM_IN_CARRIER, RING_HOMOMORPHISM_0, RING_0],
+     [ASM_SMT_TAC [RING_HOMOMORPHISM_IN_CARRIER, RING_HOMOMORPHISM_0, RING_0],
       ALL_TAC] THEN
     FIRST_X_ASSUM (MP_TAC o SPEC
      (← q r"poly_sub l (poly_pow l (poly_var l one) n) (poly_const l ((h:A->B) a))"))
@@ -22600,7 +22510,7 @@ def setupFiniteFieldUniqueness [HolBase] (D : FieldTheoryDeps) (BSubfieldGenerat
     MATCH_MP_TAC m1 THEN
     MATCH_MP_TAC s2 THEN
     REWRITE_TAC [SUBSET, FORALL_IN_IMAGE] THEN
-    ASM_MESON_TAC [RING_HOMOMORPHISM_IN_CARRIER]))
+    ASM_SMT_TAC [RING_HOMOMORPHISM_IN_CARRIER]))
 
   let ISOMORPHIC_FINITE_FIELDS ← prove
    r"!(k:A ring) (l:B ring).

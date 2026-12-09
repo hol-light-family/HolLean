@@ -336,7 +336,7 @@ def setupSSX [HolBase] (D : HomologyDeps) : ExceptT String IO SSX := do
   let { CARTESIAN_PRODUCT_UNIV, EXTENSION, EXTENSIONAL_UNIV, FINITE_NUMSEG, FORALL_IN_GSPEC,
         FORALL_IN_IMAGE, FUN_EQ_THM, INTERS_GSPEC, INTER_UNIV, .. } := D.core1
   let { IN_ELIM_THM, IN_INTER, IN_NUMSEG, IN_SING, IN_UNIV, LET_TRANS, LE_0, LE_1, LT,
-        MEMBER_NOT_EMPTY, NOT_LE, .. } := D.core2
+        NOT_LE, .. } := D.core2
   let { REAL_CONVEX_BOUND_LE, REAL_LE_ADD, REAL_LE_MUL, REAL_LE_REFL, REAL_POS, REAL_SUB_LE, .. } :=
     D.core3
   let { SUBSET, SUM_ADD_NUMSEG, SUM_DELTA, SUM_LMUL, SUM_SING_NUMSEG, SUM_SUPERSET,
@@ -373,13 +373,11 @@ def setupSSX [HolBase] (D : HomologyDeps) : ExceptT String IO SSX := do
    r"!p i. (\j. if j = i then &1 else &0) IN standard_simplex p <=> i <= p"
    (REPEAT STRIP_TAC THEN REWRITE_TAC [standard_simplex, IN_ELIM_THM] THEN
     REWRITE_TAC [SUM_DELTA, IN_NUMSEG, LE_0] THEN
-    ASM_MESON_TAC [REAL_POS, REAL_LE_REFL, NOT_LE, ← REAL_ARITH (← q r"~(&1 = &0)")])
+    ASM_SMT_TAC [REAL_POS, REAL_LE_REFL, NOT_LE, ← REAL_ARITH (← q r"~(&1 = &0)")])
 
   let NONEMPTY_STANDARD_SIMPLEX ← prove
    r"!p. ~(standard_simplex p = {})"
-   (GEN_TAC THEN REWRITE_TAC [← GSYM MEMBER_NOT_EMPTY] THEN
-    EXISTS_TAC (← q r"(\i. if i = 0 then &1 else &0):num->real") THEN
-    REWRITE_TAC [BASIS_IN_STANDARD_SIMPLEX, LE_0])
+   (SMT_TAC [BASIS_IN_STANDARD_SIMPLEX])
 
   let STANDARD_SIMPLEX_0 ← prove
    r"standard_simplex 0 = {(\j. if j = 0 then &1 else &0)}"
@@ -657,12 +655,12 @@ structure SCH where
 @[nospecialize]
 def setupSCH [HolBase] (D : HomologyDeps) (BSFC : SFC) : ExceptT String IO SCH := do
   -- @@SCOPE BEGIN
-  let { new_definition, ARITH_RULE, ASM_MESON_TAC, MESON_TAC, SET_RULE, SET_TAC, FRAG_MODULE,
+  let { new_definition, ARITH_RULE, MESON_TAC, SET_RULE, SET_TAC, FRAG_MODULE,
         .. } := D
-  let { ADD_SUB, EMPTY_SUBSET, FINITE_INDUCT_STRONG, FORALL_IN_GSPEC, IMP_CONJ_ALT, IN, .. } :=
+  let { EMPTY_SUBSET, FINITE_INDUCT_STRONG, IN, .. } :=
     D.core1
   let { IN_NUMSEG, ITERATE_CLAUSES, .. } := D.core2
-  let { SUBSET, SUBSET_TRANS, UNIONS_SUBSET, UNION_SUBSET, o_THM, .. } := D.core4
+  let { SUBSET_TRANS, UNIONS_SUBSET, UNION_SUBSET, o_THM, .. } := D.core4
   let { FRAG_EXTEND_0, FRAG_EXTEND_ADD, FRAG_EXTEND_CMUL, FRAG_EXTEND_OF, FRAG_SUPPORT_0,
         FRAG_SUPPORT_ADD, FRAG_SUPPORT_CMUL, FRAG_SUPPORT_EQ_EMPTY, FRAG_SUPPORT_NEG,
         FRAG_SUPPORT_OF, FRAG_SUPPORT_SUB, FRAG_SUPPORT_SUM, MONOIDAL_FRAG_ADD, NEUTRAL_FRAG_ADD,
@@ -689,10 +687,7 @@ def setupSCH [HolBase] (D : HomologyDeps) (BSFC : SFC) : ExceptT String IO SCH :
    r"!p (top:A topology) s t c.
         t SUBSET s /\ singular_chain (p,subtopology top t) c
         ==> singular_chain (p,subtopology top s) c"
-   (REPEAT GEN_TAC THEN DISCH_THEN (CONJUNCTS_THEN2 ASSUME_TAC MP_TAC) THEN
-    REWRITE_TAC [singular_chain] THEN
-    MATCH_MP_TAC (← REWRITE_RULE [IMP_CONJ_ALT] SUBSET_TRANS) THEN
-    REWRITE_TAC [SUBSET, IN] THEN ASM_MESON_TAC [SINGULAR_SIMPLEX_MONO])
+   (SMT_TAC [IN, SINGULAR_SIMPLEX_MONO, singular_chain])
 
   let SINGULAR_CHAIN_SUBTOPOLOGY ← prove
    r"!p (top:A topology) s c.
@@ -739,18 +734,13 @@ def setupSCH [HolBase] (D : HomologyDeps) (BSFC : SFC) : ExceptT String IO SCH :
   let SINGULAR_CHAIN_SUM ← prove
    r"!p (top:A topology) f k. (!c. c IN k ==> singular_chain (p,top) (f c))
              ==> singular_chain (p,top) (iterate frag_add k f)"
-   (REWRITE_TAC [singular_chain] THEN REPEAT STRIP_TAC THEN
-    W (MP_TAC o PART_MATCH lhand FRAG_SUPPORT_SUM o lhand o snd) THEN
-    MATCH_MP_TAC (← REWRITE_RULE [IMP_CONJ_ALT] SUBSET_TRANS) THEN
-    ASM_REWRITE_TAC [UNIONS_SUBSET, FORALL_IN_GSPEC])
+   (SMT_TAC [FRAG_SUPPORT_SUM, SUBSET_TRANS, UNIONS_SUBSET, singular_chain])
 
   let SINGULAR_CHAIN_EXTEND ← prove
    r"!p top (f:((num->real)->A)->((num->real)->B)frag) x.
         (!c. c IN frag_support x ==> singular_chain (p,top) (f c))
         ==> singular_chain (p,top) (frag_extend f x)"
-   (REPEAT STRIP_TAC THEN REWRITE_TAC [frag_extend] THEN
-    MATCH_MP_TAC SINGULAR_CHAIN_SUM THEN REPEAT STRIP_TAC THEN
-    ASM_SIMP_TAC [SINGULAR_CHAIN_CMUL])
+   (SMT_TAC [SINGULAR_CHAIN_CMUL, SINGULAR_CHAIN_SUM, frag_extend])
 
   /- ----------------------------------------------------------------------- -/
   /- Boundary homomorphism for singular chains.                              -/
@@ -782,15 +772,11 @@ def setupSCH [HolBase] (D : HomologyDeps) (BSFC : SFC) : ExceptT String IO SCH :
    r"!p (top:A topology) c.
         singular_chain (p + 1,top) c
         ==> singular_chain (p,top) (chain_boundary (p + 1) c)"
-   (REPEAT GEN_TAC THEN
-    DISCH_THEN (MP_TAC o MATCH_MP SINGULAR_CHAIN_BOUNDARY) THEN
-    REWRITE_TAC [ADD_SUB])
+   (SMT_TAC [SINGULAR_CHAIN_BOUNDARY])
 
   let CHAIN_BOUNDARY_0 ← prove
    r"!p. chain_boundary p frag_0 :((num->real)->A)frag = frag_0"
-   (GEN_TAC THEN REWRITE_TAC [chain_boundary] THEN
-    COND_CASES_TAC THEN ASM_REWRITE_TAC [] THEN
-    REWRITE_TAC [FRAG_EXTEND_0])
+   (SMT_TAC [FRAG_EXTEND_0, chain_boundary])
 
   let CHAIN_BOUNDARY_CMUL ← prove
    r"!p a c:((num->real)->A)frag.
@@ -1341,7 +1327,7 @@ def setupBDB [HolBase] (D : HomologyDeps) (BSSX : SSX) (BSFC : SFC) (BSCH : SCH)
   -- @@SCOPE BEGIN
   let { ARITH_RULE, ARITH_TAC, ASM_ARITH_TAC, ASM_MESON_TAC, MESON, MESON_TAC, SET_RULE,
         FRAG_MODULE, .. } := D
-  let { ADD_SUB, CONJ_ASSOC, EXISTS_PAIR_THM, EXTENSION, FINITE_NUMSEG, FINITE_PRODUCT_DEPENDENT,
+  let { CONJ_ASSOC, EXISTS_PAIR_THM, EXTENSION, FINITE_NUMSEG, FINITE_PRODUCT_DEPENDENT,
         FINITE_RESTRICT, FORALL_IN_GSPEC, FORALL_PAIR_THM, FUN_EQ_THM, IMP_IMP, IN,
         INTER_SUBSET, .. } := D.core1
   let { INT_MUL_LID, INT_MUL_LNEG, INT_NEG_NEG, INT_POW, INT_POW_ADD, IN_ELIM_PAIR_THM,
@@ -1445,9 +1431,7 @@ def setupBDB [HolBase] (D : HomologyDeps) (BSSX : SSX) (BSFC : SFC) (BSCH : SCH)
    r"!p (top:A topology) c.
         singular_chain (p + 1,top) c
         ==> chain_boundary p (chain_boundary (p + 1) c) = frag_0"
-   (REPEAT GEN_TAC THEN REWRITE_TAC [← ARITH_RULE (← q r"p + 2 = (p + 1) + 1")] THEN
-    DISCH_THEN (MP_TAC o MATCH_MP CHAIN_BOUNDARY_BOUNDARY) THEN
-    REWRITE_TAC [ADD_SUB])
+   (SMT_TAC [CHAIN_BOUNDARY_BOUNDARY])
 
   let SINGULAR_RELBOUNDARY_IMP_RELCYCLE ← prove
    r"!p s (top:A topology) c.
@@ -1521,7 +1505,7 @@ structure SMP where
 @[nospecialize]
 def setupSMP [HolBase] (D : HomologyDeps) (BSFC : SFC) (BSCH : SCH) : ExceptT String IO SMP := do
   -- @@SCOPE BEGIN
-  let { new_definition, ASM_MESON_TAC, MESON, MESON_TAC, SET_TAC, .. } := D
+  let { new_definition, ASM_MESON_TAC, MESON, SET_TAC, .. } := D
   let { CARTESIAN_PRODUCT_UNIV, EXTENSIONAL, FUN_EQ_THM, IMP_CONJ, IN, INTER_SUBSET, .. } :=
     D.core1
   let { IN_ELIM_THM, I_O_ID, .. } := D.core2
@@ -1655,7 +1639,7 @@ def setupSMP [HolBase] (D : HomologyDeps) (BSFC : SFC) (BSCH : SCH) : ExceptT St
     REWRITE_TAC [singular_chain] THEN
     MATCH_MP_TAC FRAG_INDUCTION THEN
     SIMP_TAC [CHAIN_MAP_0, CHAIN_MAP_SUB, CHAIN_MAP_OF] THEN
-    MESON_TAC [SIMPLEX_MAP_EQ, IN])
+    SMT_TAC [SIMPLEX_MAP_EQ, IN])
 
   let CHAIN_MAP_ID_GEN ← prove
    r"!p f top (c:((num->real)->A)frag).
@@ -1666,7 +1650,7 @@ def setupSMP [HolBase] (D : HomologyDeps) (BSFC : SFC) (BSCH : SCH) : ExceptT St
     REWRITE_TAC [singular_chain] THEN
     MATCH_MP_TAC FRAG_INDUCTION THEN
     SIMP_TAC [CHAIN_MAP_0, CHAIN_MAP_SUB, CHAIN_MAP_OF] THEN
-    MESON_TAC [SIMPLEX_MAP_ID_GEN, IN])
+    SMT_TAC [SIMPLEX_MAP_ID_GEN, IN])
 
   let CHAIN_MAP_ID ← prove
    r"!p top (c:((num->real)->B)frag).
@@ -1818,7 +1802,7 @@ structure SNG where
 def setupSNG [HolBase] (D : HomologyDeps) (BSFC : SFC) (BSCH : SCH) (BMSR : MSR) (BRBD : RBD) :
     ExceptT String IO SNG := do
   -- @@SCOPE BEGIN
-  let { ASM_ARITH_TAC, ASM_MESON_TAC, MESON_TAC, METIS_TAC, SET_RULE, FRAG_MODULE,
+  let { ASM_ARITH_TAC, ASM_MESON_TAC, MESON_TAC, SET_RULE, FRAG_MODULE,
         NUM_REDUCE_CONV, .. } := D
   let { ADD_EQ_0, ADD_SUB, CARTESIAN_PRODUCT_UNIV, DISJ_ASSOC, EQ_TRANS, EXTENSIONAL_EQ,
         FORALL_IN_IMAGE, IMP_CONJ, IN, INTER_SUBSET, INTER_UNIV, .. } := D.core1
@@ -1971,7 +1955,7 @@ def setupSNG [HolBase] (D : HomologyDeps) (BSFC : SFC) (BSCH : SCH) (BMSR : MSR)
       topspace top = {a} /\ 1 <= p
       ==> (singular_relboundary (p,top,{}) c <=>
            singular_relcycle (p,top,{}) c)"
-   (METIS_TAC [LE_1, SINGULAR_CYCLE_SING, SINGULAR_BOUNDARY_SING])
+   (SMT_TAC [LE_1, SINGULAR_CYCLE_SING, SINGULAR_BOUNDARY_SING])
 
   return { SINGULAR_SIMPLEX_SING, SINGULAR_CHAIN_SING, CHAIN_BOUNDARY_OF_SING,
            SINGULAR_CYCLE_SING, SINGULAR_BOUNDARY_SING, SINGULAR_BOUNDARY_EQ_CYCLE_SING }
@@ -3577,7 +3561,7 @@ def setupCHS [HolBase] (D : HomologyDeps) (BSSX : SSX) (BSCH : SCH) (BBDB : BDB)
         REPEAT BINOP_TAC THEN REWRITE_TAC [CHAIN_MAP_OF] THENL
          [REWRITE_TAC [← GSYM CHAIN_MAP_OF] THEN CONV_TAC SYM_CONV THEN
           MATCH_MP_TAC NATURALITY_SIMPLICIAL_SUBDIVISION THEN
-          REWRITE_TAC [SIMPLICIAL_CHAIN_OF] THEN ASM_MESON_TAC [],
+          REWRITE_TAC [SIMPLICIAL_CHAIN_OF] THEN ASM_SMT_TAC [],
           REWRITE_TAC [ADD1] THEN FIRST_X_ASSUM (MP_TAC o SPEC (← q r"r:num") o
              GEN_REWRITE_RULE id [SWAP_FORALL_THM]) THEN
           DISCH_THEN (fun th =>
@@ -3775,7 +3759,7 @@ def setupCHG [HolBase] (D : HomologyDeps) (BSFC : SFC) (BSCH : SCH) (BMSR : MSR)
       ==> frag_sub (frag_sub a b) c = frag_sub (frag_sub x y) z")) THEN
     CONJ_TAC THENL
      [REWRITE_TAC [← GSYM CHAIN_MAP_OF] THEN
-      MATCH_MP_TAC SINGULAR_SIMPLEX_CHAIN_MAP_I THEN ASM_MESON_TAC [],
+      MATCH_MP_TAC SINGULAR_SIMPLEX_CHAIN_MAP_I THEN ASM_SMT_TAC [],
       REWRITE_TAC [← GSYM CHAIN_MAP_SUB, singular_subdivision]] THEN
     REWRITE_TAC [FRAG_EXTEND_OF, CHAIN_MAP_SUB] THEN AP_TERM_TAC THEN
     REWRITE_TAC [chain_boundary] THEN
@@ -3885,7 +3869,7 @@ def setupCHG [HolBase] (D : HomologyDeps) (BSFC : SFC) (BSCH : SCH) (BMSR : MSR)
      STRIP_ASSUME_TAC CHAIN_HOMOTOPIC_SINGULAR_SUBDIVISION THEN
     EXISTS_TAC (← q r"(k:num->((num->real)->A)frag->((num->real)->A)frag) p") THEN
     EXISTS_TAC (← q r"(k:num->((num->real)->A)frag->((num->real)->A)frag) (p - 1)") THEN
-    ASM_REWRITE_TAC [] THEN ASM_MESON_TAC [SUB_ADD, LE_1])
+    ASM_REWRITE_TAC [] THEN ASM_SMT_TAC [SUB_ADD, LE_1])
 
   return { CHAIN_HOMOTOPIC_SINGULAR_SUBDIVISION, HOMOLOGOUS_REL_SINGULAR_SUBDIVISION }
 
@@ -4142,7 +4126,7 @@ def setupSIS [HolBase] (D : HomologyDeps) (BSSX : SSX) (BSFC : SFC) (BSCH : SCH)
         MP_TAC (← ASSUME (← q r"x IN standard_simplex p")) THEN
         REWRITE_TAC [IN_ELIM_THM, standard_simplex] THEN STRIP_TAC THEN
         X_GEN_TAC (← q r"i:num") THEN
-        ASM_CASES_TAC (← q r"p:num < i") THENL [ASM_MESON_TAC [], ALL_TAC] THEN
+        ASM_CASES_TAC (← q r"p:num < i") THENL [ASM_SMT_TAC [], ALL_TAC] THEN
         RULE_ASSUM_TAC (REWRITE_RULE [NOT_LT]) THEN
         ASM_CASES_TAC (← q r"(v:num->real->bool) i = UNIV") THEN
         ASM_REWRITE_TAC [IN_UNIV] THEN FIRST_X_ASSUM MATCH_MP_TAC THEN
@@ -4188,7 +4172,7 @@ def setupSIS [HolBase] (D : HomologyDeps) (BSSX : SSX) (BSFC : SFC) (BSCH : SCH)
         FIRST_X_ASSUM (MP_TAC o GEN_REWRITE_RULE id [← GSYM MEMBER_NOT_EMPTY])] THEN
       DISCH_THEN (X_CHOOSE_THEN (← q r"x:num->real") STRIP_ASSUME_TAC) THEN
       SUBGOAL_THEN (← q r"x IN standard_simplex p") ASSUME_TAC THENL
-       [ASM SET_TAC [], ALL_TAC] THEN
+       [ASM_SMT_TAC [], ALL_TAC] THEN
       FIRST_X_ASSUM (MP_TAC o GEN_REWRITE_RULE RAND_CONV [UNIONS_IMAGE]) THEN
       GEN_REWRITE_TAC LAND_CONV [SUBSET] THEN
       DISCH_THEN (MP_TAC o SPEC (← q r"x:num->real")) THEN
@@ -4352,7 +4336,7 @@ def setupSIS [HolBase] (D : HomologyDeps) (BSSX : SSX) (BSFC : SFC) (BSCH : SCH)
           GEN_TAC THEN STRIP_TAC THEN
           ASM_SIMP_TAC [SIMPLICIAL_CHAIN_SIMPLICIAL_SUBDIVISION] THEN
           REWRITE_TAC [real_pow] THEN
-          MATCH_MP_TAC SIMPLICIAL_SUBDIVISION_SHRINKS THEN ASM_MESON_TAC []],
+          MATCH_MP_TAC SIMPLICIAL_SUBDIVISION_SHRINKS THEN ASM_SMT_TAC []],
         DISCH_THEN (MP_TAC o SPEC (← q r"m:num"))] THEN
       DISCH_THEN (CONJUNCTS_THEN2 MP_TAC ASSUME_TAC) THEN
       REWRITE_TAC [simplicial_chain] THEN
@@ -4541,7 +4525,7 @@ def setupEXC [HolBase] (D : HomologyDeps) (BSFC : SFC) (BSCH : SCH) (BMSR : MSR)
           ASM_SIMP_TAC [SINGULAR_CHAIN_SINGULAR_SUBDIVISION],
           DISCH_THEN SUBST1_TAC] THEN
         ASM_SIMP_TAC [SINGULAR_CHAIN_SINGULAR_SUBDIVISION],
-        REWRITE_TAC [SINGULAR_CHAIN_SUBTOPOLOGY] THEN ASM SET_TAC []],
+        REWRITE_TAC [SINGULAR_CHAIN_SUBTOPOLOGY] THEN ASM_SMT_TAC []],
       FIRST_X_ASSUM (SUBST1_TAC o MATCH_MP (← FRAG_MODULE
          (← q r"c' = frag_add d e ==> d = frag_sub c' e"))) THEN
       GEN_REWRITE_TAC LAND_CONV [← FRAG_MODULE (← q r"x = frag_sub x frag_0")] THEN
@@ -4577,7 +4561,7 @@ structure HIV where
 def setupHIV [HolBase] (D : HomologyDeps) (BSSX : SSX) (BSFC : SFC) (BSCH : SCH) (BMSR : MSR)
     (BRBD : RBD) (BHMR : HMR) (BSMP : SMP) (BSSC : SSC) : ExceptT String IO HIV := do
   -- @@SCOPE BEGIN
-  let { ARITH_RULE, ARITH_TAC, ASM_ARITH_TAC, ASM_MESON_TAC, MESON, REAL_ARITH, REAL_ARITH_TAC,
+  let { ARITH_RULE, ARITH_TAC, ASM_ARITH_TAC, MESON, REAL_ARITH, REAL_ARITH_TAC,
         SET_RULE, SET_TAC, FRAG_MODULE, INT_REDUCE_CONV, NUM_REDUCE_CONV, REAL_RAT_REDUCE_CONV,
         .. } := D
   let { ADD1, ADD_SUB, COND_RAND, COND_RATOR, CONJ_ASSOC, DISJOINT, EMPTY_GSPEC, EQ_ADD_RCANCEL,
@@ -4974,7 +4958,7 @@ def setupHIV [HolBase] (D : HomologyDeps) (BSSX : SSX) (BSFC : SFC) (BSCH : SCH)
         UNDISCH_TAC (← q r"x IN standard_simplex q") THEN
         SIMP_TAC [standard_simplex, IN_ELIM_THM] THEN STRIP_TAC THEN
         GEN_REWRITE_TAC id [FUN_EQ_THM] THEN REWRITE_TAC [← GSYM NOT_LT] THEN
-        ASM_MESON_TAC [],
+        ASM_SMT_TAC [],
         REWRITE_TAC [← GSYM FRAG_CMUL_SUM] THEN AP_TERM_TAC THEN
         MATCH_MP_TAC (← MATCH_MP ITERATE_EQ MONOIDAL_FRAG_ADD) THEN
         X_GEN_TAC (← q r"i:num") THEN REWRITE_TAC [o_THM, IN_ELIM_THM] THEN
@@ -5725,10 +5709,7 @@ def setupHIN [HolBase] (D : HomologyDeps) (BMSR : MSR) (BRBD : RBD) (BHMR : HMR)
         ==> group_homomorphism
              (relcycle_group (p,top,s),relcycle_group (p,top',t))
              (chain_map p f)"
-   (REPEAT STRIP_TAC THEN REWRITE_TAC [group_homomorphism, RELCYCLE_GROUP] THEN
-    REWRITE_TAC [CHAIN_MAP_0, CHAIN_MAP_NEG, CHAIN_MAP_ADD] THEN
-    REWRITE_TAC [SUBSET, FORALL_IN_IMAGE, IN] THEN
-    ASM_MESON_TAC [SINGULAR_RELCYCLE_CHAIN_MAP])
+   (REPEAT STRIP_TAC THEN REWRITE_TAC [group_homomorphism, RELCYCLE_GROUP] THEN REWRITE_TAC [CHAIN_MAP_0, CHAIN_MAP_NEG, CHAIN_MAP_ADD] THEN REWRITE_TAC [SUBSET, FORALL_IN_IMAGE, IN] THEN ASM_MESON_TAC [SINGULAR_RELCYCLE_CHAIN_MAP])
 
   let (HOM_INDUCED_DEFAULT, GROUP_HOMOMORPHISM_HOM_INDUCED, HOM_INDUCED_CHAIN_MAP_GEN,
        HOM_INDUCED_RESTRICT, HOM_INDUCED, HOM_INDUCED_TRIVIAL) ← do
@@ -5982,7 +5963,7 @@ def setupHIF [HolBase] (D : HomologyDeps) (BMSR : MSR) (BHMR : HMR) (BBDB : BDB)
      [BINOP_TAC THENL [ASM_MESON_TAC [CONTINUOUS_MAP_EQ], ASM SET_TAC []],
       ALL_TAC] THEN
     REWRITE_TAC [← TAUT (← q r"(p <=> q) <=> ~p /\ ~q \/ p /\ q")] THEN STRIP_TAC THENL
-     [ASM_MESON_TAC [HOM_INDUCED_DEFAULT], ALL_TAC] THEN
+     [ASM_SMT_TAC [HOM_INDUCED_DEFAULT], ALL_TAC] THEN
     UNDISCH_TAC
      (← q r"c IN group_carrier (relative_homology_group (&p,top,s:A->bool))") THEN
     SPEC_TAC (← q r"c:((num->real)->A)frag->bool", ← q r"c:((num->real)->A)frag->bool") THEN
@@ -6043,9 +6024,7 @@ def setupHIF [HolBase] (D : HomologyDeps) (BMSR : MSR) (BHMR : HMR) (BBDB : BDB)
    r"!p top (s:A->bool) c.
         c IN group_carrier (relative_homology_group (p,top,s))
         ==> hom_induced p (top,s) (top,s) (\x. x) c = c"
-   (REPEAT STRIP_TAC THEN
-    MATCH_MP_TAC HOM_INDUCED_ID_GEN THEN
-    ASM_SIMP_TAC [CONTINUOUS_MAP_ID])
+   (SMT_TAC [CONTINUOUS_MAP_ID, HOM_INDUCED_ID_GEN])
 
   let HOM_INDUCED_COMPOSE ← prove
    r"!p top s top' t top'' u (f:A->B) (g:B->C).
@@ -6663,7 +6642,7 @@ def setupHXA [HolBase] (D : HomologyDeps) (BSCH : SCH) (BMSR : MSR) (BRBD : RBD)
        [← q r"c1:((num->real)->A)frag", ← q r"c2:((num->real)->A)frag"] THEN
       ASM_REWRITE_TAC [] THEN
       MATCH_MP_TAC (← TAUT (← q r"p /\ (p ==> q) ==> p /\ q")) THEN CONJ_TAC THENL
-       [ASM_MESON_TAC [SINGULAR_CHAIN_SUB], DISCH_TAC] THEN
+       [ASM_SMT_TAC [SINGULAR_CHAIN_SUB], DISCH_TAC] THEN
       SUBGOAL_THEN
        (← q r"singular_chain (p,subtopology top (s DIFF u:A->bool)) c2 /\
         singular_chain (p,subtopology top t) c2")
@@ -6672,10 +6651,10 @@ def setupHXA [HolBase] (D : HomologyDeps) (BSCH : SCH) (BMSR : MSR) (BRBD : RBD)
          [FIRST_X_ASSUM (SUBST1_TAC o MATCH_MP (← FRAG_MODULE
            (← q r"c1 = frag_add c c2 ==> c2 = frag_sub c1 c"))) THEN
           MATCH_MP_TAC SINGULAR_CHAIN_SUB THEN ASM_REWRITE_TAC [] THEN
-          ASM_MESON_TAC [SINGULAR_CHAIN_BOUNDARY, ADD_SUB],
+          ASM_SMT_TAC [SINGULAR_CHAIN_BOUNDARY, ADD_SUB],
           EXPAND_TAC "c2" THEN
           REPEAT (MATCH_MP_TAC SINGULAR_CHAIN_SUB THEN CONJ_TAC) THEN
-          ASM_MESON_TAC [SINGULAR_CHAIN_BOUNDARY, ADD_SUB]],
+          ASM_SMT_TAC [SINGULAR_CHAIN_BOUNDARY, ADD_SUB]],
         REWRITE_TAC [SINGULAR_CHAIN_SUBTOPOLOGY] THEN ASM SET_TAC []]])
 
   return { HOMOLOGY_EXCISION_AXIOM }
@@ -6877,7 +6856,7 @@ def setupHAD [HolBase] (D : HomologyDeps) (BSCH : SCH) (BMSR : MSR) (BRBD : RBD)
     (BSMP : SMP) (BHGP : HGP) (BHIN : HIN) (BHIF : HIF) (BHCS : HCS) :
     ExceptT String IO HAD := do
   -- @@SCOPE BEGIN
-  let { ASM_MESON_TAC, INT_ARITH, MESON, MESON_TAC, SET_RULE, SET_TAC, FRAG_MODULE, .. } := D
+  let { INT_ARITH, MESON, MESON_TAC, SET_RULE, SET_TAC, FRAG_MODULE, .. } := D
   let { CONTRAPOS_THM, DIFF_UNIONS_PAIRWISE_DISJOINT, EMPTY_GSPEC, EMPTY_SUBSET, EQ_TRANS, ETA_AX,
         EXISTS_IN_IMAGE, EXTENSION, EXTENSIONAL, FINITE_INDUCT_STRONG, FINITE_SUBSET,
         FORALL_IN_GSPEC, FORALL_IN_IMAGE, FORALL_IN_INSERT, FUN_EQ_THM, FUN_IN_IMAGE,
@@ -7038,7 +7017,7 @@ def setupHAD [HolBase] (D : HomologyDeps) (BSCH : SCH) (BMSR : MSR) (BRBD : RBD)
         ASM_SIMP_TAC [HOM_INDUCED_CHAIN_MAP, CONTINUOUS_MAP_ID,
           CONTINUOUS_MAP_FROM_SUBTOPOLOGY, IMAGE_CLAUSES, EMPTY_SUBSET] THEN
         AP_TERM_TAC THEN MATCH_MP_TAC CHAIN_MAP_ID THEN
-        ASM_MESON_TAC [SINGULAR_CYCLE],
+        ASM_SMT_TAC [SINGULAR_CYCLE],
         ALL_TAC] THEN
       TRANS_TAC EQ_TRANS
        (← q r"iterate (group_add (homology_group (&p,top:A topology)))
@@ -7080,7 +7059,7 @@ def setupHAD [HolBase] (D : HomologyDeps) (BSCH : SCH) (BMSR : MSR) (BRBD : RBD)
         ONCE_REWRITE_TAC [SIMPLE_IMAGE_GEN] THEN REWRITE_TAC [ETA_AX] THEN
         CONJ_TAC THEN MATCH_MP_TAC FUN_IN_IMAGE THEN
         REWRITE_TAC [IN_ELIM_THM] THEN
-        ASM_MESON_TAC [SINGULAR_CYCLE, SINGULAR_CHAIN_SUBTOPOLOGY,
+        ASM_SMT_TAC [SINGULAR_CYCLE, SINGULAR_CHAIN_SUBTOPOLOGY,
                        SINGULAR_RELCYCLE_SUM],
         DISCH_THEN SUBST1_TAC] THEN
       REWRITE_TAC [relative_homology_group] THEN
@@ -7091,7 +7070,7 @@ def setupHAD [HolBase] (D : HomologyDeps) (BSCH : SCH) (BMSR : MSR) (BRBD : RBD)
       REWRITE_TAC [NORMAL_SUBGROUP_SINGULAR_RELBOUNDARY_RELCYCLE] THEN
       ANTS_TAC THENL
        [REWRITE_TAC [RELCYCLE_GROUP] THEN REWRITE_TAC [IN] THEN
-        ASM_MESON_TAC [SINGULAR_CYCLE, SINGULAR_CHAIN_SUBTOPOLOGY,
+        ASM_SMT_TAC [SINGULAR_CYCLE, SINGULAR_CHAIN_SUBTOPOLOGY,
                        SINGULAR_RELCYCLE_SUM],
         DISCH_THEN SUBST1_TAC THEN REWRITE_TAC [RELCYCLE_GROUP]],
       ALL_TAC] THEN
@@ -7148,13 +7127,13 @@ def setupHAD [HolBase] (D : HomologyDeps) (BSCH : SCH) (BMSR : MSR) (BRBD : RBD)
       GEN_REWRITE_TAC LAND_CONV [FUN_EQ_THM] THEN
       MATCH_MP_TAC MONO_FORALL THEN X_GEN_TAC (← q r"s:A->bool") THEN
       ASM_CASES_TAC (← q r"(s:A->bool) IN u") THEN ASM_REWRITE_TAC [RESTRICTION] THEN
-      ASM_MESON_TAC []] THEN
+      ASM_SMT_TAC []] THEN
     REPEAT CONJ_TAC THENL
      [REWRITE_TAC [← SET_RULE (← q r"p /\ ~q <=> ~(p ==> q)")] THEN
       SIMP_TAC [RESTRICTION] THEN MATCH_MP_TAC FINITE_SUBSET THEN EXISTS_TAC
        (← q r"{s:A->bool | s IN u /\ ~(w s:((num->real)->A)frag = frag_0)}") THEN
       ASM_REWRITE_TAC [SUBSET, IN_ELIM_THM] THEN MESON_TAC [CHAIN_BOUNDARY_0],
-      ASM_MESON_TAC [SINGULAR_CYCLE],
+      ASM_SMT_TAC [SINGULAR_CYCLE],
       ALL_TAC] THEN
     FIRST_X_ASSUM (fun th => tactic_of do
       pure (GEN_REWRITE_TAC RAND_CONV [← SYM th])) THEN
@@ -7545,9 +7524,7 @@ def setupHBP [HolBase] (D : HomologyDeps) (BHGP : HGP) (BHIN : HIN) (BHIF : HIF)
         ==> hom_induced p (top,{}) (top'',{}) (g o f) =
             hom_induced p (top',{}) (top'',{}) g o
             hom_induced p (top,{}) (top',{}) f"
-   (REWRITE_TAC [homology_group] THEN REPEAT STRIP_TAC THEN
-    MATCH_MP_TAC HOM_INDUCED_COMPOSE THEN
-    ASM_REWRITE_TAC [IMAGE_CLAUSES, EMPTY_SUBSET])
+   (SMT_TAC [HOM_INDUCED_COMPOSE, IMAGE_CLAUSES])
 
   let HOMOLOGY_HOMOTOPY_EMPTY ← prove
    r"!p (top:A topology) (top':B topology) f g.
@@ -7775,7 +7752,7 @@ def setupHTR [HolBase] (D : HomologyDeps) (BHGP : HGP) (BHIN : HIN) (BHIF : HIF)
      [RULE_ASSUM_TAC (REWRITE_RULE [continuous_map]) THEN ASM SET_TAC [],
       CONJ_TAC THEN MATCH_MP_TAC HOMOTOPIC_WITH_EQUAL THEN
       ASM_SIMP_TAC [o_THM, SUBSET, FORALL_IN_IMAGE, I_THM, IN_INTER] THEN
-      ASM_MESON_TAC [CONTINUOUS_MAP_COMPOSE]])
+      ASM_SMT_TAC [CONTINUOUS_MAP_COMPOSE]])
 
   let HOMEOMORPHIC_MAP_RELATIVE_HOMOLOGY_GROUP_ISOMORPHISM ← prove
    r"!p top top' s t (f:A->B).
@@ -7935,7 +7912,7 @@ structure HPR where
 def setupHPR [HolBase] (D : HomologyDeps) (BHGP : HGP) (BHIF : HIF) (BHAX : HAX) (BHXA : HXA)
     (BHBP : HBP) (BHTR : HTR) : ExceptT String IO HPR := do
   -- @@SCOPE BEGIN
-  let { ASM_MESON_TAC, SET_RULE, SET_TAC, .. } := D
+  let { SET_RULE, SET_TAC, .. } := D
   let { CONJ_ASSOC, DIFF_EQ_EMPTY, EMPTY_SUBSET, EQ_IMP, ETA_AX, IMAGE_CLAUSES, IMP_CONJ, IMP_IMP,
         INTER_EMPTY, .. } := D.core1
   let { LEFT_FORALL_IMP_THM, LEFT_IMP_EXISTS_THM, MONO_EXISTS, .. } := D.core2
@@ -8024,10 +8001,10 @@ def setupHPR [HolBase] (D : HomologyDeps) (BHGP : HGP) (BHIF : HIF) (BHAX : HAX)
                  (subgroup_generated (homology_group(p,top)) k)") THEN
     CONJ_TAC THENL
      [ONCE_REWRITE_TAC [ISOMORPHIC_GROUP_SYM] THEN
-      REWRITE_TAC [isomorphic_group] THEN ASM_MESON_TAC [],
+      REWRITE_TAC [isomorphic_group] THEN ASM_SMT_TAC [],
       MATCH_MP_TAC ISOMORPHIC_GROUP_PROD_GROUPS THEN
       GEN_REWRITE_TAC LAND_CONV [ISOMORPHIC_GROUP_SYM] THEN
-      REWRITE_TAC [isomorphic_group] THEN ASM_MESON_TAC []])
+      REWRITE_TAC [isomorphic_group] THEN ASM_SMT_TAC []])
 
   let HOMOLOGY_ADDITIVITY_EXPLICIT ← prove
    r"!p top s t:A->bool.
@@ -8321,7 +8298,7 @@ structure HT2 where
 def setupHT2 [HolBase] (D : HomologyDeps) (BHGP : HGP) (BHBD : HBD) (BHIN : HIN) (BHIF : HIF)
     (BHEX : HEX) (BHAX : HAX) (BHRB : HRB) : ExceptT String IO HT2 := do
   -- @@SCOPE BEGIN
-  let { MESON, SET_RULE, SET_TAC, GROUP_RULE, .. } := D
+  let { SET_RULE, SET_TAC, GROUP_RULE, .. } := D
   let { EMPTY_SUBSET, EQ_TRANS, FORALL_IN_IMAGE, IMAGE_ID, .. } := D.core1
   let { IN_ELIM_THM, IN_IMAGE, MONO_EXISTS, .. } := D.core2
   let { SUBSET, SUBSET_ANTISYM, SUBSET_REFL, o_ASSOC, o_DEF, o_THM, .. } := D.core4
@@ -8375,7 +8352,7 @@ def setupHT2 [HolBase] (D : HomologyDeps) (BHGP : HGP) (BHBD : HBD) (BHIN : HIN)
         REWRITE_TAC [CONTINUOUS_MAP_ID, IMAGE_ID, EMPTY_SUBSET] THEN
         SIMP_TAC [SUBSET_REFL, CONTINUOUS_MAP_ID,
                   CONTINUOUS_MAP_FROM_SUBTOPOLOGY],
-        ONCE_REWRITE_TAC [o_THM] THEN MATCH_MP_TAC (← MESON [group_homomorphism]
+        ONCE_REWRITE_TAC [o_THM] THEN MATCH_MP_TAC (← SMT [group_homomorphism]
          (← q r"!G. group_homomorphism(G,H) f /\ x = group_id G
               ==> f x = group_id H")) THEN
         EXISTS_TAC (← q r"homology_group(p - &1,top:A topology)") THEN
@@ -8494,7 +8471,7 @@ structure HT3 where
 def setupHT3 [HolBase] (D : HomologyDeps) (BHGP : HGP) (BHBD : HBD) (BHIN : HIN) (BHIF : HIF)
     (BHEX : HEX) (BHAX : HAX) (BHTR : HTR) (BHRB : HRB) : ExceptT String IO HT3 := do
   -- @@SCOPE BEGIN
-  let { MESON, SET_RULE, GROUP_RULE, .. } := D
+  let { SET_RULE, GROUP_RULE, .. } := D
   let { EMPTY_SUBSET, EQ_TRANS, EXTENSION, FORALL_IN_IMAGE, IMAGE_ID, .. } := D.core1
   let { IN_ELIM_THM, IN_IMAGE, LEFT_IMP_EXISTS_THM, .. } := D.core2
   let { SUBSET, SUBSET_ANTISYM, SUBSET_REFL, o_DEF, o_THM, .. } := D.core4
@@ -8538,7 +8515,7 @@ def setupHT3 [HolBase] (D : HomologyDeps) (BHGP : HGP) (BHBD : HBD) (BHIN : HIN)
        [GEN_REWRITE_TAC BINOP_CONV [← GSYM o_THM] THEN AP_THM_TAC THEN
         ASM_SIMP_TAC [← GSYM HOM_INDUCED_COMPOSE, CONTINUOUS_MAP_FROM_SUBTOPOLOGY,
                       IMAGE_ID, SUBSET_REFL, CONTINUOUS_MAP_ID],
-        MATCH_MP_TAC (← MESON [group_homomorphism]
+        MATCH_MP_TAC (← SMT [group_homomorphism]
          (← q r"!G. group_homomorphism(G,H) f /\ x = group_id G
               ==> f x = group_id H")) THEN
         EXISTS_TAC
@@ -9387,7 +9364,7 @@ def setupHDR [HolBase] (D : HomologyDeps) (BHGP : HGP) (BHXA : HXA) (BHBP : HBP)
     MATCH_MP_TAC HOMOTOPY_EQUIVALENCE_RELATIVE_HOMOLOGY_GROUP_ISOMORPHISMS THEN
     ASM_REWRITE_TAC [] THEN MATCH_MP_TAC HOMOTOPIC_WITH_EQUAL THEN
     ASM_REWRITE_TAC [o_THM, I_DEF, IMAGE_ID, SUBSET_REFL, IMAGE_o] THEN
-    CONJ_TAC THENL [ASM SET_TAC [], ASM_MESON_TAC [CONTINUOUS_MAP_COMPOSE]])
+    CONJ_TAC THENL [ASM SET_TAC [], ASM_SMT_TAC [CONTINUOUS_MAP_COMPOSE]])
 
   let DEFORMATION_RETRACT_RELATIVE_HOMOLOGY_GROUP_ISOMORPHISMS ← prove
    r"!p top top' u v (r:A->A).
@@ -9692,10 +9669,10 @@ def setupHDF [HolBase] (D : HomologyDeps) (BHGP : HGP) (BHIN : HIN) (BHIF : HIF)
        (subgroup_generated (homology_group(p,subtopology top s)) k)") THEN
     CONJ_TAC THENL
      [ONCE_REWRITE_TAC [ISOMORPHIC_GROUP_SYM] THEN
-      REWRITE_TAC [isomorphic_group] THEN ASM_MESON_TAC [],
+      REWRITE_TAC [isomorphic_group] THEN ASM_SMT_TAC [],
       MATCH_MP_TAC ISOMORPHIC_GROUP_PROD_GROUPS THEN
       GEN_REWRITE_TAC LAND_CONV [ISOMORPHIC_GROUP_SYM] THEN
-      REWRITE_TAC [isomorphic_group] THEN ASM_MESON_TAC []])
+      REWRITE_TAC [isomorphic_group] THEN ASM_SMT_TAC []])
 
   let ISOMORPHIC_GROUP_HOMOLOGY_CONTRACTIBLE_SPACE_SUBTOPOLOGY ← prove
    r"(!top s:A->bool.
@@ -9962,7 +9939,7 @@ def setupHSP [HolBase] (D : HomologyDeps) (BHGP : HGP) (BHIN : HIN) (BHIF : HIF)
     (BHDR : HDR) : ExceptT String IO HSP := do
   -- @@SCOPE BEGIN
   let { ASM_MESON_TAC, ASM_REAL_ARITH_TAC, MESON, REAL_ARITH, REAL_ARITH_TAC, REAL_FIELD,
-        REAL_RING, SET_RULE, SET_TAC, REAL_RAT_REDUCE_CONV, let_CONV, .. } := D
+        REAL_RING, SET_RULE, REAL_RAT_REDUCE_CONV, let_CONV, .. } := D
   let { CARTESIAN_PRODUCT_UNIV, COND_RAND, COND_RATOR, CONJ_ASSOC, DELETE, EMPTY_SUBSET, EQ_IMP,
         ETA_AX, FINITE_EMPTY, FINITE_INSERT, FINITE_NUMSEG, FINITE_RESTRICT, FORALL_IN_IMAGE,
         FORALL_PAIR_THM, FUN_EQ_THM, IMAGE_ID, IMAGE_o, IMP_CONJ_ALT, IMP_IMP, INSERT_SUBSET,
@@ -10109,7 +10086,7 @@ def setupHSP [HolBase] (D : HomologyDeps) (BHGP : HGP) (BHIN : HIN) (BHIF : HIF)
       ASM_CASES_TAC (← q r"(x:num->real) k pow 2 = &1") THEN
       ASM_SIMP_TAC [REAL_DIV_REFL, REAL_MUL_LID, SQRT_EQ_0, REAL_SUB_0] THEN
       ASM_CASES_TAC (← q r"k IN 1..n+1") THENL
-       [ALL_TAC, ASM_MESON_TAC [← REAL_ARITH (← q r"~(&0 pow 2 = &1)")]] THEN
+       [ALL_TAC, ASM_SMT_TAC [← REAL_ARITH (← q r"~(&0 pow 2 = &1)")]] THEN
       MATCH_MP_TAC (← REAL_RING (← q r"x = &0 ==> a * x = x")) THEN
       ASM_CASES_TAC (← q r"i IN 1..n+1") THEN ASM_SIMP_TAC [] THEN
       REWRITE_TAC [← MESON [REAL_LT_POW_2] (← q r"x = &0 <=> ~(&0 < x pow 2)")] THEN
@@ -10146,12 +10123,12 @@ def setupHSP [HolBase] (D : HomologyDeps) (BHGP : HGP) (BHIN : HIN) (BHIF : HIF)
         ASM_CASES_TAC (← q r"~(&0 <= (x:num->real) k)") THENL
          [ALL_TAC, ASM_REAL_ARITH_TAC] THEN
         SUBGOAL_THEN (← q r"k IN 1..n+1") ASSUME_TAC THENL
-         [ASM_MESON_TAC [REAL_LE_REFL], ALL_TAC] THEN
+         [ASM_SMT_TAC [REAL_LE_REFL], ALL_TAC] THEN
         EXPAND_TAC "h" THEN REWRITE_TAC [] THEN
         ABBREV_TAC (← q r"y = max ((x:num->real) k) (--t)") THEN
         CONV_TAC (ONCE_DEPTH_CONV let_CONV) THEN
         ASM_SIMP_TAC [REAL_MUL_RZERO] THEN
-        CONJ_TAC THENL [ALL_TAC, ASM_MESON_TAC []] THEN
+        CONJ_TAC THENL [ALL_TAC, ASM_SMT_TAC []] THEN
         REWRITE_TAC [COND_RAND, COND_RATOR, REAL_POW_MUL] THEN
         SIMP_TAC [SUM_CASES, FINITE_NUMSEG, SUM_LMUL, FINITE_RESTRICT] THEN
         ASM_SIMP_TAC [← SET_RULE (← q r"k IN s ==> {x | x IN s /\ x = k} = {k}")] THEN
@@ -10290,7 +10267,7 @@ def setupHSP [HolBase] (D : HomologyDeps) (BHGP : HGP) (BHIN : HIN) (BHIF : HIF)
       W (MP_TAC o PART_MATCH (lhand o rand) HOMOTOPIC_WITH o snd) THEN
       ANTS_TAC THENL
        [REWRITE_TAC [TOPSPACE_SUBTOPOLOGY, SUBSET, FORALL_IN_IMAGE] THEN
-        SET_TAC [],
+        SMT_TAC [],
         DISCH_THEN SUBST1_TAC] THEN
       EXISTS_TAC (← q r"h:real#(num->real)->(num->real)")] THEN
     REWRITE_TAC [o_THM, I_THM, TOPSPACE_SUBTOPOLOGY, IN_INTER] THEN
@@ -10505,7 +10482,7 @@ def setupHHM [HolBase] (D : HomologyDeps) (BHGP : HGP) (BHIN : HIN) (BHIF : HIF)
       REWRITE_TAC [← ARITH_RULE (← q r"SUC(n + 1) = n + 2"), IN_INSERT] THEN
       REWRITE_TAC [← REAL_ARITH (← q r"x >= &0 /\ x = &0 <=> x = &0"), IN_NUMSEG] THEN
       ASM_CASES_TAC (← q r"(x:num->real)(n + 2) = &0") THENL
-       [ALL_TAC, ASM_MESON_TAC [← ARITH_RULE (← q r"~(n + 2 <= n + 1)")]] THEN
+       [ALL_TAC, ASM_SMT_TAC [← ARITH_RULE (← q r"~(n + 2 <= n + 1)")]] THEN
       ASM_REWRITE_TAC [] THEN CONV_TAC REAL_RAT_REDUCE_CONV THEN
       REWRITE_TAC [REAL_ADD_RID] THEN ASM_MESON_TAC [],
       ALL_TAC] THEN
@@ -11091,7 +11068,7 @@ def setupHRF [HolBase] (D : HomologyDeps) (BHGP : HGP) (BHIN : HIN) (BHIF : HIF)
     (BHTR : HTR) (BHPR : HPR) (BHRD : HRD) (BHNS : HNS) (BHBR : HBR) :
     ExceptT String IO HRF := do
   -- @@SCOPE BEGIN
-  let { INTEGER_RULE, MESON, MESON_TAC, REAL_RING, SET_RULE, SET_TAC, GROUP_RULE,
+  let { INTEGER_RULE, MESON_TAC, REAL_RING, SET_RULE, SET_TAC, GROUP_RULE,
         REAL_RAT_REDUCE_CONV, .. } := D
   let { ADD1, ADD_CLAUSES, CARTESIAN_PRODUCT_UNIV, CONJ_ASSOC, EMPTY_SUBSET, EQ_IMP, EQ_SYM_EQ,
         ETA_AX, EXISTS_PAIR_THM, FINITE_EMPTY, FINITE_INSERT, FORALL_IN_IMAGE, FUN_EQ_THM,
@@ -11157,7 +11134,7 @@ def setupHRF [HolBase] (D : HomologyDeps) (BHGP : HGP) (BHIN : HIN) (BHIF : HIF)
       SIMP_TAC [CONTINUOUS_MAP_FROM_SUBTOPOLOGY, CONTINUOUS_MAP_ID] THEN
       DISCH_THEN (SUBST1_TAC o SYM) THEN REWRITE_TAC [o_DEF],
       REWRITE_TAC [o_THM] THEN MATCH_MP_TAC
-       (← MESON [← REWRITE_RULE [group_homomorphism]
+       (← SMT [← REWRITE_RULE [group_homomorphism]
               GROUP_HOMOMORPHISM_HOM_INDUCED_REDUCED]
         (← q r"a = group_id(reduced_homology_group(p,top))
          ==> hom_induced p (top,{}) (top',{}) f a =
@@ -11326,7 +11303,7 @@ def setupHRF [HolBase] (D : HomologyDeps) (BHGP : HGP) (BHIN : HIN) (BHIF : HIF)
         EXISTS_TAC (← q r"(\w. p):1->num->real") THEN
         SIMP_TAC [TOPSPACE_SUBTOPOLOGY, IN_INTER, IN_SING] THEN
         REWRITE_TAC [CONTINUOUS_MAP_CONST, TOPSPACE_SUBTOPOLOGY] THEN
-        REWRITE_TAC [TOPSPACE_DISCRETE_TOPOLOGY, IN_SING] THEN ASM SET_TAC [],
+        REWRITE_TAC [TOPSPACE_DISCRETE_TOPOLOGY, IN_SING] THEN ASM_SMT_TAC [],
         REWRITE_TAC [GROUP_MONOMORPHISM_ALT]] THEN
       DISCH_THEN (MP_TAC o SPEC
        (← q r"group_mul (homology_group (&0,subtopology (nsphere 0) {p})) d e") o
@@ -11422,7 +11399,7 @@ def setupHBO [HolBase] (D : HomologyDeps) (BHGP : HGP) (BHBD : HBD) (BHIN : HIN)
     (BHT3 : HT3) (BHRD : HRD) (BHRX : HRX) (BHSP : HSP) (BHHM : HHM) (BHNS : HNS)
     (BHBR : HBR) : ExceptT String IO HBO := do
   -- @@SCOPE BEGIN
-  let { ARITH_RULE, ARITH_TAC, ASM_MESON_TAC, INT_ARITH, INTEGER_RULE, MESON, REAL_ARITH,
+  let { ARITH_RULE, ARITH_TAC, INT_ARITH, INTEGER_RULE, MESON, REAL_ARITH,
         REAL_ARITH_TAC, SET_RULE, SET_TAC, GROUP_RULE, NUM_REDUCE_CONV, REAL_RAT_REDUCE_CONV,
         GEN_SIMPLIFY_CONV, TOP_DEPTH_SQCONV, basic_ss, .. } := D
   let { CARTESIAN_PRODUCT_UNIV, COND_ID, COND_RAND, COND_RATOR, CONJ_ASSOC, EMPTY_SUBSET, EQ_IMP,
@@ -11565,7 +11542,7 @@ def setupHBO [HolBase] (D : HomologyDeps) (BHGP : HGP) (BHBD : HBD) (BHIN : HIN)
           ==> (!y. y IN t ==> g(g' y) = y) /\
              IMAGE g s SUBSET t /\ IMAGE g' t SUBSET s
           ==> IMAGE g s = t"))) THEN
-        RULE_ASSUM_TAC (REWRITE_RULE [group_homomorphism]) THEN ASM SET_TAC []],
+        RULE_ASSUM_TAC (REWRITE_RULE [group_homomorphism]) THEN ASM_SMT_TAC []],
       ALL_TAC] THEN
     SUBGOAL_THEN
      (← q r"?zn. zn IN group_carrier(relative_homology_group(&n,usphere n,equator n)) /\
@@ -11596,7 +11573,7 @@ def setupHBO [HolBase] (D : HomologyDeps) (BHGP : HGP) (BHBD : HBD) (BHIN : HIN)
           ==> (!y. y IN t ==> g(g' y) = y) /\
              IMAGE g s SUBSET t /\ IMAGE g' t SUBSET s
           ==> IMAGE g s = t"))) THEN
-        RULE_ASSUM_TAC (REWRITE_RULE [group_homomorphism]) THEN ASM SET_TAC []],
+        RULE_ASSUM_TAC (REWRITE_RULE [group_homomorphism]) THEN ASM_SMT_TAC []],
       ALL_TAC] THEN
     MAP_EVERY ABBREV_TAC
      [← q r"wp = hom_induced (&n) (lsphere n,equator n) (nsphere n,upper n)
@@ -11773,7 +11750,7 @@ def setupHBO [HolBase] (D : HomologyDeps) (BHGP : HGP) (BHBD : HBD) (BHIN : HIN)
                               up un") THEN
     SUBGOAL_THEN
      (← q r"u IN group_carrier (relative_homology_group (&n,nsphere n,equator n))")
-    ASSUME_TAC THENL [ASM_MESON_TAC [GROUP_DIV], ALL_TAC] THEN
+    ASSUME_TAC THENL [ASM_SMT_TAC [GROUP_DIV], ALL_TAC] THEN
     MP_TAC (← ISPECL
      [← q r"relative_homology_group (&n,nsphere n,equator n)",
       ← q r"u:((num->real)->num->real)frag->bool",
@@ -12042,7 +12019,7 @@ def setupHBO [HolBase] (D : HomologyDeps) (BHGP : HGP) (BHBD : HBD) (BHIN : HIN)
           REWRITE_TAC [SUBSET, FORALL_IN_IMAGE, IN_ELIM_THM] THEN REAL_ARITH_TAC,
           DISCH_THEN (SUBST1_TAC o SYM)] THEN
         MATCH_MP_TAC HOM_INDUCED_ID_GEN THEN ASM_SIMP_TAC [GROUP_ZPOW] THEN
-        CONJ_TAC THENL [ASM_MESON_TAC [CONTINUOUS_MAP_COMPOSE], ALL_TAC] THEN
+        CONJ_TAC THENL [ASM_SMT_TAC [CONTINUOUS_MAP_COMPOSE], ALL_TAC] THEN
         EXPAND_TAC "neg" THEN REWRITE_TAC [o_DEF, REAL_NEG_NEG, ETA_AX],
         ALL_TAC] THEN
       ASM_SIMP_TAC [← MATCH_MP GROUP_HOMOMORPHISM_ZPOW (← SPEC_ALL
@@ -12080,7 +12057,7 @@ def setupHBO [HolBase] (D : HomologyDeps) (BHGP : HGP) (BHBD : HBD) (BHIN : HIN)
        (← q r"(p /\ r) /\ (q /\ s ==> t) ==> (p ==> q) ==> (r ==> s) ==> t")) THEN
       CONJ_TAC THENL
        [ASM_REWRITE_TAC [← GSYM TOPSPACE_SUBTOPOLOGY] THEN
-        ASM_MESON_TAC [CONTINUOUS_MAP_IMAGE_SUBSET_TOPSPACE],
+        ASM_SMT_TAC [CONTINUOUS_MAP_IMAGE_SUBSET_TOPSPACE],
         DISCH_THEN (CONJUNCTS_THEN (SUBST1_TAC o SYM)) THEN
         MATCH_MP_TAC HOM_INDUCED_EQ THEN ASM_SIMP_TAC []],
       ALL_TAC] THEN
@@ -12218,7 +12195,7 @@ def setupHEC [HolBase] (D : HomologyDeps) (BHXA : HXA) (BHDR : HDR) (BHCT : HCT)
           REPEAT GEN_TAC THEN
           DISCH_THEN (CONJUNCTS_THEN2 ASSUME_TAC MP_TAC) THEN
           MATCH_MP_TAC MONO_AND THEN CONJ_TAC THENL
-           [ASM_MESON_TAC [LE_REFL, ← ARITH_RULE (← q r"1 <= n + 1")],
+           [ASM_SMT_TAC [LE_REFL, ← ARITH_RULE (← q r"1 <= n + 1")],
             MATCH_MP_TAC EQ_IMP THEN AP_THM_TAC THEN AP_TERM_TAC THEN
             ABS_TAC THEN COND_CASES_TAC THEN REWRITE_TAC [] THEN
             FIRST_X_ASSUM MATCH_MP_TAC THEN ASM_ARITH_TAC]],
@@ -12410,7 +12387,7 @@ def setupHEC [HolBase] (D : HomologyDeps) (BHXA : HXA) (BHDR : HDR) (BHCT : HCT)
         REWRITE_TAC [REAL_MUL_LID, REAL_MUL_LZERO] THEN
         REWRITE_TAC [FUN_EQ_THM, IN_NUMSEG, REAL_MUL_RZERO, ← GSYM CONJ_ASSOC] THEN
         CONJ_TAC THENL
-         [ALL_TAC, ASM_MESON_TAC [LE_REFL, ← ARITH_RULE (← q r"1 <= n + 1")]] THEN
+         [ALL_TAC, ASM_SMT_TAC [LE_REFL, ← ARITH_RULE (← q r"1 <= n + 1")]] THEN
         REWRITE_TAC [CONTINUOUS_MAP_COMPONENTWISE_UNIV] THEN
         X_GEN_TAC (← q r"k:num") THEN REWRITE_TAC [LAMBDA_PAIR_THM] THEN
         ASM_CASES_TAC (← q r"k = n + 1") THEN
@@ -12495,7 +12472,7 @@ def setupHEC [HolBase] (D : HomologyDeps) (BHXA : HXA) (BHDR : HDR) (BHCT : HCT)
           REWRITE_TAC [TOPSPACE_SUBTOPOLOGY, IN_INTER, IN_ELIM_THM] THEN
           REWRITE_TAC [IN_NUMSEG, ← ARITH_RULE
           (← q r"~(1 <= i /\ i <= n + 1) <=> ~(1 <= i /\ i <= n) /\ ~(i = n + 1)")] THEN
-          MESON_TAC [],
+          SMT_TAC [],
           FIRST_X_ASSUM (MATCH_MP_TAC o REWRITE_RULE [IMP_CONJ]) THEN
           X_GEN_TAC (← q r"i:num") THEN EXPAND_TAC "ret" THEN
           MESON_TAC [← ARITH_RULE (← q r"~(n + 1 <= n)")]],
@@ -12955,7 +12932,7 @@ def setupHCM [HolBase] (D : HomologyDeps) (BHTR : HTR) (BHEC : HEC) :
           ALL_TAC] THEN
         GEN_REWRITE_TAC id [CONJ_ASSOC] THEN CONJ_TAC THENL
          [RULE_ASSUM_TAC (REWRITE_RULE [HOMEOMORPHIC_EQ_EVERYTHING_MAP]) THEN
-          ASM SET_TAC [],
+          ASM_SMT_TAC [],
           SUBGOAL_THEN (← q r"t = IMAGE (f:(num->real)->num->real) s") SUBST1_TAC THENL
            [RULE_ASSUM_TAC (REWRITE_RULE [HOMEOMORPHIC_EQ_EVERYTHING_MAP,
                                           TOPSPACE_SUBTOPOLOGY]) THEN
@@ -13085,7 +13062,7 @@ def setupHID [HolBase] (D : HomologyDeps) (BHBP : HBP) (BHCT : HCT) (BHCM : HCM)
         REPEAT STRIP_TAC THEN
         ASM_REWRITE_TAC [REAL_SUB_REFL, REAL_SUB_RZERO, REAL_MUL_LZERO] THEN
         REWRITE_TAC [REAL_MUL_LID, REAL_ADD_LID, REAL_ADD_RID, ETA_AX] THEN
-        ASM SET_TAC []])
+        ASM_SMT_TAC []])
     prove
      r"!n s. closed_in (euclidean_space n) s
            ==> (subtopology (euclidean_space n) s homeomorphic_space
@@ -13173,7 +13150,7 @@ def setupHID [HolBase] (D : HomologyDeps) (BHBP : HBP) (BHCT : HCT) (BHCM : HCM)
           DISCH_THEN (MP_TAC o SPEC (← q r"&0:real"))] THEN
         CONV_TAC REAL_RAT_REDUCE_CONV THEN
         REWRITE_TAC [← ARITH_RULE (← q r"i <= n + 1 <=> i = n + 1 \/ i <= n")] THEN
-        MESON_TAC [],
+        SMT_TAC [],
         REWRITE_TAC [← GSYM PATH_CONNECTED_IN_TOPSPACE] THEN
         REWRITE_TAC [PATH_CONNECTED_IN_SUBTOPOLOGY, TOPSPACE_SUBTOPOLOGY] THEN
         REWRITE_TAC [SUBSET_REFL, ← SET_RULE (← q r"u INTER (u DIFF s) = u DIFF s")] THEN
@@ -13406,7 +13383,7 @@ structure HDM where
 def setupHDM [HolBase] (D : HomologyDeps) (BHBP : HBP) (BHDF : HDF) (BHCM : HCM) :
     ExceptT String IO HDM := do
   -- @@SCOPE BEGIN
-  let { ARITH_RULE, ASM_ARITH_TAC, ASM_MESON_TAC, ASM_REAL_ARITH_TAC, MESON, MESON_TAC, METIS,
+  let { ARITH_RULE, ASM_ARITH_TAC, ASM_MESON_TAC, ASM_REAL_ARITH_TAC, MESON, MESON_TAC,
         REAL_ARITH, REAL_ARITH_TAC, SET_RULE, SET_TAC, NUM_REDUCE_CONV, REAL_RAT_REDUCE_CONV, .. } :=
     D
   let { ARITH, COND_ID, COND_RAND, COND_RATOR, CONJ_ASSOC, CONTRAPOS_THM, DISJOINT, EQ_IMP, ETA_AX,
@@ -13718,7 +13695,7 @@ def setupHDM [HolBase] (D : HomologyDeps) (BHBP : HBP) (BHDF : HDF) (BHCM : HCM)
         REWRITE_TAC [FORALL_IN_IMAGE] THEN
         X_GEN_TAC (← q r"x:num->real") THEN DISCH_TAC THEN
         SUBGOAL_THEN (← q r"x IN topspace(euclidean_space n)") ASSUME_TAC THENL
-         [FIRST_X_ASSUM (MP_TAC o MATCH_MP OPEN_IN_SUBSET) THEN ASM SET_TAC [],
+         [FIRST_X_ASSUM (MP_TAC o MATCH_MP OPEN_IN_SUBSET) THEN ASM_SMT_TAC [],
           ALL_TAC] THEN
         SUBGOAL_THEN
          (← q r"?r. &0 < r /\
@@ -13734,7 +13711,7 @@ def setupHDM [HolBase] (D : HomologyDeps) (BHBP : HBP) (BHDF : HDF) (BHCM : HCM)
            (CONJUNCTS_THEN2 MP_TAC (ASSUME_TAC o SYM))) THEN
           REWRITE_TAC [OPEN_IN_PRODUCT_TOPOLOGY_ALT] THEN
           DISCH_THEN (MP_TAC o SPEC (← q r"x:num->real")) THEN
-          ANTS_TAC THENL [ASM SET_TAC [], ALL_TAC] THEN
+          ANTS_TAC THENL [ASM_SMT_TAC [], ALL_TAC] THEN
           REWRITE_TAC [TOPSPACE_EUCLIDEANREAL, IN_UNIV, LEFT_IMP_EXISTS_THM] THEN
           X_GEN_TAC (← q r"t:num->real->bool") THEN
           REWRITE_TAC [← GSYM REAL_OPEN_IN, real_open] THEN
@@ -13757,13 +13734,13 @@ def setupHDM [HolBase] (D : HomologyDeps) (BHBP : HBP) (BHDF : HDF) (BHCM : HCM)
           EXPAND_TAC "u" THEN REWRITE_TAC [IN_INTER] THEN ASM_REWRITE_TAC [] THEN
           FIRST_X_ASSUM MATCH_MP_TAC THEN X_GEN_TAC (← q r"i:num") THEN
           ASM_CASES_TAC (← q r"t(i:num) = (:real)") THEN ASM_REWRITE_TAC [IN_UNIV] THEN
-          ASM_CASES_TAC (← q r"1 <= i /\ i <= n") THENL [ASM_MESON_TAC [], ALL_TAC] THEN
+          ASM_CASES_TAC (← q r"1 <= i /\ i <= n") THENL [ASM_SMT_TAC [], ALL_TAC] THEN
           MAP_EVERY UNDISCH_TAC
            [← q r"x IN topspace(euclidean_space n)",
             ← q r"y IN topspace(euclidean_space n)"] THEN
           SIMP_TAC [TOPSPACE_EUCLIDEAN_SPACE, IN_ELIM_THM, IMP_IMP, IN_NUMSEG] THEN
           DISCH_THEN (CONJUNCTS_THEN (MP_TAC o SPEC (← q r"i:num"))) THEN
-          ASM_REWRITE_TAC [] THEN ASM_MESON_TAC [],
+          ASM_REWRITE_TAC [] THEN ASM_SMT_TAC [],
           ALL_TAC] THEN
         SUBGOAL_THEN
          (← q r"!y:num->real. y IN C(r / &2) ==> (\i. x i + y i) IN u")
@@ -13778,7 +13755,7 @@ def setupHDM [HolBase] (D : HomologyDeps) (BHBP : HBP) (BHDF : HDF) (BHCM : HCM)
             REWRITE_TAC [REAL_ADD_SUB] THEN REPEAT STRIP_TAC THEN
             FIRST_X_ASSUM (MATCH_MP_TAC o MATCH_MP (← REAL_ARITH
              (← q r"y <= r / &2 ==> &0 < r /\ x <= y ==> x < r"))) THEN
-            ASM_MESON_TAC []],
+            ASM_SMT_TAC []],
           ALL_TAC] THEN
         FIRST_X_ASSUM (MP_TAC o SPECL
          [← q r"r / &2",
@@ -13795,7 +13772,7 @@ def setupHDM [HolBase] (D : HomologyDeps) (BHBP : HBP) (BHDF : HDF) (BHCM : HCM)
             MATCH_MP_TAC CONTINUOUS_MAP_FROM_SUBTOPOLOGY THEN
             MATCH_MP_TAC CONTINUOUS_MAP_EUCLIDEAN_SPACE_ADD THEN
             REWRITE_TAC [CONTINUOUS_MAP_ID, ETA_AX, CONTINUOUS_MAP_CONST] THEN
-            FIRST_X_ASSUM (MP_TAC o MATCH_MP OPEN_IN_SUBSET) THEN ASM SET_TAC [],
+            FIRST_X_ASSUM (MP_TAC o MATCH_MP OPEN_IN_SUBSET) THEN ASM_SMT_TAC [],
             MAP_EVERY X_GEN_TAC [← q r"w:num->real", ← q r"z:num->real"] THEN STRIP_TAC THEN
             FIRST_X_ASSUM (MP_TAC o SPECL
              [← q r"(\i. x i + w i):num->real", ← q r"(\i. x i + z i):num->real"]) THEN
@@ -13847,7 +13824,7 @@ def setupHDM [HolBase] (D : HomologyDeps) (BHBP : HBP) (BHDF : HDF) (BHCM : HCM)
           REWRITE_TAC [FORALL_IN_IMAGE, TOPSPACE_SUBTOPOLOGY, IN_INTER] THEN
           X_GEN_TAC (← q r"x:real") THEN REWRITE_TAC [IN_REAL_INTERVAL] THEN
           STRIP_TAC THEN EXPAND_TAC "C" THEN REWRITE_TAC [IN_ELIM_THM] THEN
-          CONJ_TAC THENL [ASM_MESON_TAC [continuous_map], ALL_TAC] THEN
+          CONJ_TAC THENL [ASM_SMT_TAC [continuous_map], ALL_TAC] THEN
           EXPAND_TAC "enorm" THEN REWRITE_TAC [NUMSEG_SING, SUM_SING] THEN
           EXPAND_TAC "e" THEN REWRITE_TAC [POW_2_SQRT_ABS] THEN
           ASM_REAL_ARITH_TAC,
@@ -13859,7 +13836,7 @@ def setupHDM [HolBase] (D : HomologyDeps) (BHBP : HBP) (BHDF : HDF) (BHCM : HCM)
           REWRITE_TAC [TOPSPACE_EUCLIDEANREAL, IN_UNIV] THEN STRIP_TAC THEN
           FIRST_X_ASSUM (MP_TAC o SPECL
            [← q r"(e:real->num->real) x", ← q r"(e:real->num->real) y"]) THEN
-          ANTS_TAC THENL [ALL_TAC, ASM_MESON_TAC []] THEN
+          ANTS_TAC THENL [ALL_TAC, ASM_SMT_TAC []] THEN
           REWRITE_TAC [CONJ_ASSOC] THEN
           MATCH_MP_TAC (← TAUT (← q r"p /\ (p ==> q) ==> p /\ q")) THEN CONJ_TAC THENL
            [MAP_EVERY EXPAND_TAC ["C", "enorm"] THEN REWRITE_TAC [IN_ELIM_THM] THEN
@@ -13891,12 +13868,12 @@ def setupHDM [HolBase] (D : HomologyDeps) (BHBP : HBP) (BHDF : HDF) (BHCM : HCM)
           ALL_TAC] THEN
         REWRITE_TAC [REAL_OPEN_IN] THEN MATCH_MP_TAC EQ_IMP THEN
         MATCH_MP_TAC HOMEOMORPHIC_MAP_OPENNESS THEN
-        CONJ_TAC THENL [ASM_MESON_TAC [HOMEOMORPHIC_MAPS_MAP], ALL_TAC] THEN
+        CONJ_TAC THENL [ASM_SMT_TAC [HOMEOMORPHIC_MAPS_MAP], ALL_TAC] THEN
         FIRST_ASSUM (MP_TAC o CONJUNCT1 o REWRITE_RULE [continuous_map]) THEN
         REWRITE_TAC [TOPSPACE_SUBTOPOLOGY, SUBSET, FORALL_IN_IMAGE, IN_INTER] THEN
         DISCH_TAC THEN X_GEN_TAC (← q r"x:num->real") THEN STRIP_TAC THEN
         FIRST_X_ASSUM MATCH_MP_TAC THEN
-        CONJ_TAC THENL [ALL_TAC, ASM SET_TAC []] THEN
+        CONJ_TAC THENL [ALL_TAC, ASM_SMT_TAC []] THEN
         UNDISCH_TAC (← q r"x IN (B:real->(num->real)->bool) r") THEN
         EXPAND_TAC "B" THEN SIMP_TAC [IN_ELIM_THM],
         ALL_TAC] THEN
@@ -13926,7 +13903,7 @@ def setupHDM [HolBase] (D : HomologyDeps) (BHBP : HBP) (BHDF : HDF) (BHCM : HCM)
         REWRITE_TAC [COMPACT_IN_EUCLIDEANREAL_INTERVAL] THEN
         (CONJ_TAC THENL
           [ALL_TAC,
-           ASM_MESON_TAC [CLOSED_IN_TRANS_FULL, CLOSED_IN_EUCLIDEAN_SPACE,
+           ASM_SMT_TAC [CLOSED_IN_TRANS_FULL, CLOSED_IN_EUCLIDEAN_SPACE,
                           TOPSPACE_EUCLIDEAN_SPACE, euclidean_space]]) THEN
         MAP_EVERY EXPAND_TAC ["C", "S"] THEN
         REWRITE_TAC [SUBSET, cartesian_product, IN_ELIM_THM, EXTENSIONAL_UNIV,
@@ -14000,7 +13977,7 @@ def setupHDM [HolBase] (D : HomologyDeps) (BHBP : HBP) (BHDF : HDF) (BHCM : HCM)
           DISCH_TAC THEN EQ_TAC THEN ASM_SIMP_TAC [] THEN
           REWRITE_TAC [FUN_EQ_THM, RIGHT_IMP_FORALL_THM] THEN
           X_GEN_TAC (← q r"i:num") THEN EXPAND_TAC "zero" THEN REWRITE_TAC [] THEN
-          ASM_MESON_TAC [← REAL_ARITH (← q r"abs(x) <= y ==> y = &0 ==> x = &0")],
+          ASM_SMT_TAC [← REAL_ARITH (← q r"abs(x) <= y ==> y = &0 ==> x = &0")],
           ALL_TAC] THEN
         ABBREV_TAC (← q r"mul = \a (x:num->real) i. a * x i") THEN
         SUBGOAL_THEN (← q r"!a x:num->real. enorm(mul a x) = abs a * enorm x")
@@ -14035,7 +14012,7 @@ def setupHDM [HolBase] (D : HomologyDeps) (BHBP : HBP) (BHDF : HDF) (BHCM : HCM)
            [MAP_EVERY X_GEN_TAC [← q r"d:real", ← q r"x:num->real", ← q r"y:num->real"] THEN
             REWRITE_TAC [TOPSPACE_SUBTOPOLOGY, IN_INTER, IN_ELIM_THM] THEN
             STRIP_TAC THEN REMOVE_THEN "*" (MP_TAC o SPEC (← q r"d:real")) THEN
-            ANTS_TAC THENL [ASM_MESON_TAC [], ALL_TAC] THEN
+            ANTS_TAC THENL [ASM_SMT_TAC [], ALL_TAC] THEN
             REWRITE_TAC [path_connected_in] THEN
             DISCH_THEN (CONJUNCTS_THEN2 ASSUME_TAC MP_TAC) THEN
             REWRITE_TAC [PATH_CONNECTED_SPACE_IFF_PATH_COMPONENT] THEN
@@ -14044,15 +14021,15 @@ def setupHDM [HolBase] (D : HomologyDeps) (BHBP : HBP) (BHDF : HDF) (BHCM : HCM)
             REWRITE_TAC [TOPSPACE_SUBTOPOLOGY, IN_INTER, IN_ELIM_THM] THEN
             ASM_REWRITE_TAC [] THEN
             MATCH_MP_TAC (← REWRITE_RULE [IMP_CONJ_ALT] PATH_COMPONENT_OF_MONO) THEN
-            ASM SET_TAC [],
-            MESON_TAC [PATH_COMPONENT_OF_SYM],
+            ASM_SMT_TAC [],
+            SMT_TAC [PATH_COMPONENT_OF_SYM],
             ALL_TAC] THEN
           MAP_EVERY X_GEN_TAC [← q r"r1:real", ← q r"r2:real"] THEN DISCH_TAC THEN
           MAP_EVERY X_GEN_TAC [← q r"x1:num->real", ← q r"x2:num->real"] THEN
           REWRITE_TAC [TOPSPACE_SUBTOPOLOGY, IN_INTER, IN_ELIM_THM] THEN
           STRIP_TAC THEN
           SUBGOAL_THEN (← q r"&0 <= r1 /\ &0 <= r2") STRIP_ASSUME_TAC THENL
-           [ASM_MESON_TAC [], ALL_TAC] THEN
+           [ASM_SMT_TAC [], ALL_TAC] THEN
           SUBGOAL_THEN (← q r"&0 < r2") ASSUME_TAC THENL
            [ASM_REAL_ARITH_TAC, ALL_TAC] THEN
           MATCH_MP_TAC PATH_COMPONENT_OF_TRANS THEN
@@ -14070,7 +14047,7 @@ def setupHDM [HolBase] (D : HomologyDeps) (BHBP : HBP) (BHDF : HDF) (BHCM : HCM)
             ASM_SIMP_TAC [REAL_LE_DIV, ← REAL_ARITH (← q r"&0 <= x ==> abs x = x")] THEN
             ASM_SIMP_TAC [REAL_DIV_RMUL, REAL_LT_IMP_NZ] THEN
             MATCH_MP_TAC (← REWRITE_RULE [IMP_CONJ_ALT] PATH_COMPONENT_OF_MONO) THEN
-            ASM SET_TAC [],
+            ASM_SMT_TAC [],
             ONCE_REWRITE_TAC [PATH_COMPONENT_OF_SYM] THEN
             REWRITE_TAC [path_component_of]] THEN
           EXISTS_TAC (← q r"\t. (mul:real->(num->real)->(num->real))
@@ -14110,14 +14087,14 @@ def setupHDM [HolBase] (D : HomologyDeps) (BHBP : HBP) (BHDF : HDF) (BHCM : HCM)
               ALL_TAC] THEN
             FIRST_X_ASSUM (MATCH_MP_TAC o GEN_REWRITE_RULE id [is_realinterval]) THEN
             MAP_EVERY EXISTS_TAC [← q r"r1:real", ← q r"r2:real"] THEN
-            REPLICATE_TAC 2 (CONJ_TAC THENL [ASM_MESON_TAC [], ALL_TAC]) THEN
+            REPLICATE_TAC 2 (CONJ_TAC THENL [ASM_SMT_TAC [], ALL_TAC]) THEN
             ONCE_REWRITE_TAC [REAL_ADD_SYM] THEN
             MATCH_MP_TAC REAL_CONVEX_BOUNDS_LE THEN ASM_REAL_ARITH_TAC]] THEN
         X_GEN_TAC (← q r"d:real") THEN DISCH_TAC THEN
         ASM_CASES_TAC (← q r"d:real = &0") THENL
          [SUBGOAL_THEN (← q r"(S:real->(num->real)->bool) d = {zero}") SUBST1_TAC THENL
            [EXPAND_TAC "S" THEN REWRITE_TAC [EXTENSION, IN_ELIM_THM] THEN
-            ASM SET_TAC [],
+            ASM_SMT_TAC [],
             REWRITE_TAC [← GSYM PATH_CONNECTED_IN_TOPSPACE] THEN
             ASM_SIMP_TAC [TOPSPACE_SUBTOPOLOGY_SUBSET, SING_SUBSET,
                           PATH_CONNECTED_IN_SING, IN_SING]],
@@ -14125,7 +14102,7 @@ def setupHDM [HolBase] (D : HomologyDeps) (BHBP : HBP) (BHDF : HDF) (BHCM : HCM)
         SUBGOAL_THEN (← q r"&0 < d") ASSUME_TAC THENL
          [ASM_REAL_ARITH_TAC, ALL_TAC] THEN
         REWRITE_TAC [path_connected_in] THEN
-        CONJ_TAC THENL [EXPAND_TAC "S" THEN ASM SET_TAC [], ALL_TAC] THEN
+        CONJ_TAC THENL [EXPAND_TAC "S" THEN ASM_SMT_TAC [], ALL_TAC] THEN
         REWRITE_TAC [PATH_CONNECTED_SPACE_IFF_PATH_COMPONENT] THEN
         ABBREV_TAC (← q r"neg:(num->real)->(num->real) = mul (-- &1:real)") THEN
         SUBGOAL_THEN (← q r"!x. (neg:(num->real)->(num->real)) (neg x) = x")
@@ -14133,7 +14110,7 @@ def setupHDM [HolBase] (D : HomologyDeps) (BHBP : HBP) (BHDF : HDF) (BHCM : HCM)
          [MAP_EVERY EXPAND_TAC ["neg", "mul"] THEN
           REWRITE_TAC [FUN_EQ_THM] THEN REAL_ARITH_TAC,
           ALL_TAC] THEN
-        MATCH_MP_TAC (← METIS [PATH_COMPONENT_OF_TRANS, PATH_COMPONENT_OF_SYM,
+        MATCH_MP_TAC (← SMT [PATH_COMPONENT_OF_TRANS, PATH_COMPONENT_OF_SYM,
                                PATH_COMPONENT_OF_REFL]
          (← q r"!n. (!x. n(n x) = x) /\
               (?a b. a IN topspace top /\ b IN topspace top /\
@@ -14262,12 +14239,12 @@ def setupHDM [HolBase] (D : HomologyDeps) (BHBP : HBP) (BHDF : HDF) (BHCM : HCM)
         REWRITE_TAC [← SET_RULE (← q r"u INTER (u DIFF s) = u DIFF s")] THEN
         W (MP_TAC o PART_MATCH (lhand o rand) BIGLEMMA o rand o snd) THEN
         ASM_REWRITE_TAC [] THEN ANTS_TAC THENL
-         [CONJ_TAC THENL [ALL_TAC, ASM SET_TAC []] THEN
+         [CONJ_TAC THENL [ALL_TAC, ASM_SMT_TAC []] THEN
           SUBGOAL_THEN
            (← q r"subtopology (euclidean_space n) (S(r:real)) =
             subtopology (subtopology (euclidean_space n) (C r)) (S r)")
            (fun th => ASM_SIMP_TAC [th, CONTINUOUS_MAP_FROM_SUBTOPOLOGY]) THEN
-          REWRITE_TAC [SUBTOPOLOGY_SUBTOPOLOGY] THEN AP_TERM_TAC THEN ASM SET_TAC [],
+          REWRITE_TAC [SUBTOPOLOGY_SUBTOPOLOGY] THEN AP_TERM_TAC THEN ASM_SMT_TAC [],
           DISCH_THEN SUBST1_TAC] THEN
         DISCH_THEN (MP_TAC o SPEC (← q r"euclideanreal") o
            MATCH_MP (← REWRITE_RULE [IMP_CONJ_ALT]

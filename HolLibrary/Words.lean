@@ -524,9 +524,9 @@ structure Bitval where
 
 @[nospecialize]
 def setupBitval [HolBase] (D : WordsDeps) : ExceptT String IO Bitval := do
-  let { new_definition, ARITH_RULE, ARITH_TAC, INT_ARITH_TAC, MESON_TAC,
+  let { new_definition, ARITH_RULE, ARITH_TAC, MESON_TAC,
         NUM_REDUCE_CONV, NUM_EQ_CONV, INT_POLY_CONV, .. } := D
-  let { ARITH, COND_CLAUSES, COND_SWAP, EXISTS_BOOL_THM, EXP, EXP_ONE, EXP_ZERO, .. } := D.core1
+  let { ARITH, COND_CLAUSES, COND_SWAP, EXISTS_BOOL_THM, EXP_ONE, EXP_ZERO, .. } := D.core1
   let { FORALL_BOOL_THM, INT_OF_NUM_CLAUSES, INT_OF_NUM_EQ, INT_OF_NUM_LE,
         INT_OF_NUM_SUB, .. } := D.core2
   let { LE_ANTISYM, MOD_2_CASES, NOT_EVEN, .. } := D.core3
@@ -565,15 +565,11 @@ def setupBitval [HolBase] (D : WordsDeps) : ExceptT String IO Bitval := do
 
   let BITVAL_EQ_0 ← prove
    r"!b. bitval b = 0 <=> ~b"
-   (GEN_TAC THEN REWRITE_TAC [bitval] THEN
-    ASM_CASES_TAC (← q "b:bool") THEN ASM_REWRITE_TAC [] THEN
-    CONV_TAC NUM_REDUCE_CONV)
+   (SMT_TAC [bitval])
 
   let BITVAL_EQ_1 ← prove
    r"!b. bitval b = 1 <=> b"
-   (GEN_TAC THEN REWRITE_TAC [bitval] THEN
-    ASM_CASES_TAC (← q "b:bool") THEN ASM_REWRITE_TAC [] THEN
-    CONV_TAC NUM_REDUCE_CONV)
+   (SMT_TAC [bitval])
 
   let BITVAL_POS ← prove
    r"!b. 0 < bitval b <=> b"
@@ -602,9 +598,7 @@ def setupBitval [HolBase] (D : WordsDeps) : ExceptT String IO Bitval := do
 
   let BITVAL_EXP ← prove
    r"!b k. bitval b EXP k = if k = 0 then 1 else bitval b"
-   (REPEAT GEN_TAC THEN COND_CASES_TAC THEN ASM_REWRITE_TAC [EXP] THEN
-    REWRITE_TAC [bitval] THEN COND_CASES_TAC THEN
-    ASM_REWRITE_TAC [EXP_ZERO, EXP_ONE])
+   (SMT_TAC [EXP_ONE, EXP_ZERO, bitval])
 
   let INT_BITVAL_NOT ← prove
    r"!b. &(bitval(~b)):int = &1 - &(bitval b)"
@@ -617,23 +611,17 @@ def setupBitval [HolBase] (D : WordsDeps) : ExceptT String IO Bitval := do
   let INT_BITVAL_OR ← prove
    r"!b c. &(bitval(b \/ c)):int =
          (&(bitval b) + &(bitval c)) - &(bitval b) * &(bitval c)"
-   (REPEAT GEN_TAC THEN REWRITE_TAC [bitval] THEN
-    MAP_EVERY ASM_CASES_TAC [← q "b:bool", ← q "c:bool"] THEN
-    ASM_REWRITE_TAC [BITVAL_CLAUSES] THEN INT_ARITH_TAC)
+   (SMT_TAC [bitval])
 
   let INT_BITVAL_IMP ← prove
    r"!b c. &(bitval(b ==> c)):int =
          (&1 - &(bitval b) + &(bitval c)) - (&1 - &(bitval b)) * &(bitval c)"
-   (REPEAT GEN_TAC THEN REWRITE_TAC [bitval] THEN
-    MAP_EVERY ASM_CASES_TAC [← q "b:bool", ← q "c:bool"] THEN
-    ASM_REWRITE_TAC [BITVAL_CLAUSES] THEN INT_ARITH_TAC)
+   (SMT_TAC [bitval])
 
   let INT_BITVAL_IFF ← prove
    r"!b c. &(bitval(b <=> c)):int =
          &1 - ((&(bitval b) + &(bitval c)) - &2 * &(bitval b) * &(bitval c))"
-   (REPEAT GEN_TAC THEN REWRITE_TAC [bitval] THEN
-    MAP_EVERY ASM_CASES_TAC [← q "b:bool", ← q "c:bool"] THEN
-    ASM_REWRITE_TAC [BITVAL_CLAUSES] THEN INT_ARITH_TAC)
+   (SMT_TAC [bitval])
 
   let INT_BITVAL_POW ← prove
    r"!b k. &(bitval b) pow k = if k = 0 then &1:int else &(bitval b)"
@@ -650,9 +638,7 @@ def setupBitval [HolBase] (D : WordsDeps) : ExceptT String IO Bitval := do
 
   let LE_BITVAL ← prove
    r"!b c. bitval b <= bitval c <=> b ==> c"
-   (REPEAT GEN_TAC THEN REWRITE_TAC [bitval] THEN
-    REPEAT COND_CASES_TAC THEN ASM_REWRITE_TAC [] THEN
-    CONV_TAC NUM_REDUCE_CONV)
+   (SMT_TAC [bitval])
 
   let INT_LE_BITVAL ← prove
    r"!b c. &(bitval b):int <= &(bitval c) <=> b ==> c"
@@ -813,7 +799,7 @@ def setupWordType [HolBase] (D : WordsDeps) : ExceptT String IO WordType := do
 
   let WORD_EQ_BITS ← prove
    r"!v w:N word. v = w <=> !i. bit i v = bit i w"
-   (MESON_TAC [bit, WORD_EQ_BITS_ALT])
+   (SMT_TAC [WORD_EQ_BITS_ALT])
 
   let BIT_TRIVIAL ← prove
    r"!w:(N)word i. dimindex(:N) <= i ==> (bit i w <=> F)"
@@ -850,8 +836,8 @@ structure BitsOfWord where
 @[nospecialize]
 def setupBitsOfWord [HolBase] (D : WordsDeps) (W : WordType) :
     ExceptT String IO BitsOfWord := do
-  let { new_definition, ARITH_RULE, MESON_TAC, .. } := D
-  let { ADD_SUB, EXTENSION, .. } := D.core1
+  let { new_definition, MESON_TAC, .. } := D
+  let { EXTENSION, .. } := D.core1
   let { FINITE_NUMSEG_LT, FINITE_SUBSET, IN_ELIM_THM, IN_INTER, .. } := D.core2
   let { LAMBDA_BETA, NOT_LE, NOT_LT, .. } := D.core3
   let { SUBSET, .. } := D.core4
@@ -869,11 +855,7 @@ def setupBitsOfWord [HolBase] (D : WordsDeps) (W : WordType) :
 
   let BIT_WORD_OF_BITS ← prove
    r"!s i. bit i (word_of_bits s:N word) <=> i < dimindex(:N) /\ i IN s"
-   (REPEAT GEN_TAC THEN REWRITE_TAC [bit, word_of_bits] THEN
-    COND_CASES_TAC THEN ASM_REWRITE_TAC [word_tybij] THEN
-    FIRST_X_ASSUM (STRIP_ASSUME_TAC o MATCH_MP (← ARITH_RULE
-     (← q r"i < n ==> 1 <= i + 1 /\ i + 1 <= n"))) THEN
-    ASM_SIMP_TAC [LAMBDA_BETA, ADD_SUB])
+   (SMT_TAC [LAMBDA_BETA, bit, word_of_bits, word_tybij])
 
   let WORD_OF_BITS_EQ ← prove
    r"!s t. word_of_bits s:N word = word_of_bits t <=>
@@ -1034,7 +1016,7 @@ def setupVal [HolBase] (D : WordsDeps) (Bn : Binary) (V : Bitval) (W : WordType)
         NSUM_CLAUSES, NSUM_CLAUSES_LEFT, NSUM_CLAUSES_NUMSEG_LT, NSUM_CLOSED,
         NSUM_DELTA, NSUM_EQ_0_IFF, NSUM_EQ_GENERAL_INVERSES, NSUM_LE,
         NSUM_RESTRICT_SET, NSUM_SING, NSUM_SUPERSET, NUMSEG_LT, ODD, ODD_ADD,
-        ODD_MOD, .. } := D.core3
+        .. } := D.core3
   let { RDIV_LT_EQ, SING_GSPEC, SUBSET, SUB_ADD, SUB_REFL, bool_INDUCT, numseg,
         .. } := D.core4
   let { BINARY_DIGITSUM_BOUND, BINARY_DIGITSUM_DIV, BINARY_DIGITSUM_MOD, .. } := Bn
@@ -1086,9 +1068,7 @@ def setupVal [HolBase] (D : WordsDeps) (Bn : Binary) (V : Bitval) (W : WordType)
   let BITVAL_BIT_WORD ← prove
    r"!i n. bitval(bit i (word n:N word)) =
          if i < dimindex(:N) then (n DIV (2 EXP i)) MOD 2 else 0"
-   (REPEAT GEN_TAC THEN COND_CASES_TAC THEN
-    ASM_SIMP_TAC [BIT_WORD, bitval, ODD_MOD] THEN
-    ARITH_TAC)
+   (SMT_TAC [BIT_WORD, bitval])
 
   let WORD_VAL ← prove
    r"!w:N word. word(val w) = w"
@@ -1193,7 +1173,7 @@ def setupVal [HolBase] (D : WordsDeps) (Bn : Binary) (V : Bitval) (W : WordType)
 
   let WORD_EQ ← prove
    r"!x y. word x:(N)word = word y <=> (x == y) (mod (2 EXP dimindex(:N)))"
-   (MESON_TAC [VAL_WORD, WORD_VAL, CONG])
+   (SMT_TAC [VAL_WORD, WORD_VAL, CONG])
 
   let WORD_EQ_IMP ← prove
    r"!m n. m < 2 EXP dimindex(:N) /\ n < 2 EXP dimindex(:N)
@@ -1350,9 +1330,7 @@ def setupVal [HolBase] (D : WordsDeps) (Bn : Binary) (V : Bitval) (W : WordType)
   let WORD_OF_BITS_AS_WORD ← prove
    r"!s. word_of_bits s:N word =
        word(nsum {i | i < dimindex(:N) /\ i IN s} (\i. 2 EXP i))"
-   (GEN_TAC THEN REWRITE_TAC [← GSYM VAL_EQ, VAL_WORD_OF_BITS, VAL_WORD] THEN
-    CONV_TAC SYM_CONV THEN MATCH_MP_TAC MOD_LT THEN
-    REWRITE_TAC [← GSYM VAL_WORD_OF_BITS, VAL_BOUND])
+   (SMT_TAC [MOD_LT, VAL_BOUND, VAL_EQ, VAL_WORD, VAL_WORD_OF_BITS])
 
   let WORD_OF_BITS_AS_WORD_FINITE ← prove
    r"!s. FINITE s ==> word_of_bits s:N word = word(nsum s (\i. 2 EXP i))"
@@ -1546,8 +1524,8 @@ def setupIval [HolBase] (D : WordsDeps) (V : Bitval) (Vl : Val) :
         DIV_EQ_0, EQ_TRANS, EVEN_EXISTS, EVEN_EXP, EXP_EQ_0, EXP_LT_0, .. } := D.core1
   let { IMP_CONJ, INT_ABS_NUM, INT_ABS_POW, INT_ADD_RID, INT_CONG_DIV2,
         INT_CONG_IMP_EQ, INT_DIVISION, INT_DIV_EQ_0, INT_DIV_MUL_ADD, INT_EQ_SUB_RADD,
-        INT_FORALL_POS, INT_MUL_RID, INT_MUL_RZERO, INT_MUL_SYM, INT_NOT_LT,
-        INT_OF_NUM_CLAUSES, INT_OF_NUM_DIV, INT_OF_NUM_EQ, INT_OF_NUM_LE,
+        INT_FORALL_POS, INT_MUL_RID, INT_MUL_RZERO, INT_MUL_SYM,
+        INT_OF_NUM_CLAUSES, INT_OF_NUM_DIV, INT_OF_NUM_EQ,
         INT_OF_NUM_LT, INT_OF_NUM_OF_INT, INT_OF_NUM_POW, INT_OF_NUM_REM,
         INT_OF_NUM_SUB, INT_POS, INT_POW, INT_POW_ADD, INT_POW_EQ_0, INT_POW_LE,
         INT_POW_MONO, INT_REM_EQ, INT_REM_EQ_0, INT_REM_MOD_SELF, INT_REM_REM,
@@ -1617,11 +1595,7 @@ def setupIval [HolBase] (D : WordsDeps) (V : Bitval) (Vl : Val) :
   let MSB_IVAL ← prove
    r"!(w:N word).
         bit (dimindex(:N) - 1) w <=> ival w < &0"
-   (GEN_TAC THEN REWRITE_TAC [ival, MSB_VAL] THEN
-    COND_CASES_TAC THEN ASM_REWRITE_TAC [← GSYM NOT_LT] THEN
-    REWRITE_TAC [INT_NOT_LT, INT_OF_NUM_LE, LE_0] THEN
-    REWRITE_TAC [← INT_ARITH (← q r"a - b:int < &0 <=> a < b")] THEN
-    REWRITE_TAC [INT_OF_NUM_LT, INT_OF_NUM_POW, VAL_BOUND])
+   (SMT_TAC [INT_OF_NUM_POW, MSB_VAL, VAL_BOUND, ival])
 
   let IVAL_BOUND ← prove
    r"!w:(N)word.
@@ -1705,9 +1679,7 @@ def setupIval [HolBase] (D : WordsDeps) (V : Bitval) (Vl : Val) :
 
   let VAL_IWORD_CONG ← prove
    r"!x. (&(val(iword x:N word)) == x) (mod (&2 pow dimindex(:N)))"
-   (REWRITE_TAC [← GSYM INT_REM_EQ] THEN
-    REWRITE_TAC [← GSYM (← REWRITE_RULE [← GSYM INT_REM_EQ] IVAL_VAL_CONG)] THEN
-    REWRITE_TAC [INT_REM_EQ, IVAL_IWORD_CONG])
+   (SMT_TAC [INT_REM_EQ, IVAL_IWORD_CONG, IVAL_VAL_CONG])
 
   let IVAL_WORD_CONG ← prove
    r"!n. (ival(word n:N word) == &n) (mod (&2 pow dimindex(:N)))"
@@ -2521,10 +2493,7 @@ def setupLimits [HolBase] (D : WordsDeps) (V : Bitval) (Vl : Val) (Iv : Ival) :
 
   let IVAL_WORD_INT_MAX ← prove
    r"ival(word_INT_MAX:N word) = &2 pow (dimindex(:N) - 1) - &1"
-   (REWRITE_TAC [word_INT_MAX] THEN MATCH_MP_TAC IVAL_IWORD THEN
-    REWRITE_TAC [← INT_ARITH (← q r"x - &1:int < x")] THEN
-    MATCH_MP_TAC (← INT_ARITH (← q r"&0:int < x ==> --x <= x - &1")) THEN
-    SIMP_TAC [INT_LT_POW2])
+   (SMT_TAC [INT_LT_POW2, IVAL_IWORD, word_INT_MAX])
 
   let VAL_BOUND_ALT ← prove
    r"!w:N word. val w <= val(word_UINT_MAX:N word)"
@@ -2747,7 +2716,7 @@ structure GeneralOps where
 @[nospecialize]
 def setupGeneralOps [HolBase] (D : WordsDeps) (W : WordType) (Vl : Val) (Iv : Ival) :
     ExceptT String IO GeneralOps := do
-  let { new_definition, ASM_ARITH_TAC, NUMBER_RULE, .. } := D
+  let { new_definition, NUMBER_RULE, .. } := D
   let { CONG_LMOD, .. } := D.core1
   let { LAMBDA_BETA, .. } := D.core3
   let { word_tybij, bit, .. } := W
@@ -2795,17 +2764,13 @@ def setupGeneralOps [HolBase] (D : WordsDeps) (W : WordType) (Vl : Val) (Iv : Iv
    r"!op (x:N word) k.
         bit k (bitwise1 op x) <=>
         k < dimindex(:N) /\ op(bit k x)"
-   (REPEAT GEN_TAC THEN REWRITE_TAC [bit] THEN
-    COND_CASES_TAC THEN ASM_REWRITE_TAC [bitwise1, word_tybij] THEN
-    MATCH_MP_TAC LAMBDA_BETA THEN ASM_ARITH_TAC)
+   (SMT_TAC [LAMBDA_BETA, bit, bitwise1, word_tybij])
 
   let BIT_BITWISE2 ← prove
    r"!op (x:N word) (y:N word) k.
         bit k (bitwise2 op x y) <=>
         k < dimindex(:N) /\ op (bit k x) (bit k y)"
-   (REPEAT GEN_TAC THEN REWRITE_TAC [bit] THEN
-    COND_CASES_TAC THEN ASM_REWRITE_TAC [bitwise2, word_tybij] THEN
-    MATCH_MP_TAC LAMBDA_BETA THEN ASM_ARITH_TAC)
+   (SMT_TAC [LAMBDA_BETA, bit, bitwise2, word_tybij])
 
   return { modular, VAL_MODULAR, CONG_MODULAR, imodular, CONG_IMODULAR, relational2,
            irelational2, bitwise1, bitwise2, BIT_BITWISE1, BIT_BITWISE2 }
@@ -2913,12 +2878,12 @@ def setupWordOps1 [HolBase] (D : WordsDeps) (BBitval : Bitval) (BWordType : Word
   let { FINITE_NUMSEG_LT, FUN_EQ_THM, INT_OF_NUM_ADD, INT_OF_NUM_CLAUSES,
         INT_OF_NUM_EQ, INT_OF_NUM_LE, INT_OF_NUM_LT, INT_OF_NUM_POW, INT_OF_NUM_REM,
         INT_OF_NUM_SUB, INT_REM_EQ, INT_SUB_LZERO, IN_ELIM_THM, IN_INTER, IN_UNION, .. } := D.core2
-  let { LE, LEFT_ADD_DISTRIB, LE_CASES, LE_MULT_LCANCEL, LE_REFL, LE_TRANS, LT_EXP,
+  let { LE, LEFT_ADD_DISTRIB, LE_MULT_LCANCEL, LE_REFL, LE_TRANS, LT_EXP,
         LT_IMP_LE, MOD_ADD_CASES, MOD_CASES, MOD_LT, MOD_MOD_REFL, MOD_UNIQ,
         MULT_CLAUSES, NOT_LE, NOT_LT, NOT_ODD, NSUM_ADD, NSUM_CLAUSES_NUMSEG_LT,
         NSUM_EQ, NSUM_LE, NSUM_LMUL, ODD_ADD, ODD_EXP, ODD_MOD_EVEN, ODD_SUB, .. } := D.core3
-  let { REAL_OF_NUM_ADD, REAL_OF_NUM_CLAUSES, REAL_OF_NUM_EQ, REAL_OF_NUM_POW,
-        REAL_OF_NUM_SUB, SUBSET, SUB_ADD, SUB_EQ_0, SUB_REFL, num_congruent, .. } := D.core4
+  let { REAL_OF_NUM_CLAUSES, REAL_OF_NUM_EQ, REAL_OF_NUM_POW,
+        REAL_OF_NUM_SUB, SUBSET, SUB_ADD, SUB_REFL, num_congruent, .. } := D.core4
   let { BITVAL_BOUND, BITVAL_CLAUSES, BITVAL_NOT, LE_BITVAL, bitval, .. } := BBitval
   let { BIT_TRIVIAL, WORD_EQ_BITS, .. } := BWordType
   let { BITS_OF_WORD_EQ, BITS_OF_WORD_OF_BITS, BIT_WORD_OF_BITS, FINITE_BITS_OF_WORD,
@@ -2962,23 +2927,11 @@ def setupWordOps1 [HolBase] (D : WordsDeps) (BBitval : Bitval) (BWordType : Word
 
   let INT_VAL_WORD_NOT ← prove
    r"!x:N word. &(val(word_not x)):int = &2 pow dimindex(:N) - &1 - &(val x)"
-   (GEN_TAC THEN
-    REWRITE_TAC [VAL_WORD_NOT, ← ARITH_RULE (← q r"n - 1 - m = n - (m + 1)")] THEN
-    W (MP_TAC o PART_MATCH (rand o rand) INT_OF_NUM_SUB o lhand o snd) THEN
-    REWRITE_TAC [VAL_BOUND, ← ARITH_RULE (← q r"x + 1 <= n <=> x < n")] THEN
-    DISCH_THEN (SUBST1_TAC o SYM) THEN
-    REWRITE_TAC [← GSYM INT_OF_NUM_ADD, ← GSYM INT_OF_NUM_POW] THEN
-    INT_ARITH_TAC)
+   (SMT_TAC [INT_OF_NUM_POW, VAL_BOUND, VAL_WORD_NOT])
 
   let REAL_VAL_WORD_NOT ← prove
    r"!x:N word. &(val(word_not x)):real = &2 pow dimindex(:N) - &1 - &(val x)"
-   (GEN_TAC THEN
-    REWRITE_TAC [VAL_WORD_NOT, ← ARITH_RULE (← q r"n - 1 - m = n - (m + 1)")] THEN
-    W (MP_TAC o PART_MATCH (rand o rand) REAL_OF_NUM_SUB o lhand o snd) THEN
-    REWRITE_TAC [VAL_BOUND, ← ARITH_RULE (← q r"x + 1 <= n <=> x < n")] THEN
-    DISCH_THEN (SUBST1_TAC o SYM) THEN
-    REWRITE_TAC [← GSYM REAL_OF_NUM_ADD, ← GSYM REAL_OF_NUM_POW] THEN
-    REAL_ARITH_TAC)
+   (SMT_TAC [REAL_OF_NUM_POW, VAL_BOUND, VAL_WORD_NOT])
 
   let WORD_POPCOUNT_NOT ← prove
    r"!x:N word. word_popcount(word_not x) = dimindex(:N) - word_popcount x"
@@ -3378,9 +3331,7 @@ def setupWordOps1 [HolBase] (D : WordsDeps) (BBitval : Bitval) (BWordType : Word
   let WORD_SUB ← prove
    r"!x y. word(x - y):N word =
          if y <= x then word_sub (word x) (word y) else word 0"
-   (REPEAT GEN_TAC THEN COND_CASES_TAC THENL
-     [ASM_SIMP_TAC [WORD_IWORD, ← GSYM INT_OF_NUM_SUB, IWORD_INT_SUB],
-      ASM_MESON_TAC [SUB_EQ_0, LE_CASES]])
+   (SMT_TAC [IWORD_INT_SUB, WORD_IWORD])
 
   let word_neg ← new_definition
    r"word_neg (a:N word) = word_sub (word 0) a"
@@ -3938,7 +3889,7 @@ def setupWordOps3 [HolBase] (D : WordsDeps) (BWordType : WordType) (BBitsOfWord 
         INT_REDUCE_CONV, MESON, MOD_DOWN_CONV, NUMBER_RULE, NUM_REDUCE_CONV, SET_TAC,
         new_definition, .. } := D
   let { ADD_AC, ADD_CLAUSES, ADD_SYM, ARITH_EQ, CARD_IMAGE_LE, CARD_SUBSET, CONG,
-        CONG_LMOD, CONG_RMOD, DIMINDEX_NONZERO, DISJ_SYM, DIVISION, DIV_0, DIV_1,
+        CONG_LMOD, CONG_RMOD, DIMINDEX_NONZERO, DIVISION, DIV_0, DIV_1,
         DIV_DIV, DIV_EQ_0, DIV_LE, DIV_MOD, EVEN_EXISTS, EXP, EXP_ADD, EXP_EQ_0, .. } := D.core1
   let { FINITE_IMAGE, INT_ABS_NUM, INT_ABS_POW, INT_DIVISION, INT_DIV_1, INT_DIV_DIV,
         INT_DIV_EQ_0, INT_DIV_LT_EQ, INT_DIV_MUL, INT_DIV_ZERO, INT_EQ_MUL_LCANCEL,
@@ -4330,10 +4281,7 @@ def setupWordOps3 [HolBase] (D : WordsDeps) (BWordType : WordType) (BBitsOfWord 
         n <= dimindex(:N)
         ==> word_rol w n =
             word_or (word_shl w n) (word_ushr w (dimindex(:N) - n))"
-   (REPEAT STRIP_TAC THEN ASM_SIMP_TAC [WORD_ROL_ROR] THEN
-    ASM_SIMP_TAC [WORD_ROR_SHIFTS, ← ARITH_RULE (← q r"n - m:num <= n")] THEN
-    ASM_SIMP_TAC [← ARITH_RULE (← q r"m:num <= n ==> n - (n - m) = m")] THEN
-    SIMP_TAC [WORD_EQ_BITS, BIT_WORD_OR, DISJ_SYM])
+   (SMT_TAC [BIT_WORD_OR, WORD_EQ_BITS, WORD_ROL_ROR, WORD_ROR_SHIFTS])
 
   let BIT_WORD_ROR ← prove
    r"!(w:N word) n i.
@@ -4416,9 +4364,7 @@ def setupWordOps3 [HolBase] (D : WordsDeps) (BWordType : WordType) (BBitsOfWord 
         ==> val(word_rol w k) =
             2 EXP k * val w MOD 2 EXP (dimindex(:N) - k) +
             val w DIV 2 EXP (dimindex(:N) - k)"
-   (REPEAT STRIP_TAC THEN ASM_SIMP_TAC [WORD_ROL_ROR] THEN
-    SIMP_TAC [VAL_WORD_ROR, ← ARITH_RULE (← q r"n - m:num <= n")] THEN
-    ASM_SIMP_TAC [← ARITH_RULE (← q r"k:num <= n ==> n - (n - k) = k")])
+   (SMT_TAC [VAL_WORD_ROR, WORD_ROL_ROR])
 
   let word_ule ← new_definition r"word_ule = relational2 (<=)"
   let word_uge ← new_definition r"word_uge = relational2 (>=)"
@@ -4723,8 +4669,8 @@ def setupWordRule [HolBase] (D : WordsDeps) (BBitval : Bitval) (BVal : Val) (BIv
           GENL avs (← EQT_ELIM (← TRANS th
             (← EQT_INTRO (← wordprover (← liftExcept (rand (concl th))))))))
         (fun m => do
-          let s ← HolCore.Printer.string_of_term tm
-          throw ("WORD_RULE `" ++ s ++ "`: " ++ m))
+          let s ← HolCore.Printer.string_of_small_term tm
+          throw ("WORD_RULE " ++ s ++ ": " ++ m))
 
   return { WORD_VAL_CONG_CONV, WORD_RULE }
 
@@ -4781,8 +4727,8 @@ def setupWordBitwise [HolBase] (D : WordsDeps) (BWordType : WordType) (BBitsOfWo
   let WORD_BITWISE_RULE (tm : term) : ExceptT String IO thm :=
     tryCatch (ExceptT.mk (HolCore.Tactics.prove HolBase.B tm WORD_BITWISE_TAC0))
       (fun m => do
-        let s ← HolCore.Printer.string_of_term tm
-        throw ("WORD_BITWISE_RULE `" ++ s ++ "`: " ++ m))
+        let s ← HolCore.Printer.string_of_small_term tm
+        throw ("WORD_BITWISE_RULE " ++ s ++ ": " ++ m))
 
   let WORD_BITWISE_TAC := CONV_TAC (fun t => (WORD_BITWISE_RULE t).run)
 
@@ -4849,8 +4795,8 @@ def setupWordArith [HolBase] (D : WordsDeps) (BVal : Val) (BIval : Ival) (BLimit
   let WORD_ARITH (tm : term) : ExceptT String IO thm :=
     tryCatch (ExceptT.mk (HolCore.Tactics.prove HolBase.B tm WORD_ARITH_TAC0))
       (fun m => do
-        let s ← HolCore.Printer.string_of_term tm
-        throw ("WORD_ARITH `" ++ s ++ "`: " ++ m))
+        let s ← HolCore.Printer.string_of_small_term tm
+        throw ("WORD_ARITH " ++ s ++ ": " ++ m))
 
   let WORD_ARITH_TAC := CONV_TAC (fun t => (WORD_ARITH t).run)
 
@@ -5355,8 +5301,8 @@ def setupJoinSubword [HolBase] (D : WordsDeps) (BDigitsum : Digitsum) (BBinary :
   -- @@SCOPE BEGIN
   let { ARITH_RULE, ARITH_TAC, ASM_ARITH_TAC, ASM_MESON_TAC, MESON, MESON_TAC,
         MOD_DOWN_CONV, new_definition, .. } := D
-  let { ADD_ASSOC, ADD_CLAUSES, ADD_SUB2, ADD_SYM, ARITH, ARITH_EQ, COND_SWAP,
-        CONJ_ASSOC, DE_MORGAN_THM, DIMINDEX_TYBIT0, DIVISION_SIMP, DIV_0, DIV_1,
+  let { ADD_ASSOC, ADD_CLAUSES, ADD_SUB2, ADD_SYM, ARITH, ARITH_EQ,
+        CONJ_ASSOC, DIMINDEX_TYBIT0, DIVISION_SIMP, DIV_0, DIV_1,
         DIV_ADD_EQ, DIV_DIV, DIV_EQ_0, DIV_LE, DIV_LT, DIV_MOD, DIV_MULT, DIV_MULT_ADD,
         EXP, EXP_ADD, EXP_EQ_0, EXP_MULT, .. } := D.core1
   let { FINITE_NUMSEG_LT, FORALL_IN_GSPEC, IMP_CONJ_ALT, INT_DIV_REM,
@@ -5440,11 +5386,7 @@ def setupJoinSubword [HolBase] (D : WordsDeps) (BDigitsum : Digitsum) (BBinary :
    r"!v w. dimindex(:P) <= dimindex(:M) + dimindex(:N)
          ==> (word_join:(M)word->(N)word->(P)word) (word_not v) (word_not w) =
              word_not(word_join v w)"
-   (REPEAT STRIP_TAC THEN REWRITE_TAC [WORD_EQ_BITS_ALT] THEN
-    SIMP_TAC [BIT_WORD_JOIN, BIT_WORD_NOT, COND_SWAP] THEN
-    REPEAT STRIP_TAC THEN COND_CASES_TAC THEN ASM_REWRITE_TAC [] THEN
-    ONCE_REWRITE_TAC [BIT_GUARD] THEN EQ_TAC THEN SIMP_TAC [] THEN
-    ASM_ARITH_TAC)
+   (SMT_TAC [BIT_WORD_JOIN, BIT_WORD_NOT, WORD_EQ_BITS_ALT])
 
   let word_subword ← new_definition
    r"word_subword (w:M word) (pos,len):N word =
@@ -5547,11 +5489,7 @@ def setupJoinSubword [HolBase] (D : WordsDeps) (BDigitsum : Digitsum) (BBinary :
         ==> word_subword (word_join (h:M word) (l:N word):P word)
                          (pos,len):Q word =
             word_subword l (pos,len)"
-   (REPEAT STRIP_TAC THEN
-    REWRITE_TAC [WORD_EQ_BITS_ALT, BIT_WORD_SUBWORD, BIT_WORD_JOIN] THEN
-    REPEAT STRIP_TAC THEN REPEAT (COND_CASES_TAC THEN ASM_REWRITE_TAC []) THEN
-    TRY ASM_ARITH_TAC THEN REWRITE_TAC [CONJ_ASSOC] THEN
-    AP_THM_TAC THEN AP_TERM_TAC THEN ASM_ARITH_TAC)
+   (SMT_TAC [BIT_WORD_JOIN, BIT_WORD_SUBWORD, WORD_EQ_BITS_ALT])
 
   let WORD_SUBWORD_JOIN_UPPER ← prove
    r"!(h:M word) (l:N word) pos len.
@@ -5559,11 +5497,7 @@ def setupJoinSubword [HolBase] (D : WordsDeps) (BDigitsum : Digitsum) (BBinary :
         ==> word_subword (word_join (h:M word) (l:N word):P word)
                          (pos,len):Q word =
             word_subword h (pos - dimindex(:N),len)"
-   (REPEAT STRIP_TAC THEN
-    REWRITE_TAC [WORD_EQ_BITS_ALT, BIT_WORD_SUBWORD, BIT_WORD_JOIN] THEN
-    REPEAT STRIP_TAC THEN REPEAT (COND_CASES_TAC THEN ASM_REWRITE_TAC []) THEN
-    TRY ASM_ARITH_TAC THEN REWRITE_TAC [CONJ_ASSOC] THEN
-    BINOP_TAC THEN TRY (AP_THM_TAC THEN AP_TERM_TAC) THEN ASM_ARITH_TAC)
+   (SMT_TAC [BIT_WORD_JOIN, BIT_WORD_SUBWORD, WORD_EQ_BITS_ALT])
 
   let WORD_SUBWORD_SUBWORD ← prove
    r"!(x:M word) pos1 len1 pos2 len2.
@@ -5692,10 +5626,7 @@ def setupJoinSubword [HolBase] (D : WordsDeps) (BDigitsum : Digitsum) (BBinary :
         dimindex(:N) <= len /\ pos + len <= dimindex(:M)
         ==> word_subword (word_not x) (pos,len):N word =
             word_not (word_subword x (pos,len))"
-   (REWRITE_TAC [WORD_EQ_BITS_ALT, BIT_WORD_SUBWORD, BIT_WORD_NOT] THEN
-    SIMP_TAC [← ARITH_RULE (← q r"i < MIN m n <=> i < m /\ i < n")] THEN
-    REPEAT STRIP_TAC THEN EQ_TAC THEN SIMP_TAC [DE_MORGAN_THM] THEN
-    STRIP_TAC THEN ASM_REWRITE_TAC [] THEN ASM_ARITH_TAC)
+   (SMT_TAC [BIT_WORD_NOT, BIT_WORD_SUBWORD, WORD_EQ_BITS_ALT])
 
   let WORD_SUBWORD_ADD ← prove
    r"!x y:N word.
@@ -5736,13 +5667,7 @@ def setupJoinSubword [HolBase] (D : WordsDeps) (BDigitsum : Digitsum) (BBinary :
         ==> word_subword x (pos,len):N word =
             word_ushr (word_shl x (dimindex(:N) - (pos + len)))
                       (dimindex(:N) - len)"
-   (REWRITE_TAC [WORD_EQ_BITS_ALT, BIT_WORD_SUBWORD,
-                 BIT_WORD_USHR, BIT_WORD_SHL] THEN
-    REPEAT STRIP_TAC THEN ONCE_REWRITE_TAC [BIT_GUARD] THEN
-    REWRITE_TAC [CONJ_ASSOC] THEN MATCH_MP_TAC (← TAUT
-     (← q r"(p <=> p') /\ (p /\ p' ==> (q <=> q')) ==> (p /\ q <=> p' /\ q')")) THEN
-    CONJ_TAC THENL [ALL_TAC, STRIP_TAC THEN AP_THM_TAC THEN AP_TERM_TAC] THEN
-    ASM_ARITH_TAC)
+   (SMT_TAC [BIT_WORD_SHL, BIT_WORD_SUBWORD, BIT_WORD_USHR, WORD_EQ_BITS_ALT])
 
   let WORD_SXFROM_SUBWORD_AS_ISHR_SHL ← prove
    r"!(x:N word) pos len.
@@ -5866,8 +5791,8 @@ def setupInsertDup [HolBase] (D : WordsDeps) (BBinary : Binary) (BWordType : Wor
         NUM_RED_CONV, new_definition, .. } := D
   let { ADD_CLAUSES, ARITH_EQ, CONG, CONG_DIV2, CONJ_ASSOC, DIMINDEX_NONZERO,
         DIMINDEX_TYBIT0, DIVISION_SIMP, DIV_DIV, DIV_LT, DIV_MULT_ADD, DIV_UNIQ,
-        EQ_IMP, EQ_TRANS, EXP, EXP_ADD, EXP_EQ_0, .. } := D.core1
-  let { FINITE_NUMSEG_LT, FORALL_IN_GSPEC, FORALL_IN_IMAGE, IMP_CONJ, INT_OF_NUM_ADD,
+        EQ_TRANS, EXP, EXP_ADD, EXP_EQ_0, .. } := D.core1
+  let { FINITE_NUMSEG_LT, FORALL_IN_GSPEC, FORALL_IN_IMAGE, INT_OF_NUM_ADD,
         INT_OF_NUM_EQ, INT_OF_NUM_MUL, INT_OF_NUM_POW, INT_OF_NUM_SUB, INT_POW_ADD,
         IN_ELIM_THM, .. } := D.core2
   let { LE_1, LE_EXP, LE_MULT_RCANCEL, LTE_TRANS, MOD_ADD_MOD, MOD_CASES, MOD_LT,
@@ -5921,13 +5846,7 @@ def setupInsertDup [HolBase] (D : WordsDeps) (BBinary : Binary) (BWordType : Wor
         ==> word_subword (word_insert x (pos1,len1) y:P word)
                          (pos2,len2):Q word =
             word_subword x (pos2,len2)"
-   (REPEAT STRIP_TAC THEN
-    REWRITE_TAC [WORD_EQ_BITS_ALT, BIT_WORD_SUBWORD, BIT_WORD_INSERT] THEN
-    REPEAT STRIP_TAC THEN REPEAT (COND_CASES_TAC THEN ASM_REWRITE_TAC []) THEN
-    TRY ASM_ARITH_TAC THEN REWRITE_TAC [CONJ_ASSOC] THEN
-    REPEAT (STRIP_TAC ORELSE EQ_TAC) THEN ASM_REWRITE_TAC [] THEN
-    FIRST_X_ASSUM (MP_TAC o GEN_REWRITE_RULE id [BIT_GUARD]) THEN
-    ASM_ARITH_TAC)
+   (SMT_TAC [BIT_WORD_INSERT, BIT_WORD_SUBWORD, WORD_EQ_BITS_ALT])
 
   let WORD_SUBWORD_INSERT_INNER ← prove
    r"!(x:M word) (y:N word) pos1 len1 pos2 len2.
@@ -5936,14 +5855,7 @@ def setupInsertDup [HolBase] (D : WordsDeps) (BBinary : Binary) (BWordType : Wor
         ==> word_subword (word_insert x (pos1,len1) y:P word)
                          (pos2,len2):Q word =
             word_subword y (pos2-pos1,len2)"
-   (REPEAT STRIP_TAC THEN
-    REWRITE_TAC [WORD_EQ_BITS_ALT, BIT_WORD_SUBWORD, BIT_WORD_INSERT] THEN
-    REPEAT STRIP_TAC THEN REPEAT (COND_CASES_TAC THEN ASM_REWRITE_TAC []) THEN
-    TRY ASM_ARITH_TAC THEN REWRITE_TAC [CONJ_ASSOC] THEN
-    REPEAT (STRIP_TAC ORELSE EQ_TAC) THEN ASM_REWRITE_TAC [] THEN
-    FIRST_X_ASSUM (MP_TAC o GEN_REWRITE_RULE id [BIT_GUARD]) THEN
-    TRY ASM_ARITH_TAC THEN REWRITE_TAC [IMP_CONJ] THEN DISCH_TAC THEN
-    MATCH_MP_TAC EQ_IMP THEN AP_THM_TAC THEN AP_TERM_TAC THEN ASM_ARITH_TAC)
+   (SMT_TAC [BIT_WORD_INSERT, BIT_WORD_SUBWORD, WORD_EQ_BITS_ALT])
 
   let word_duplicate ← new_definition
    r"(word_duplicate:M word->N word) x =
@@ -6065,14 +5977,7 @@ def setupInsertDup [HolBase] (D : WordsDeps) (BBinary : Binary) (BWordType : Wor
         MIN (pos + dimindex(:P)) (dimindex(:M)) <= dimindex(:N)
         ==> word_subword ((word_zx:M word->N word) x) (pos,len):P word =
                word_subword x (pos,len)"
-   (REPEAT STRIP_TAC THEN
-    REWRITE_TAC [WORD_EQ_BITS_ALT, BIT_WORD_SUBWORD, BIT_WORD_ZX] THEN
-    X_GEN_TAC (← q "i:num") THEN STRIP_TAC THEN
-    ASM_CASES_TAC (← q "i:num < len") THEN
-    ASM_REWRITE_TAC [← ARITH_RULE (← q r"i < MIN a b <=> i < a /\ i < b")] THEN
-    ONCE_REWRITE_TAC [BIT_GUARD] THEN
-    REWRITE_TAC [← TAUT (← q r"(p /\ q <=> q) <=> q ==> p")] THEN STRIP_TAC THEN
-    ASM_ARITH_TAC)
+   (SMT_TAC [BIT_GUARD, BIT_WORD_SUBWORD, BIT_WORD_ZX, WORD_EQ_BITS_ALT])
 
   let WORD_SUBWORD_ZX_TRIVIAL ← prove
    r"!x pos len.
@@ -6182,7 +6087,7 @@ def setupBitRec [HolBase] (D : WordsDeps) (BBitval : Bitval) (BWordType : WordTy
       SIMP_TAC [DIVISION, EXP_EQ_0, ARITH_EQ])
     pure (REPEAT GEN_TAC THEN
       ASM_CASES_TAC (← q "i < dimindex(:N)") THENL
-       [ASM_REWRITE_TAC [], ASM_MESON_TAC [NOT_LT, BIT_TRIVIAL]] THEN
+       [ASM_REWRITE_TAC [], ASM_SMT_TAC [NOT_LT, BIT_TRIVIAL]] THEN
       GEN_REWRITE_TAC LAND_CONV [BIT_VAL_MOD] THEN
       GEN_REWRITE_TAC (RAND_CONV o RAND_CONV o ONCE_DEPTH_CONV) [BIT_VAL_MOD] THEN
       ASM_REWRITE_TAC [VAL_WORD_ADD, MOD_MOD_EXP_MIN] THEN
@@ -6659,13 +6564,6 @@ def setupMisc1 [HolBase] (D : WordsDeps) (BBitval : Bitval) (BWordType : WordTyp
         val y = 2 EXP dimindex(:N) - 1"
    (REWRITE_TAC [VAL_EQ_MAX] THEN WBR)
 
-  let shlTac (bitop : thm) : ExceptT String IO tactic := do pure (
-    REPEAT GEN_TAC THEN
-    REWRITE_TAC [WORD_EQ_BITS, BIT_WORD_SHL, bitop] THEN
-    X_GEN_TAC (← q "i:num") THEN
-    ASM_CASES_TAC (← q "bit (i - n) (v:N word)") THEN ASM_REWRITE_TAC [] THEN
-    ASM_CASES_TAC (← q "bit (i - n) (w:N word)") THEN ASM_REWRITE_TAC [] THEN
-    ARITH_TAC)
   let ushrTac (bitop : thm) : ExceptT String IO tactic := do pure (
     REPEAT GEN_TAC THEN
     REWRITE_TAC [WORD_EQ_BITS, BIT_WORD_USHR, bitop] THEN
@@ -6677,7 +6575,7 @@ def setupMisc1 [HolBase] (D : WordsDeps) (BBitval : Bitval) (BWordType : WordTyp
    r"!(v:N word) w n.
         word_shl (word_and v w) n =
         word_and (word_shl v n) (word_shl w n)"
-   (← shlTac BIT_WORD_AND)
+   (SMT_TAC [BIT_WORD_AND, BIT_WORD_SHL, WORD_EQ_BITS])
 
   let WORD_USHR_AND ← prove
    r"!(v:N word) w n.
@@ -6689,7 +6587,7 @@ def setupMisc1 [HolBase] (D : WordsDeps) (BBitval : Bitval) (BWordType : WordTyp
    r"!(v:N word) w n.
         word_shl (word_or v w) n =
         word_or (word_shl v n) (word_shl w n)"
-   (← shlTac BIT_WORD_OR)
+   (SMT_TAC [BIT_WORD_OR, BIT_WORD_SHL, WORD_EQ_BITS])
 
   let WORD_USHR_OR ← prove
    r"!(v:N word) w n.
@@ -6701,7 +6599,7 @@ def setupMisc1 [HolBase] (D : WordsDeps) (BBitval : Bitval) (BWordType : WordTyp
    r"!(v:N word) w n.
         word_shl (word_xor v w) n =
         word_xor (word_shl v n) (word_shl w n)"
-   (← shlTac BIT_WORD_XOR)
+   (SMT_TAC [BIT_WORD_SHL, BIT_WORD_XOR, WORD_EQ_BITS])
 
   let WORD_USHR_XOR ← prove
    r"!(v:N word) w n.
@@ -6778,9 +6676,7 @@ def setupMisc1 [HolBase] (D : WordsDeps) (BBitval : Bitval) (BWordType : WordTyp
    r"!x y:N word.
         word_popcount(word_xor x y) + 2 * word_popcount(word_and x y) =
         word_popcount x + word_popcount y"
-   (REPEAT GEN_TAC THEN
-    GEN_REWRITE_TAC RAND_CONV [← GSYM WORD_POPCOUNT_OR_AND] THEN
-    REWRITE_TAC [← GSYM WORD_POPCOUNT_XOR_AND] THEN ARITH_TAC)
+   (SMT_TAC [WORD_POPCOUNT_OR_AND, WORD_POPCOUNT_XOR_AND])
 
   let WORD_POPCOUNT_XOR ← prove
    r"!x y:N word.
@@ -7066,7 +6962,7 @@ def setupMasks [HolBase] (D : WordsDeps) (BBitval : Bitval) (BBinary : Binary) (
   -- @@SCOPE BEGIN
   let { ARITH_RULE, ARITH_TAC, ASM_ARITH_TAC, INTEGER_RULE, INT_ARITH, INT_ARITH_TAC,
         INT_REM_DOWN_CONV, MESON, REAL_ARITH_TAC, .. } := D
-  let { ADD_CLAUSES, ARITH_EQ, COND_ID, COND_SWAP, DIMINDEX_NONZERO, DIVISION,
+  let { ARITH_EQ, COND_SWAP, DIMINDEX_NONZERO, DIVISION,
         DIVISION_SIMP, EXP_EQ_0, .. } := D.core1
   let { FINITE_NUMSEG_LT, INT_OF_NUM_CLAUSES, INT_OF_NUM_EQ, INT_OF_NUM_LE,
         INT_OF_NUM_REM, INT_POW_MONO, INT_REM_EQ, IN_ELIM_THM, .. } := D.core2
@@ -7111,9 +7007,7 @@ def setupMasks [HolBase] (D : WordsDeps) (BBitval : Bitval) (BBinary : Binary) (
   let WORD_ISHR_MSB ← prove
    r"!x:N word. word_ishr x (dimindex(:N) - 1) =
               word_neg(word(bitval(bit (dimindex(:N) - 1) x)))"
-   (SIMP_TAC [WORD_EQ_BITS_ALT, BIT_WORD_MASK, BIT_WORD_ISHR] THEN
-    SIMP_TAC [← ARITH_RULE (← q r"i < n ==> (i + n - 1 < n <=> i = 0)")] THEN
-    REWRITE_TAC [COND_ID, ADD_CLAUSES])
+   (SMT_TAC [BIT_WORD_ISHR, BIT_WORD_MASK, WORD_EQ_BITS_ALT])
 
   let WORD_NOT_MASK ← prove
    r"!p. word_not(word_neg(word(bitval p))) = word_neg(word(bitval(~p)))"
@@ -7335,15 +7229,11 @@ def setupMasks [HolBase] (D : WordsDeps) (BBitval : Bitval) (BBinary : Binary) (
   let WORD_BITMASK ← prove
    r"!k. word_of_bits {i | i < k}:N word =
        word_sub (word_of_bits {k}) (word 1)"
-   (REWRITE_TAC [WORD_OF_BITS_MASK, WORD_OF_BITS_SING_AS_WORD] THEN
-    REWRITE_TAC [WORD_SUB, ← ARITH_RULE (← q r"1 <= n <=> ~(n = 0)")] THEN
-    REWRITE_TAC [EXP_EQ_0, ARITH_EQ])
+   (SMT_TAC [EXP_EQ_0, WORD_OF_BITS_MASK, WORD_OF_BITS_SING_AS_WORD, WORD_SUB])
 
   let MASK_WORD_SUB ← prove
    r"!k. word_sub (word(2 EXP k)) (word 1):N word = word(2 EXP k - 1)"
-   (GEN_TAC THEN REWRITE_TAC [WORD_SUB] THEN
-    REWRITE_TAC [← ARITH_RULE (← q r"1 <= n <=> ~(n = 0)")] THEN
-    REWRITE_TAC [EXP_EQ_0, ARITH_EQ])
+   (SMT_TAC [EXP_EQ_0, WORD_SUB])
 
   let WORD_AND_MASK_WORDS ← prove
    r"!j k. word_and (word(2 EXP j - 1)) (word(2 EXP k - 1)):N word =
@@ -7445,13 +7335,13 @@ def setupClzCtz [HolBase] (D : WordsDeps) (BBitval : Bitval) (BWordType : WordTy
         EXP_ADD, EXP_EQ_0, EXP_LT_0, EXTENSION, .. } := D.core1
   let { FINITE_NUMSEG_LT, FINITE_SUBSET, FORALL_AND_THM, FORALL_IN_GSPEC, FUN_EQ_THM,
         IN_ELIM_THM, IN_SING, .. } := D.core2
-  let { LE, LE_1, LE_ANTISYM, LE_CASES, LE_EXISTS, LE_EXP, LE_MINIMAL, LE_MULT_LCANCEL,
+  let { LE, LE_1, LE_ANTISYM, LE_EXISTS, LE_EXP, LE_MINIMAL, LE_MULT_LCANCEL,
         LE_REFL, LE_SUC_LT, LE_TRANS, LT, LTE_TRANS, LT_EXP, LT_IMP_LE, LT_LE,
         LT_MULT_LCANCEL, LT_REFL, LT_TRANS, MINIMAL, MINIMAL_LE, MINIMAL_UBOUND,
         MINIMAL_UNIQUE, MOD_EQ_0, MOD_LE, MOD_MOD, MOD_REFL, MONO_FORALL, MULT_CLAUSES,
         MULT_EQ_0, MULT_SYM, NOT_FORALL_THM, NOT_IMP, NOT_LE, NOT_LT, NSUM_EQ_0_IFF,
         ODD, .. } := D.core3
-  let { SUB_0, SUB_ADD, UNWIND_THM2, divides, .. } := D.core4
+  let { SUB_0, UNWIND_THM2, divides, .. } := D.core4
   let { BITVAL_EQ_0, .. } := BBitval
   let { BIT_GUARD, BIT_TRIVIAL, WORD_EQ_BITS, WORD_EQ_BITS_ALT, .. } := BWordType
   let { BIT_WORD_OF_BITS, bits_of_word, .. } := BBitsOfWord
@@ -7486,12 +7376,7 @@ def setupClzCtz [HolBase] (D : WordsDeps) (BBitval : Bitval) (BWordType : WordTy
   let WORD_LE_CTZ ← prove
    r"!(a:N word) n.
         n <= word_ctz a <=> n <= dimindex(:N) /\ !i. bit i a ==> n <= i"
-   (REPEAT GEN_TAC THEN REWRITE_TAC [word_ctz] THEN
-    COND_CASES_TAC THEN ASM_REWRITE_TAC [BIT_WORD_0] THEN
-    RULE_ASSUM_TAC (REWRITE_RULE [WORD_EQ_BITS_ALT, BIT_WORD_0]) THEN
-    W (MP_TAC o PART_MATCH (lhand o rand) LE_MINIMAL o lhand o snd) THEN
-    ANTS_TAC THENL [ASM_MESON_TAC [], DISCH_THEN SUBST1_TAC] THEN
-    ASM_MESON_TAC [NOT_LE, LE_CASES, LE_TRANS])
+   (SMT_TAC [BIT_WORD_0, LE_MINIMAL, WORD_EQ_BITS_ALT, word_ctz])
 
   let WORD_CTZ_LE ← prove
    r"!(a:N word) n.
@@ -7588,9 +7473,7 @@ def setupClzCtz [HolBase] (D : WordsDeps) (BBitval : Bitval) (BWordType : WordTy
   let WORD_SIZE_SUB_CLZ ← prove
    r"!(a:N word).
         dimindex(:N) - word_clz(a) = (minimal m. !i. m <= i ==> ~bit i a)"
-   (REPEAT GEN_TAC THEN REWRITE_TAC [word_clz] THEN
-    MATCH_MP_TAC (← ARITH_RULE (← q r"m:num <= n ==> n - (n - m) = m")) THEN
-    MATCH_MP_TAC MINIMAL_UBOUND THEN MESON_TAC [BIT_TRIVIAL])
+   (SMT_TAC [BIT_TRIVIAL, MINIMAL_UBOUND, word_clz])
 
   let WORD_CLZ_LE_DIMINDEX ← prove
    r"!a:N word. word_clz(a) <= dimindex(:N)"
@@ -7617,12 +7500,7 @@ def setupClzCtz [HolBase] (D : WordsDeps) (BBitval : Bitval) (BWordType : WordTy
    r"!(a:N word) n.
         word_clz(a) <= n <=>
         n < dimindex(:N) ==> ?i. dimindex(:N) <= i + n + 1 /\ bit i a"
-   (REPEAT GEN_TAC THEN
-    GEN_REWRITE_TAC LAND_CONV [(← ARITH_RULE (← q r"m <= n <=> ~(SUC n <= m)"))] THEN
-    REWRITE_TAC [WORD_LE_CLZ, DE_MORGAN_THM] THEN REWRITE_TAC [LE_SUC_LT] THEN
-    ASM_CASES_TAC (← q r"n < dimindex(:N)") THEN ASM_REWRITE_TAC [] THEN
-    REWRITE_TAC [NOT_FORALL_THM, NOT_IMP, NOT_LT] THEN
-    MESON_TAC [(← ARITH_RULE (← q r"i + SUC n = i + n + 1"))])
+   (SMT_TAC [LE_SUC_LT, NOT_LT, WORD_LE_CLZ])
 
   let WORD_CLZ_LBOUND_ALT ← prove
    r"!(a:N word) i. bit i a ==> word_clz(a) + i < dimindex(:N)"
@@ -7658,9 +7536,7 @@ def setupClzCtz [HolBase] (D : WordsDeps) (BBitval : Bitval) (BWordType : WordTy
   let WORD_CLZ_DECOMP ← prove
    r"!a:N word.
         word_clz(a) + (minimal m. !i. m <= i ==> ~bit i a) = dimindex(:N)"
-   (GEN_TAC THEN REWRITE_TAC [word_clz] THEN
-    MATCH_MP_TAC SUB_ADD THEN MATCH_MP_TAC MINIMAL_UBOUND THEN
-    MESON_TAC [BIT_TRIVIAL])
+   (SMT_TAC [BIT_TRIVIAL, MINIMAL_UBOUND, word_clz])
 
   let WORD_CLZ_UNIQUE_GEN ← prove
    r"!(a:N word) n.
@@ -7715,12 +7591,7 @@ def setupClzCtz [HolBase] (D : WordsDeps) (BBitval : Bitval) (BWordType : WordTy
    r"!(a:N word) n.
         n <= word_clz a <=>
         n <= dimindex(:N) /\ 2 EXP n * val a < 2 EXP dimindex(:N)"
-   (REPEAT GEN_TAC THEN REWRITE_TAC [WORD_LE_CLZ_VAL] THEN
-    ASM_CASES_TAC (← q r"n <= dimindex(:N)") THEN ASM_REWRITE_TAC [] THEN
-    SUBGOAL_THEN (← q r"2 EXP dimindex(:N) = 2 EXP n * 2 EXP (dimindex(:N) - n)")
-    SUBST1_TAC THENL
-     [REWRITE_TAC [← GSYM EXP_ADD] THEN AP_TERM_TAC THEN ASM_ARITH_TAC,
-      REWRITE_TAC [LT_MULT_LCANCEL, EXP_EQ_0, ARITH_EQ]])
+   (SMT_TAC [EXP_ADD, EXP_EQ_0, LT_MULT_LCANCEL, WORD_LE_CLZ_VAL])
 
   let WORD_LE_CLZ_VAL_DIV ← prove
    r"!(a:N word) n.
@@ -7816,37 +7687,27 @@ def setupClzCtz [HolBase] (D : WordsDeps) (BBitval : Bitval) (BWordType : WordTy
   let WORD_CTZ_EMULATION_XOR_SUB_1_REV ← prove
    r"!x:N word.
     word_clz(word_xor x (word_sub x (word 1))) = dimindex(:N) - 1 - word_ctz x"
-   (GEN_TAC THEN REWRITE_TAC [WORD_XOR_SUB_1_CTZ, WORD_CLZ_MASK_WORD] THEN
-    ARITH_TAC)
+   (SMT_TAC [WORD_CLZ_MASK_WORD, WORD_XOR_SUB_1_CTZ])
 
   let WORD_CTZ_EMULATION ← prove
    r"!x:N word.
         word_ctz x =
         dimindex(:N) - word_clz(word_and (word_not x) (word_sub x (word 1)))"
-   (GEN_TAC THEN MATCH_MP_TAC (← ARITH_RULE
-     (← q r"t:num <= n /\ l <= n /\ l = n - t ==> t = n - l")) THEN
-    REWRITE_TAC [WORD_CLZ_LE_DIMINDEX, WORD_CTZ_LE_DIMINDEX] THEN
-    REWRITE_TAC [WORD_CTZ_EMULATION_REV])
+   (SMT_TAC [WORD_CTZ_EMULATION_REV, WORD_CTZ_LE_DIMINDEX])
 
   let WORD_CTZ_EMULATION_AND_NEG ← prove
    r"!x:N word.
         word_ctz x =
         if x = word 0 then dimindex(:N)
         else dimindex(:N) - 1 - word_clz(word_and x (word_neg x))"
-   (GEN_TAC THEN COND_CASES_TAC THEN ASM_REWRITE_TAC [WORD_CTZ_0] THEN
-    ASM_REWRITE_TAC [WORD_CTZ_EMULATION_AND_NEG_REV] THEN
-    ASM_SIMP_TAC [WORD_CTZ_LT_DIMINDEX, DIMINDEX_GE_1, ← ARITH_RULE
-     (← q r"1 <= n ==> (c = n - 1 - (n - 1 - c) <=> c < n)")])
+   (SMT_TAC [WORD_CTZ_0, WORD_CTZ_EMULATION_AND_NEG_REV, WORD_CTZ_LT_DIMINDEX])
 
   let WORD_CTZ_EMULATION_XOR_SUB_1 ← prove
    r"!x:N word.
         word_ctz x =
         if x = word 0 then dimindex(:N)
         else dimindex(:N) - 1 - word_clz(word_xor x (word_sub x (word 1)))"
-   (GEN_TAC THEN COND_CASES_TAC THEN ASM_REWRITE_TAC [WORD_CTZ_0] THEN
-    REWRITE_TAC [WORD_CTZ_EMULATION_XOR_SUB_1_REV] THEN
-    ASM_SIMP_TAC [WORD_CTZ_LT_DIMINDEX, DIMINDEX_GE_1, ← ARITH_RULE
-     (← q r"1 <= n ==> (c = n - 1 - (n - 1 - c) <=> c < n)")])
+   (SMT_TAC [WORD_CTZ_0, WORD_CTZ_EMULATION_XOR_SUB_1_REV, WORD_CTZ_LT_DIMINDEX])
 
   let WORD_CLZ_IMP ← prove
    r"!(x:N word) (y:N word).
@@ -7886,9 +7747,7 @@ def setupClzCtz [HolBase] (D : WordsDeps) (BBitval : Bitval) (BWordType : WordTy
 
   let WORD_CLZ_MONO ← prove
    r"!(x:N word) (y:N word). val x <= val y ==> word_clz y <= word_clz x"
-   (REPEAT STRIP_TAC THEN MATCH_MP_TAC (← MESON [LE_TRANS, LE_REFL]
-     (← q r"(!d:num. d <= x ==> d <= y) ==> x <= y")) THEN
-    REWRITE_TAC [WORD_LE_CLZ_VAL] THEN ASM_ARITH_TAC)
+   (SMT_TAC [LE_REFL, WORD_LE_CLZ_VAL])
 
   let WORD_CTZ_EMULATION_POPCOUNT ← prove
    r"!x:N word.
@@ -7965,7 +7824,7 @@ def setupReverse [HolBase] (D : WordsDeps) (BBitval : Bitval) (BWordType : WordT
     ExceptT String IO Reverse := do
   -- @@SCOPE BEGIN
   let { ARITH_RULE, ARITH_TAC, ASM_ARITH_TAC, MESON, MESON_TAC, NUM_REDUCE_CONV,
-        SET_TAC, define, new_definition, .. } := D
+        define, new_definition, .. } := D
   let { ADD1, ADD_CLAUSES, ARITH_EQ, ARITH_ODD, CARD_CLAUSES, COND_RAND, CONJ_ASSOC,
         DIMINDEX_TYBIT0, DIVISION, DIVISION_SIMP, DIV_1, DIV_LT, DIV_MULT,
         DIV_MULT_ADD, DIV_ZERO, EMPTY_GSPEC, EQ_TRANS, EVEN, EVEN_ADD, EXTENSION, .. } := D.core1
@@ -8107,9 +7966,7 @@ def setupReverse [HolBase] (D : WordsDeps) (BBitval : Bitval) (BWordType : WordT
         bit i (word_bytereverse x) <=>
         i < 8 * dimindex(:N) /\
         bit (8 * (dimindex(:N) - 1 - i DIV 8) + i MOD 8) x"
-   (REPEAT GEN_TAC THEN REWRITE_TAC [word_bytereverse, BIT_WORD_OF_BITS] THEN
-    REWRITE_TAC [DIMINDEX_TYBIT0, ← ARITH_RULE (← q r"2 * 2 * 2 * n = 8 * n")] THEN
-    SET_TAC [])
+   (SMT_TAC [BIT_WORD_OF_BITS, DIMINDEX_TYBIT0, word_bytereverse])
 
   let WORD_BYTEREVERSE_BYTEREVERSE ← prove
    r"!(x:((((N)tybit0)tybit0)tybit0)word).
@@ -8332,11 +8189,7 @@ def setupAlign [HolBase] (D : WordsDeps) (BVal : Val) (BIval : Ival) (BWordOps1 
   let ALIGNED_WORD ← prove
    r"!n k. aligned n (word k:N word) <=>
          n divides 2 EXP dimindex(:N) /\ n divides k"
-   (REPEAT GEN_TAC THEN REWRITE_TAC [aligned] THEN
-    MATCH_MP_TAC (← TAUT (← q r"(p ==> (q <=> r)) ==> (p /\ q <=> p /\ r)")) THEN
-    GEN_REWRITE_TAC LAND_CONV [divides] THEN
-    REWRITE_TAC [aligned, VAL_WORD, DIVIDES_MOD] THEN
-    DISCH_THEN (CHOOSE_THEN SUBST1_TAC) THEN REWRITE_TAC [MOD_MOD])
+   (SMT_TAC [DIVIDES_MOD, MOD_MOD, VAL_WORD, aligned, divides])
 
   let ALIGNED_IWORD ← prove
    r"!n k. aligned n (iword k:N word) <=>
@@ -9116,8 +8969,8 @@ def setupBlast [HolBase] (D : WordsDeps) (BBitval : Bitval) (BVal : Val) (BPopco
       tryCatch (ExceptT.mk (HolCore.Tactics.prove HolBase.B tm
                   (REPEAT (GEN_TAC ORELSE CONJ_TAC) THEN (tac_word ORELSE tac_num))))
         (fun m => do
-          let s ← HolCore.Printer.string_of_term tm
-          throw ("WORD_BLAST `" ++ s ++ "`: " ++ m)))
+          let s ← HolCore.Printer.string_of_small_term tm
+          throw ("WORD_BLAST " ++ s ++ ": " ++ m)))
 
   let WORD_POPCOUNT_ADD_OR ← prove
    r"!x y:N word. word_popcount(word_add x y) <= word_popcount(word_or x y)"
@@ -11644,7 +11497,7 @@ def setupBitblast [HolBase] (D : WordsDeps) (BBitval : Bitval) (BWordType : Word
           REPEAT (fun gl' => ExceptT.run do
             let some t := (sort free_in (find_terms bitblastCarrying gl'.2)).head?
               | throw "hd"
-            let v ← (genvar (type_of t) : IO term)
+            let v := mk_genvar (genvar_index_goal gl'.1 gl'.2) (type_of t)
             ExceptT.mk (ABBREV_TAC (← liftExcept (mkEq (v, t))) gl')) THEN
           CONV_TAC (ONCE_DEPTH_CONV
            (BITWISE_EXPAND_CONV THENC TOP_DEPTH_CONV BIT_WORD_CONV)) THEN

@@ -213,7 +213,7 @@ def setupIGA [HolBase] (D : InfiniteGaloisDeps) : ExceptT String IO IGA := do
            !x. x IN s ==> f x = x}")
     SUBST1_TAC THENL
      [GEN_REWRITE_TAC I [EXTENSION] THEN REWRITE_TAC [IN_ELIM_THM] THEN
-      ASM_MESON_TAC [IN_GALOIS_GROUP_INTERMEDIATE],
+      ASM_SMT_TAC [IN_GALOIS_GROUP_INTERMEDIATE],
       REWRITE_TAC [CLOSED_IN_POINTWISE_STABILIZER]])
 
   let POINTWISE_TOPOLOGY_GALOIS_GROUP_FINITE ← prove
@@ -314,7 +314,7 @@ def setupIGA [HolBase] (D : InfiniteGaloisDeps) : ExceptT String IO IGA := do
         ASM_SIMP_TAC [CARRIER_SUBFIELD_GENERATED_SUBFIELD] THEN
         X_GEN_TAC (← q r"y:B") THEN
         ASM_CASES_TAC (← q r"(y:B) IN e") THEN ASM_REWRITE_TAC [] THEN
-        ASM_MESON_TAC [SUBFIELD_OF_IMP_SUBSET, SUBSET]],
+        ASM_SMT_TAC [SUBFIELD_OF_IMP_SUBSET, SUBSET]],
       ALL_TAC] THEN
     REWRITE_TAC [IN_IMAGE] THEN
     DISCH_THEN (X_CHOOSE_THEN (← q r"g:B->B") STRIP_ASSUME_TAC) THEN
@@ -323,11 +323,11 @@ def setupIGA [HolBase] (D : InfiniteGaloisDeps) : ExceptT String IO IGA := do
     ASM_CASES_TAC (← q r"(x:B) IN ring_carrier l") THENL
      [FIRST_X_ASSUM (MP_TAC o C AP_THM (← q r"x:B")) THEN
       SUBGOAL_THEN (← q r"(x:B) IN e") (fun th => REWRITE_TAC [th]) THENL
-       [ASM SET_TAC [], MESON_TAC []],
+       [ASM_SMT_TAC [], MESON_TAC []],
       SUBGOAL_THEN
        (← q r"(f:B->B) permutes ring_carrier l /\ (g:B->B) permutes ring_carrier l")
       MP_TAC THENL
-       [ASM_MESON_TAC [GALOIS_GROUP_PERMUTES, SUBSET],
+       [ASM_SMT_TAC [GALOIS_GROUP_PERMUTES, SUBSET],
         DISCH_THEN (CONJUNCTS_THEN
          (MP_TAC o SPEC (← q r"x:B") o CONJUNCT1 o GEN_REWRITE_RULE I [permutes])) THEN
         ASM_REWRITE_TAC [] THEN MESON_TAC []]])
@@ -422,7 +422,7 @@ def setupIGA [HolBase] (D : InfiniteGaloisDeps) : ExceptT String IO IGA := do
              group_carrier
               (galois_group(subfield_generated l (fixed_field l H),l) I) =
              H)"
-   (MESON_TAC [CLOSURE_OF_GALOIS_GROUP_SUBGROUP, CLOSURE_OF_EQ])
+   (SMT_TAC [CLOSURE_OF_EQ, CLOSURE_OF_GALOIS_GROUP_SUBGROUP])
 
   let INFINITE_GALOIS_CORRESPONDENCE ← prove
    r"!(h:A->B) k l.
@@ -537,7 +537,7 @@ def setupIGB [HolBase] (D : InfiniteGaloisDeps) (BIGA : IGA) : ExceptT String IO
                !x. x IN t ==> f x = x}") THEN
         ASM_REWRITE_TAC [] THEN
         ASM_SIMP_TAC [SUBSET, IN_ELIM_THM, IN_GALOIS_GROUP_INTERMEDIATE] THEN
-        ASM_MESON_TAC [SUBSET],
+        ASM_SMT_TAC [SUBSET],
         ALL_TAC] THEN
       MP_TAC (← ISPECL [← q r"l:B ring", ← q r"s:B->bool", ← q r"e:B->bool"]
                        SUBFIELD_GENERATED_IDEMPOT_GEN) THEN
@@ -632,7 +632,7 @@ def setupIGB [HolBase] (D : InfiniteGaloisDeps) (BIGA : IGA) : ExceptT String IO
        group_carrier(galois_group(subfield_generated l t,l) I)"]
      FIXED_FIELD_SUBGROUP_GENERATED) THEN
     ANTS_TAC THENL
-     [REWRITE_TAC [UNION_SUBSET] THEN ASM_MESON_TAC [subgroup_of],
+     [REWRITE_TAC [UNION_SUBSET] THEN ASM_SMT_TAC [subgroup_of],
       DISCH_THEN SUBST1_TAC] THEN
     REWRITE_TAC [FIXED_FIELD_UNION] THEN
     MP_TAC (← ISPECL [← q r"h:A->B", ← q r"k:A ring", ← q r"l:B ring", ← q r"s:B->bool"]
@@ -911,7 +911,7 @@ def setupIGC [HolBase] (D : InfiniteGaloisDeps) (BIGA : IGA) (BIGB : IGB) : Exce
         ALL_TAC] THEN
       EQ_TAC THEN DISCH_TAC THEN X_GEN_TAC (← q r"x:B") THEN DISCH_TAC THEN
       FIRST_X_ASSUM (MP_TAC o SPEC (← q r"x:B")) THEN
-      SUBGOAL_THEN (← q r"(x:B) IN e") (fun th => SIMP_TAC [th]) THEN ASM SET_TAC [],
+      SUBGOAL_THEN (← q r"(x:B) IN e") (fun th => SIMP_TAC [th]) THEN ASM_SMT_TAC [],
       ALL_TAC] THEN
     MP_TAC (← ISPECL
      [← q r"galois_group(k:A ring,l:B ring) h",
@@ -972,7 +972,7 @@ def setupIGD [HolBase] (D : InfiniteGaloisDeps) (BIGA : IGA) (BIGC : IGC) : Exce
   let { ALGEBRAIC_IMP_FIELD_EXTENSION, field_extension, NORMAL_IMP_ALGEBRAIC_EXTENSION,
         .. } := D.qfieldtheory
   let { CLOSED_IN_DISCRETE_TOPOLOGY, .. } := D.qmetric
-  let { ASM_MESON_TAC, SET_TAC, .. } := D.pg.mt
+  let { ASM_MESON_TAC, .. } := D.pg.mt
   let { CLOSED_IN_CONTINUOUS_MAP_PREIMAGE, COMPACT_SPACE_FIP, TOPSPACE_POINTWISE_TOPOLOGY,
         .. } := D.pg.qmetric
   let { group_epimorphism, .. } := D.pg.qgrouptheory
@@ -1048,7 +1048,7 @@ def setupIGD [HolBase] (D : InfiniteGaloisDeps) (BIGA : IGA) (BIGC : IGC) : Exce
        (← q r"(e:B->bool) subfield_of l /\ IMAGE (h:A->B) (ring_carrier k) SUBSET e /\
         normal_extension(k,subfield_generated l e) h")
       STRIP_ASSUME_TAC THENL
-       [ASM_MESON_TAC [IN_FINITE_GALOIS_SUBFIELDS, GALOIS_IMP_NORMAL_EXTENSION],
+       [ASM_SMT_TAC [IN_FINITE_GALOIS_SUBFIELDS, GALOIS_IMP_NORMAL_EXTENSION],
         ALL_TAC] THEN
       MP_TAC (← ISPECL [← q r"h:A->B", ← q r"k:A ring", ← q r"l:B ring", ← q r"e:B->bool"]
                        GALOIS_GROUP_RESTRICTION) THEN
@@ -1059,14 +1059,14 @@ def setupIGD [HolBase] (D : InfiniteGaloisDeps) (BIGA : IGA) (BIGC : IGC) : Exce
       SUBGOAL_THEN
        (← q r"(p:B->B) IN
         group_carrier(galois_group(k,subfield_generated l e) (h:A->B))")
-      (fun th => REWRITE_TAC [th]) THENL [ASM SET_TAC [], ALL_TAC] THEN
+      (fun th => REWRITE_TAC [th]) THENL [ASM_SMT_TAC [], ALL_TAC] THEN
       DISCH_THEN (X_CHOOSE_THEN (← q r"g:B->B") STRIP_ASSUME_TAC) THEN
       REWRITE_TAC [← GSYM MEMBER_NOT_EMPTY, INTERS_IMAGE, IN_ELIM_THM] THEN
       EXISTS_TAC (← q r"g:B->B") THEN X_GEN_TAC (← q r"e':B->bool") THEN DISCH_TAC THEN
       ASM_REWRITE_TAC [] THEN
       SUBGOAL_THEN (← q r"(e':B->bool) SUBSET e /\
                     e' IN finite_galois_subfields(k,l) (h:A->B)")
-      STRIP_ASSUME_TAC THENL [ASM SET_TAC [], ALL_TAC] THEN
+      STRIP_ASSUME_TAC THENL [ASM_SMT_TAC [], ALL_TAC] THEN
       SUBGOAL_THEN
        (← q r"(\x. if x IN e' then (g:B->B) x else x) =
         (\x. if x IN e' then p x else x)")
@@ -1074,7 +1074,7 @@ def setupIGD [HolBase] (D : InfiniteGaloisDeps) (BIGA : IGA) (BIGC : IGC) : Exce
        [ASM_REWRITE_TAC [FUN_EQ_THM] THEN X_GEN_TAC (← q r"x:B") THEN
         ASM_CASES_TAC (← q r"(x:B) IN e'") THEN ASM_REWRITE_TAC [] THEN
         SUBGOAL_THEN (← q r"(x:B) IN e") (fun th => REWRITE_TAC [th]) THEN
-        ASM SET_TAC [],
+        ASM_SMT_TAC [],
         ALL_TAC] THEN
       USE_THEN "c" (MP_TAC o SPECL [← q r"e':B->bool", ← q r"e:B->bool"]) THEN
       ANTS_TAC THENL
@@ -1117,7 +1117,7 @@ def setupIGE [HolBase] (D : InfiniteGaloisDeps) (BIGA : IGA) (BIGC : IGC) : Exce
         SUBFIELD_GENERATED_SUBFIELD_GENERATED, SUBFIELD_OF_IMP_SUBSET,
         SUBFIELD_OF_SUBFIELD_GENERATED, .. } := D.qfieldtheory
   let { PERMUTES_ALT, .. } := D.qpermutations
-  let { ASM_MESON_TAC, MESON_TAC, SELECT_CONV, SET_RULE, SET_TAC, .. } := D.pg.mt
+  let { ASM_MESON_TAC, MESON_TAC, SELECT_CONV, SET_RULE, .. } := D.pg.mt
   let { CONTINUOUS_IMP_HOMEOMORPHIC_MAP, CONTINUOUS_MAP_COMPONENTWISE,
         CONTINUOUS_MAP_IN_SUBTOPOLOGY, HAUSDORFF_SPACE_DISCRETE_TOPOLOGY,
         HAUSDORFF_SPACE_PRODUCT_TOPOLOGY, HAUSDORFF_SPACE_SUBTOPOLOGY,
@@ -1237,7 +1237,7 @@ def setupIGE [HolBase] (D : InfiniteGaloisDeps) (BIGA : IGA) (BIGC : IGC) : Exce
         ASM_REWRITE_TAC [RESTRICTION, FUN_EQ_THM] THEN X_GEN_TAC (← q r"x:B") THEN
         ASM_CASES_TAC (← q r"(x:B) IN e") THEN ASM_REWRITE_TAC [] THEN
         SUBGOAL_THEN (← q r"(x:B) IN e'") (fun th => REWRITE_TAC [th]) THEN
-        ASM SET_TAC []],
+        ASM_SMT_TAC []],
       ALL_TAC] THEN
     SUBGOAL_THEN
      (← q r"!y. y IN group_carrier L
@@ -1279,10 +1279,10 @@ def setupIGE [HolBase] (D : InfiniteGaloisDeps) (BIGA : IGA) (BIGC : IGC) : Exce
       (LABEL_TAC "f") THENL
        [REPEAT STRIP_TAC THEN EXPAND_TAC "f" THEN
         SUBGOAL_THEN (← q r"(x:B) IN ring_carrier l") (fun th => REWRITE_TAC [th]) THENL
-         [USE_THEN "sub" (MP_TAC o SPEC (← q r"e:B->bool")) THEN ASM SET_TAC [],
+         [USE_THEN "sub" (MP_TAC o SPEC (← q r"e:B->bool")) THEN ASM_SMT_TAC [],
           ALL_TAC] THEN
         USE_THEN "agree" MATCH_MP_TAC THEN ASM_REWRITE_TAC [] THEN
-        CONV_TAC SELECT_CONV THEN ASM_MESON_TAC [],
+        CONV_TAC SELECT_CONV THEN ASM_SMT_TAC [],
         ALL_TAC] THEN
       SUBGOAL_THEN (← q r"!x:B. ~(x IN ring_carrier l) ==> f x = x")
       (LABEL_TAC "out") THENL
@@ -1308,9 +1308,9 @@ def setupIGE [HolBase] (D : InfiniteGaloisDeps) (BIGA : IGA) (BIGC : IGC) : Exce
             ANTS_TAC THENL [ASM_REWRITE_TAC [], DISCH_THEN SUBST1_TAC] THEN
             SUBGOAL_THEN
              (← q r"(y:(B->bool)->B->B) e permutes e /\ e SUBSET ring_carrier l")
-            STRIP_ASSUME_TAC THENL [ASM_MESON_TAC [], ALL_TAC] THEN
+            STRIP_ASSUME_TAC THENL [ASM_SMT_TAC [], ALL_TAC] THEN
             FIRST_X_ASSUM (MP_TAC o SPEC (← q r"x:B") o MATCH_MP PERMUTES_IN_IMAGE) THEN
-            ASM SET_TAC [],
+            ASM_SMT_TAC [],
             USE_THEN "out" ACCEPT_TAC,
             X_GEN_TAC (← q r"z:B") THEN DISCH_TAC THEN
             REWRITE_TAC [EXISTS_UNIQUE_THM] THEN CONJ_TAC THENL
@@ -1319,7 +1319,7 @@ def setupIGE [HolBase] (D : InfiniteGaloisDeps) (BIGA : IGA) (BIGC : IGC) : Exce
               ASM_REWRITE_TAC [] THEN
               DISCH_THEN (X_CHOOSE_THEN (← q r"e:B->bool") STRIP_ASSUME_TAC) THEN
               SUBGOAL_THEN (← q r"(y:(B->bool)->B->B) e permutes e") MP_TAC THENL
-               [ASM_MESON_TAC [], REWRITE_TAC [PERMUTES_ALT]] THEN
+               [ASM_SMT_TAC [], REWRITE_TAC [PERMUTES_ALT]] THEN
               DISCH_THEN (MP_TAC o SPEC (← q r"z:B") o CONJUNCT2 o CONJUNCT2) THEN
               ASM_REWRITE_TAC [EXISTS_UNIQUE_THM] THEN
               DISCH_THEN (X_CHOOSE_THEN (← q r"x:B") STRIP_ASSUME_TAC o CONJUNCT1) THEN
@@ -1327,7 +1327,7 @@ def setupIGE [HolBase] (D : InfiniteGaloisDeps) (BIGA : IGA) (BIGC : IGC) : Exce
               SUBGOAL_THEN
                (← q r"(f:B->B) x = (y:(B->bool)->B->B) e x /\
                 e SUBSET ring_carrier l")
-              STRIP_ASSUME_TAC THENL [ASM_MESON_TAC [], ASM SET_TAC []],
+              STRIP_ASSUME_TAC THENL [ASM_SMT_TAC [], ASM_SMT_TAC []],
               MAP_EVERY X_GEN_TAC [← q r"x1:B", ← q r"x2:B"] THEN STRIP_TAC THEN
               MP_TAC (← ISPECL [← q r"h:A->B", ← q r"k:A ring", ← q r"l:B ring", ← q r"{x1:B,x2}"]
                                FINITE_GALOIS_SUBFIELDS_FINITE) THEN
@@ -1337,11 +1337,11 @@ def setupIGE [HolBase] (D : InfiniteGaloisDeps) (BIGA : IGA) (BIGC : IGC) : Exce
               SUBGOAL_THEN
                (← q r"(y:(B->bool)->B->B) e permutes e /\
                 (f:B->B) x1 = y e x1 /\ f x2 = y e x2")
-              STRIP_ASSUME_TAC THENL [ASM_MESON_TAC [], ALL_TAC] THEN
+              STRIP_ASSUME_TAC THENL [ASM_SMT_TAC [], ALL_TAC] THEN
               FIRST_ASSUM (MP_TAC o MATCH_MP PERMUTES_INJECTIVE) THEN
               DISCH_THEN (fun th => tactic_of do
                 pure (ONCE_REWRITE_TAC [← GSYM th])) THEN
-              ASM_MESON_TAC []]],
+              ASM_SMT_TAC []]],
           X_GEN_TAC (← q r"s:B->bool") THEN DISCH_TAC THEN
           MP_TAC (← ISPECL [← q r"h:A->B", ← q r"k:A ring", ← q r"l:B ring",
                             ← q r"s INTER ring_carrier(l:B ring)"]
@@ -1360,12 +1360,12 @@ def setupIGE [HolBase] (D : InfiniteGaloisDeps) (BIGA : IGA) (BIGC : IGC) : Exce
           X_GEN_TAC (← q r"x:B") THEN DISCH_TAC THEN
           ASM_CASES_TAC (← q r"(x:B) IN ring_carrier l") THENL
            [SUBGOAL_THEN (← q r"(x:B) IN e") ASSUME_TAC THENL
-             [ASM SET_TAC [], ALL_TAC] THEN
+             [ASM_SMT_TAC [], ALL_TAC] THEN
             USE_THEN "f" (MP_TAC o SPECL [← q r"e:B->bool", ← q r"x:B"]) THEN
             ANTS_TAC THENL [ASM_REWRITE_TAC [], DISCH_THEN SUBST1_TAC] THEN
             ASM_REWRITE_TAC [],
             SUBGOAL_THEN (← q r"(f:B->B) x = x") SUBST1_TAC THENL
-             [ASM_MESON_TAC [], ALL_TAC] THEN
+             [ASM_SMT_TAC [], ALL_TAC] THEN
             MP_TAC (← ISPECL [← q r"h:A->B", ← q r"g:B->B", ← q r"k:A ring", ← q r"l:B ring"]
                              GALOIS_GROUP_PERMUTES) THEN
             ASM_REWRITE_TAC [] THEN
@@ -1380,13 +1380,13 @@ def setupIGE [HolBase] (D : InfiniteGaloisDeps) (BIGA : IGA) (BIGC : IGC) : Exce
         COND_CASES_TAC THENL
          [USE_THEN "f" MATCH_MP_TAC THEN ASM_REWRITE_TAC [],
           SUBGOAL_THEN (← q r"(y:(B->bool)->B->B) e permutes e") MP_TAC THENL
-           [ASM_MESON_TAC [], REWRITE_TAC [permutes]] THEN
+           [ASM_SMT_TAC [], REWRITE_TAC [permutes]] THEN
           DISCH_THEN (MP_TAC o SPEC (← q r"x:B") o CONJUNCT1) THEN
           ASM_REWRITE_TAC [] THEN MESON_TAC []],
         UNDISCH_TAC
          (← q r"EXTENSIONAL (finite_galois_subfields(k,l) (h:A->B))
                       (y:(B->bool)->B->B)") THEN
-        REWRITE_TAC [EXTENSIONAL, IN_ELIM_THM] THEN ASM_MESON_TAC []],
+        REWRITE_TAC [EXTENSIONAL, IN_ELIM_THM] THEN ASM_SMT_TAC []],
       ALL_TAC] THEN
     SUBGOAL_THEN
      (← q r"group_carrier L SUBSET
@@ -1454,7 +1454,7 @@ def setupIGE [HolBase] (D : InfiniteGaloisDeps) (BIGA : IGA) (BIGC : IGC) : Exce
         ASM_REWRITE_TAC [],
         REWRITE_TAC [← GSYM SUBSET_ANTISYM_EQ, SUBSET, FORALL_IN_IMAGE] THEN
         CONJ_TAC THENL [ASM_REWRITE_TAC [], ALL_TAC] THEN
-        REWRITE_TAC [IN_IMAGE] THEN ASM_MESON_TAC [],
+        REWRITE_TAC [IN_IMAGE] THEN ASM_SMT_TAC [],
         ASM_MESON_TAC []],
       DISCH_TAC] THEN
     MATCH_MP_TAC CONTINUOUS_IMP_HOMEOMORPHIC_MAP THEN REPEAT CONJ_TAC THENL
@@ -1478,7 +1478,7 @@ def setupIGE [HolBase] (D : InfiniteGaloisDeps) (BIGA : IGA) (BIGC : IGC) : Exce
       ASM_SIMP_TAC [← SET_RULE (← q r"(s:C->bool) SUBSET t ==> t INTER s = s")] THEN
       REWRITE_TAC [← GSYM SUBSET_ANTISYM_EQ, SUBSET, FORALL_IN_IMAGE] THEN
       CONJ_TAC THENL [ASM_REWRITE_TAC [], ALL_TAC] THEN
-      REWRITE_TAC [IN_IMAGE] THEN ASM_MESON_TAC [],
+      REWRITE_TAC [IN_IMAGE] THEN ASM_SMT_TAC [],
       REWRITE_TAC [TOPSPACE_POINTWISE_TOPOLOGY] THEN
       ASM_MESON_TAC []])
 
@@ -1571,7 +1571,7 @@ def setupIGF [HolBase] (D : InfiniteGaloisDeps) (BIGA : IGA) : ExceptT String IO
     ASSUME_TAC THENL
      [X_GEN_TAC (← q r"y:B") THEN DISCH_TAC THEN
       SUBGOAL_THEN (← q r"algebraic_over(k,l) (h:A->B) y") ASSUME_TAC THENL
-       [ASM_MESON_TAC [algebraic_extension], ALL_TAC] THEN
+       [ASM_SMT_TAC [algebraic_extension], ALL_TAC] THEN
       MP_TAC (← ISPECL [← q r"h:A->B", ← q r"k:A ring", ← q r"l:B ring", ← q r"y:B"]
         SUBFIELD_GENERATED_SIMPLE_ALGEBRAIC) THEN
       ASM_REWRITE_TAC [] THEN STRIP_TAC THEN
@@ -1593,7 +1593,7 @@ def setupIGF [HolBase] (D : InfiniteGaloisDeps) (BIGA : IGA) : ExceptT String IO
        [REWRITE_TAC [SUBSET, FORALL_IN_IMAGE] THEN X_GEN_TAC (← q r"x:B") THEN
         DISCH_TAC THEN
         SUBGOAL_THEN (← q r"(x:B) IN ring_carrier l") ASSUME_TAC THENL
-         [ASM SET_TAC [], ASM_SIMP_TAC []] THEN
+         [ASM_SMT_TAC [], ASM_SIMP_TAC []] THEN
         MP_TAC (← ISPECL
          [← q r"subfield_generated l (y INSERT IMAGE (h:A->B) (ring_carrier k))",
           ← q r"x:B", ← q r"q:num"] RING_POW) THEN
@@ -1606,10 +1606,10 @@ def setupIGF [HolBase] (D : InfiniteGaloisDeps) (BIGA : IGA) : ExceptT String IO
        [REPEAT STRIP_TAC THEN
         MP_TAC (← ISPECL [← q r"l:B ring", ← q r"l:B ring", ← q r"f:B->B", ← q r"x:B", ← q r"y':B"]
           RING_MONOMORPHISM_INJECTIVE_EQ) THEN
-        ASM_REWRITE_TAC [] THEN DISCH_THEN MATCH_MP_TAC THEN ASM SET_TAC [],
+        ASM_REWRITE_TAC [] THEN DISCH_THEN MATCH_MP_TAC THEN ASM_SMT_TAC [],
         DISCH_THEN (MP_TAC o SPEC (← q r"y:B")) THEN
-        ANTS_TAC THENL [ASM SET_TAC [], ALL_TAC] THEN
-        MATCH_MP_TAC MONO_EXISTS THEN ASM SET_TAC []],
+        ANTS_TAC THENL [ASM_SMT_TAC [], ALL_TAC] THEN
+        MATCH_MP_TAC MONO_EXISTS THEN ASM_SMT_TAC []],
       ALL_TAC] THEN
     SUBGOAL_THEN (← q r"(f:B->B) IN group_carrier(galois_group(k,l) (h:A->B))")
     ASSUME_TAC THENL
@@ -1617,18 +1617,18 @@ def setupIGF [HolBase] (D : InfiniteGaloisDeps) (BIGA : IGA) : ExceptT String IO
       FIRST_ASSUM (ASSUME_TAC o MATCH_MP RING_MONOMORPHISM_IMP_HOMOMORPHISM) THEN
       SUBGOAL_THEN (← q r"!x:B. x IN ring_carrier l ==> f x IN ring_carrier l")
       ASSUME_TAC THENL
-       [ASM_MESON_TAC [RING_HOMOMORPHISM_IN_CARRIER], ALL_TAC] THEN
+       [ASM_SMT_TAC [RING_HOMOMORPHISM_IN_CARRIER], ALL_TAC] THEN
       REPEAT CONJ_TAC THENL
        [REWRITE_TAC [PERMUTES_ALT] THEN ASM_REWRITE_TAC [] THEN
         X_GEN_TAC (← q r"y:B") THEN DISCH_TAC THEN REWRITE_TAC [EXISTS_UNIQUE_THM] THEN
         CONJ_TAC THENL [ASM_MESON_TAC [], ALL_TAC] THEN
-        ASM_MESON_TAC [RING_MONOMORPHISM_INJECTIVE_EQ],
+        ASM_SMT_TAC [RING_MONOMORPHISM_INJECTIVE_EQ],
         REWRITE_TAC [ring_automorphism, RING_ISOMORPHISM] THEN
         ASM_REWRITE_TAC [] THEN CONJ_TAC THENL
-         [ASM SET_TAC [], ASM_MESON_TAC [RING_MONOMORPHISM_INJECTIVE_EQ]],
+         [ASM SET_TAC [], ASM_SMT_TAC [RING_MONOMORPHISM_INJECTIVE_EQ]],
         X_GEN_TAC (← q r"a:A") THEN DISCH_TAC THEN
         SUBGOAL_THEN (← q r"(h:A->B) a IN ring_carrier l") ASSUME_TAC THENL
-         [ASM_MESON_TAC [RING_HOMOMORPHISM_IN_CARRIER], ASM_SIMP_TAC []]],
+         [ASM_SMT_TAC [RING_HOMOMORPHISM_IN_CARRIER], ASM_SIMP_TAC []]],
       ALL_TAC] THEN
     ASM_REWRITE_TAC [] THEN
     SUBGOAL_THEN
@@ -1654,14 +1654,14 @@ def setupIGF [HolBase] (D : InfiniteGaloisDeps) (BIGA : IGA) : ExceptT String IO
       SUBGOAL_THEN (← q r"CARD(IMAGE (h:A->B) (ring_carrier k)) = q") ASSUME_TAC THENL
        [EXPAND_TAC "q" THEN MATCH_MP_TAC CARD_IMAGE_INJ THEN
         ASM_REWRITE_TAC [] THEN
-        ASM_MESON_TAC [RING_MONOMORPHISM_INJECTIVE_EQ],
+        ASM_SMT_TAC [RING_MONOMORPHISM_INJECTIVE_EQ],
         ALL_TAC] THEN
       SUBGOAL_THEN
        (← q r"IMAGE (h:A->B) (ring_carrier k) SUBSET
         {x | x IN ring_carrier l /\ ring_pow l x q = x}")
       ASSUME_TAC THENL
        [REWRITE_TAC [SUBSET, FORALL_IN_IMAGE, IN_ELIM_THM] THEN
-        ASM_MESON_TAC [RING_HOMOMORPHISM_IN_CARRIER],
+        ASM_SMT_TAC [RING_HOMOMORPHISM_IN_CARRIER],
         ALL_TAC] THEN
       ASM_REWRITE_TAC [] THEN
       REWRITE_TAC [← GSYM LE_ANTISYM] THEN ASM_REWRITE_TAC [] THEN

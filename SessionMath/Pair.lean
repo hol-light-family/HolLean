@@ -4,7 +4,7 @@ pair.ml: ordered pairs, paired abstractions and the paired
 module is imported, and its names as top-level names.  Also the `HolBase`
 instance over the core bundles, which HolMath's setups take.
 -/
-import SessionCore.ImpConv
+import SessionCore.Smt
 import HolMath.Pair
 
 open HolCore HolCore.Parser HolCore.Bool HolCore.Kernel HolCore.Equal HolCore.Drule
@@ -84,9 +84,13 @@ def get_the_definitions : IO (List thm) := theDefinitions.get
 /-- `the_definitions := l`. -/
 def set_the_definitions (l : List thm) : IO Unit := theDefinitions.set l
 
-/-- `new_definition` redefined to allow paired varstructs (pair.ml).  Depairs
-    paired arguments on the LHS via `FST`/`SND`, defines the depaired equation
-    with the primitive `new_definition`, then reconstitutes the paired form. -/
+/-- `new_definition` redefined to allow paired varstructs (pair.ml a4e3638
+    154-207).  The arguments that are variables are used as they are, so that
+    the underlying definition has the user's variables, and each tuple is
+    replaced by a new variable p (or p0, p1, ...), named apart from all the
+    variables of the definition.  If some variable occurs more than once in
+    the arguments, all the arguments are replaced, so that the first
+    occurrence is the one that counts, as in the old behaviour. -/
 partial def new_definitionWith (FST SND : thm) (tm : term) : IO (Except String thm) := ExceptT.run do
   let rec depairAcc (gv arg : term) : IO (Except String (List (term × term))) := ExceptT.run do
     match HolMath.Pair.dest_pair arg with
@@ -97,10 +101,15 @@ partial def new_definitionWith (FST SND : thm) (tm : term) : IO (Except String t
         let rs ← ExceptT.mk (depairAcc sndGv r)
         pure (ls ++ rs)
     | .error _ => pure [(gv, arg)]
-  let depair (arg : term) : IO (Except String (term × List (term × term))) := ExceptT.run do
-    let gv ← (Basics.genvar (type_of arg) : IO term)
-    let reps ← ExceptT.mk (depairAcc gv arg)
-    pure (gv, reps)
+  let rec vars (tm : term) (acc : List term) : List term :=
+    match tm with
+    | .Var _ _ => tm :: acc
+    | .Comb f x => vars f (vars x acc)
+    | _ => acc
+  let rec assign : List Bool → List term → List term → List term
+    | true :: orns, _ :: oargs, pvs => pvs.headD default :: assign orns oargs pvs.tail
+    | false :: orns, a :: oargs, pvs => a :: assign orns oargs pvs
+    | _, _, _ => []
   let (avs, def0) := Basics.strip_forall tm
   let idFn : term → Except String term := fun t => .ok t
   let defs ← theDefinitions.get
@@ -131,12 +140,20 @@ partial def new_definitionWith (FST SND : thm) (tm : term) : IO (Except String t
   | none =>
     let (l, r) ← liftExcept (dest_eq def0)
     let (fn, args) := Basics.strip_comb l
-    let mut pairs : List (term × List (term × term)) := []
-    for a in args do
-      let p ← (depair a : IO (Except String (term × List (term × term))))
-      pairs := pairs ++ [p]
-    let gargs := pairs.map Prod.fst
-    let reps := Lib.unions (pairs.map Prod.snd)
+    let avs' := Lib.itlist vars args []
+    let rns := if (Lib.setify avs').length == avs'.length then args.map (fun a => !(is_var a))
+               else args.map (fun _ => true)
+    let pvs ← liftExcept (do
+      Basics.make_args "p" (← Basics.variables def0)
+        (((rns.zip args).filter Prod.fst).map (type_of ∘ Prod.snd)))
+    let gargs := assign rns args pvs
+    let mut repss : List (List (term × term)) := []
+    for (g, a) in gargs.zip args do
+      if g == a then repss := repss ++ [([] : List (term × term))]
+      else
+        let p ← (depairAcc g a : IO (Except String (List (term × term))))
+        repss := repss ++ [p]
+    let reps := Lib.unions repss
     let l' ← liftExcept (Basics.list_mk_comb fn gargs)
     let substFn ← (Basics.subst reps : IO (Except String (term → IO (Except String term))))
     let r' ← (substFn r : IO (Except String term))
@@ -184,6 +201,12 @@ private def installGenBeta (fstT sndT pairT indT recT : thm) : IO (Except String
     let pat ← ExceptT.mk (HolCore.Parser.parse_term "GABS (\\a. b) c")
     ExceptT.mk (Simp.extend_basic_convs B "GEN_BETA_CONV"
       (pat, HolMath.Pair.GEN_BETA_CONV (genBetaDepsWith gabs)))
+    -- pair.ml a4e3638 331-341: the same for the SMT rule, which also
+    -- expands "let", and gets PAIR as a lemma to instantiate.
+    let pat' ← ExceptT.mk (HolCore.Parser.parse_term "GABS (\\a. b) c")
+    HolCore.Smt.extend_smt_convs [(pat', HolMath.Pair.GEN_BETA_CONV (genBetaDepsWith gabs))]
+    HolCore.Smt.extend_smt_rewrites B [pairAux.LET_DEF, pairAux.LET_END_DEF]
+    HolCore.Smt.extend_smt_lemmas B [pairT]
     theInductiveTypeStore.modify (("prod", (1, indT, recT)) :: ·)
 
 initialize pairLayer : HolMath.Pair.PairThms ← do
@@ -276,7 +299,8 @@ initialize curryDefs : thm × thm × thm ← do
   | none => throw (IO.userError "CURRY_DEF not made by setupPair")
 
 initialize letTacPths : thm × thm × thm ← do
-  let pth ← ioOk' "LET_TAC pth" (MESON [Pr.PAIR, Pr.PAIR_EQ] (← pt "((x,y) = a) <=> (x = FST a) /\\ (y = SND a)"))
+  -- pair.ml a4e3638 513: `prove(..., SMT_TAC[PAIR; PAIR_EQ])`.
+  let pth ← ioOk' "LET_TAC pth" (SMT [Pr.PAIR, Pr.PAIR_EQ] (← pt "((x,y) = a) <=> (x = FST a) /\\ (y = SND a)"))
   let taut2 ← ioOk' "LET_TAC taut2" (TAUT (← pt "a /\\ T <=> a"))
   let taut1 ← ioOk' "LET_TAC taut1" (TAUT (← pt "(x = x) <=> T"))
   pure (pth, taut1, taut2)

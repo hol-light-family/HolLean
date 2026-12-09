@@ -170,14 +170,14 @@ def nnfPths : HolCore.Canon.NNFPths := Cn.nnf
     datatype. -/
 abbrev positivstellensatz := HolMath.RealArith.positivstellensatz
 
-/-- `GEN_REAL_ARITH1` (realarith.ml 185-379): the BOOTSTRAPPING parametrized
-    framework, exposed with its ELEVEN caller-supplied parameters (plus `tm`)
-    still open. -/
+/-- `GEN_REAL_ARITH1` (realarith.ml a4e3638 185-401): the BOOTSTRAPPING
+    parametrized framework, exposed with its TWELVE caller-supplied
+    parameters (plus `tm`) still open. -/
 def GEN_REAL_ARITH1
     (mk_numeric : Rat → Except String term)
     (NUMERIC_EQ_CONV NUMERIC_GE_CONV NUMERIC_GT_CONV : ioconv)
     (POLY_CONV POLY_NEG_CONV POLY_ADD_CONV POLY_MUL_CONV : ioconv)
-    (absconv1 absconv2 : ioconv)
+    (absconv1 : ioconv) (absterm : term → Except String term) (absconv2 : term → ioconv)
     (prover : ((List thm × List thm × List thm) →
                HolMath.RealArith.positivstellensatz → IO (Except String thm)) →
               (List thm × List thm × List thm) → IO (Except String thm))
@@ -186,7 +186,7 @@ def GEN_REAL_ARITH1
     PRESIMP_CONV NNF_CONV CONDS_ELIM_CONV SKOLEM_CONV PRENEX_CONV WEAK_DNF_CONV
     mk_numeric NUMERIC_EQ_CONV NUMERIC_GE_CONV NUMERIC_GT_CONV
     POLY_CONV POLY_NEG_CONV POLY_ADD_CONV POLY_MUL_CONV
-    absconv1 absconv2 prover
+    absconv1 absterm absconv2 prover
   ExceptT.mk (rule tm)
 
 /-- `GEN_REAL_ARITH2` (realarith.ml 517-646): the "slightly less parametrized"

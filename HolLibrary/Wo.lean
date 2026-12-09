@@ -373,7 +373,7 @@ def setupOrders [HolBase] (D : WoDeps) (BDefs : Defs) :
     ExceptT String IO Orders := do
   -- @@SCOPE BEGIN
   let { ARITH_RULE, ARITH_TAC, ASM_ARITH_TAC, ASM_MESON_TAC, MESON, MESON_TAC,
-        METIS_TAC, SET_TAC, new_definition, .. } := D
+        SET_TAC, new_definition, .. } := D
   let { AND_FORALL_THM, CONJ_ASSOC, CONTRAPOS_THM, DEPENDENT_CHOICE,
         EXISTS_FINITE_SUBSET_IMAGE, EXISTS_IN_IMAGE, EXISTS_IN_INSERT, FINITE_EMPTY,
         FINITE_IMAGE, FINITE_INDUCT_STRONG, FINITE_NUMSEG_LT, FINITE_SING,
@@ -445,7 +445,7 @@ def setupOrders [HolBase] (D : WoDeps) (BDefs : Defs) :
         (!x y z. l x y /\ l y z ==> l x z) /\
         (!x y. l x y /\ l y x ==> x = y) /\
         (!x y. x IN fld l /\ y IN fld l ==> l x y \/ l y x)"
-   (REWRITE_TAC [toset] THEN MESON_TAC [])
+   (SMT_TAC [toset])
 
   let TOSET_POSET ← prove
    r"!l:A->A->bool.
@@ -523,7 +523,7 @@ def setupOrders [HolBase] (D : WoDeps) (BDefs : Defs) :
        [DISCH_THEN (MP_TAC o MATCH_MP WF_ANTISYM) THEN MESON_TAC [], DISCH_TAC] THEN
       REWRITE_TAC [WF] THEN EQ_TAC THEN DISCH_TAC THENL
        [X_GEN_TAC (← q r"s:A->bool") THEN STRIP_TAC THEN
-        FIRST_X_ASSUM (MP_TAC o SPEC (← q r"\x:A. x IN s")) THEN ASM SET_TAC [],
+        FIRST_X_ASSUM (MP_TAC o SPEC (← q r"\x:A. x IN s")) THEN ASM_SMT_TAC [],
         X_GEN_TAC (← q r"P:A->bool") THEN DISCH_TAC THEN
         FIRST_X_ASSUM (MP_TAC o SPEC (← q r"{x:A | x IN fld l /\ P x}")) THEN
         REWRITE_TAC [fld] THEN RULE_ASSUM_TAC (REWRITE_RULE [fld]) THEN
@@ -646,7 +646,7 @@ def setupOrders [HolBase] (D : WoDeps) (BDefs : Defs) :
                     ==> ~(l z (x n) /\ ~(l (x n) z))")
         MP_TAC THENL
          [MATCH_MP_TAC (← MATCH_MP WF_REC_EXISTS WF_num) THEN
-          REWRITE_TAC [UNIONS_GSPEC] THEN CONJ_TAC THENL [SET_TAC [], ALL_TAC] THEN
+          REWRITE_TAC [UNIONS_GSPEC] THEN CONJ_TAC THENL [SMT_TAC [], ALL_TAC] THEN
           MAP_EVERY X_GEN_TAC [← q r"x:num->A", ← q "n:num"] THEN
           REWRITE_TAC [IN_DIFF, IN_ELIM_THM] THEN DISCH_THEN (LABEL_TAC "*") THEN
           FIRST_X_ASSUM (MP_TAC o SPEC (← q r"IMAGE (x:num->A) {m | m < n}")) THEN
@@ -657,7 +657,7 @@ def setupOrders [HolBase] (D : WoDeps) (BDefs : Defs) :
            (← q r"\y. y IN s /\ !m:num. m < n ==> ~((l:A->A->bool) (x m) y)") o
            GEN_REWRITE_RULE id [WF]) THEN
           ASM_REWRITE_TAC [strictly] THEN MATCH_MP_TAC MONO_EXISTS THEN
-          ASM SET_TAC [],
+          ASM_SMT_TAC [],
           REWRITE_TAC [IN_DIFF, UNIONS_GSPEC, IN_ELIM_THM] THEN
           REWRITE_TAC [FORALL_AND_THM] THEN
           DISCH_THEN (X_CHOOSE_THEN (← q r"x:num->A") STRIP_ASSUME_TAC) THEN
@@ -784,7 +784,7 @@ def setupOrders [HolBase] (D : WoDeps) (BDefs : Defs) :
       ASM_CASES_TAC (← q r"s:A->bool = {}") THEN
       ASM_REWRITE_TAC [NOT_IN_EMPTY, strictly, (← TAUT (← q r"~(p /\ ~p)"))] THEN
       RULE_ASSUM_TAC (REWRITE_RULE [qoset, SUBSET, fld, IN_ELIM_THM]) THEN
-      ASM METIS_TAC [])))
+      ASM_SMT_TAC [])))
 
   let (POSET_MIN, POSET_MAX) ← CONJ_PAIR (← prove
    r"(!l s:A->bool.
@@ -807,7 +807,7 @@ def setupOrders [HolBase] (D : WoDeps) (BDefs : Defs) :
     DISCH_THEN (fun th => STRIP_TAC THEN MP_TAC th) THEN
     ASM_SIMP_TAC [TOSET_IMP_POSET] THEN MATCH_MP_TAC MONO_EXISTS THEN
     REWRITE_TAC [properly] THEN RULE_ASSUM_TAC (REWRITE_RULE [toset]) THEN
-    ASM SET_TAC []))
+    ASM_SMT_TAC []))
 
   -- @@RETURN BEGIN
   return { strictly, properly, PROPERLY_EQ_STRICTLY, STRICTLY_EQ_PROPERLY,
@@ -1153,7 +1153,7 @@ def setupInseg [HolBase] (D : WoDeps) (BDefs : Defs) (BOrders : Orders) (BSegs :
                      (?y. P y /\ (!z. (properly l) z y ==> ~P z)))"
    (GEN_TAC THEN DISCH_TAC THEN GEN_TAC THEN
     FIRST_ASSUM (MP_TAC o SPEC (← q r"P:A->bool") o MATCH_MP WOSET_WELL) THEN
-    ASM_MESON_TAC [WOSET_TRANS_LE, properly])
+    ASM_SMT_TAC [WOSET_TRANS_LE, properly])
 
   let WOSET_TOTAL_LE ← prove
    r"!l:A->A->bool. woset l
@@ -1274,7 +1274,7 @@ def setupInseg [HolBase] (D : WoDeps) (BDefs : Defs) (BOrders : Orders) (BSegs :
      [ASM_MESON_TAC [INSEG_PROPER_SUBSET_FLD], ALL_TAC] THEN
     DISCH_THEN (X_CHOOSE_THEN (← q "a:A") STRIP_ASSUME_TAC) THEN
     EXISTS_TAC (← q "a:A") THEN ASM_REWRITE_TAC [] THEN
-    ASM_MESON_TAC [INSEG_SUBSET, INSEG_SUBSET_FLD, ← REWRITE_RULE [IN] IN_FLD,
+    ASM_SMT_TAC [INSEG_SUBSET, INSEG_SUBSET_FLD, ← REWRITE_RULE [IN] IN_FLD,
       WOSET_TOTAL_LE, properly, inseg])
 
   -- A proper initial segment can be extended by its bounding element.
@@ -1326,7 +1326,7 @@ def setupInseg [HolBase] (D : WoDeps) (BDefs : Defs) (BOrders : Orders) (BSegs :
       AP_TERM_TAC THEN ABS_TAC THEN AP_TERM_TAC THEN
       UNDISCH_TAC (← q r"k = linseg m (b:A)") THEN ASM_REWRITE_TAC [] THEN
       REWRITE_TAC [linseg, ← GSYM PAIRED_EXT] THEN PBETA_TAC THEN
-      ASM_MESON_TAC [WOSET_REFL, properly, ← REWRITE_RULE [IN] IN_FLD]))
+      ASM_SMT_TAC [WOSET_REFL, properly, ← REWRITE_RULE [IN] IN_FLD]))
 
   let ORDINAL_CHAINED ← prove
    r"!(l:A->A->bool) m. ordinal(l) /\ ordinal(m) ==> m inseg l \/ l inseg m"
@@ -1392,9 +1392,7 @@ def setupInseg [HolBase] (D : WoDeps) (BDefs : Defs) (BOrders : Orders) (BSegs :
    r"!(l:A->A->bool) a.
      fld(\ x y. l x y \/ (y = a) /\ (fld(l) x \/ (x = a))) x <=>
      fld(l) x \/ (x = a)"
-   (REPEAT GEN_TAC THEN REWRITE_TAC [← REWRITE_RULE [IN] IN_FLD] THEN EQ_TAC THEN
-    REPEAT STRIP_TAC THEN ASM_REWRITE_TAC [] THEN TRY DISJ1_TAC THEN
-    ASM_MESON_TAC [])
+   (SMT_TAC [IN, IN_FLD])
 
   let ORDINAL_SUC ← prove
    r"!l:A->A->bool. ordinal(l) /\ (?x. ~(fld(l) x)) ==>
@@ -1489,7 +1487,7 @@ structure WellOrder where
 def setupWellOrder [HolBase] (D : WoDeps) (BDefs : Defs) (BOrders : Orders) (BSegs : Segs) (BInseg : Inseg) :
     ExceptT String IO WellOrder := do
   -- @@SCOPE BEGIN
-  let { ASM_MESON_TAC, MESON, MESON_TAC, SELECT_CONV, SET_TAC, .. } := D
+  let { ASM_MESON_TAC, MESON, SELECT_CONV, SET_TAC, .. } := D
   let { CONJ_ASSOC, EQ_IMP, FORALL_AND_THM, FORALL_UNWIND_THM2, FUN_EQ_THM, IMP_CONJ,
         IMP_CONJ_ALT, IMP_IMP, IN, IN_DIFF, IN_ELIM_THM, IN_IMAGE, IN_UNIV,
         LEFT_AND_EXISTS_THM, LEFT_IMP_EXISTS_THM, MEMBER_NOT_EMPTY, MONO_EXISTS,
@@ -1606,28 +1604,12 @@ def setupWellOrder [HolBase] (D : WoDeps) (BDefs : Defs) (BOrders : Orders) (BSe
 
   let WO_ORDINAL ← prove
    r"?l:A->A->bool. ordinal(l) /\ !x. fld(l) x"
-   (← do
-    pure (EXISTS_TAC (← q r"\a b:A. ?l. ordinal l /\ l a b") THEN
-      MATCH_MP_TAC (← TAUT (← q r"a /\ (a ==> b) ==> a /\ b")) THEN CONJ_TAC THENL
-       [MATCH_MP_TAC ORDINAL_UNION THEN REWRITE_TAC [],
-        DISCH_THEN (DISJ_CASES_TAC o MATCH_MP ORDINAL_UP) THEN
-        ASM_REWRITE_TAC [] THEN POP_ASSUM (X_CHOOSE_THEN (← q r"m:A->A->bool")
-         (X_CHOOSE_THEN (← q "x:A") STRIP_ASSUME_TAC)) THEN
-        IMP_RES_THEN (IMP_RES_THEN MP_TAC) ORDINAL_UNION_LEMMA THEN
-        ASM_REWRITE_TAC []]))
-
-  -- At least -- every set can be wellordered.
+   (SMT_TAC [ORDINAL_UNION, ORDINAL_UNION_LEMMA, ORDINAL_UP])
 
   let FLD_RESTRICT ← prove
    r"!l. woset l ==>
        !P. fld(\x y:A. P x /\ P y /\ l x y) x <=> P x /\ fld(l) x"
-   (REPEAT STRIP_TAC THEN REWRITE_TAC [← REWRITE_RULE [IN] IN_FLD] THEN EQ_TAC THEN
-    STRIP_TAC THEN ASM_REWRITE_TAC [] THEN
-    TRY (EXISTS_TAC (← q "y:A") THEN ASM_REWRITE_TAC [] THEN NO_TAC) THEN
-    EXISTS_TAC (← q "x:A") THEN ASM_REWRITE_TAC [] THEN
-    IMP_RES_THEN MATCH_MP_TAC WOSET_REFL THEN
-    REWRITE_TAC [← REWRITE_RULE [IN] IN_FLD] THEN EXISTS_TAC (← q "y:A") THEN
-    ASM_REWRITE_TAC [])
+   (SMT_TAC [IN, IN_FLD, WOSET_REFL])
 
   let WO ← prove
    r"!P. ?l:A->A->bool. woset l /\ (fld(l) = P)"
@@ -1710,7 +1692,7 @@ def setupWellOrder [HolBase] (D : WoDeps) (BDefs : Defs) (BOrders : Orders) (BSe
   let WOSET_INSEG_ORDINAL ← prove
    r"woset (\(x:A->A->bool) y. ordinal x /\ ordinal y /\ x inseg y)"
    (REWRITE_TAC [WOSET_WF, IN, properly, ← REWRITE_RULE [IN] IN_FLD] THEN
-    CONJ_TAC THENL [MESON_TAC [ORDINAL_CHAINED], ALL_TAC] THEN
+    CONJ_TAC THENL [SMT_TAC [ORDINAL_CHAINED], ALL_TAC] THEN
     MATCH_MP_TAC (← MATCH_MP (← REWRITE_RULE [IMP_CONJ_ALT] WF_SUBSET)
           WF_INSEG_WOSET) THEN
     SIMP_TAC [ordinal])
@@ -1747,7 +1729,7 @@ def setupWellOrder [HolBase] (D : WoDeps) (BDefs : Defs) (BOrders : Orders) (BSe
           REWRITE_TAC [IN_DIFF, IN_IMAGE, IN_ELIM_THM, IN_UNIV] THEN
           DISCH_THEN (CONJUNCTS_THEN2 ASSUME_TAC MATCH_MP_TAC) THEN
           REPEAT (POP_ASSUM MP_TAC) THEN
-          REWRITE_TAC [properly, woset] THEN SET_TAC []],
+          REWRITE_TAC [properly, woset] THEN SMT_TAC []],
         ALL_TAC] THEN
       FIRST_X_ASSUM (MP_TAC o MATCH_MP MONO_FORALL o GEN (← q "x:A") o SPEC
          (← q r"(:A) DIFF IMAGE (f:A->A) {u | u IN s /\ properly l u x}")) THEN
@@ -1760,7 +1742,7 @@ def setupWellOrder [HolBase] (D : WoDeps) (BDefs : Defs) (BOrders : Orders) (BSe
        (← q r"!x z:A. x IN s /\ properly l z (f x)
                 ==> ?u. u IN s /\ properly l u x /\ f u = z")
       ASSUME_TAC THENL
-       [REPEAT (POP_ASSUM MP_TAC) THEN REWRITE_TAC [properly, woset] THEN SET_TAC [],
+       [REPEAT (POP_ASSUM MP_TAC) THEN REWRITE_TAC [properly, woset] THEN SMT_TAC [],
         ALL_TAC] THEN
       SUBGOAL_THEN
        (← q r"!x z:A. x IN s /\ l z (f x) ==> ?u. u IN s /\ l u x /\ f u = z")
@@ -1774,11 +1756,11 @@ def setupWellOrder [HolBase] (D : WoDeps) (BDefs : Defs) (BOrders : Orders) (BSe
          [REPEAT STRIP_TAC THEN
           REPEAT (FIRST_X_ASSUM (MP_TAC o SPECL [← q "x:A", ← q r"(f:A->A) y"])) THEN
           REPEAT (POP_ASSUM MP_TAC) THEN
-          REWRITE_TAC [properly, woset] THEN SET_TAC [],
+          REWRITE_TAC [properly, woset] THEN SMT_TAC [],
           MATCH_MP_TAC (← MESON [] (← q r"(!x y. P x y /\ P y x ==> Q x y)
         ==> (!x y. P x y) ==> (!x y. Q x y)")) THEN
           REPEAT (POP_ASSUM MP_TAC) THEN REWRITE_TAC [properly, woset] THEN
-          SET_TAC []],
+          SMT_TAC []],
         REPEAT (POP_ASSUM MP_TAC) THEN REWRITE_TAC [properly, woset] THEN
         SET_TAC []]))
 
@@ -1819,7 +1801,7 @@ def setupZorn [HolBase] (D : WoDeps) (BDefs : Defs) (BOrders : Orders) (BSegs : 
     ExceptT String IO Zorn := do
   -- @@SCOPE BEGIN
   let { ASM_MESON_TAC, GEN_BETA_CONV, MESON_TAC, SET_RULE, SET_TAC, .. } := D
-  let { COND_ID, DISJ_SYM, ETA_AX, EXTENSION, FORALL_IN_IMAGE, FORALL_IN_IMAGE_2,
+  let { COND_ID, DISJ_SYM, ETA_AX, FORALL_IN_IMAGE, FORALL_IN_IMAGE_2,
         FORALL_PAIR_THM, FUN_EQ_THM, IN, IN_IMAGE, IN_UNIONS, MONO_FORALL, MONO_IMP, NOT_EXISTS_THM, NOT_FORALL_THM, SUBSET,
         SUBSET_ANTISYM, SUBSET_REFL, SUBSET_TRANS, WF_REC, .. } := D.core1
   let { CHAIN_SUBSET, IN_FLD, PBETA_TAC, POSET_IMP_QOSET, QOSET_FLDEQ, QOSET_REFL,
@@ -1862,7 +1844,7 @@ def setupZorn [HolBase] (D : WoDeps) (BDefs : Defs) (BOrders : Orders) (BSegs : 
         DISCH_THEN (MATCH_MP_TAC o MATCH_MP WF_REC) THEN
         REWRITE_TAC [] THEN REPEAT GEN_TAC THEN
         REPEAT COND_CASES_TAC THEN ASM_REWRITE_TAC [] THEN
-        ASM_MESON_TAC []], ALL_TAC] THEN
+        ASM_SMT_TAC []], ALL_TAC] THEN
     IMP_RES_THEN (IMP_RES_THEN ASSUME_TAC) QOSET_REFL THEN
     SUBGOAL_THEN (← q r"(f:A->A) b = b") ASSUME_TAC THENL
      [FIRST_ASSUM (SUBST1_TAC o SYM o SPEC (← q "b:A")) THEN
@@ -2034,9 +2016,7 @@ def setupZorn [HolBase] (D : WoDeps) (BDefs : Defs) (BOrders : Orders) (BSegs : 
 
   let POSET_RESTRICTED_SUBSET ← prove
    r"!P. poset(\x y. P(x) /\ P(y) /\ x SUBSET y)"
-   (GEN_TAC THEN REWRITE_TAC [poset, IN, ← REWRITE_RULE [IN] IN_FLD] THEN
-    CONV_TAC (ONCE_DEPTH_CONV GEN_BETA_CONV) THEN
-    REWRITE_TAC [SUBSET, EXTENSION] THEN MESON_TAC [])
+   (SMT_TAC [IN_FLD, poset])
 
   let FLD_RESTRICTED_SUBSET ← prove
    r"!P. fld(\ x y. P(x) /\ P(y) /\ x SUBSET y) = P"
@@ -2064,7 +2044,7 @@ def setupZorn [HolBase] (D : WoDeps) (BDefs : Defs) (BOrders : Orders) (BSegs : 
        ==> ?a:A->bool. P a /\ (!x. P x /\ a SUBSET x ==> (a = x))"
    (REPEAT STRIP_TAC THEN MATCH_MP_TAC ZL_SUBSETS THEN
     REPEAT STRIP_TAC THEN EXISTS_TAC (← q r"UNIONS(c:(A->bool)->bool)") THEN
-    ASM_MESON_TAC [SUBSET, IN_UNIONS])
+    ASM_SMT_TAC [SUBSET, IN_UNIONS])
 
   let ZL_SUBSETS_UNIONS_NONEMPTY ← prove
    r"!P. (?x. P x) /\
@@ -2201,20 +2181,20 @@ def setupTukey [HolBase] (D : WoDeps) (BDefs : Defs) (BOrders : Orders) (BSegs :
        [EXPAND_TAC "t" THEN REWRITE_TAC [] THEN
         REPEAT GEN_TAC THEN STRIP_TAC THEN
         REPEAT (CONJ_TAC THENL
-         [ASM_MESON_TAC [← REWRITE_RULE [IN] IN_FLD], ALL_TAC]) THEN
+         [ASM_SMT_TAC [← REWRITE_RULE [IN] IN_FLD], ALL_TAC]) THEN
         ASM_CASES_TAC (← q "x:A = y") THENL
-         [ASM_MESON_TAC [← REWRITE_RULE [IN] IN_FLD], ALL_TAC] THEN
+         [ASM_SMT_TAC [← REWRITE_RULE [IN] IN_FLD], ALL_TAC] THEN
         REMOVE_THEN "*" (MP_TAC o SPECL [← q "x:A", ← q "y:A"]) THEN ASM_SIMP_TAC [] THEN
         ANTS_TAC THENL
-         [ASM_MESON_TAC [← REWRITE_RULE [IN] IN_FLD], MATCH_MP_TAC MONO_EXISTS] THEN
-        FIRST_ASSUM (MP_TAC o GEN_REWRITE_RULE id [poset]) THEN ASM SET_TAC [],
+         [ASM_SMT_TAC [← REWRITE_RULE [IN] IN_FLD], MATCH_MP_TAC MONO_EXISTS] THEN
+        FIRST_ASSUM (MP_TAC o GEN_REWRITE_RULE id [poset]) THEN ASM_SMT_TAC [],
         ALL_TAC] THEN
       ASM_REWRITE_TAC [SUBSET, FORALL_PAIR_THM, IN] THEN
       MATCH_MP_TAC (← TAUT (← q r"q /\ (q ==> p) ==> p /\ q")) THEN CONJ_TAC THENL
        [MATCH_MP_TAC SUBSET_ANTISYM THEN
         ASM_REWRITE_TAC [SUBSET, FORALL_PAIR_THM, IN] THEN
         EXPAND_TAC "t" THEN REWRITE_TAC [← REWRITE_RULE [IN] IN_FLD] THEN
-        ASM_MESON_TAC [],
+        ASM_SMT_TAC [],
         DISCH_TAC THEN ASM_REWRITE_TAC [TOSET_POSET, poset, IN]] THEN
       EXPAND_TAC "t" THEN REWRITE_TAC [] THEN
       FIRST_X_ASSUM (STRIP_ASSUME_TAC o GEN_REWRITE_RULE id [poset]) THEN
@@ -2233,7 +2213,7 @@ def setupTukey [HolBase] (D : WoDeps) (BDefs : Defs) (BOrders : Orders) (BSegs :
         REWRITE_TAC [SUBSET, ← GSYM MEMBER_NOT_EMPTY, IN] THEN
         REPLICATE_TAC 3 (DISCH_THEN (CONJUNCTS_THEN2 ASSUME_TAC MP_TAC)) THEN
         DISCH_THEN (MP_TAC o SPECL [← q "m:A", ← q "n:A"] o CONJUNCT1) THEN
-        ANTS_TAC THENL [ASM_MESON_TAC [← REWRITE_RULE [IN] IN_FLD], ALL_TAC] THEN
+        ANTS_TAC THENL [ASM_SMT_TAC [← REWRITE_RULE [IN] IN_FLD], ALL_TAC] THEN
         STRIP_TAC THENL
          [EXISTS_TAC (← q "m:A"), EXISTS_TAC (← q "n:A")] THEN ASM_MESON_TAC [],
         MAP_EVERY X_GEN_TAC [← q "x:A", ← q "y:A"] THEN
@@ -2247,13 +2227,13 @@ def setupTukey [HolBase] (D : WoDeps) (BDefs : Defs) (BOrders : Orders) (BSegs :
         REWRITE_TAC [SUBSET, ← GSYM MEMBER_NOT_EMPTY, IN] THEN
         REPLICATE_TAC 3 (DISCH_THEN (CONJUNCTS_THEN2 ASSUME_TAC MP_TAC)) THEN
         DISCH_THEN (MP_TAC o SPECL [← q "m:A", ← q "n:A"] o CONJUNCT1) THEN
-        ASM_MESON_TAC [],
+        ASM_SMT_TAC [],
         MAP_EVERY X_GEN_TAC [← q "x:A", ← q "y:A"] THEN
         ASM_CASES_TAC (← q "y:A = x") THEN ASM_REWRITE_TAC [IN] THEN
         STRIP_TAC THEN ASM_REWRITE_TAC [] THEN
         REMOVE_THEN "*" (MP_TAC o SPECL [← q "x:A", ← q "y:A"]) THEN
         ASM_REWRITE_TAC [OR_EXISTS_THM] THEN MATCH_MP_TAC MONO_EXISTS THEN
-        MESON_TAC []]))
+        SMT_TAC []]))
 
   -- Every toset contains a cofinal woset.
 
@@ -2283,13 +2263,13 @@ def setupTukey [HolBase] (D : WoDeps) (BDefs : Defs) (BOrders : Orders) (BSegs :
         MATCH_MP_TAC (← MESON [] (← q r"(p <=> p') /\ x' = x
           ==> (if p then x else a) = (if p' then x' else a)")) THEN
         CONJ_TAC THENL [ALL_TAC, AP_TERM_TAC THEN ABS_TAC] THEN
-        ASM_MESON_TAC [],
+        ASM_SMT_TAC [],
         ALL_TAC] THEN
       SUBGOAL_THEN
        (← q r"!w. (f:(A->bool)->A) w IN fld l")
       ASSUME_TAC THENL
        [GEN_TAC THEN ONCE_ASM_REWRITE_TAC [] THEN
-        COND_CASES_TAC THENL [ASM_MESON_TAC [], ALL_TAC] THEN
+        COND_CASES_TAC THENL [ASM_SMT_TAC [], ALL_TAC] THEN
         CONV_TAC SELECT_CONV THEN ASM_REWRITE_TAC [MEMBER_NOT_EMPTY],
         ALL_TAC] THEN
       SUBGOAL_THEN
@@ -2330,7 +2310,7 @@ def setupTukey [HolBase] (D : WoDeps) (BDefs : Defs) (BOrders : Orders) (BSegs :
        [REPEAT STRIP_TAC THEN
         MATCH_MP_TAC (← MESON [] (← q r"(l a b \/ l b a) /\ (~(b = a) ==> ~l b a) ==> l a b")) THEN
         CONJ_TAC THENL
-         [RULE_ASSUM_TAC (REWRITE_RULE [TOSET_POSET]) THEN ASM SET_TAC [],
+         [RULE_ASSUM_TAC (REWRITE_RULE [TOSET_POSET]) THEN ASM_SMT_TAC [],
           DISCH_THEN (ASSUME_TAC o MATCH_MP (← MESON [] (← q r"~(f x = f y) ==> ~(x = y)")))] THEN
         FIRST_X_ASSUM (fun th =>
          GEN_REWRITE_TAC (RAND_CONV o LAND_CONV) [th]) THEN
@@ -2361,7 +2341,7 @@ def setupTukey [HolBase] (D : WoDeps) (BDefs : Defs) (BOrders : Orders) (BSegs :
         ASM_REWRITE_TAC [← REWRITE_RULE [(← SET_RULE (← q r"fld l x <=> x IN fld l"))]
           (← REWRITE_RULE [SUBSET, ← GSYM MEMBER_NOT_EMPTY, IN] woset)],
         ASM_REWRITE_TAC [] THEN REWRITE_TAC [EXISTS_IN_IMAGE] THEN
-        ASM SET_TAC []] THEN
+        ASM_SMT_TAC []] THEN
       FIRST_ASSUM (STRIP_ASSUME_TAC o GEN_REWRITE_RULE id [TOSET_POSET]) THEN
       FIRST_ASSUM (STRIP_ASSUME_TAC o GEN_REWRITE_RULE id [poset]) THEN
       REWRITE_TAC [CONJ_ASSOC] THEN
@@ -2374,7 +2354,7 @@ def setupTukey [HolBase] (D : WoDeps) (BDefs : Defs) (BOrders : Orders) (BSegs :
       REWRITE_TAC [] THEN ANTS_TAC THENL [ASM SET_TAC [], ALL_TAC] THEN
       DISCH_THEN (X_CHOOSE_THEN (← q r"z:A->bool") STRIP_ASSUME_TAC) THEN
       EXISTS_TAC (← q r"(f:(A->bool)->A) z") THEN
-      CONJ_TAC THENL [ASM_MESON_TAC [], ALL_TAC] THEN
+      CONJ_TAC THENL [ASM_SMT_TAC [], ALL_TAC] THEN
       FIRST_ASSUM (MATCH_MP_TAC o MATCH_MP (← SET_RULE
      (← q r"(!z. P z ==> z IN IMAGE f s)
       ==> (!x. x IN s /\ P(f x) ==> Q(f x))
@@ -2382,7 +2362,7 @@ def setupTukey [HolBase] (D : WoDeps) (BDefs : Defs) (BOrders : Orders) (BSegs :
       X_GEN_TAC (← q r"y:A->bool") THEN REWRITE_TAC [IN_ELIM_THM] THEN STRIP_TAC THEN
       CONJ_TAC THENL
        [FIRST_X_ASSUM MATCH_MP_TAC THEN FIRST_ASSUM ACCEPT_TAC,
-        ASM SET_TAC []]))
+        ASM_SMT_TAC []]))
 
   -- @@RETURN BEGIN
   return { TUKEY, OEP, TOSET_COFINAL_WOSET }

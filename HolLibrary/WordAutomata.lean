@@ -686,7 +686,7 @@ def setupHorn [HolBase] (D : WordAutomataDeps) (BReachable : Reachable) (BShifts
     match sort free_in (find_terms is_shr w) with
     | t :: _ => do
         let mkeq ← ExceptT.mk mk_eq
-        let eq ← liftExcept (mkeq ((← genvar (type_of t)), t))
+        let eq ← liftExcept (mkeq (mk_genvar (genvar_index_goal gl.1 gl.2) (type_of t), t))
         pure (ABBREV_TAC eq)
     | _ => throw "ABBREVIATE_SHR_TAC: No word_ushr/word_ishr subterms") gl)
 
@@ -695,7 +695,7 @@ def setupHorn [HolBase] (D : WordAutomataDeps) (BReachable : Reachable) (BShifts
     match sort free_in (find_terms carrying w) with
     | t :: _ => do
         let mkeq ← ExceptT.mk mk_eq
-        let eq ← liftExcept (mkeq ((← genvar (type_of t)), t))
+        let eq ← liftExcept (mkeq (mk_genvar (genvar_index_goal gl.1 gl.2) (type_of t), t))
         pure (ABBREV_TAC eq)
     | _ => throw "ABBREVIATE_CARRYING_TAC: No carrying constructs") gl)
 
@@ -816,13 +816,15 @@ def setupOverall [HolBase] (D : WordAutomataDeps) (BShifts : Shifts) (BIneq : In
   let CHARACTERIZE_INT_MIN_TAC : tactic ← do
     let n_ty ← qty "N"
     pure (fun gl => tactic_of (do
-      let (_asl, w) := gl
+      let (asl, w) := gl
       let tms := find_terms is_intmin w
-      pure (MAP_EVERY (fun tm => tactic_of do
+      let n := max (genvar_index_goal asl w) (genvar_index [concl DEFINE_WORD_INT_MIN])
+      let gvs := tms.zipIdx.map (fun (tm, i) => mk_genvar (n + i) (type_of tm))
+      pure (MAP_EVERY (fun (tm, gv) => tactic_of do
         let (_, args) ← liftExcept (dest_type (type_of tm))
         let ty := args.head!
         pure (MP_TAC (← HolLight.INST_TYPE [(ty, n_ty)] DEFINE_WORD_INT_MIN) THEN
-         SPEC_TAC (tm, (← genvar (type_of tm))) THEN GEN_TAC)) tms)) gl)
+         SPEC_TAC (tm, gv) THEN GEN_TAC)) (tms.zip gvs))) gl)
 
   let PURE_WORD_AUTO_TAC : tactic ← pure (
     CONV_TAC (DEPTH_CONV (WORD_RED_CONV ORELSEC NUM_RED_CONV)) THEN

@@ -144,7 +144,7 @@ def setupPermutes [HolBase] (D : PermutationsDeps) :
         parse_as_infix, .. } := D
   let { EXTENSION, FINITE_RESTRICT, FUN_EQ_THM, HAS_SIZE, IN_ELIM_THM, IN_INSERT,
         I_O_ID, I_THM, .. } := D.core1
-  let { MONO_EXISTS, NOT_IN_EMPTY, SELECT_UNIQUE, SURJECTIVE_RIGHT_INVERSE, o_THM, .. } := D.core2
+  let { MONO_EXISTS, NOT_IN_EMPTY, SURJECTIVE_RIGHT_INVERSE, o_THM, .. } := D.core2
   -- @@SCOPE END
 
   parse_as_infix ("permutes", (12, "right"))
@@ -187,9 +187,7 @@ def setupPermutes [HolBase] (D : PermutationsDeps) :
   let INVERSE_UNIQUE_ALT ← prove
    r"!(f:A->A) g. (!x. f(g x) = x) /\ (!x. g(f x) = x)
                   ==> inverse f = g"
-   (REPEAT STRIP_TAC THEN REWRITE_TAC [FUN_EQ_THM, inverse] THEN
-    X_GEN_TAC (← q r"y:A") THEN MATCH_MP_TAC SELECT_UNIQUE THEN
-    X_GEN_TAC (← q r"x:A") THEN EQ_TAC THEN ASM_MESON_TAC [])
+   (SMT_TAC [FUN_EQ_THM, inverse])
 
   /- --------------------------------------------------------------------- -/
   /- Transpositions.                                                       -/
@@ -373,7 +371,7 @@ def setupBasicCons [HolBase] (D : PermutationsDeps) (BPermutes : Permutes) :
 
   let PERMUTES_SING ← prove
    r"!p a.  p permutes {a} <=> p = I"
-   (REWRITE_TAC [FUN_EQ_THM, I_THM, permutes, IN_SING] THEN MESON_TAC [])
+   (REWRITE_TAC [FUN_EQ_THM, I_THM, permutes, IN_SING] THEN SMT_TAC [])
 
   let PERMUTES_UNIV ← prove
    r"!p. p permutes UNIV <=> !y:A. ?!x. p x = y"
@@ -385,7 +383,7 @@ def setupBasicCons [HolBase] (D : PermutationsDeps) (BPermutes : Permutes) :
 
   let PERMUTES_SWAP ← prove
    r"!a b s. a IN s /\ b IN s ==> swap(a,b) permutes s"
-   (REWRITE_TAC [permutes, swap] THEN MESON_TAC [])
+   (REWRITE_TAC [permutes, swap] THEN SMT_TAC [])
 
   let PERMUTES_SUPERSET ← prove
    r"!p s t. p permutes s /\ (!x. x IN (s DIFF t) ==> p(x) = x)
@@ -427,7 +425,7 @@ def setupBasicCons [HolBase] (D : PermutationsDeps) (BPermutes : Permutes) :
     EQ_TAC THEN SIMP_TAC [] THENL [MESON_TAC [], DISCH_TAC] THEN
     MATCH_MP_TAC m1 THEN
     EXISTS_TAC (← q r"IMAGE (p:A->A) s") THEN REWRITE_TAC [FORALL_IN_IMAGE] THEN
-    ASM SET_TAC []))
+    ASM_SMT_TAC []))
 
   let PERMUTES ← prove
    r"!(s:A->bool) (f:A->A).
@@ -442,7 +440,7 @@ def setupBasicCons [HolBase] (D : PermutationsDeps) (BPermutes : Permutes) :
    r"!Q p s:A->bool.
           p permutes s /\ (!x. x IN s ==> (Q(p x) <=> Q x))
           ==> (\i. if Q i then p i else i) permutes {x | x IN s /\ Q x}"
-   (REWRITE_TAC [PERMUTES_ALT] THEN SET_TAC [])
+   (REWRITE_TAC [PERMUTES_ALT] THEN SMT_TAC [])
 
   let PERMUTES_RESTRICT ← prove
    r"!Q p s:A->bool.
@@ -505,7 +503,7 @@ structure Groups where
 def setupGroups [HolBase] (D : PermutationsDeps) (BPermutes : Permutes) (BBasicCons : BasicCons) :
     ExceptT String IO Groups := do
   -- @@SCOPE BEGIN
-  let { ASM_MESON_TAC, MESON_TAC, METIS_TAC, .. } := D
+  let { MESON_TAC, METIS_TAC, .. } := D
   let { DE_MORGAN_THM, FUN_EQ_THM, INSERT_AC, IN_INSERT, I_THM, .. } := D.core1
   let { NOT_IN_EMPTY, o_THM, .. } := D.core2
   let { SWAP_LEFT, SWAP_OTHER, SWAP_RIGHT, permutes, swap, .. } := BPermutes
@@ -576,7 +574,7 @@ def setupGroups [HolBase] (D : PermutationsDeps) (BPermutes : Permutes) (BBasicC
     ASM_CASES_TAC (← q r"(p:A->A) a = a") THENL [DISJ1_TAC, DISJ2_TAC] THEN
     X_GEN_TAC (← q r"x:A") THEN
     ASM_CASES_TAC (← q r"x:A = a") THEN ASM_REWRITE_TAC [] THEN
-    ASM_CASES_TAC (← q r"x:A = b") THEN ASM_SIMP_TAC [] THEN ASM_MESON_TAC [])
+    ASM_CASES_TAC (← q r"x:A = b") THEN ASM_SIMP_TAC [] THEN ASM_SMT_TAC [])
 
   let PERMUTES_COMPOSE ← prove
    r"!p q s. p permutes s /\ q permutes s ==> (q o p) permutes s"
@@ -674,7 +672,7 @@ def setupNumPerms [HolBase] (D : PermutationsDeps) (BPermutes : Permutes) (BBasi
     STRIP_TAC THEN SUBGOAL_THEN (← q r"c:A = b") SUBST_ALL_TAC THENL
      [FIRST_X_ASSUM (MP_TAC o C AP_THM (← q r"a:A")) THEN REWRITE_TAC [o_THM, swap] THEN
       SUBGOAL_THEN (← q r"(q:A->A) a = a /\ (r:A->A) a = a") (fun t => SIMP_TAC [t]) THEN
-      ASM_MESON_TAC [permutes],
+      ASM_SMT_TAC [permutes],
       FIRST_X_ASSUM (MP_TAC o AP_TERM (← q r"(\q:A->A. swap(a:A,b) o q)")) THEN
       ASM_SIMP_TAC [SWAP_IDEMPOTENT, o_ASSOC, I_O_ID]]))
 
@@ -727,7 +725,7 @@ def setupAltChar [HolBase] (D : PermutationsDeps) (BPermutes : Permutes) :
      (← REWRITE_RULE [IMP_CONJ] SURJECTIVE_IFF_INJECTIVE)) THEN
     ASM_REWRITE_TAC [SUBSET, FORALL_IN_IMAGE, IMP_IMP, ← GSYM CONJ_ASSOC] THEN
     STRIP_TAC THEN X_GEN_TAC (← q r"y:A") THEN
-    ASM_CASES_TAC (← q r"(y:A) IN s") THEN ASM_MESON_TAC []))
+    ASM_CASES_TAC (← q r"(y:A) IN s") THEN ASM_SMT_TAC []))
 
   let PERMUTES_FINITE_SURJECTIVE ← prove
    r"!s:A->bool p.
@@ -744,7 +742,7 @@ def setupAltChar [HolBase] (D : PermutationsDeps) (BPermutes : Permutes) :
      (← REWRITE_RULE [IMP_CONJ] SURJECTIVE_IFF_INJECTIVE)) THEN
     ASM_REWRITE_TAC [SUBSET, FORALL_IN_IMAGE, IMP_IMP, ← GSYM CONJ_ASSOC] THEN
     STRIP_TAC THEN X_GEN_TAC (← q r"y:A") THEN
-    ASM_CASES_TAC (← q r"(y:A) IN s") THEN ASM_MESON_TAC []))
+    ASM_CASES_TAC (← q r"(y:A) IN s") THEN ASM_SMT_TAC []))
 
   -- @@RETURN BEGIN
   return { PERMUTES_FINITE_INJECTIVE, PERMUTES_FINITE_SURJECTIVE }
@@ -880,13 +878,7 @@ def setupRestrict [HolBase] (D : PermutationsDeps) (BPermutes : Permutes) (BBasi
    r"!(s:A->bool) a b.
       a IN s /\ b IN s
       ==> (\x. if x IN s then swap(a,b) x else x) = swap(a,b)"
-   (REPEAT STRIP_TAC THEN REWRITE_TAC [FUN_EQ_THM] THEN
-    X_GEN_TAC (← q r"x:A") THEN
-    ASM_CASES_TAC (← q r"(x:A) IN s") THEN ASM_REWRITE_TAC [] THEN
-    REWRITE_TAC [swap] THEN
-    REPEAT COND_CASES_TAC THEN ASM_MESON_TAC [])
-
-  -- @@RETURN BEGIN
+   (SMT_TAC [swap])
   return { RESTRICT_PERMUTES_EQ, RESTRICT_PERMUTES_SUBSET, RESTRICT_I, RESTRICT_COMPOSE, RESTRICT_INVERSE,
            RESTRICT_SWAP }
   -- @@RETURN END
@@ -923,7 +915,7 @@ def setupIterSwap [HolBase] (D : PermutationsDeps) (BPermutes : Permutes) :
           ==> !f p s. p permutes s ==> iterate op s f = iterate op s (f o p)"
    (REPEAT STRIP_TAC THEN
     FIRST_X_ASSUM (MATCH_MP_TAC o MATCH_MP ITERATE_BIJECTION) THEN
-    ASM_MESON_TAC [permutes])
+    ASM_SMT_TAC [permutes])
 
   let NSUM_PERMUTE ← prove
    r"!f p s. p permutes s ==> nsum s f = nsum s (f o p)"
@@ -960,20 +952,12 @@ def setupIterSwap [HolBase] (D : PermutationsDeps) (BPermutes : Permutes) :
   let SWAP_COMMON' ← prove
    r"!a b c:A. ~(a = b) /\ ~(a = c)
                ==> swap(a,c) o swap(b,c) = swap(b,c) o swap(a,b)"
-   (REPEAT STRIP_TAC THEN
-    GEN_REWRITE_TAC (LAND_CONV o LAND_CONV) [SWAP_SYM] THEN
-    ASM_SIMP_TAC [← GSYM SWAP_COMMON] THEN REWRITE_TAC [SWAP_SYM])
+   (SMT_TAC [SWAP_COMMON, SWAP_SYM])
 
   let SWAP_INDEPENDENT ← prove
    r"!a b c d:A. ~(a = c) /\ ~(a = d) /\ ~(b = c) /\ ~(b = d)
                  ==> swap(a,b) o swap(c,d) = swap(c,d) o swap(a,b)"
-   (REPEAT GEN_TAC THEN REWRITE_TAC [FUN_EQ_THM, swap, o_THM, I_THM] THEN
-    DISCH_TAC THEN X_GEN_TAC (← q r"x:A") THEN
-    MAP_EVERY ASM_CASES_TAC [← q r"x:A = a", ← q r"x:A = b", ← q r"x:A = c"] THEN
-    REPEAT (FIRST_X_ASSUM SUBST_ALL_TAC) THEN ASM_REWRITE_TAC [] THEN
-    ASM_MESON_TAC [])
-
-  -- @@RETURN BEGIN
+   (SMT_TAC [FUN_EQ_THM, o_THM, swap])
   return { ITERATE_PERMUTE, NSUM_PERMUTE, NSUM_PERMUTE_NUMSEG, SUM_PERMUTE,
            SUM_PERMUTE_NUMSEG, SWAP_COMMON, SWAP_COMMON', SWAP_INDEPENDENT }
   -- @@RETURN END
@@ -997,7 +981,7 @@ structure ThreeCycle where
 def setupThreeCycle [HolBase] (D : PermutationsDeps) (BPermutes : Permutes) :
     ExceptT String IO ThreeCycle := do
   -- @@SCOPE BEGIN
-  let { ASM_MESON_TAC, MESON_TAC, new_definition, .. } := D
+  let { MESON_TAC, new_definition, .. } := D
   let { FUN_EQ_THM, I_THM, .. } := D.core1
   let { o_THM, .. } := D.core2
   let { INVERSE_UNIQUE_ALT, permutes, .. } := BPermutes
@@ -1013,14 +997,14 @@ def setupThreeCycle [HolBase] (D : PermutationsDeps) (BPermutes : Permutes) :
                  ~(a = b) /\ ~(b = c) /\ ~(a = c)
                  ==> three_cycle a b c permutes s"
    (REPEAT STRIP_TAC THEN REWRITE_TAC [permutes, three_cycle] THEN
-    ASM_MESON_TAC [])
+    ASM_SMT_TAC [])
 
   /- Composition of a three-cycle with its reverse gives identity -/
   let THREE_CYCLE_COMPOSE_REVERSE ← prove
    r"!a b c:A. ~(a = b) /\ ~(b = c) /\ ~(a = c)
       ==> three_cycle a b c o three_cycle a c b = I /\
           three_cycle a c b o three_cycle a b c = I"
-   (REWRITE_TAC [FUN_EQ_THM, o_THM, I_THM, three_cycle] THEN MESON_TAC [])
+   (REWRITE_TAC [FUN_EQ_THM, o_THM, I_THM, three_cycle] THEN SMT_TAC [])
 
   let THREE_CYCLE_INVERSE ← prove
    r"!a b c:A. ~(a = b) /\ ~(b = c) /\ ~(a = c)
@@ -1068,14 +1052,7 @@ def setupThreeCycle [HolBase] (D : PermutationsDeps) (BPermutes : Permutes) :
            (inverse(three_cycle c e b)) o
            (three_cycle d a c) o
            (three_cycle c e b)"
-   (REPEAT STRIP_TAC THEN
-    SUBGOAL_THEN (← q r"inverse(three_cycle d a (c:A)) = three_cycle d c a")
-      SUBST1_TAC THENL
-     [MATCH_MP_TAC THREE_CYCLE_INVERSE THEN ASM_MESON_TAC [], ALL_TAC] THEN
-    SUBGOAL_THEN (← q r"inverse(three_cycle c e (b:A)) = three_cycle c b e")
-      SUBST1_TAC THENL
-     [MATCH_MP_TAC THREE_CYCLE_INVERSE THEN ASM_MESON_TAC [], ALL_TAC] THEN
-    MATCH_MP_TAC THREE_CYCLE_AS_COMMUTATOR THEN ASM_REWRITE_TAC [])
+   (SMT_TAC [THREE_CYCLE_AS_COMMUTATOR, THREE_CYCLE_INVERSE])
 
   /- A 3-cycle is nontrivial (not the identity) -/
   let THREE_CYCLE_NOT_I ← prove
@@ -1124,7 +1101,7 @@ def setupSwapseq [HolBase] (D : PermutationsDeps) (BPermutes : Permutes) (BIterS
         LEFT_AND_EXISTS_THM, LEFT_IMP_EXISTS_THM, .. } := D.core1
   let { NOT_SUC, RIGHT_FORALL_IMP_THM, SUC_INJ, SUC_SUB1, num_WF, o_ASSOC, o_THM, .. } := D.core2
   let { INVERSE_UNIQUE_o, SWAP_IDEMPOTENT, SWAP_REFL, SWAP_SYM, swap, .. } := BPermutes
-  let { SWAP_COMMON, SWAP_COMMON', SWAP_INDEPENDENT, .. } := BIterSwap
+  let { SWAP_COMMON', SWAP_INDEPENDENT, .. } := BIterSwap
   -- @@SCOPE END
 
   let (swapseq_RULES, swapseq_INDUCT, swapseq_CASES) ← D.new_inductive_definition
@@ -1212,16 +1189,7 @@ def setupSwapseq [HolBase] (D : PermutationsDeps) (BPermutes : Permutes) (BIterS
         ==> swap(a,b) o swap(c,d) = I \/
             ?x y z. ~(x = a) /\ ~(y = a) /\ ~(z = a) /\ ~(x = y) /\
                     swap(a,b) o swap(c,d) = swap(x,y) o swap(a,z)"
-   (MATCH_MP_TAC SYMMETRY_LEMMA THEN CONJ_TAC THENL
-     [REWRITE_TAC [SWAP_SYM] THEN SIMP_TAC [], ALL_TAC] THEN
-    REPEAT STRIP_TAC THEN REPEAT (FIRST_X_ASSUM SUBST_ALL_TAC) THENL
-     [MESON_TAC [SWAP_IDEMPOTENT],
-      DISJ2_TAC THEN MAP_EVERY EXISTS_TAC [← q "b:A", ← q "d:A", ← q "b:A"] THEN
-      ASM_MESON_TAC [SWAP_COMMON],
-      DISJ2_TAC THEN MAP_EVERY EXISTS_TAC [← q "c:A", ← q "d:A", ← q "c:A"] THEN
-      ASM_MESON_TAC [SWAP_COMMON'],
-      DISJ2_TAC THEN MAP_EVERY EXISTS_TAC [← q "c:A", ← q "d:A", ← q "b:A"] THEN
-      ASM_MESON_TAC [SWAP_INDEPENDENT]])
+   (SMT_TAC [SWAP_COMMON', SWAP_IDEMPOTENT, SWAP_INDEPENDENT, SWAP_SYM])
 
   let FIXING_SWAPSEQ_DECREASE ← prove
    r"!n p a b:A.
@@ -1253,7 +1221,7 @@ def setupSwapseq [HolBase] (D : PermutationsDeps) (BPermutes : Permutes) (BIterS
       FIRST_X_ASSUM (MP_TAC o check (is_eq o concl)) THEN
       REWRITE_TAC [← GSYM o_ASSOC] THEN
       ABBREV_TAC (← q r"r:A->A = swap(a:A,z) o q") THEN
-      ASM_REWRITE_TAC [FUN_EQ_THM, o_THM, swap] THEN ASM_MESON_TAC [],
+      ASM_REWRITE_TAC [FUN_EQ_THM, o_THM, swap] THEN ASM_SMT_TAC [],
       SPEC_TAC (← q "n:num", ← q "n:num") THEN INDUCT_TAC THEN
       REWRITE_TAC [NOT_SUC, SUC_SUB1, ← GSYM o_ASSOC] THEN
       ASM_MESON_TAC [swapseq_RULES]])
@@ -1375,9 +1343,7 @@ def setupEvenperm [HolBase] (D : PermutationsDeps) (BPermutes : Permutes) (BSwap
 
   let EVENPERM_INVERSE ← prove
    r"!p. permutation p ==> evenperm(inverse p) = evenperm p"
-   (REWRITE_TAC [permutation] THEN REPEAT STRIP_TAC THEN
-    MATCH_MP_TAC EVENPERM_UNIQUE THEN
-    ASM_MESON_TAC [SWAPSEQ_INVERSE, EVENPERM_UNIQUE])
+   (SMT_TAC [EVENPERM_UNIQUE, SWAPSEQ_INVERSE, permutation])
 
   /- --------------------------------------------------------------------- -/
   /- A more abstract characterization of permutations.                     -/
@@ -1433,7 +1399,7 @@ def setupEvenperm [HolBase] (D : PermutationsDeps) (BPermutes : Permutes) (BSwap
       ASM_MESON_TAC [],
       REWRITE_TAC [swap, o_THM] THEN
       ASM_CASES_TAC (← q r"(p:A->A) a = a") THEN ASM_REWRITE_TAC [] THEN
-      ASM_MESON_TAC []]))
+      ASM_SMT_TAC []]))
 
   let PERMUTATION ← prove
    r"!p. permutation p <=> (!y. ?!x. p(x) = y) /\ FINITE {x:A | ~(p(x) = x)}"
@@ -1445,7 +1411,7 @@ def setupEvenperm [HolBase] (D : PermutationsDeps) (BPermutes : Permutes) (BSwap
 
   let PERMUTATION_INVERSE_WORKS ← prove
    r"!p. permutation p ==> inverse p o p = I /\ p o inverse p = I"
-   (MESON_TAC [PERMUTATION_BIJECTIVE, SURJECTIVE_INVERSE_o,
+   (SMT_TAC [PERMUTATION_BIJECTIVE, SURJECTIVE_INVERSE_o,
               INJECTIVE_INVERSE_o])
 
   let PERMUTATION_INVERSE_COMPOSE ← prove
@@ -1515,9 +1481,9 @@ def setupSign [HolBase] (D : PermutationsDeps) (BPermutes : Permutes) (BBasicCon
   -- @@SCOPE BEGIN
   let { ASM_MESON_TAC, REAL_ARITH_TAC, SET_TAC, .. } := D
   let { CONJ_ASSOC, FINITE_IMAGE, FINITE_INDUCT_STRONG, FINITE_INSERT, FINITE_SUBSET,
-        FORALL_UNWIND_THM2, FUN_EQ_THM, IMP_CONJ, IMP_CONJ_ALT,
+        FORALL_UNWIND_THM2, FUN_EQ_THM, IMP_CONJ,
         INJECTIVE_ON_LEFT_INVERSE, IN_ELIM_THM, IN_IMAGE, IN_INSERT, I_O_ID, I_THM, .. } := D.core1
-  let { MONO_EXISTS, REAL_SGN_EQ, RIGHT_FORALL_IMP_THM, SUBSET, o_ASSOC, o_DEF, o_THM, .. } := D.core2
+  let { REAL_SGN_EQ, RIGHT_FORALL_IMP_THM, SUBSET, o_ASSOC, o_DEF, o_THM, .. } := D.core2
   let { SWAP_IDEMPOTENT, SWAP_REFL, permutes, swap, .. } := BPermutes
   let { PERMUTES_ALT, PERMUTES_EMPTY, PERMUTES_IN_IMAGE, PERMUTES_RESTRICT,
         PERMUTES_SWAP, PERMUTES_TRANSFER, .. } := BBasicCons
@@ -1542,9 +1508,7 @@ def setupSign [HolBase] (D : PermutationsDeps) (BPermutes : Permutes) (BBasicCon
    r"!Q (p:A->A).
         permutation p /\ (!x. Q(p x) <=> Q x)
         ==> permutation (\i. if Q i then p i else i)"
-   (REPEAT GEN_TAC THEN REWRITE_TAC [IMP_CONJ_ALT] THEN DISCH_TAC THEN
-    REWRITE_TAC [PERMUTATION_PERMUTES] THEN MATCH_MP_TAC MONO_EXISTS THEN
-    ASM_MESON_TAC [PERMUTES_RESTRICT])
+   (SMT_TAC [PERMUTATION_PERMUTES, PERMUTES_RESTRICT])
 
   /- --------------------------------------------------------------------- -/
   /- Hence a sort of induction principle composing by swaps.               -/
@@ -1630,9 +1594,7 @@ def setupSign [HolBase] (D : PermutationsDeps) (BPermutes : Permutes) (BBasicCon
 
   let REAL_SGN_SIGN ← prove
    r"!p:A->A. real_sgn(sign p) = sign p"
-   (GEN_TAC THEN REWRITE_TAC [sign] THEN
-    COND_CASES_TAC THEN ASM_REWRITE_TAC [REAL_SGN_EQ] THEN
-    CONV_TAC D.REAL_RAT_REDUCE_CONV)
+   (SMT_TAC [REAL_SGN_EQ, sign])
 
   let EVENPERM_TRANSFER ← prove
    r"!(f:A->B) s p q.
@@ -1681,10 +1643,10 @@ def setupSign [HolBase] (D : PermutationsDeps) (BPermutes : Permutes) (BBasicCon
     RULE_ASSUM_TAC (REWRITE_RULE [PERMUTES_ALT]) THEN
     X_GEN_TAC (← q "y:B") THEN REWRITE_TAC [IN_IMAGE] THEN
     ASM_CASES_TAC (← q r"?x. y = (f:A->B) x /\ x IN s") THEN
-    ASM_REWRITE_TAC [] THENL [ALL_TAC, ASM_MESON_TAC []] THEN
+    ASM_REWRITE_TAC [] THENL [ALL_TAC, ASM_SMT_TAC []] THEN
     FIRST_X_ASSUM (X_CHOOSE_THEN (← q "x:A")
      (CONJUNCTS_THEN2 SUBST_ALL_TAC ASSUME_TAC)) THEN
-    ASM_SIMP_TAC [] THEN ASM_MESON_TAC [])
+    ASM_SIMP_TAC [] THEN ASM_SMT_TAC [])
 
   -- @@RETURN BEGIN
   return { PERMUTATION_PERMUTES, PERMUTATION_RESTRICT, PERMUTES_INDUCT,
@@ -1743,9 +1705,7 @@ def setupSignTransfer [HolBase] (D : PermutationsDeps) (BPermutes : Permutes) (B
         (!x. x IN s ==> q(f x) = f(p x)) /\
         (!y. ~(y IN IMAGE f s) ==> q y = y)
         ==> sign q = sign p"
-   (REPEAT GEN_TAC THEN REWRITE_TAC [sign] THEN
-    DISCH_THEN (SUBST1_TAC o MATCH_MP EVENPERM_TRANSFER) THEN
-    REWRITE_TAC [])
+   (SMT_TAC [EVENPERM_TRANSFER, sign])
 
   let SIGN_CARTESIAN_PRODUCT ← prove
    r"!(p:A->A) (q:B->B) s t.
@@ -1789,7 +1749,7 @@ def setupSignTransfer [HolBase] (D : PermutationsDeps) (BPermutes : Permutes) (B
       MATCH_MP_TAC SIGN_TRANSFER THEN
       EXISTS_TAC (← q r"\x:A. x,(b:B)") THEN EXISTS_TAC (← q r"s:A->bool") THEN
       ASM_SIMP_TAC [PAIR_EQ, IN_IMAGE, FORALL_PAIR_THM] THEN
-      ASM_MESON_TAC [])
+      ASM_SMT_TAC [])
     let lemma2 ← prove
      r"!p (s:A->bool) (t:B->bool).
           FINITE s /\ p permutes t /\ FINITE t
@@ -1869,7 +1829,7 @@ def setupSignTransfer [HolBase] (D : PermutationsDeps) (BPermutes : Permutes) (B
 
   let PERMUTES_IN_NUMSEG ← prove
    r"!p n i. p permutes 1..n /\ i IN 1..n ==> 1 <= p(i) /\ p(i) <= n"
-   (REWRITE_TAC [permutes, IN_NUMSEG] THEN MESON_TAC [])
+   (REWRITE_TAC [permutes, IN_NUMSEG] THEN SMT_TAC [])
 
   let SUM_PERMUTATIONS_INVERSE ← prove
    r"!f m n. sum {p | p permutes m..n} f =
@@ -2052,7 +2012,7 @@ def setupInvolution [HolBase] (D : PermutationsDeps) (BPermutes : Permutes) (BBa
      [ASM_MESON_TAC [PERMUTATION_PERMUTES, PERMUTES_INVOLUTION], ALL_TAC] THEN
     DISCH_THEN (MP_TAC o SPEC (← q r"p o swap(a:A,p a)")) THEN
     ASM_SIMP_TAC [SIGN_COMPOSE, PERMUTATION_SWAP, SIGN_SWAP] THEN
-    REWRITE_TAC [o_THM, swap] THEN ANTS_TAC THENL [ASM_MESON_TAC [], ALL_TAC] THEN
+    REWRITE_TAC [o_THM, swap] THEN ANTS_TAC THENL [ASM_SMT_TAC [], ALL_TAC] THEN
     MATCH_MP_TAC r3 THEN
     SUBGOAL_THEN
      (← q r"{x | ~(p (if x = a then p a else if x = p a then a else x) = x)} =
@@ -2100,15 +2060,11 @@ def setupInvolution [HolBase] (D : PermutationsDeps) (BPermutes : Permutes) (BBa
 
   let PERMUTATION_CYCLIC ← prove
    r"!n. permutation (\i. if i < n then (i + 1) MOD n else i)"
-   (GEN_TAC THEN REWRITE_TAC [PERMUTATION_PERMUTES] THEN
-    EXISTS_TAC (← q r"{i:num | i < n}") THEN
-    ASM_REWRITE_TAC [PERMUTES_CYCLIC, FINITE_NUMSEG_LT])
+   (SMT_TAC [FINITE_NUMSEG_LT, PERMUTATION_PERMUTES, PERMUTES_CYCLIC])
 
   let PERMUTATION_CYCLIC_N ← prove
    r"!n k. permutation (\i. if i < n then (i + k) MOD n else i)"
-   (REPEAT GEN_TAC THEN REWRITE_TAC [PERMUTATION_PERMUTES] THEN
-    EXISTS_TAC (← q r"{i:num | i < n}") THEN
-    ASM_REWRITE_TAC [PERMUTES_CYCLIC_N, FINITE_NUMSEG_LT])
+   (SMT_TAC [FINITE_NUMSEG_LT, PERMUTATION_PERMUTES, PERMUTES_CYCLIC_N])
 
   let EVENPERM_CYCLIC ← prove
    r"!n. evenperm(\i. if i < n then (i + 1) MOD n else i) <=> n = 0 \/ ODD n"
@@ -2252,7 +2208,7 @@ structure SumOver where
 def setupSumOver [HolBase] (D : PermutationsDeps) (BPermutes : Permutes) (BNumPerms : NumPerms) :
     ExceptT String IO SumOver := do
   -- @@SCOPE BEGIN
-  let { ARITH_TAC, ASM_MESON_TAC, .. } := D
+  let { ARITH_TAC, .. } := D
   let { FINITE_INSERT, FINITE_NUMSEG, FORALL_PAIR_THM, FUN_EQ_THM, IN_ELIM_PAIR_THM,
         IN_ELIM_THM, IN_NUMSEG, I_O_ID, .. } := D.core1
   let { NUMSEG_LREC, PAIR_EQ, SUM_IMAGE, SUM_SUM_PRODUCT, o_ASSOC, o_THM, .. } := D.core2
@@ -2279,7 +2235,7 @@ def setupSumOver [HolBase] (D : PermutationsDeps) (BPermutes : Permutes) (BNumPe
     REPEAT STRIP_TAC THEN REWRITE_TAC [PAIR_EQ] THEN
     MATCH_MP_TAC t1 THEN CONJ_TAC THENL
      [FIRST_X_ASSUM (MP_TAC o C AP_THM (← q r"a:A")) THEN
-      REWRITE_TAC [o_THM, swap] THEN ASM_MESON_TAC [permutes],
+      REWRITE_TAC [o_THM, swap] THEN ASM_SMT_TAC [permutes],
       DISCH_THEN SUBST_ALL_TAC THEN
       FIRST_X_ASSUM ((fun (ocq1 : _) => fun th => tactic_of do pure (MP_TAC (← AP_TERM ocq1 th))) (← q r"(\p:A->A. swap(a:A,c) o p)")) THEN
       REWRITE_TAC [o_ASSOC, SWAP_IDEMPOTENT, I_O_ID]]))

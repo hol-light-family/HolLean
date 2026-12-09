@@ -707,7 +707,8 @@ def GEN_GEOM_ORIGIN_TAC (x : term) (avoid : List String) : HolCore.Tactics.tacti
 def GEOM_ORIGIN_TAC (x : term) : HolCore.Tactics.tactic := fun g => BGeomOrigin.GEOM_ORIGIN_TAC x g
 def GEOM_TRANSLATE_TAC (avoid : List String) : HolCore.Tactics.tactic :=
   fun g => BGeomOrigin.GEOM_TRANSLATE_TAC avoid g
-def EXISTS_GENVAR_RULE (th : thm) : ExceptT String IO thm := BGeomOrigin.EXISTS_GENVAR_RULE th
+def EXISTS_GENVARS_RULE (tms : List term) (th : thm) : ExceptT String IO thm :=
+  BGeomOrigin.EXISTS_GENVARS_RULE tms th
 -- GeomBasis (determinants.ml 4812-4900)
 def GEOM_BASIS_MULTIPLE_RULE (k : Int) (tm : term) : ExceptT String IO thm :=
   BGeomBasis.GEOM_BASIS_MULTIPLE_RULE k tm

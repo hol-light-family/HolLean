@@ -139,7 +139,7 @@ def setupPair [HolBase] (D : DSLThms)
   let MESON (ths : List thm) (t : term) : ExceptT String IO thm := MESON' ths t
   let INTRO_TAC := D.INTRO_TAC
   let { FORALL_DEF, .. } := HolBase.B
-  let { FUN_EQ_THM, SELECT_UNIQUE, NOT_EXISTS_THM, .. } := HolBase.C
+  let { FUN_EQ_THM, NOT_EXISTS_THM, .. } := HolBase.C
 
   /- Pair type. -/
 
@@ -148,12 +148,7 @@ def setupPair [HolBase] (D : DSLThms)
 
   let PAIR_EQ ← prove
    r"!(x:A) (y:B) a b. (x,y = a,b) <=> (x = a) /\ (y = b)"
-   (REPEAT GEN_TAC THEN EQ_TAC THENL
-     [REWRITE_TAC [COMMA_DEF] THEN
-      DISCH_THEN (MP_TAC o AP_TERM (← q r"REP_prod:A#B->A->B->bool")) THEN
-      REWRITE_TAC [REP_ABS_PAIR] THEN REWRITE_TAC [mk_pair_def, FUN_EQ_THM],
-      ALL_TAC] THEN
-    MESON_TAC [])
+   (SMT_TAC [COMMA_DEF, REP_ABS_PAIR, mk_pair_def])
 
   let PAIR_SURJECTIVE ← prove
    r"!p:A#B. ?x y. p = x,y"
@@ -167,19 +162,11 @@ def setupPair [HolBase] (D : DSLThms)
 
   let FST ← prove
    r"!(x:A) (y:B). FST(x,y) = x"
-   (REPEAT GEN_TAC THEN REWRITE_TAC [FST_DEF] THEN
-    MATCH_MP_TAC SELECT_UNIQUE THEN GEN_TAC THEN BETA_TAC THEN
-    REWRITE_TAC [PAIR_EQ] THEN EQ_TAC THEN
-    STRIP_TAC THEN ASM_REWRITE_TAC [] THEN
-    EXISTS_TAC (← q r"y:B") THEN ASM_REWRITE_TAC [])
+   (SMT_TAC [FST_DEF, PAIR_EQ])
 
   let SND ← prove
    r"!(x:A) (y:B). SND(x,y) = y"
-   (REPEAT GEN_TAC THEN REWRITE_TAC [SND_DEF] THEN
-    MATCH_MP_TAC SELECT_UNIQUE THEN GEN_TAC THEN BETA_TAC THEN
-    REWRITE_TAC [PAIR_EQ] THEN EQ_TAC THEN
-    STRIP_TAC THEN ASM_REWRITE_TAC [] THEN
-    EXISTS_TAC (← q r"x:A") THEN ASM_REWRITE_TAC [])
+   (SMT_TAC [PAIR_EQ, SND_DEF])
 
   let PAIR ← prove
    r"!x:A#B. FST x,SND x = x"
@@ -427,9 +414,11 @@ def createProjections [HolBase] (G : GenBetaDeps) (conname : String) :
   let (avs, eqn) := strip_forall ourcj
   let (con', args) := strip_comb (← liftExcept (rand eqn))
   let (aargs, zargs) ← liftExcept (chop_list avs.length args)
-  let gargs ← zargs.mapM (fun a => (genvar (type_of a) : IO term))
-  let gcon ← (genvar (← avs.foldrM (fun a ty => ExceptT.mk (mk_fun_ty (type_of a) ty))
-                         (type_of (← liftExcept (rand eqn)))) : IO term)
+  let gconTy ← avs.foldrM (fun a ty => ExceptT.mk (mk_fun_ty (type_of a) ty))
+                 (type_of (← liftExcept (rand eqn)))
+  let (gcon, gargs) ← match genvars [concl sth] (gconTy :: zargs.map type_of) with
+    | gcon :: gargs => pure (gcon, gargs)
+    | [] => throw "create_projections"
   let bth ← INST [(← liftExcept (do list_mk_abs (aargs ++ gargs) (← list_mk_comb gcon avs)),
                    con')] sth
   let cth ← liftExcept (el n (CONJUNCTS (← ASSUME (strip_exists (concl bth)).2)))
@@ -502,7 +491,7 @@ def GEN_BETA_CONV [HolBase] (G : GenBetaDeps) : ioconv := fun tm => ExceptT.run 
     let prjs ← createIteratedProjections G vstr
     let th1 ← ExceptT.mk (SUBS_CONV prjs bod)
     let bod' ← liftExcept (rand (concl th1))
-    let gv ← (genvar (type_of vstr) : IO term)
+    let gv := mk_genvar (genvar_index [vstr, bod']) (type_of vstr)
     let subst1 ← ExceptT.mk (subst [(gv, vstr)])
     let pat ← liftExcept (mk_abs gv (← ExceptT.mk (subst1 bod')))
     pure (pat, ← TRANS (← ExceptT.mk (BETA_CONV (← liftExcept (mk_comb pat vstr)))) (← SYM th1))
@@ -516,7 +505,12 @@ def GEN_BETA_CONV [HolBase] (G : GenBetaDeps) : ioconv := fun tm => ExceptT.run 
     | none => general : ExceptT String IO (term × thm))
   let avs := (strip_forall (← liftExcept (body (← liftExcept (rand l))))).1
   let th3 ← GENL avs th2
-  let efn ← (genvar (type_of pat) : IO term)
+  -- The bound variable of the generalized abstraction is used again, so
+  -- that the left-hand side of the result is the term itself.
+  let efn ← do
+    let f ← liftExcept (do bndvar (← rand l))
+    if type_of f == type_of pat && !(vfree_in f (concl th3)) then pure f
+    else pure (mk_genvar (genvar_index [concl th3]) (type_of pat))
   let subst2 ← ExceptT.mk (subst [(efn, pat)])
   let th4 ← EXISTS (← liftExcept (HolCore.Bool.mk_exists efn (← ExceptT.mk (subst2 (concl th3)))), pat) th3
   let th5 ← CONV_RULE (funpow (avs.length + 1) BINDER_CONV GEQ_CONV) th4

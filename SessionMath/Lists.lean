@@ -192,5 +192,22 @@ initialize ensureIndTypesListsProcs : Unit ← do
   let _ := char_INDUCT
   let _ := charStringMachinery
 
+/-- Lemmas for the SMT rule to instantiate, about NULL, HD and TL (the
+    constructors are dealt with by its solver for recursive types)
+    (lists.ml a4e3638 1000-1011).  OCaml builds the list right to left, so
+    the second lemma is proved first. -/
+initialize listsSmtLayer : Unit ← do
+  let pr (g : String) (tac : tactic) : IO thm := do
+    match ← (do Tactics.prove B (← ExceptT.mk (HolCore.Parser.parse_term g)) tac
+             : ExceptT String IO thm).run with
+    | .ok th => pure th
+    | .error e => throw (IO.userError s!"lists.ml SMT lemma: {e}")
+  let th2 ← pr "!l:A list. l = [] \\/ l = CONS (HD l) (TL l)"
+    (THEN (MATCH_MP_TAC list_INDUCT) (REWRITE_TAC [listDefs.HD, listDefs.TL]))
+  let th1 ← pr "!l:A list. NULL l <=> l = []"
+    (THEN (MATCH_MP_TAC list_INDUCT) (REWRITE_TAC [listDefs.NULL, listThms1.NOT_CONS_NIL]))
+  match ← (HolCore.Smt.extend_smt_lemmas B [th1, th2]).run with
+  | .ok _ => pure ()
+  | .error e => throw (IO.userError s!"lists.ml extend_smt_lemmas: {e}")
 
 end Session

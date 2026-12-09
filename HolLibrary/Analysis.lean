@@ -338,8 +338,7 @@ def setupCompat [HolBase] (D : AnalysisDeps) :
 
   let SUBST : List (thm × term) → term → thm → ExceptT String IO thm ← pure (fun thl pat th => do
     let (eqs, vs) := unzip thl
-    let mut gvs : List term := []
-    for v in vs do gvs := gvs ++ [← (genvar (type_of v) : IO term)]
+    let gvs := genvars (pat :: eqs.map concl) (vs.map type_of)
     let sb ← ExceptT.mk (subst (← liftExcept (zip gvs vs)))
     let gpat ← ExceptT.mk (sb pat)
     let (ls, rs) := unzip (← liftExcept (eqs.mapM (fun e => dest_eq (concl e))))
@@ -398,10 +397,9 @@ structure Names where
 def setupNames [HolBase] (D : AnalysisDeps) :
     ExceptT String IO Names := do
   -- @@SCOPE BEGIN
-  let { ARITH_RULE, ARITH_TAC, prioritize_num, .. } := D
+  let { ARITH_RULE, prioritize_num, .. } := D
   let { ADD1, LE_ANTISYM, LE_EXISTS, LE_SUC_LT, LT, LT_ADD_RCANCEL, LT_EXISTS,
         LT_SUC_LE, .. } := D.core1
-  let { RIGHT_IMP_FORALL_THM, .. } := D.core3
   -- @@SCOPE END
   prioritize_num
 
@@ -423,7 +421,7 @@ def setupNames [HolBase] (D : AnalysisDeps) :
   let LESS_LESS_CASES ← ARITH_RULE (← q r"!m n. (m = n) \/ m < n \/ n < m")
   let SUB_SUB ← prove
    r"!b c. c <= b ==> (!a. a - (b - c) = (a + c) - b)"
-   (REWRITE_TAC [RIGHT_IMP_FORALL_THM] THEN ARITH_TAC)
+   (SMT_TAC [])
   let LESS_CASES_IMP ← ARITH_RULE (← q r"!m n. ~(m < n) /\ ~(m = n) ==> n < m")
   let SUB_LESS_EQ ← ARITH_RULE (← q r"!n m. (n - m) <= n")
   let SUB_EQ_EQ_0 ← ARITH_RULE (← q r"!m n. (m - n = m) <=> (m = 0) \/ (n = 0)")
@@ -435,11 +433,7 @@ def setupNames [HolBase] (D : AnalysisDeps) :
   let SUB_OLD ← prove
    r"(!m. 0 - m = 0) /\
                  (!m n. (SUC m) - n = (if m < n then 0 else SUC(m - n)))"
-   (REPEAT STRIP_TAC THEN TRY COND_CASES_TAC THEN
-    ASM_REWRITE_TAC [] THEN TRY (POP_ASSUM MP_TAC) THEN
-    ARITH_TAC)
-
-  -- @@RETURN BEGIN
+   (SMT_TAC [])
   return { LESS_EQUAL_ANTISYM, NOT_LESS_0, LESS_LEMMA1, LESS_SUC_REFL, LESS_EQ_SUC_REFL,
            LESS_EQUAL_ADD, LESS_EQ_IMP_LESS_SUC, LESS_MONO_ADD, LESS_SUC, LESS_ADD_1,
            SUC_SUB1, LESS_ADD_SUC, OR_LESS, NOT_SUC_LESS_EQ, LESS_LESS_CASES, SUB_SUB,
@@ -489,7 +483,7 @@ def setupTactics [HolBase] (D : AnalysisDeps) (BCompat : Compat) :
     let th1 ← PART_MATCH pf th tm1
     let (a, eqn) ← liftExcept (dest_imp (concl th1))
     let (l, r) ← liftExcept (dest_eq eqn)
-    let gv ← (genvar (type_of l) : IO term)
+    let gv := mk_genvar (genvar_index [w, concl th1]) (type_of l)
     let pat ← ExceptT.mk ((← ExceptT.mk (subst [(gv, l)])) w)
     let g2 ← ExceptT.mk ((← ExceptT.mk (subst [(r, gv)])) pat)
     let just : justification := fun _ ths => ExceptT.run do
@@ -608,16 +602,15 @@ structure Reals1 where
   deriving Inhabited
 
 @[nospecialize]
-def setupReals1 [HolBase] (D : AnalysisDeps) (BCompat : Compat) :
+def setupReals1 [HolBase] (D : AnalysisDeps) (_BCompat : Compat) :
     ExceptT String IO Reals1 := do
   -- @@SCOPE BEGIN
   let { REAL_ARITH, prioritize_real, .. } := D
-  let { DE_MORGAN_THM, REAL_ADD_AC, REAL_ADD_ASSOC, REAL_ADD_LDISTRIB, REAL_ADD_LID,
+  let { DE_MORGAN_THM, REAL_ADD_ASSOC, REAL_ADD_LDISTRIB, REAL_ADD_LID,
         REAL_ADD_LINV, REAL_ADD_RID, REAL_ADD_RINV, REAL_ADD_SYM, .. } := D.core1
-  let { REAL_LET_TRANS, REAL_LE_01, REAL_LT_MUL, REAL_LT_REFL, REAL_LT_TOTAL,
+  let { REAL_LT_MUL, REAL_LT_REFL,
         REAL_LT_TRANS, REAL_MUL_LID, REAL_MUL_LINV, .. } := D.core2
   let { REAL_MUL_SYM, REAL_NOT_LT, real_sub, .. } := D.core3
-  let { LEFT_AND_OVER_OR, RIGHT_AND_OVER_OR, .. } := BCompat
   -- @@SCOPE END
   prioritize_real
 
@@ -648,10 +641,7 @@ def setupReals1 [HolBase] (D : AnalysisDeps) (BCompat : Compat) :
 
   let REAL_EQ_LADD ← prove
    r"!x y z. (x + y = x + z) <=> (y = z)"
-   (REPEAT GEN_TAC THEN EQ_TAC THENL
-     [DISCH_THEN (MP_TAC o AP_TERM (← q r"(+) (-- x)")) THEN
-      REWRITE_TAC [REAL_ADD_ASSOC, REAL_ADD_LINV, REAL_ADD_LID],
-      DISCH_THEN SUBST1_TAC THEN REFL_TAC])
+   (SMT_TAC [])
 
   let REAL_EQ_RADD ← prove
    r"!x y z. (x + z = y + z) <=> (x = y)"
@@ -660,9 +650,7 @@ def setupReals1 [HolBase] (D : AnalysisDeps) (BCompat : Compat) :
 
   let REAL_ADD_LID_UNIQ ← prove
    r"!x y. (x + y = y) <=> (x = &0)"
-   (REPEAT GEN_TAC THEN
-    GEN_REWRITE_TAC (LAND_CONV o RAND_CONV) [← GSYM REAL_ADD_LID]
-    THEN MATCH_ACCEPT_TAC REAL_EQ_RADD)
+   (SMT_TAC [])
 
   let REAL_ADD_RID_UNIQ ← prove
    r"!x y. (x + y = x) <=> (y = &0)"
@@ -681,11 +669,7 @@ def setupReals1 [HolBase] (D : AnalysisDeps) (BCompat : Compat) :
 
   let REAL_NEG_ADD ← prove
    r"!x y. --(x + y) = (--x) + (--y)"
-   (REPEAT GEN_TAC THEN CONV_TAC SYM_CONV THEN
-    REWRITE_TAC [← GSYM REAL_LNEG_UNIQ] THEN
-    ONCE_REWRITE_TAC [← AC REAL_ADD_AC
-      (← q r"(a + b) + (c + d) = (a + c) + (b + d)")] THEN
-    REWRITE_TAC [REAL_ADD_LINV, REAL_ADD_LID])
+   (SMT_TAC [])
 
   let REAL_MUL_LZERO ← prove
    r"!x. &0 * x = &0"
@@ -699,9 +683,7 @@ def setupReals1 [HolBase] (D : AnalysisDeps) (BCompat : Compat) :
 
   let REAL_NEG_LMUL ← prove
    r"!x y. --(x * y) = (--x) * y"
-   (REPEAT GEN_TAC THEN CONV_TAC SYM_CONV THEN
-    REWRITE_TAC [← GSYM REAL_LNEG_UNIQ, ← GSYM REAL_RDISTRIB,
-                 REAL_ADD_LINV, REAL_MUL_LZERO])
+   (SMT_TAC [])
 
   let REAL_NEG_RMUL ← prove
    r"!x y. --(x * y) = x * (--y)"
@@ -719,10 +701,7 @@ def setupReals1 [HolBase] (D : AnalysisDeps) (BCompat : Compat) :
 
   let REAL_LT_LADD ← prove
    r"!x y z. (x + y) < (x + z) <=> y < z"
-   (REPEAT GEN_TAC THEN EQ_TAC THENL
-     [DISCH_THEN (MP_TAC o SPEC (← q r"--x") o MATCH_MP REAL_LT_IADD) THEN
-      REWRITE_TAC [REAL_ADD_ASSOC, REAL_ADD_LINV, REAL_ADD_LID],
-      MATCH_ACCEPT_TAC REAL_LT_IADD])
+   (SMT_TAC [])
 
   let REAL_LT_RADD ← prove
    r"!x y z. (x + z) < (y + z) <=> x < y"
@@ -740,9 +719,7 @@ def setupReals1 [HolBase] (D : AnalysisDeps) (BCompat : Compat) :
 
   let REAL_LT_GT ← prove
    r"!x y. x < y ==> ~(y < x)"
-   (REPEAT GEN_TAC THEN
-    DISCH_THEN (fun th => DISCH_THEN (MP_TAC o (fun th' => CONJ th th'))) THEN
-    REWRITE_TAC [REAL_LT_ANTISYM])
+   (SMT_TAC [])
 
   let REAL_NOT_LE ← prove
    r"!x y. ~(x <= y) <=> y < x"
@@ -759,21 +736,11 @@ def setupReals1 [HolBase] (D : AnalysisDeps) (BCompat : Compat) :
 
   let REAL_LE_LT ← prove
    r"!x y. x <= y <=> x < y \/ (x = y)"
-   (REPEAT GEN_TAC THEN REWRITE_TAC [real_le] THEN EQ_TAC THENL
-     [REPEAT_TCL DISJ_CASES_THEN ASSUME_TAC
-       (← SPECL [← q "x:real", ← q "y:real"] REAL_LT_TOTAL) THEN ASM_REWRITE_TAC [],
-      DISCH_THEN (DISJ_CASES_THEN2
-       (fun th => MATCH_MP_TAC REAL_LT_GT THEN ACCEPT_TAC th) SUBST1_TAC) THEN
-      MATCH_ACCEPT_TAC REAL_LT_REFL])
+   (SMT_TAC [])
 
   let REAL_LT_LE ← prove
    r"!x y. x < y <=> x <= y /\ ~(x = y)"
-   (← do
-    let lemma ← TAUT (← q r"~(a /\ ~a)")
-    pure (REPEAT GEN_TAC THEN REWRITE_TAC [REAL_LE_LT, RIGHT_AND_OVER_OR, lemma]
-      THEN EQ_TAC THEN DISCH_TAC THEN ASM_REWRITE_TAC [] THEN
-      POP_ASSUM MP_TAC THEN CONV_TAC CONTRAPOS_CONV THEN REWRITE_TAC [] THEN
-      DISCH_THEN SUBST1_TAC THEN REWRITE_TAC [REAL_LT_REFL]))
+   (SMT_TAC [])
 
   let REAL_LT_IMP_LE ← prove
    r"!x y. x < y ==> x <= y"
@@ -782,18 +749,11 @@ def setupReals1 [HolBase] (D : AnalysisDeps) (BCompat : Compat) :
 
   let REAL_LTE_TRANS ← prove
    r"!x y z. x < y /\ y <= z ==> x < z"
-   (REPEAT GEN_TAC THEN REWRITE_TAC [REAL_LE_LT, LEFT_AND_OVER_OR] THEN
-    DISCH_THEN (DISJ_CASES_THEN2 (ACCEPT_TAC o MATCH_MP REAL_LT_TRANS)
-      (CONJUNCTS_THEN2 MP_TAC SUBST1_TAC)) THEN REWRITE_TAC [])
+   (SMT_TAC [])
 
   let REAL_LE_TRANS ← prove
    r"!x y z. x <= y /\ y <= z ==> x <= z"
-   (REPEAT GEN_TAC THEN
-    GEN_REWRITE_TAC (LAND_CONV o RAND_CONV) [REAL_LE_LT] THEN
-    DISCH_THEN (CONJUNCTS_THEN2 MP_TAC (DISJ_CASES_THEN2 ASSUME_TAC SUBST1_TAC))
-    THEN REWRITE_TAC [] THEN
-    (← do let a ← ASSUME (← q r"y < z"); pure (DISCH_THEN (MP_TAC o (fun th => CONJ th a))))
-    THEN DISCH_THEN (ACCEPT_TAC o MATCH_MP REAL_LT_IMP_LE o MATCH_MP REAL_LET_TRANS))
+   (SMT_TAC [])
 
   let REAL_NEG_LT0 ← prove
    r"!x. (--x) < &0 <=> &0 < x"
@@ -816,24 +776,15 @@ def setupReals1 [HolBase] (D : AnalysisDeps) (BCompat : Compat) :
 
   let REAL_LT_NEGTOTAL ← prove
    r"!x. (x = &0) \/ (&0 < x) \/ (&0 < --x)"
-   (GEN_TAC THEN REPEAT_TCL DISJ_CASES_THEN ASSUME_TAC
-     (← SPECL [← q "x:real", ← q r"&0"] REAL_LT_TOTAL) THEN
-    ASM_REWRITE_TAC [← SYM (← REWRITE_RULE [REAL_NEG_NEG] (← SPEC (← q r"--x") REAL_NEG_LT0))])
+   (SMT_TAC [])
 
   let REAL_LE_NEGTOTAL ← prove
    r"!x. &0 <= x \/ &0 <= --x"
-   (GEN_TAC THEN REWRITE_TAC [REAL_LE_LT] THEN
-    REPEAT_TCL DISJ_CASES_THEN ASSUME_TAC (← SPEC (← q "x:real") REAL_LT_NEGTOTAL) THEN
-    ASM_REWRITE_TAC [])
+   (SMT_TAC [])
 
   let REAL_LE_MUL ← prove
    r"!x y. &0 <= x /\ &0 <= y ==> &0 <= (x * y)"
-   (REPEAT GEN_TAC THEN REWRITE_TAC [REAL_LE_LT] THEN
-    MAP_EVERY ASM_CASES_TAC [← q r"&0 = x", ← q r"&0 = y"] THEN
-    ASM_REWRITE_TAC [] THEN TRY (FIRST_ASSUM (SUBST1_TAC o SYM)) THEN
-    REWRITE_TAC [REAL_MUL_LZERO, REAL_MUL_RZERO] THEN
-    DISCH_TAC THEN DISJ1_TAC THEN MATCH_MP_TAC REAL_LT_MUL THEN
-    ASM_REWRITE_TAC [])
+   (SMT_TAC [REAL_LE_LT, REAL_LT_MUL])
 
   let REAL_LE_SQUARE ← prove
    r"!x. &0 <= x * x"
@@ -843,9 +794,7 @@ def setupReals1 [HolBase] (D : AnalysisDeps) (BCompat : Compat) :
 
   let REAL_LT_01 ← prove
    r"&0 < &1"
-   (REWRITE_TAC [REAL_LT_LE, REAL_LE_01] THEN
-    CONV_TAC (RAND_CONV SYM_CONV) THEN
-    REWRITE_TAC [REAL_10])
+   (SMT_TAC [])
 
   let REAL_LE_LADD ← prove
    r"!x y z. (x + y) <= (x + z) <=> y <= z"
@@ -859,9 +808,7 @@ def setupReals1 [HolBase] (D : AnalysisDeps) (BCompat : Compat) :
 
   let REAL_LT_ADD2 ← prove
    r"!w x y z. w < x /\ y < z ==> (w + y) < (x + z)"
-   (REPEAT GEN_TAC THEN DISCH_TAC THEN
-    MATCH_MP_TAC REAL_LT_TRANS THEN EXISTS_TAC (← q r"w + z") THEN
-    ASM_REWRITE_TAC [REAL_LT_LADD, REAL_LT_RADD])
+   (SMT_TAC [])
 
   let REAL_LT_ADD ← prove
    r"!x y. &0 < x /\ &0 < y ==> &0 < (x + y)"
@@ -870,25 +817,15 @@ def setupReals1 [HolBase] (D : AnalysisDeps) (BCompat : Compat) :
 
   let REAL_LT_ADDNEG ← prove
    r"!x y z. y < (x + (--z)) <=> (y + z) < x"
-   (REPEAT GEN_TAC THEN
-    SUBST1_TAC (← SYM (← SPECL [← q "y:real", ← q r"x + (--z)", ← q "z:real"] REAL_LT_RADD)) THEN
-    REWRITE_TAC [← GSYM REAL_ADD_ASSOC, REAL_ADD_LINV, REAL_ADD_RID])
+   (SMT_TAC [])
 
   let REAL_LT_ADDNEG2 ← prove
    r"!x y z. (x + (--y)) < z <=> x < (z + y)"
-   (REPEAT GEN_TAC THEN
-    SUBST1_TAC (← SYM (← SPECL [← q r"x + (-- y)", ← q "z:real", ← q "y:real"] REAL_LT_RADD)) THEN
-    REWRITE_TAC [← GSYM REAL_ADD_ASSOC, REAL_ADD_LINV, REAL_ADD_RID])
+   (SMT_TAC [])
 
   let REAL_LT_ADD1 ← prove
    r"!x y. x <= y ==> x < (y + &1)"
-   (REPEAT GEN_TAC THEN REWRITE_TAC [REAL_LE_LT] THEN
-    DISCH_THEN DISJ_CASES_TAC THENL
-     [POP_ASSUM (MP_TAC o MATCH_MP REAL_LT_ADD2 o (fun th => CONJ th REAL_LT_01)) THEN
-      REWRITE_TAC [REAL_ADD_RID],
-      POP_ASSUM SUBST1_TAC THEN
-      GEN_REWRITE_TAC LAND_CONV [← GSYM REAL_ADD_RID] THEN
-      REWRITE_TAC [REAL_LT_LADD, REAL_LT_01]])
+   (SMT_TAC [])
 
   let REAL_SUB_ADD ← prove
    r"!x y. (x - y) + y = x"
@@ -977,19 +914,19 @@ def setupReals2 [HolBase] (D : AnalysisDeps) (BNames : Names) (BReals1 : Reals1)
     ExceptT String IO Reals2 := do
   -- @@SCOPE BEGIN
   let { INDUCT_TAC, num_CONV, .. } := D
-  let { ADD, ADD1, LE_0, LE_REFL, LE_SUC, LT_0, LT_TRANS, MULT_CLAUSES, NOT_LT,
-        NOT_SUC, REAL_ADD_AC, REAL_ADD_LID, REAL_ADD_LINV, REAL_ADD_RID, REAL_ADD_RINV,
+  let { ADD1, LT_0, LT_TRANS, MULT_CLAUSES, NOT_LT,
+        NOT_SUC, REAL_ADD_RINV,
         REAL_ADD_SYM, .. } := D.core1
-  let { REAL_LE_01, REAL_LE_ADD2, REAL_LE_ADDR, REAL_LE_ANTISYM, REAL_LT_ADDL,
-        REAL_LT_ADDR, REAL_LT_MUL, REAL_LT_REFL, REAL_LT_TOTAL, REAL_MUL_ASSOC,
+  let { REAL_LT_ADDL,
+        REAL_LT_MUL, REAL_LT_TOTAL, REAL_MUL_ASSOC,
         REAL_MUL_LID, REAL_MUL_LINV, .. } := D.core2
   let { REAL_MUL_SYM, REAL_OF_NUM_ADD, real_div, real_sub, .. } := D.core3
-  let { LESS_EQUAL_ANTISYM, LESS_LEMMA1, LESS_SUC_REFL, NOT_LESS_0, .. } := BNames
-  let { REAL_10, REAL_LDISTRIB, REAL_LE_LADD, REAL_LE_RADD, REAL_LE_REFL,
-        REAL_LE_TRANS, REAL_LT_01, REAL_LT_ADD2, REAL_LT_ANTISYM, REAL_LT_LE,
-        REAL_LT_RADD, REAL_MUL_LZERO, REAL_MUL_RID, REAL_MUL_RINV, REAL_MUL_RZERO,
-        REAL_NEG_ADD, REAL_NEG_GE0, REAL_NEG_GT0, REAL_NEG_LMUL, REAL_NEG_NEG,
-        REAL_NEG_RMUL, REAL_NOT_LE, REAL_NOT_LT, REAL_RDISTRIB, REAL_SUB_ADD, .. } := BReals1
+  let { LESS_LEMMA1, NOT_LESS_0, .. } := BNames
+  let { REAL_10, REAL_LDISTRIB, REAL_LE_LADD,
+        REAL_LT_01, REAL_LT_ANTISYM,
+        REAL_MUL_LZERO, REAL_MUL_RID, REAL_MUL_RINV,
+        REAL_NEG_ADD, REAL_NEG_GT0, REAL_NEG_LMUL, REAL_NEG_NEG,
+        REAL_NEG_RMUL, REAL_NOT_LT, REAL_RDISTRIB, .. } := BReals1
   -- @@SCOPE END
   let numc (s : String) : ExceptT String IO thm := do ExceptT.mk (num_CONV (← q s))
 
@@ -999,18 +936,11 @@ def setupReals2 [HolBase] (D : AnalysisDeps) (BNames : Names) (BReals1 : Reals1)
 
   let REAL_SUB_0 ← prove
    r"!x y. (x - y = &0) <=> (x = y)"
-   (REPEAT GEN_TAC THEN EQ_TAC THENL
-     [DISCH_THEN (MP_TAC o (flip AP_THM (← q "y:real")) o AP_TERM (← q r"(+)")) THEN
-      REWRITE_TAC [REAL_SUB_ADD, REAL_ADD_LID],
-      DISCH_THEN SUBST1_TAC THEN MATCH_ACCEPT_TAC REAL_SUB_REFL])
+   (SMT_TAC [])
 
   let REAL_LE_DOUBLE ← prove
    r"!x. &0 <= x + x <=> &0 <= x"
-   (GEN_TAC THEN EQ_TAC THENL
-     [CONV_TAC CONTRAPOS_CONV THEN REWRITE_TAC [REAL_NOT_LE] THEN
-      DISCH_THEN (MP_TAC o MATCH_MP REAL_LT_ADD2 o (fun th => CONJ th th)),
-      DISCH_THEN (MP_TAC o MATCH_MP REAL_LE_ADD2 o (fun th => CONJ th th))] THEN
-    REWRITE_TAC [REAL_ADD_LID])
+   (SMT_TAC [])
 
   let REAL_LE_NEGL ← prove
    r"!x. (--x <= x) <=> (&0 <= x)"
@@ -1019,18 +949,11 @@ def setupReals2 [HolBase] (D : AnalysisDeps) (BNames : Names) (BReals1 : Reals1)
 
   let REAL_LE_NEGR ← prove
    r"!x. (x <= --x) <=> (x <= &0)"
-   (GEN_TAC THEN SUBST1_TAC (← SYM (← SPEC (← q "x:real") REAL_NEG_NEG)) THEN
-    GEN_REWRITE_TAC (LAND_CONV o RAND_CONV) [REAL_NEG_NEG] THEN
-    REWRITE_TAC [REAL_LE_NEGL] THEN REWRITE_TAC [REAL_NEG_GE0] THEN
-    REWRITE_TAC [REAL_NEG_NEG])
+   (SMT_TAC [])
 
   let REAL_NEG_EQ0 ← prove
    r"!x. (--x = &0) <=> (x = &0)"
-   (GEN_TAC THEN EQ_TAC THENL
-     [DISCH_THEN (MP_TAC o AP_TERM (← q r"(+) x")),
-      DISCH_THEN (MP_TAC o AP_TERM (← q r"(+) (--x)"))] THEN
-    REWRITE_TAC [REAL_ADD_RINV, REAL_ADD_LINV, REAL_ADD_RID] THEN
-    DISCH_THEN SUBST1_TAC THEN REFL_TAC)
+   (SMT_TAC [])
 
   let REAL_NEG_0 ← prove
    r"--(&0) = &0"
@@ -1043,15 +966,11 @@ def setupReals2 [HolBase] (D : AnalysisDeps) (BNames : Names) (BReals1 : Reals1)
 
   let REAL_SUB_LT ← prove
    r"!x y. &0 < x - y <=> y < x"
-   (REPEAT GEN_TAC THEN
-    SUBST1_TAC (← SYM (← SPECL [← q r"&0", ← q r"x - y", ← q "y:real"] REAL_LT_RADD)) THEN
-    REWRITE_TAC [REAL_SUB_ADD, REAL_ADD_LID])
+   (SMT_TAC [])
 
   let REAL_SUB_LE ← prove
    r"!x y. &0 <= (x - y) <=> y <= x"
-   (REPEAT GEN_TAC THEN
-    SUBST1_TAC (← SYM (← SPECL [← q r"&0", ← q r"x - y", ← q "y:real"] REAL_LE_RADD)) THEN
-    REWRITE_TAC [REAL_SUB_ADD, REAL_ADD_LID])
+   (SMT_TAC [])
 
   let REAL_EQ_LMUL ← prove
    r"!x y z. (x * y = x * z) <=> (x = &0) \/ (y = z)"
@@ -1091,27 +1010,15 @@ def setupReals2 [HolBase] (D : AnalysisDeps) (BNames : Names) (BReals1 : Reals1)
 
   let REAL_INV_NZ ← prove
    r"!x. ~(x = &0) ==> ~(inv x = &0)"
-   (GEN_TAC THEN DISCH_TAC THEN
-    DISCH_THEN (MP_TAC o (flip AP_THM (← q "x:real")) o AP_TERM (← q r"(*)")) THEN
-    FIRST_ASSUM (fun th => tactic_of do pure (REWRITE_TAC [← MATCH_MP REAL_MUL_LINV th])) THEN
-    REWRITE_TAC [REAL_MUL_LZERO, REAL_10])
+   (SMT_TAC [REAL_MUL_LINV])
 
   let REAL_INVINV ← prove
    r"!x. ~(x = &0) ==> (inv (inv x) = x)"
-   (GEN_TAC THEN DISCH_TAC THEN
-    FIRST_ASSUM (MP_TAC o MATCH_MP REAL_MUL_RINV) THEN
-    ASM_CASES_TAC (← q r"inv x = &0") THEN
-    ASM_REWRITE_TAC [REAL_MUL_RZERO, ← GSYM REAL_10] THEN
-    MP_TAC (← SPECL [← q r"inv(inv x)", ← q "x:real", ← q r"inv x"] REAL_EQ_RMUL)
-    THEN ASM_REWRITE_TAC [] THEN DISCH_THEN (SUBST1_TAC o SYM) THEN
-    DISCH_THEN SUBST1_TAC THEN MATCH_MP_TAC REAL_MUL_LINV THEN
-    FIRST_ASSUM ACCEPT_TAC)
+   (SMT_TAC [REAL_EQ_RMUL, REAL_MUL_RINV])
 
   let REAL_LT_IMP_NE ← prove
    r"!x y. x < y ==> ~(x = y)"
-   (REPEAT GEN_TAC THEN CONV_TAC CONTRAPOS_CONV THEN
-    REWRITE_TAC [] THEN DISCH_THEN SUBST1_TAC THEN
-    REWRITE_TAC [REAL_LT_REFL])
+   (SMT_TAC [])
 
   let REAL_INV_POS ← prove
    r"!x. &0 < x ==> &0 < inv x"
@@ -1203,22 +1110,11 @@ def setupReals2 [HolBase] (D : AnalysisDeps) (BNames : Names) (BReals1 : Reals1)
 
   let REAL_POS ← prove
    r"!n. &0 <= &n"
-   (INDUCT_TAC THEN REWRITE_TAC [REAL_LE_REFL] THEN
-    MATCH_MP_TAC REAL_LE_TRANS THEN
-    EXISTS_TAC (← q r"&n") THEN ASM_REWRITE_TAC [REAL] THEN
-    REWRITE_TAC [REAL_LE_ADDR, REAL_LE_01])
+   (SMT_TAC [])
 
   let REAL_LE ← prove
    r"!m n. &m <= &n <=> m <= n"
-   (REPEAT INDUCT_TAC THEN ASM_REWRITE_TAC
-     [REAL, REAL_LE_RADD, LE_0, LE_SUC, REAL_LE_REFL] THEN
-    REWRITE_TAC [← GSYM NOT_LT, LT_0] THENL
-     [MATCH_MP_TAC REAL_LE_TRANS THEN EXISTS_TAC (← q r"&n") THEN
-      ASM_REWRITE_TAC [LE_0, REAL_LE_ADDR, REAL_LE_01],
-      (← do let p ← SPEC (← q "m:num") REAL_POS
-            pure (DISCH_THEN (MP_TAC o (fun th => CONJ th p)))) THEN
-      DISCH_THEN (MP_TAC o MATCH_MP REAL_LE_TRANS) THEN
-      REWRITE_TAC [REAL_NOT_LE, REAL_LT_ADDR, REAL_LT_01]])
+   (SMT_TAC [])
 
   let REAL_LT ← prove
    r"!m n. &m < &n <=> m < n"
@@ -1228,18 +1124,11 @@ def setupReals2 [HolBase] (D : AnalysisDeps) (BNames : Names) (BReals1 : Reals1)
 
   let REAL_INJ ← prove
    r"!m n. (&m = &n) <=> (m = n)"
-   (← do
-    let th ← prove r"(m = n) <=> m:num <= n /\ n <= m"
-                (EQ_TAC THENL
-                  [DISCH_THEN SUBST1_TAC THEN REWRITE_TAC [LE_REFL],
-                   MATCH_ACCEPT_TAC LESS_EQUAL_ANTISYM])
-    pure (REPEAT GEN_TAC THEN REWRITE_TAC [th, ← GSYM REAL_LE_ANTISYM, REAL_LE]))
+   (SMT_TAC [])
 
   let REAL_ADD ← prove
    r"!m n. &m + &n = &(m + n)"
-   (INDUCT_TAC THEN REWRITE_TAC [REAL, ADD, REAL_ADD_LID] THEN
-    RULE_ASSUM_TAC GSYM THEN GEN_TAC THEN ASM_REWRITE_TAC [] THEN
-    REWRITE_TAC [REAL_ADD_AC])
+   (SMT_TAC [])
 
   let REAL_MUL ← prove
    r"!m n. &m * &n = &(m * n)"
@@ -1259,9 +1148,7 @@ def setupReals2 [HolBase] (D : AnalysisDeps) (BNames : Names) (BReals1 : Reals1)
 
   let REAL_LT_NZ ← prove
    r"!n. ~(&n = &0) <=> (&0 < &n)"
-   (GEN_TAC THEN REWRITE_TAC [REAL_LT_LE] THEN
-    CONV_TAC (RAND_CONV (ONCE_DEPTH_CONV SYM_CONV)) THEN
-    ASM_CASES_TAC (← q r"&n = &0") THEN ASM_REWRITE_TAC [REAL_LE_REFL, REAL_POS])
+   (SMT_TAC [])
 
   let REAL_NZ_IMP_LT ← prove
    r"!n. ~(n = 0) ==> &0 < &n"
@@ -1275,9 +1162,7 @@ def setupReals2 [HolBase] (D : AnalysisDeps) (BNames : Names) (BReals1 : Reals1)
 
   let REAL_LT_RDIV ← prove
    r"!x y z. &0 < z ==> ((x / z) < (y / z) <=> x < y)"
-   (REPEAT GEN_TAC THEN DISCH_TAC THEN
-    REWRITE_TAC [real_div] THEN MATCH_MP_TAC REAL_LT_RMUL_EQ THEN
-    MATCH_MP_TAC REAL_INV_POS THEN POP_ASSUM ACCEPT_TAC)
+   (SMT_TAC [REAL_INV_POS, REAL_LT_RMUL_EQ, real_div])
 
   let REAL_LT_FRACTION_0 ← prove
    r"!n d. ~(n = 0) ==> (&0 < (d / &n) <=> &0 < d)"
@@ -1324,9 +1209,7 @@ def setupReals2 [HolBase] (D : AnalysisDeps) (BNames : Names) (BReals1 : Reals1)
 
   let REAL_LT_HALF2 ← prove
    r"!d. (d / &2) < d <=> &0 < d"
-   (GEN_TAC THEN MATCH_MP_TAC REAL_LT_FRACTION THEN
-    CONV_TAC (RAND_CONV num_CONV) THEN
-    REWRITE_TAC [LESS_SUC_REFL])
+   (SMT_TAC [])
 
   let REAL_DOUBLE ← prove
    r"!x. x + x = &2 * x"
@@ -1400,56 +1283,43 @@ structure Reals3 where
 def setupReals3 [HolBase] (D : AnalysisDeps) (BTactics : Tactics) (BReals1 : Reals1) (BReals2 : Reals2) :
     ExceptT String IO Reals3 := do
   -- @@SCOPE BEGIN
-  let { num_CONV, .. } := D
-  let { CONJ_SYM, DE_MORGAN_THM, EQ_IMP, FACT_LT, LT_0, NOT_IMP, NOT_SUC, REAL_ADD_AC,
-        REAL_ADD_ASSOC, REAL_ADD_LID, REAL_ADD_LINV, REAL_ADD_RID, REAL_ADD_RINV,
+  let { FACT_LT, NOT_IMP, REAL_ADD_AC,
+        REAL_ADD_LID, REAL_ADD_LINV, REAL_ADD_RID,
         REAL_ADD_SYM, .. } := D.core1
-  let { REAL_DIV_LMUL, REAL_DIV_RMUL, REAL_DOWN, REAL_ENTIRE, REAL_INV_MUL,
-        REAL_LET_ADD, REAL_LET_ADD2, REAL_LET_TRANS, REAL_LE_ANTISYM, REAL_LT_ADDR,
+  let { REAL_DIV_RMUL, REAL_DOWN, REAL_ENTIRE, REAL_INV_MUL,
+        REAL_LET_TRANS, REAL_LT_ADDR,
         REAL_LT_MUL, REAL_LT_REFL, REAL_MUL_AC, REAL_MUL_ASSOC, REAL_MUL_LID,
         REAL_MUL_LINV, .. } := D.core2
   let { REAL_MUL_SYM, real_div, real_sub, .. } := D.core3
   let { IMP_SUBST_TAC, .. } := BTactics
-  let { REAL_LE_LADD, REAL_LE_LT, REAL_LE_MUL, REAL_LE_RADD, REAL_LE_REFL,
-        REAL_LE_SQUARE, REAL_LT_IMP_LE, REAL_LT_RADD, REAL_MUL_LZERO, REAL_MUL_RINV,
-        REAL_MUL_RZERO, REAL_NEG_ADD, REAL_NEG_NEG, REAL_NOT_LE, REAL_NOT_LT,
-        REAL_SUB_ADD, .. } := BReals1
-  let { REAL_DOUBLE, REAL_EQ_LMUL, REAL_EQ_RMUL, REAL_INJ, REAL_INV1, REAL_INVINV,
+  let { REAL_LE_LT, REAL_LE_MUL,
+        REAL_LE_SQUARE, REAL_LT_IMP_LE, REAL_MUL_RINV,
+        REAL_NEG_ADD, REAL_NEG_NEG, REAL_NOT_LT,
+        .. } := BReals1
+  let { REAL_EQ_LMUL, REAL_EQ_RMUL, REAL_INV1, REAL_INVINV,
         REAL_INV_POS, REAL_LT, REAL_LT_IMP_NE, REAL_LT_LMUL_EQ, REAL_LT_RMUL_EQ,
         REAL_NEG_0, REAL_NEG_SUB, REAL_SUB_LDISTRIB, REAL_SUB_LT, REAL_SUB_RDISTRIB, .. } := BReals2
   -- @@SCOPE END
-  let numc (s : String) : ExceptT String IO thm := do ExceptT.mk (num_CONV (← q s))
 
   let REAL_HALF_DOUBLE ← prove
    r"!x. (x / &2) + (x / &2) = x"
-   (GEN_TAC THEN REWRITE_TAC [REAL_DOUBLE] THEN
-    MATCH_MP_TAC REAL_DIV_LMUL THEN REWRITE_TAC [REAL_INJ] THEN
-    REWRITE_TAC [← numc "2", NOT_SUC])
+   (SMT_TAC [])
 
   let REAL_SUB_SUB ← prove
    r"!x y. (x - y) - x = --y"
-   (REPEAT GEN_TAC THEN REWRITE_TAC [real_sub] THEN
-    ONCE_REWRITE_TAC [← AC REAL_ADD_AC
-      (← q r"(a + b) + c = (c + a) + b")] THEN
-    REWRITE_TAC [REAL_ADD_LINV, REAL_ADD_LID])
+   (SMT_TAC [])
 
   let REAL_LT_ADD_SUB ← prove
    r"!x y z. (x + y) < z <=> x < (z - y)"
-   (REPEAT GEN_TAC THEN
-    SUBST1_TAC (← SYM (← SPECL [← q "x:real", ← q r"z - y", ← q "y:real"] REAL_LT_RADD)) THEN
-    REWRITE_TAC [REAL_SUB_ADD])
+   (SMT_TAC [])
 
   let REAL_LT_SUB_RADD ← prove
    r"!x y z. (x - y) < z <=> x < z + y"
-   (REPEAT GEN_TAC THEN
-    SUBST1_TAC (← SYM (← SPECL [← q r"x - y", ← q "z:real", ← q "y:real"] REAL_LT_RADD)) THEN
-    REWRITE_TAC [REAL_SUB_ADD])
+   (SMT_TAC [])
 
   let REAL_LT_SUB_LADD ← prove
    r"!x y z. x < (y - z) <=> (x + z) < y"
-   (REPEAT GEN_TAC THEN
-    SUBST1_TAC (← SYM (← SPECL [← q r"x + z", ← q "y:real", ← q r"--z"] REAL_LT_RADD)) THEN
-    REWRITE_TAC [real_sub, ← GSYM REAL_ADD_ASSOC, REAL_ADD_RINV, REAL_ADD_RID])
+   (SMT_TAC [])
 
   let REAL_LE_SUB_LADD ← prove
    r"!x y z. x <= (y - z) <=> (x + z) <= y"
@@ -1461,11 +1331,7 @@ def setupReals3 [HolBase] (D : AnalysisDeps) (BTactics : Tactics) (BReals1 : Rea
 
   let REAL_LT_NEG2 ← prove
    r"!x y. --x < --y <=> y < x"
-   (REPEAT GEN_TAC THEN
-    SUBST1_TAC (← SYM (← SPECL [← q r"--x", ← q r"--y", ← q r"x + y"] REAL_LT_RADD)) THEN
-    REWRITE_TAC [REAL_ADD_ASSOC, REAL_ADD_LINV, REAL_ADD_LID] THEN
-    ONCE_REWRITE_TAC [REAL_ADD_SYM] THEN
-    REWRITE_TAC [REAL_ADD_ASSOC, REAL_ADD_RINV, REAL_ADD_LID])
+   (SMT_TAC [])
 
   let REAL_LE_NEG2 ← prove
    r"!x y. --x <= --y <=> y <= x"
@@ -1482,16 +1348,11 @@ def setupReals3 [HolBase] (D : AnalysisDeps) (BTactics : Tactics) (BReals1 : Rea
 
   let REAL_LTE_ADD2 ← prove
    r"!w x y z. w < x /\ y <= z ==> (w + y) < (x + z)"
-   (REPEAT GEN_TAC THEN ONCE_REWRITE_TAC [CONJ_SYM] THEN
-    ONCE_REWRITE_TAC [REAL_ADD_SYM] THEN
-    MATCH_ACCEPT_TAC REAL_LET_ADD2)
+   (SMT_TAC [])
 
   let REAL_LTE_ADD ← prove
    r"!x y. &0 < x /\ &0 <= y ==> &0 < (x + y)"
-   (REPEAT GEN_TAC THEN DISCH_TAC THEN
-    SUBST1_TAC (← SYM (← SPEC (← q r"&0") REAL_ADD_LID)) THEN
-    MATCH_MP_TAC REAL_LTE_ADD2 THEN
-    ASM_REWRITE_TAC [])
+   (SMT_TAC [])
 
   let REAL_LT_MUL2_ALT ← prove
    r"!x1 x2 y1 y2. &0 <= x1 /\ &0 <= y1 /\ x1 < x2 /\ y1 < y2 ==>
@@ -1526,16 +1387,11 @@ def setupReals3 [HolBase] (D : AnalysisDeps) (BTactics : Tactics) (BReals1 : Rea
 
   let REAL_SUB_NEG2 ← prove
    r"!x y. (--x) - (--y) = y - x"
-   (REPEAT GEN_TAC THEN REWRITE_TAC [REAL_SUB_LNEG] THEN
-    REWRITE_TAC [real_sub, REAL_NEG_ADD, REAL_NEG_NEG] THEN
-    MATCH_ACCEPT_TAC REAL_ADD_SYM)
+   (SMT_TAC [])
 
   let REAL_SUB_TRIANGLE ← prove
    r"!a b c. (a - b) + (b - c) = a - c"
-   (REPEAT GEN_TAC THEN REWRITE_TAC [real_sub] THEN
-    ONCE_REWRITE_TAC [← AC REAL_ADD_AC
-      (← q r"(a + b) + (c + d) = (b + c) + (a + d)")] THEN
-    REWRITE_TAC [REAL_ADD_LINV, REAL_ADD_LID])
+   (SMT_TAC [])
 
   let REAL_INV_MUL_WEAK ← prove
    r"!x y. ~(x = &0) /\ ~(y = &0) ==>
@@ -1582,55 +1438,21 @@ def setupReals3 [HolBase] (D : AnalysisDeps) (BTactics : Tactics) (BReals1 : Rea
 
   let REAL_EQ_LMUL2 ← prove
    r"!x y z. ~(x = &0) ==> ((y = z) <=> (x * y = x * z))"
-   (REPEAT GEN_TAC THEN DISCH_TAC THEN
-    MP_TAC (← SPECL [← q "x:real", ← q "y:real", ← q "z:real"] REAL_EQ_LMUL) THEN
-    ASM_REWRITE_TAC [] THEN DISCH_THEN SUBST_ALL_TAC THEN REFL_TAC)
+   (SMT_TAC [REAL_EQ_LMUL])
 
   let REAL_LE_MUL2V ← prove
    r"!x1 x2 y1 y2.
     (& 0) <= x1 /\ (& 0) <= y1 /\ x1 <= x2 /\ y1 <= y2 ==>
     (x1 * y1) <= (x2 * y2)"
-   (REPEAT GEN_TAC THEN
-    SUBST1_TAC (← SPECL [← q "x1:real", ← q "x2:real"] REAL_LE_LT) THEN
-    ASM_CASES_TAC (← q r"x1:real = x2") THEN ASM_REWRITE_TAC [] THEN STRIP_TAC THENL
-     [UNDISCH_TAC (← q r"&0 <= x2") THEN
-      DISCH_THEN (DISJ_CASES_TAC o REWRITE_RULE [REAL_LE_LT]) THENL
-       [FIRST_ASSUM (fun th => tactic_of do pure (ASM_REWRITE_TAC [← MATCH_MP REAL_LE_LMUL_LOCAL th])),
-        SUBST1_TAC (← SYM (← ASSUME (← q r"&0 = x2"))) THEN
-        REWRITE_TAC [REAL_MUL_LZERO, REAL_LE_REFL]], ALL_TAC] THEN
-    UNDISCH_TAC (← q r"y1 <= y2") THEN
-    DISCH_THEN (DISJ_CASES_TAC o REWRITE_RULE [REAL_LE_LT]) THENL
-     [MATCH_MP_TAC REAL_LT_IMP_LE THEN MATCH_MP_TAC REAL_LT_MUL2_ALT THEN
-      ASM_REWRITE_TAC [],
-      ASM_REWRITE_TAC []] THEN
-    UNDISCH_TAC (← q r"&0 <= y1") THEN ASM_REWRITE_TAC [] THEN
-    DISCH_THEN (DISJ_CASES_TAC o REWRITE_RULE [REAL_LE_LT]) THENL
-     [FIRST_ASSUM (fun th => tactic_of do pure (ASM_REWRITE_TAC [← MATCH_MP REAL_LE_RMUL_EQ th])) THEN
-      MATCH_MP_TAC REAL_LT_IMP_LE THEN ASM_REWRITE_TAC [],
-      SUBST1_TAC (← SYM (← ASSUME (← q r"&0 = y2"))) THEN
-      REWRITE_TAC [REAL_MUL_RZERO, REAL_LE_REFL]])
+   (SMT_TAC [REAL_LE_LT, REAL_LE_RMUL_EQ, REAL_LT_MUL2_ALT])
 
   let REAL_LE_LDIV ← prove
    r"!x y z. &0 < x /\ y <= (z * x) ==> (y / x) <= z"
-   (REPEAT GEN_TAC THEN DISCH_THEN (CONJUNCTS_THEN2 ASSUME_TAC MP_TAC) THEN
-    MATCH_MP_TAC (← TAUT (← q r"(a = b) ==> a ==> b")) THEN
-    SUBGOAL_THEN (← q r"y = (y / x) * x") MP_TAC THENL
-     [CONV_TAC SYM_CONV THEN MATCH_MP_TAC REAL_DIV_RMUL THEN
-      CONV_TAC (RAND_CONV SYM_CONV) THEN
-      MATCH_MP_TAC REAL_LT_IMP_NE THEN POP_ASSUM ACCEPT_TAC,
-      DISCH_THEN (fun t => GEN_REWRITE_TAC (funpow 2 LAND_CONV) [t])
-      THEN MATCH_MP_TAC REAL_LE_RMUL_EQ THEN POP_ASSUM ACCEPT_TAC])
+   (SMT_TAC [REAL_DIV_RMUL, REAL_LE_RMUL_EQ])
 
   let REAL_LE_RDIV ← prove
    r"!x y z. &0 < x /\ (y * x) <= z ==> y <= (z / x)"
-   (REPEAT GEN_TAC THEN DISCH_THEN (CONJUNCTS_THEN2 ASSUME_TAC MP_TAC) THEN
-    MATCH_MP_TAC EQ_IMP THEN
-    SUBGOAL_THEN (← q r"z = (z / x) * x") MP_TAC THENL
-     [CONV_TAC SYM_CONV THEN MATCH_MP_TAC REAL_DIV_RMUL THEN
-      CONV_TAC (RAND_CONV SYM_CONV) THEN
-      MATCH_MP_TAC REAL_LT_IMP_NE THEN POP_ASSUM ACCEPT_TAC,
-      DISCH_THEN (fun t => GEN_REWRITE_TAC (LAND_CONV o RAND_CONV) [t])
-      THEN MATCH_MP_TAC REAL_LE_RMUL_EQ THEN POP_ASSUM ACCEPT_TAC])
+   (SMT_TAC [REAL_DIV_RMUL, REAL_LE_RMUL_EQ])
 
   let REAL_LT_1 ← prove
    r"!x y. &0 <= x /\ x < y ==> (x / y) < &1"
@@ -1647,11 +1469,7 @@ def setupReals3 [HolBase] (D : AnalysisDeps) (BTactics : Tactics) (BReals1 : Rea
 
   let REAL_LE_LMUL_IMP ← prove
    r"!x y z. &0 <= x /\ y <= z ==> (x * y) <= (x * z)"
-   (REPEAT GEN_TAC THEN DISCH_THEN (CONJUNCTS_THEN2 MP_TAC ASSUME_TAC) THEN
-    DISCH_THEN (DISJ_CASES_TAC o REWRITE_RULE [REAL_LE_LT]) THENL
-     [FIRST_ASSUM (fun th => tactic_of do pure (ASM_REWRITE_TAC [← MATCH_MP REAL_LE_LMUL_LOCAL th])),
-      FIRST_ASSUM (SUBST1_TAC o SYM) THEN REWRITE_TAC [REAL_MUL_LZERO] THEN
-      MATCH_ACCEPT_TAC REAL_LE_REFL])
+   (SMT_TAC [REAL_LE_LMUL_LOCAL, REAL_LE_LT])
 
   let REAL_LE_RMUL_IMP ← prove
    r"!x y z. &0 <= x /\ y <= z ==> (y * x) <= (z * x)"
@@ -1701,26 +1519,15 @@ def setupReals3 [HolBase] (D : AnalysisDeps) (BTactics : Tactics) (BReals1 : Rea
 
   let REAL_POSSQ ← prove
    r"!x. &0 < (x * x) <=> ~(x = &0)"
-   (GEN_TAC THEN REWRITE_TAC [← GSYM REAL_NOT_LE] THEN AP_TERM_TAC THEN EQ_TAC THENL
-     [(← do let p ← SPEC (← q "x:real") REAL_LE_SQUARE
-            pure (DISCH_THEN (MP_TAC o (fun th => CONJ th p)))) THEN
-      REWRITE_TAC [REAL_LE_ANTISYM, REAL_ENTIRE],
-      DISCH_THEN SUBST1_TAC THEN REWRITE_TAC [REAL_MUL_LZERO, REAL_LE_REFL]])
+   (SMT_TAC [REAL_ENTIRE, REAL_LE_SQUARE])
 
   let REAL_SUMSQ ← prove
    r"!x y. ((x * x) + (y * y) = &0) <=> (x = &0) /\ (y = &0)"
-   (REPEAT GEN_TAC THEN EQ_TAC THENL
-     [CONV_TAC CONTRAPOS_CONV THEN REWRITE_TAC [DE_MORGAN_THM] THEN
-      DISCH_THEN DISJ_CASES_TAC THEN MATCH_MP_TAC REAL_LT_IMP_NZ THENL
-       [MATCH_MP_TAC REAL_LTE_ADD, MATCH_MP_TAC REAL_LET_ADD] THEN
-      ASM_REWRITE_TAC [REAL_POSSQ, REAL_LE_SQUARE],
-      DISCH_TAC THEN ASM_REWRITE_TAC [REAL_MUL_LZERO, REAL_ADD_LID]])
+   (SMT_TAC [REAL_POSSQ])
 
   let REAL_EQ_NEG ← prove
    r"!x y. (--x = --y) <=> (x = y)"
-   (REPEAT GEN_TAC THEN
-    REWRITE_TAC [← GSYM REAL_LE_ANTISYM, REAL_LE_NEG2] THEN
-    MATCH_ACCEPT_TAC CONJ_SYM)
+   (SMT_TAC [])
 
   let REAL_DIV_MUL2 ← prove
    r"!x z. ~(x = &0) /\ ~(z = &0) ==> !y. y / z = (x * y) / (x * z)"
@@ -1734,23 +1541,11 @@ def setupReals3 [HolBase] (D : AnalysisDeps) (BTactics : Tactics) (BReals1 : Rea
 
   let REAL_MIDDLE1 ← prove
    r"!a b. a <= b ==> a <= (a + b) / &2"
-   (REPEAT GEN_TAC THEN DISCH_TAC THEN
-    MATCH_MP_TAC REAL_LE_RDIV THEN
-    ONCE_REWRITE_TAC [REAL_MUL_SYM] THEN
-    REWRITE_TAC [← GSYM REAL_DOUBLE] THEN
-    ASM_REWRITE_TAC [← GSYM REAL_DOUBLE, REAL_LE_LADD] THEN
-    REWRITE_TAC [← numc "2", REAL_LT, LT_0])
+   (SMT_TAC [])
 
   let REAL_MIDDLE2 ← prove
    r"!a b. a <= b ==> ((a + b) / &2) <= b"
-   (REPEAT GEN_TAC THEN DISCH_TAC THEN
-    MATCH_MP_TAC REAL_LE_LDIV THEN
-    ONCE_REWRITE_TAC [REAL_MUL_SYM] THEN
-    REWRITE_TAC [← GSYM REAL_DOUBLE] THEN
-    ASM_REWRITE_TAC [← GSYM REAL_DOUBLE, REAL_LE_RADD] THEN
-    REWRITE_TAC [← numc "2", REAL_LT, LT_0])
-
-  -- @@RETURN BEGIN
+   (SMT_TAC [])
   return { REAL_HALF_DOUBLE, REAL_SUB_SUB, REAL_LT_ADD_SUB, REAL_LT_SUB_RADD,
            REAL_LT_SUB_LADD, REAL_LE_SUB_LADD, REAL_LE_SUB_RADD, REAL_LT_NEG2,
            REAL_LE_NEG2, REAL_SUB_LZERO, REAL_SUB_RZERO, REAL_LTE_ADD2, REAL_LTE_ADD,
@@ -1811,23 +1606,23 @@ def setupAbs [HolBase] (D : AnalysisDeps) (BNames : Names) (BReals1 : Reals1) (B
     ExceptT String IO Abs := do
   -- @@SCOPE BEGIN
   let { num_CONV, .. } := D
-  let { LE_0, NOT_LT, NOT_SUC, REAL_ADD_AC, REAL_ADD_LID, REAL_ADD_LINV, REAL_ADD_SUB,
-        REAL_ADD_SYM, .. } := D.core1
-  let { REAL_ENTIRE, REAL_LET_ADD2, REAL_LET_TOTAL, REAL_LET_TRANS, REAL_LE_ADD2,
-        REAL_LE_ADDR, REAL_LE_ANTISYM, REAL_LT_ADDL, REAL_LT_ADDR, REAL_LT_REFL,
-        REAL_LT_TRANS, REAL_MUL_LINV, .. } := D.core2
-  let { real_abs, real_div, real_sub, .. } := D.core3
+  let { LE_0, NOT_LT,
+        .. } := D.core1
+  let {
+        REAL_LT_ADDL,
+        REAL_MUL_LINV, .. } := D.core2
+  let { real_abs, real_div, .. } := D.core3
   let { NOT_LESS_0, .. } := BNames
-  let { REAL_LE_LADD, REAL_LE_LT, REAL_LE_MUL, REAL_LE_NEGTOTAL, REAL_LE_RADD,
-        REAL_LE_REFL, REAL_LE_TRANS, REAL_LTE_TRANS, REAL_LT_ADD2, REAL_LT_ANTISYM,
-        REAL_LT_IMP_LE, REAL_LT_RADD, REAL_NEG_ADD, REAL_NEG_GE0, REAL_NEG_LMUL,
-        REAL_NEG_LT0, REAL_NEG_NEG, REAL_NEG_RMUL, REAL_NOT_LE, REAL_NOT_LT,
-        REAL_RNEG_UNIQ, REAL_SUB_ADD, REAL_SUB_ADD2, .. } := BReals1
-  let { REAL_DOUBLE, REAL_INJ, REAL_LE, REAL_LE_NEGL, REAL_LE_NEGR, REAL_LINV_UNIQ,
-        REAL_LT_HALF2, REAL_NEG_0, REAL_NEG_EQ0, REAL_NEG_SUB, REAL_SUB_LE,
-        REAL_SUB_LT, .. } := BReals2
-  let { REAL_HALF_DOUBLE, REAL_LE_NEG2, REAL_LT_MUL2_ALT, REAL_LT_SUB_RADD,
-        REAL_SUB_LZERO, REAL_SUB_NEG2, .. } := BReals3
+  let { REAL_LE_MUL, REAL_LE_NEGTOTAL,
+
+        REAL_NEG_LMUL,
+        REAL_NEG_RMUL,
+        .. } := BReals1
+  let { REAL_LE, REAL_LINV_UNIQ,
+        REAL_NEG_EQ0, REAL_NEG_SUB,
+        .. } := BReals2
+  let { REAL_LT_MUL2_ALT,
+        .. } := BReals3
   -- @@SCOPE END
   let numc (s : String) : ExceptT String IO thm := do ExceptT.mk (num_CONV (← q s))
 
@@ -1846,36 +1641,15 @@ def setupAbs [HolBase] (D : AnalysisDeps) (BNames : Names) (BReals1 : Reals1) (B
 
   let ABS_NEG ← prove
    r"!x. abs(--x) = abs(x)"
-   (GEN_TAC THEN REWRITE_TAC [real_abs, REAL_NEG_NEG, REAL_NEG_GE0] THEN
-    REPEAT COND_CASES_TAC THEN REWRITE_TAC [] THENL
-     [MP_TAC (← CONJ (← ASSUME (← q r"&0 <= x")) (← ASSUME (← q r"x <= &0"))) THEN
-      REWRITE_TAC [REAL_LE_ANTISYM] THEN
-      DISCH_THEN (SUBST1_TAC o SYM) THEN REWRITE_TAC [REAL_NEG_0],
-      RULE_ASSUM_TAC (REWRITE_RULE [REAL_NOT_LE]) THEN
-      (fun gl => tactic_of (do
-        pure (MP_TAC (← endItlistM CONJ (gl.1.map Prod.snd)))) gl) THEN
-      REWRITE_TAC [REAL_LT_ANTISYM]])
+   (SMT_TAC [])
 
   let ABS_TRIANGLE ← prove
    r"!x y. abs(x + y) <= abs(x) + abs(y)"
-   (REPEAT GEN_TAC THEN REWRITE_TAC [real_abs] THEN
-    REPEAT COND_CASES_TAC THEN
-    REWRITE_TAC [REAL_NEG_ADD, REAL_LE_REFL, REAL_LE_LADD, REAL_LE_RADD] THEN
-    ASM_REWRITE_TAC [← GSYM REAL_NEG_ADD, REAL_LE_NEGL, REAL_LE_NEGR] THEN
-    RULE_ASSUM_TAC (REWRITE_RULE [REAL_NOT_LE]) THEN
-    TRY (MATCH_MP_TAC REAL_LT_IMP_LE) THEN TRY (FIRST_ASSUM ACCEPT_TAC) THEN
-    TRY (UNDISCH_TAC (← q r"(x + y) < &0")) THEN SUBST1_TAC (← SYM (← SPEC (← q r"&0") REAL_ADD_LID))
-    THEN REWRITE_TAC [REAL_NOT_LT] THEN
-    MAP_FIRST MATCH_MP_TAC [REAL_LT_ADD2, REAL_LE_ADD2] THEN
-    ASM_REWRITE_TAC [])
+   (SMT_TAC [])
 
   let ABS_POS ← prove
    r"!x. &0 <= abs(x)"
-   (GEN_TAC THEN ASM_CASES_TAC (← q r"&0 <= x") THENL
-     [ALL_TAC,
-      MP_TAC (← SPEC (← q "x:real") REAL_LE_NEGTOTAL) THEN ASM_REWRITE_TAC [] THEN
-      DISCH_TAC] THEN
-    ASM_REWRITE_TAC [real_abs])
+   (SMT_TAC [])
 
   let ABS_MUL ← prove
    r"!x y. abs(x * y) = abs(x) * abs(y)"
@@ -1911,14 +1685,7 @@ def setupAbs [HolBase] (D : AnalysisDeps) (BNames : Names) (BReals1 : Reals1) (B
 
   let ABS_NZ ← prove
    r"!x. ~(x = &0) <=> &0 < abs(x)"
-   (GEN_TAC THEN EQ_TAC THENL
-     [ONCE_REWRITE_TAC [← GSYM ABS_ZERO] THEN
-      REWRITE_TAC [← TAUT (← q r"~a ==> b <=> b \/ a")] THEN
-      CONV_TAC (ONCE_DEPTH_CONV SYM_CONV) THEN
-      REWRITE_TAC [← GSYM REAL_LE_LT, ABS_POS],
-      CONV_TAC CONTRAPOS_CONV THEN REWRITE_TAC [] THEN
-      DISCH_THEN SUBST1_TAC THEN
-      REWRITE_TAC [real_abs, REAL_LT_REFL, REAL_LE_REFL]])
+   (SMT_TAC [])
 
   let ABS_INV ← prove
    r"!x. ~(x = &0) ==> (abs(inv x) = inv(abs(x)))"
@@ -1936,22 +1703,11 @@ def setupAbs [HolBase] (D : AnalysisDeps) (BNames : Names) (BReals1 : Reals1) (B
 
   let ABS_LE ← prove
    r"!x. x <= abs(x)"
-   (GEN_TAC THEN REWRITE_TAC [real_abs] THEN
-    COND_CASES_TAC THEN REWRITE_TAC [REAL_LE_REFL] THEN
-    REWRITE_TAC [REAL_LE_NEGR] THEN
-    MATCH_MP_TAC REAL_LT_IMP_LE THEN
-    POP_ASSUM MP_TAC THEN REWRITE_TAC [REAL_NOT_LE])
+   (SMT_TAC [])
 
   let ABS_REFL ← prove
    r"!x. (abs(x) = x) <=> &0 <= x"
-   (GEN_TAC THEN REWRITE_TAC [real_abs] THEN
-    ASM_CASES_TAC (← q r"&0 <= x") THEN ASM_REWRITE_TAC [] THEN
-    CONV_TAC (RAND_CONV SYM_CONV) THEN
-    ONCE_REWRITE_TAC [← GSYM REAL_RNEG_UNIQ] THEN
-    REWRITE_TAC [REAL_DOUBLE, REAL_ENTIRE, REAL_INJ] THEN
-    REWRITE_TAC [← numc "2", NOT_SUC] THEN
-    DISCH_THEN SUBST_ALL_TAC THEN POP_ASSUM MP_TAC THEN
-    REWRITE_TAC [REAL_LE_REFL])
+   (SMT_TAC [])
 
   let ABS_N ← prove
    r"!n. abs(&n) = &n"
@@ -1959,36 +1715,15 @@ def setupAbs [HolBase] (D : AnalysisDeps) (BNames : Names) (BReals1 : Reals1) (B
 
   let ABS_BETWEEN ← prove
    r"!x y d. &0 < d /\ ((x - d) < y) /\ (y < (x + d)) <=> abs(y - x) < d"
-   (REPEAT GEN_TAC THEN REWRITE_TAC [real_abs] THEN
-    REWRITE_TAC [REAL_SUB_LE] THEN REWRITE_TAC [REAL_NEG_SUB] THEN
-    COND_CASES_TAC THEN REWRITE_TAC [REAL_LT_SUB_RADD] THEN
-    GEN_REWRITE_TAC (funpow 2 RAND_CONV) [REAL_ADD_SYM] THEN
-    EQ_TAC THEN DISCH_TAC THEN ASM_REWRITE_TAC [] THENL
-     [SUBGOAL_THEN (← q r"x < (x + d)") MP_TAC THENL
-       [MATCH_MP_TAC REAL_LET_TRANS THEN EXISTS_TAC (← q "y:real") THEN
-        ASM_REWRITE_TAC [], ALL_TAC] THEN
-      REWRITE_TAC [REAL_LT_ADDR] THEN DISCH_TAC THEN ASM_REWRITE_TAC [] THEN
-      MATCH_MP_TAC REAL_LET_TRANS THEN EXISTS_TAC (← q "y:real") THEN
-      ASM_REWRITE_TAC [REAL_LT_ADDR],
-      RULE_ASSUM_TAC (REWRITE_RULE [REAL_NOT_LE]) THEN
-      SUBGOAL_THEN (← q r"y < (y + d)") MP_TAC THENL
-       [MATCH_MP_TAC REAL_LT_TRANS THEN EXISTS_TAC (← q "x:real") THEN
-        ASM_REWRITE_TAC [], ALL_TAC] THEN
-      REWRITE_TAC [REAL_LT_ADDR] THEN DISCH_TAC THEN ASM_REWRITE_TAC [] THEN
-      MATCH_MP_TAC REAL_LT_TRANS THEN EXISTS_TAC (← q "x:real") THEN
-      ASM_REWRITE_TAC [REAL_LT_ADDR]])
+   (SMT_TAC [])
 
   let ABS_BOUND ← prove
    r"!x y d. abs(x - y) < d ==> y < (x + d)"
-   (REPEAT GEN_TAC THEN ONCE_REWRITE_TAC [ABS_SUB] THEN
-    ONCE_REWRITE_TAC [← GSYM ABS_BETWEEN] THEN
-    DISCH_TAC THEN ASM_REWRITE_TAC [])
+   (SMT_TAC [])
 
   let ABS_STILLNZ ← prove
    r"!x y. abs(x - y) < abs(y) ==> ~(x = &0)"
-   (REPEAT GEN_TAC THEN CONV_TAC CONTRAPOS_CONV THEN
-    REWRITE_TAC [] THEN DISCH_THEN SUBST1_TAC THEN
-    REWRITE_TAC [REAL_SUB_LZERO, ABS_NEG, REAL_LT_REFL])
+   (SMT_TAC [])
 
   let ABS_CASES ← prove
    r"!x. (x = &0) \/ &0 < abs(x)"
@@ -1997,13 +1732,7 @@ def setupAbs [HolBase] (D : AnalysisDeps) (BNames : Names) (BReals1 : Reals1) (B
 
   let ABS_BETWEEN1 ← prove
    r"!x y z. x < z /\ (abs(y - x)) < (z - x) ==> y < z"
-   (REPEAT GEN_TAC THEN
-    DISJ_CASES_TAC (← SPECL [← q "x:real", ← q "y:real"] REAL_LET_TOTAL) THENL
-     [ASM_REWRITE_TAC [real_abs, REAL_SUB_LE] THEN
-      REWRITE_TAC [real_sub, REAL_LT_RADD] THEN
-      DISCH_THEN (ACCEPT_TAC o CONJUNCT2),
-      DISCH_TAC THEN MATCH_MP_TAC REAL_LT_TRANS THEN
-      EXISTS_TAC (← q "x:real") THEN ASM_REWRITE_TAC []])
+   (SMT_TAC [])
 
   let ABS_SIGN ← prove
    r"!x y. abs(x - y) < y ==> &0 < x"
@@ -2012,12 +1741,7 @@ def setupAbs [HolBase] (D : AnalysisDeps) (BNames : Names) (BReals1 : Reals1) (B
 
   let ABS_SIGN2 ← prove
    r"!x y. abs(x - y) < --y ==> x < &0"
-   (REPEAT GEN_TAC THEN DISCH_TAC THEN
-    MP_TAC (← SPECL [← q r"--x", ← q r"--y"] ABS_SIGN) THEN
-    REWRITE_TAC [REAL_SUB_NEG2] THEN
-    ONCE_REWRITE_TAC [ABS_SUB] THEN
-    DISCH_THEN (fun th => FIRST_ASSUM (MP_TAC o MATCH_MP th)) THEN
-    REWRITE_TAC [← GSYM REAL_NEG_LT0, REAL_NEG_NEG])
+   (SMT_TAC [])
 
   let ABS_DIV ← prove
    r"!y. ~(y = &0) ==> !x. abs(x / y) = abs(x) / abs(y)"
@@ -2027,24 +1751,11 @@ def setupAbs [HolBase] (D : AnalysisDeps) (BNames : Names) (BReals1 : Reals1) (B
 
   let ABS_CIRCLE ← prove
    r"!x y h. abs(h) < (abs(y) - abs(x)) ==> abs(x + h) < abs(y)"
-   (REPEAT GEN_TAC THEN DISCH_TAC THEN
-    MATCH_MP_TAC REAL_LET_TRANS THEN EXISTS_TAC (← q r"abs(x) + abs(h)") THEN
-    REWRITE_TAC [ABS_TRIANGLE] THEN
-    POP_ASSUM (MP_TAC o CONJ (← SPEC (← q r"abs(x)") REAL_LE_REFL)) THEN
-    DISCH_THEN (MP_TAC o MATCH_MP REAL_LET_ADD2) THEN
-    REWRITE_TAC [REAL_SUB_ADD2])
+   (SMT_TAC [])
 
   let REAL_SUB_ABS ← prove
    r"!x y. (abs(x) - abs(y)) <= abs(x - y)"
-   (REPEAT GEN_TAC THEN
-    MATCH_MP_TAC REAL_LE_TRANS THEN
-    EXISTS_TAC (← q r"(abs(x - y) + abs(y)) - abs(y)") THEN CONJ_TAC THENL
-     [ONCE_REWRITE_TAC [real_sub] THEN REWRITE_TAC [REAL_LE_RADD] THEN
-      SUBST1_TAC (← SYM (← SPECL [← q "x:real", ← q "y:real"] REAL_SUB_ADD)) THEN
-      GEN_REWRITE_TAC (RAND_CONV o ONCE_DEPTH_CONV) [REAL_SUB_ADD] THEN
-      MATCH_ACCEPT_TAC ABS_TRIANGLE,
-      ONCE_REWRITE_TAC [REAL_ADD_SYM] THEN
-      REWRITE_TAC [REAL_ADD_SUB, REAL_LE_REFL]])
+   (SMT_TAC [])
 
   let ABS_SUB_ABS ← prove
    r"!x y. abs(abs(x) - abs(y)) <= abs(x - y)"
@@ -2059,77 +1770,11 @@ def setupAbs [HolBase] (D : AnalysisDeps) (BNames : Names) (BReals1 : Reals1) (B
    r"!x0 x y0 y. x0 < y0 /\ abs(x - x0) < (y0 - x0) / &2 /\
                           abs(y - y0) < (y0 - x0) / &2
         ==> x < y"
-   (REPEAT GEN_TAC THEN STRIP_TAC THEN
-    SUBGOAL_THEN (← q r"x < y0 /\ x0 < y") STRIP_ASSUME_TAC THENL
-     [CONJ_TAC THENL
-       [MP_TAC (← SPECL [← q "x0:real", ← q "x:real", ← q r"y0 - x0"] ABS_BOUND) THEN
-        REWRITE_TAC [REAL_SUB_ADD2] THEN DISCH_THEN MATCH_MP_TAC THEN
-        ONCE_REWRITE_TAC [ABS_SUB] THEN
-        MATCH_MP_TAC REAL_LT_TRANS THEN
-        EXISTS_TAC (← q r"(y0 - x0) / &2") THEN ASM_REWRITE_TAC [REAL_LT_HALF2] THEN
-        ASM_REWRITE_TAC [REAL_SUB_LT],
-        GEN_REWRITE_TAC id [← TAUT (← q r"a = ~ ~a")] THEN
-        PURE_REWRITE_TAC [REAL_NOT_LT] THEN DISCH_TAC THEN
-        MP_TAC (← AC REAL_ADD_AC
-         (← q r"(y0 + --x0) + (x0 + --y) = (--x0 + x0) + (y0 + --y)")) THEN
-        REWRITE_TAC [← GSYM real_sub, REAL_ADD_LINV, REAL_ADD_LID] THEN
-        DISCH_TAC THEN
-        MP_TAC (← SPECL [← q r"y0 - x0", ← q r"x0 - y"] REAL_LE_ADDR) THEN
-        ASM_REWRITE_TAC [REAL_SUB_LE] THEN DISCH_TAC THEN
-        SUBGOAL_THEN (← q r"~(y0 <= y)") ASSUME_TAC THENL
-         [REWRITE_TAC [REAL_NOT_LE] THEN ONCE_REWRITE_TAC [← GSYM REAL_SUB_LT] THEN
-          MATCH_MP_TAC REAL_LTE_TRANS THEN EXISTS_TAC (← q r"y0 - x0") THEN
-          ASM_REWRITE_TAC [] THEN ASM_REWRITE_TAC [REAL_SUB_LT], ALL_TAC] THEN
-        UNDISCH_TAC (← q r"abs(y - y0) < (y0 - x0) / &2") THEN
-        ASM_REWRITE_TAC [real_abs, REAL_SUB_LE] THEN
-        REWRITE_TAC [REAL_NEG_SUB] THEN DISCH_TAC THEN
-        SUBGOAL_THEN (← q r"(y0 - x0) < (y0 - x0) / &2") MP_TAC THENL
-         [MATCH_MP_TAC REAL_LET_TRANS THEN
-          EXISTS_TAC (← q r"y0 - y") THEN ASM_REWRITE_TAC [], ALL_TAC] THEN
-        REWRITE_TAC [REAL_NOT_LT] THEN MATCH_MP_TAC REAL_LT_IMP_LE THEN
-        REWRITE_TAC [REAL_LT_HALF2] THEN ASM_REWRITE_TAC [REAL_SUB_LT]],
-      ALL_TAC] THEN
-    GEN_REWRITE_TAC id [← TAUT (← q r"a <=> ~ ~a")] THEN
-    PURE_REWRITE_TAC [REAL_NOT_LT] THEN DISCH_TAC THEN
-    SUBGOAL_THEN (← q r"abs(x0 - y) < (y0 - x0) / &2") ASSUME_TAC THENL
-     [REWRITE_TAC [real_abs, REAL_SUB_LE] THEN ASM_REWRITE_TAC [← GSYM REAL_NOT_LT] THEN
-      REWRITE_TAC [REAL_NEG_SUB] THEN MATCH_MP_TAC REAL_LET_TRANS THEN
-      EXISTS_TAC (← q r"x - x0") THEN REWRITE_TAC [real_sub, REAL_LE_RADD] THEN
-      ASM_REWRITE_TAC [← GSYM real_sub] THEN
-      MATCH_MP_TAC REAL_LET_TRANS THEN
-      EXISTS_TAC (← q r"abs(x - x0)") THEN ASM_REWRITE_TAC [ABS_LE], ALL_TAC] THEN
-    SUBGOAL_THEN (← q r"abs(y0 - x0) < ((y0 - x0) / &2) + ((y0 - x0) / &2)")
-    MP_TAC THENL
-     [ALL_TAC,
-      REWRITE_TAC [REAL_HALF_DOUBLE, REAL_NOT_LT, ABS_LE]] THEN
-    MATCH_MP_TAC REAL_LET_TRANS THEN
-    EXISTS_TAC (← q r"abs(y0 - y) + abs(y - x0)") THEN CONJ_TAC THENL
-     [ALL_TAC,
-      MATCH_MP_TAC REAL_LT_ADD2 THEN ONCE_REWRITE_TAC [ABS_SUB] THEN
-      ASM_REWRITE_TAC []] THEN
-    SUBGOAL_THEN (← q r"y0 - x0 = (y0 - y) + (y - x0)") SUBST1_TAC THEN
-    REWRITE_TAC [ABS_TRIANGLE] THEN
-    REWRITE_TAC [real_sub] THEN
-    ONCE_REWRITE_TAC [← AC REAL_ADD_AC
-      (← q r"(a + b) + (c + d) = (b + c) + (a + d)")] THEN
-    REWRITE_TAC [REAL_ADD_LINV, REAL_ADD_LID])
+   (SMT_TAC [])
 
   let ABS_BOUNDS ← prove
    r"!x k. abs(x) <= k <=> --k <= x /\ x <= k"
-   (REPEAT GEN_TAC THEN
-    GEN_REWRITE_TAC (RAND_CONV o LAND_CONV) [← GSYM REAL_LE_NEG2] THEN
-    REWRITE_TAC [REAL_NEG_NEG] THEN REWRITE_TAC [real_abs] THEN
-    COND_CASES_TAC THENL
-     [REWRITE_TAC [← TAUT (← q r"(a <=> b /\ a) <=> a ==> b")] THEN
-      DISCH_TAC THEN MATCH_MP_TAC REAL_LE_TRANS THEN
-      EXISTS_TAC (← q "x:real") THEN ASM_REWRITE_TAC [REAL_LE_NEGL],
-      REWRITE_TAC [← TAUT (← q r"(a <=> a /\ b) <=> a ==> b")] THEN
-      DISCH_TAC THEN MATCH_MP_TAC REAL_LE_TRANS THEN
-      EXISTS_TAC (← q r"--x") THEN ASM_REWRITE_TAC [] THEN
-      REWRITE_TAC [REAL_LE_NEGR] THEN MATCH_MP_TAC REAL_LT_IMP_LE THEN
-      ASM_REWRITE_TAC [← GSYM REAL_NOT_LE]])
-
-  -- @@RETURN BEGIN
+   (SMT_TAC [])
   return { ABS_ZERO, ABS_0, ABS_1, ABS_NEG, ABS_TRIANGLE, ABS_POS, ABS_MUL, ABS_LT_MUL2,
            ABS_SUB, ABS_NZ, ABS_INV, ABS_ABS, ABS_LE, ABS_REFL, ABS_N, ABS_BETWEEN,
            ABS_BOUND, ABS_STILLNZ, ABS_CASES, ABS_BETWEEN1, ABS_SIGN, ABS_SIGN2, ABS_DIV,
@@ -2196,7 +1841,7 @@ def setupPow [HolBase] (D : AnalysisDeps) (BCompat : Compat) (BNames : Names) (B
   let { LESS_EQ_SUC_REFL, LESS_SUC_REFL, .. } := BNames
   let { REAL_10, REAL_LDISTRIB, REAL_LE_MUL, REAL_LE_REFL, REAL_LE_SQUARE,
         REAL_LE_TOTAL, REAL_LE_TRANS, REAL_LTE_TRANS, REAL_LT_01, REAL_LT_ADD1,
-        REAL_LT_ADD2, REAL_LT_IMP_LE, REAL_LT_LE, REAL_MUL_LZERO, REAL_MUL_RID,
+        REAL_LT_ADD2, REAL_LT_IMP_LE, REAL_MUL_LZERO, REAL_MUL_RID,
         REAL_NEG_LMUL, REAL_NEG_NEG, REAL_NEG_RMUL, REAL_NOT_LE, REAL_NOT_LT,
         REAL_RDISTRIB, REAL_SUB_ADD2, .. } := BReals1
   let { REAL, REAL_ADD, REAL_DOUBLE, REAL_INV1, REAL_LE, REAL_LT, REAL_POS,
@@ -2314,12 +1959,7 @@ def setupPow [HolBase] (D : AnalysisDeps) (BCompat : Compat) (BNames : Names) (B
 
   let POW_POS_LT ← prove
    r"!x n. &0 < x ==> &0 < (x pow (SUC n))"
-   (REPEAT GEN_TAC THEN REWRITE_TAC [REAL_LT_LE] THEN
-    DISCH_TAC THEN CONJ_TAC THENL
-     [MATCH_MP_TAC POW_POS THEN ASM_REWRITE_TAC [],
-      CONV_TAC (RAND_CONV SYM_CONV) THEN
-      MATCH_MP_TAC POW_NZ THEN
-      CONV_TAC (RAND_CONV SYM_CONV) THEN ASM_REWRITE_TAC []])
+   (SMT_TAC [POW_NZ, POW_POS])
 
   let POW_2_LE1 ← prove
    r"!n. &1 <= &2 pow n"
@@ -2540,7 +2180,7 @@ def setupSums [HolBase] (D : AnalysisDeps) (BReals1 : Reals1) (BReals2 : Reals2)
   let { ARITH_TAC, GEN_BETA_CONV, INDUCT_TAC, REAL_ARITH, REAL_ARITH_TAC,
         make_overloadable, new_specification, num_CONV, overload_interface,
         prioritize_real, prove_recursive_functions_exist, .. } := D
-  let { ADD1, ADD_AC, ADD_ASSOC, ADD_CLAUSES, ADD_SYM, EQ_IMP_LE, EQ_TRANS, EXTENSION,
+  let { ADD1, ADD_AC, ADD_ASSOC, ADD_CLAUSES, ADD_SYM, EQ_IMP_LE, EXTENSION,
         FINITE_NUMSEG, FINITE_SUBSET, GE, IN_ELIM_THM, IN_INSERT, IN_NUMSEG, LE_ADD,
         LE_ADD_LCANCEL, LE_EXISTS, LE_REFL, LT, LTE_TRANS, LT_IMP_LE, LT_REFL,
         LT_SUC_LE, LT_TRANS, MULT_CLAUSES, NOT_IN_EMPTY, REAL_ABS_0, REAL_ABS_POS,
@@ -2824,11 +2464,7 @@ def setupSums [HolBase] (D : AnalysisDeps) (BReals1 : Reals1) (BReals2 : Reals2)
 
   let SUM_EQ_0 ← prove
    r"(!r. m <= r /\ r < m + n ==> (f(r) = &0)) ==> (sum(m,n) f = &0)"
-   (REPEAT STRIP_TAC THEN MATCH_MP_TAC EQ_TRANS THEN
-    EXISTS_TAC (← q r"sum(m,n) (\r. &0)") THEN
-    CONJ_TAC THENL [ALL_TAC, REWRITE_TAC [SUM_0]] THEN
-    MATCH_MP_TAC SUM_EQ THEN ASM_REWRITE_TAC [] THEN
-    ONCE_REWRITE_TAC [ADD_SYM] THEN ASM_REWRITE_TAC [])
+   (SMT_TAC [ADD_SYM, SUM_0, SUM_EQ])
 
   let SUM_MORETERMS_EQ ← prove
    r"!m n p.
@@ -2981,7 +2617,7 @@ def setupTopology [HolBase] (D : AnalysisDeps) (BCompat : Compat) (BTactics : Ta
   let { REAL_LE_01, REAL_LE_ADD2, REAL_LE_ANTISYM, .. } := D.core2
   let { AND_FORALL_CONV, FUN_EQ_CONV, NOT_EXISTS_CONV, NOT_FORALL_CONV, .. } := BCompat
   let { EQUAL_TAC, .. } := BTactics
-  let { REAL_10, REAL_LE_LT, REAL_LE_REFL, REAL_LT_ADD2, REAL_NOT_LE, .. } := BReals1
+  let { REAL_10, REAL_LE_REFL, REAL_LT_ADD2, REAL_NOT_LE, .. } := BReals1
   -- @@SCOPE END
   parse_as_infix ("re_union", (15, "right"))
   parse_as_infix ("re_intersect", (17, "right"))
@@ -3026,13 +2662,7 @@ def setupTopology [HolBase] (D : AnalysisDeps) (BCompat : Compat) (BTactics : Ta
 
   let SUBSETA_TRANS ← prove
    r"!P:A->bool. !Q R. P re_subset Q /\ Q re_subset R ==> P re_subset R"
-   (REPEAT GEN_TAC THEN REWRITE_TAC [re_subset] THEN
-    CONV_TAC (ONCE_DEPTH_CONV AND_FORALL_CONV) THEN
-    (← do
-      let xA ← q "x:A"
-      pure (DISCH_THEN (fun th => tactic_of do
-        pure (MATCH_ACCEPT_TAC (← GEN xA (← endItlistM IMP_TRANS
-          (CONJUNCTS (← SPEC xA th)))))))))
+   (SMT_TAC [re_subset])
 
   let istopology ← new_definition
    r"!L:(A->bool)->bool. istopology L <=>
@@ -3207,13 +2837,7 @@ def setupTopology [HolBase] (D : AnalysisDeps) (BCompat : Compat) (BTactics : Ta
 
   let METRIC_NZ ← prove
    r"!m:(A)metric. !x y. ~(x = y) ==> &0 < (mdist m)(x,y)"
-   (REPEAT GEN_TAC THEN
-    SUBST1_TAC (← SYM (← SPECL [← q r"m:(A)metric", ← q "x:A", ← q "y:A"] METRIC_ZERO)) THEN
-    ONCE_REWRITE_TAC [← TAUT (← q r"~a ==> b <=> b \/ a")] THEN
-    CONV_TAC (RAND_CONV SYM_CONV) THEN
-    REWRITE_TAC [← GSYM REAL_LE_LT, METRIC_POS])
-
-  -- @@RETURN BEGIN
+   (SMT_TAC [METRIC_POS, METRIC_ZERO])
   return { re_Union, re_union, re_intersect, re_null, re_universe, re_subset, re_compl,
            SUBSETA_REFL, COMPL_MEM, SUBSETA_ANTISYM, SUBSETA_TRANS, istopology,
            topology_tybij, TOPOLOGY, TOPOLOGY_UNION, neigh, OPEN_OWN_NEIGH, OPEN_UNOPEN,
@@ -3485,13 +3109,13 @@ def setupNets [HolBase] (D : AnalysisDeps) (BCompat : Compat) (BTactics : Tactic
     ExceptT String IO Nets := do
   -- @@SCOPE BEGIN
   let { new_definition, num_CONV, override_interface, parse_as_infix, .. } := D
-  let { GE, LE_CASES, LE_REFL, LE_TRANS, LT_0, NOT_SUC, REAL_ADD_SYM, .. } := D.core1
+  let { GE, LE_REFL, LT_0, NOT_SUC, REAL_ADD_SYM, .. } := D.core1
   let { REAL_LET_TRANS, REAL_LT_INV2, REAL_LT_REFL, REAL_LT_TRANS, REAL_MUL_AC,
         REAL_MUL_LID, REAL_MUL_LINV, .. } := D.core2
   let { SWAP_EXISTS_THM, real_div, .. } := D.core3
   let { AND_FORALL_CONV, EXISTS_AND_CONV, NOT_FORALL_CONV, .. } := BCompat
   let { EQUAL_TAC, EXACT_CONV, X_BETA_CONV, .. } := BTactics
-  let { REAL_LE_REFL, REAL_LE_TOTAL, REAL_LE_TRANS, REAL_LT_ADD2, REAL_LT_IMP_LE,
+  let { REAL_LE_REFL, REAL_LE_TRANS, REAL_LT_ADD2, REAL_LT_IMP_LE,
         REAL_LT_LADD, REAL_LT_RADD, REAL_NOT_LT, REAL_SUB_ADD, .. } := BReals1
   let { REAL_INJ, REAL_LT, REAL_LT_HALF1, REAL_LT_HALF2, REAL_NEG_SUB, REAL_RINV_UNIQ, .. } := BReals2
   let { REAL_HALF_DOUBLE, REAL_SUB_LZERO, REAL_SUB_RZERO, .. } := BReals3
@@ -3563,28 +3187,11 @@ def setupNets [HolBase] (D : AnalysisDeps) (BCompat : Compat) (BTactics : Tactic
 
   let DORDER_NGE ← prove
    r"dorder ((>=) :num->num->bool)"
-   (REWRITE_TAC [dorder, GE, LE_REFL] THEN
-    REPEAT GEN_TAC THEN
-    DISJ_CASES_TAC (← SPECL [← q "x:num", ← q "y:num"] LE_CASES) THENL
-      [EXISTS_TAC (← q "y:num"), EXISTS_TAC (← q "x:num")] THEN
-    GEN_TAC THEN DISCH_TAC THEN ASM_REWRITE_TAC [] THEN
-    MATCH_MP_TAC LE_TRANS THENL
-      [EXISTS_TAC (← q "y:num"), EXISTS_TAC (← q "x:num")] THEN
-    ASM_REWRITE_TAC [])
+   (SMT_TAC [dorder])
 
   let DORDER_TENDSTO ← prove
    r"!m:(A)metric. !x. dorder(tendsto(m,x))"
-   (REPEAT GEN_TAC THEN REWRITE_TAC [dorder, tendsto] THEN
-    MAP_EVERY X_GEN_TAC [← q "u:A", ← q "v:A"] THEN
-    REWRITE_TAC [REAL_LE_REFL] THEN
-    DISCH_THEN STRIP_ASSUME_TAC THEN ASM_REWRITE_TAC [] THEN
-    DISJ_CASES_TAC (← SPECL [← q r"(mdist m)((x:A),v)", ← q r"(mdist m)((x:A),u)"]
-      REAL_LE_TOTAL)
-    THENL [EXISTS_TAC (← q "v:A"), EXISTS_TAC (← q "u:A")] THEN ASM_REWRITE_TAC [] THEN
-    GEN_TAC THEN DISCH_THEN STRIP_ASSUME_TAC THEN ASM_REWRITE_TAC [] THEN
-    MATCH_MP_TAC REAL_LE_TRANS THEN FIRST_ASSUM (fun th => tactic_of do
-      let r ← liftExcept (rand (concl th))
-      pure (EXISTS_TAC r THEN ASM_REWRITE_TAC [] THEN NO_TAC)))
+   (SMT_TAC [dorder, tendsto])
 
   let MTOP_TENDS ← prove
    r"!d g. !x:B->A. !x0. (x --> x0)(mtop(d),g) <=>
@@ -4259,9 +3866,7 @@ def setupSeqs [HolBase] (D : AnalysisDeps) (BCompat : Compat) (BNames : Names) (
 
   let SEQ_INV ← prove
    r"!x x0. x --> x0 /\ ~(x0 = &0) ==> (\n. inv(x n)) --> inv x0"
-   (REPEAT GEN_TAC THEN REWRITE_TAC [tends_num_real] THEN
-    MATCH_MP_TAC NET_INV THEN
-    MATCH_ACCEPT_TAC DORDER_NGE)
+   (SMT_TAC [DORDER_NGE, NET_INV, tends_num_real])
 
   let SEQ_SUB ← prove
    r"!x x0 y y0. x --> x0 /\ y --> y0 ==> (\n. x(n) - y(n)) --> (x0 - y0)"
@@ -4312,9 +3917,7 @@ def setupSeqs [HolBase] (D : AnalysisDeps) (BCompat : Compat) (BNames : Names) (
 
   let SEQ_LIM ← prove
    r"!f. convergent f <=> (f --> lim f)"
-   (GEN_TAC THEN REWRITE_TAC [convergent] THEN EQ_TAC THENL
-     [DISCH_THEN (MP_TAC o SELECT_RULE) THEN REWRITE_TAC [lim],
-      DISCH_TAC THEN EXISTS_TAC (← q "lim f") THEN POP_ASSUM ACCEPT_TAC])
+   (SMT_TAC [convergent, lim])
 
   let subseq ← new_definition
    r"subseq (f:num->num) <=> !m n. m < n ==> (f m) < (f n)"
@@ -4654,16 +4257,7 @@ def setupSeqs2 [HolBase] (D : AnalysisDeps) (BCompat : Compat) (BNames : Names) 
 
   let SEQ_DIRECT ← prove
    r"!f. subseq f ==> !N1 N2. ?n. n >= N1 /\ f(n) >= N2"
-   (GEN_TAC THEN DISCH_TAC THEN REPEAT GEN_TAC THEN
-    DISJ_CASES_TAC (← SPECL [← q "N1:num", ← q "N2:num"] LE_CASES) THENL
-     [EXISTS_TAC (← q "N2:num") THEN ASM_REWRITE_TAC [GE] THEN
-      MATCH_MP_TAC SEQ_SUBLE THEN
-      FIRST_ASSUM ACCEPT_TAC,
-      EXISTS_TAC (← q "N1:num") THEN REWRITE_TAC [GE, LE_REFL] THEN
-      REWRITE_TAC [GE] THEN MATCH_MP_TAC LE_TRANS THEN
-      EXISTS_TAC (← q "N1:num") THEN ASM_REWRITE_TAC [] THEN
-      MATCH_MP_TAC SEQ_SUBLE THEN
-      FIRST_ASSUM ACCEPT_TAC])
+   (SMT_TAC [SEQ_SUBLE])
 
   let SEQ_CAUCHY ← prove
    r"!f. cauchy f <=> convergent f"
@@ -5074,7 +4668,7 @@ def setupSeries1 [HolBase] (D : AnalysisDeps) (BNames : Names) (BReals1 : Reals1
         REAL_ADD_RID, REAL_ADD_SYM, .. } := D.core1
   let { REAL_DIV_LMUL, REAL_LET_TRANS, REAL_LE_ADDR, REAL_LT_ADDR, REAL_MUL_ASSOC,
         REAL_MUL_LID, REAL_MUL_LINV, .. } := D.core2
-  let { REAL_MUL_SYM, SELECT_AX, num_Axiom, num_CASES, real_abs, real_div, real_ge,
+  let { REAL_MUL_SYM, num_Axiom, num_CASES, real_abs, real_div, real_ge,
         real_sub, .. } := D.core3
   let { LESS_EQUAL_ADD, LESS_EQ_SUC_REFL, LESS_SUC_REFL, .. } := BNames
   let { REAL_ADD_RID_UNIQ, REAL_LE_REFL, REAL_LTE_TRANS, REAL_LT_ADD2, REAL_LT_IMP_LE,
@@ -5245,19 +4839,11 @@ def setupSeries1 [HolBase] (D : AnalysisDeps) (BNames : Names) (BReals1 : Reals1
 
   let SUMMABLE_SUM ← prove
    r"!f. summable f ==> f sums (suminf f)"
-   (GEN_TAC THEN REWRITE_TAC [summable, suminf] THEN
-    DISCH_THEN (CHOOSE_THEN MP_TAC) THEN
-    CONV_TAC (ONCE_DEPTH_CONV ETA_CONV) THEN
-    MATCH_ACCEPT_TAC SELECT_AX)
+   (SMT_TAC [suminf, summable])
 
   let SUM_UNIQ ← prove
    r"!f x. f sums x ==> (x = suminf f)"
-   (REPEAT GEN_TAC THEN DISCH_TAC THEN
-    SUBGOAL_THEN (← q "summable f") MP_TAC THENL
-     [REWRITE_TAC [summable] THEN EXISTS_TAC (← q "x:real") THEN ASM_REWRITE_TAC [],
-      DISCH_THEN (ASSUME_TAC o MATCH_MP SUMMABLE_SUM) THEN
-      MATCH_MP_TAC SEQ_UNIQ THEN
-      EXISTS_TAC (← q r"\n. sum(0,n) f") THEN ASM_REWRITE_TAC [← GSYM sums]])
+   (SMT_TAC [SEQ_UNIQ, SUMMABLE_SUM, summable, sums])
 
   let SER_UNIQ ← prove
    r"!f x y. f sums x /\ f sums y ==> (x = y)"
@@ -6884,19 +6470,19 @@ def setupMvt [HolBase] (D : AnalysisDeps) (BCompat : Compat) (BTactics : Tactics
   -- @@SCOPE BEGIN
   let { ASM_MESON_TAC, REAL_ARITH, .. } := D
   let { CONJ_ASSOC, DE_MORGAN_THM, EQ_IMP, REAL_ADD_AC, REAL_ADD_ASSOC, REAL_ADD_LID,
-        REAL_ADD_LINV, REAL_ADD_RID, REAL_ADD_SUB2, REAL_ADD_SYM, .. } := D.core1
+        REAL_ADD_SUB2, REAL_ADD_SYM, .. } := D.core1
   let { REAL_DIV_LMUL, REAL_DIV_RMUL, REAL_DOWN2, REAL_LET_TRANS, REAL_LE_ANTISYM,
-        REAL_LT_REFL, REAL_LT_TOTAL, REAL_MUL_ASSOC, .. } := D.core2
-  let { REAL_MUL_SYM, RIGHT_FORALL_IMP_THM, real_abs, real_div, real_sub, .. } := D.core3
+        REAL_LT_REFL, REAL_LT_TOTAL, .. } := D.core2
+  let { RIGHT_FORALL_IMP_THM, real_abs, real_div, real_sub, .. } := D.core3
   let { EXISTS_AND_CONV, .. } := BCompat
   let { HABS_CONV, .. } := BTactics
-  let { REAL_LDISTRIB, REAL_LE_LT, REAL_LE_REFL, REAL_LE_TOTAL, REAL_LE_TRANS,
+  let { REAL_LE_LT, REAL_LE_TOTAL, REAL_LE_TRANS,
         REAL_LTE_TRANS, REAL_LT_IMP_LE, REAL_LT_LE, REAL_LT_RADD, REAL_MUL_LZERO,
-        REAL_MUL_RID, REAL_MUL_RZERO, REAL_NEG_ADD, REAL_NEG_LE0, REAL_NEG_LMUL,
-        REAL_NEG_LT0, REAL_NEG_NEG, REAL_NEG_RMUL, REAL_NOT_LT, REAL_RDISTRIB,
+        REAL_MUL_RID, REAL_MUL_RZERO, REAL_NEG_LE0,
+        REAL_NEG_LT0, REAL_NEG_NEG, REAL_NEG_RMUL, REAL_NOT_LT,
         REAL_SUB_ADD, .. } := BReals1
-  let { REAL_EQ_RMUL, REAL_INV_POS, REAL_LT_IMP_NE, REAL_LT_RMUL_EQ, REAL_NEG_EQ0,
-        REAL_NEG_INV, REAL_SUB_0, REAL_SUB_LT, REAL_SUB_RDISTRIB, .. } := BReals2
+  let { REAL_INV_POS, REAL_LT_IMP_NE, REAL_LT_RMUL_EQ, REAL_NEG_EQ0,
+        REAL_NEG_INV, REAL_SUB_0, REAL_SUB_LT, .. } := BReals2
   let { REAL_LE_NEG2, REAL_LE_SUB_LADD, REAL_LE_SUB_RADD, REAL_LT_SUB_LADD,
         REAL_LT_SUB_RADD, REAL_MEAN, REAL_SUB_RZERO, REAL_SUB_SUB2, .. } := BReals3
   let { ABS_BETWEEN, ABS_NEG, ABS_SIGN, ABS_SIGN2, .. } := BAbs
@@ -7014,13 +6600,7 @@ def setupMvt [HolBase] (D : AnalysisDeps) (BCompat : Compat) (BTactics : Tactics
   let DIFF_LCONST ← prove
    r"!f x l. (f diffl l)(x) /\
          (?d. &0 < d /\ (!y. abs(x - y) < d ==> (f(y) = f(x)))) ==> (l = &0)"
-   (REPEAT GEN_TAC THEN DISCH_THEN (CONJUNCTS_THEN2 ASSUME_TAC MP_TAC) THEN
-    DISCH_THEN (X_CHOOSE_THEN (← q "d:real") STRIP_ASSUME_TAC) THEN
-    MATCH_MP_TAC DIFF_LMAX THEN
-    MAP_EVERY EXISTS_TAC [← q r"f:real->real", ← q "x:real"] THEN ASM_REWRITE_TAC [] THEN
-    EXISTS_TAC (← q "d:real") THEN ASM_REWRITE_TAC [] THEN GEN_TAC THEN
-    DISCH_THEN (fun th => FIRST_ASSUM (SUBST1_TAC o (fun a => MATCH_MP a th))) THEN
-    MATCH_ACCEPT_TAC REAL_LE_REFL)
+   (SMT_TAC [DIFF_LMAX])
 
   let INTERVAL_LEMMA_LT ← prove
    r"!a b x. a < x /\ x < b ==>
@@ -7052,11 +6632,7 @@ def setupMvt [HolBase] (D : AnalysisDeps) (BCompat : Compat) (BTactics : Tactics
   let INTERVAL_LEMMA ← prove
    r"!a b x. a < x /\ x < b ==>
         ?d. &0 < d /\ !y. abs(x - y) < d ==> a <= y /\ y <= b"
-   (REPEAT GEN_TAC THEN
-    DISCH_THEN (X_CHOOSE_TAC (← q "d:real") o MATCH_MP INTERVAL_LEMMA_LT) THEN
-    EXISTS_TAC (← q "d:real") THEN ASM_REWRITE_TAC [] THEN GEN_TAC THEN
-    DISCH_THEN (fun th => FIRST_ASSUM (MP_TAC o (fun a => MATCH_MP a th) o CONJUNCT2)) THEN
-    REPEAT STRIP_TAC THEN MATCH_MP_TAC REAL_LT_IMP_LE THEN ASM_REWRITE_TAC [])
+   (SMT_TAC [INTERVAL_LEMMA_LT])
 
   let ROLLE ← prove
    r"!f a b. a < b /\
@@ -7146,25 +6722,7 @@ def setupMvt [HolBase] (D : AnalysisDeps) (BCompat : Compat) (BTactics : Tactics
    r"!(f:real->real) a b.
         (\x. f(x) - (((f(b) - f(a)) / (b - a)) * x))(a) =
         (\x. f(x) - (((f(b) - f(a)) / (b - a)) * x))(b)"
-   (REPEAT GEN_TAC THEN BETA_TAC THEN
-    ASM_CASES_TAC (← q "b:real = a") THEN ASM_REWRITE_TAC [] THEN
-    ONCE_REWRITE_TAC [REAL_MUL_SYM] THEN
-    RULE_ASSUM_TAC (ONCE_REWRITE_RULE [← GSYM REAL_SUB_0]) THEN
-    MP_TAC (← GENL [← q "x:real", ← q "y:real"]
-     (← SPECL [← q "x:real", ← q "y:real", ← q "b - a"] REAL_EQ_RMUL)) THEN
-    ASM_REWRITE_TAC [] THEN
-    DISCH_THEN (fun th => tactic_of do pure (GEN_REWRITE_TAC id [← GSYM th])) THEN
-    REWRITE_TAC [REAL_SUB_RDISTRIB, ← GSYM REAL_MUL_ASSOC] THEN
-    FIRST_ASSUM (fun th => tactic_of do pure (REWRITE_TAC [← MATCH_MP REAL_DIV_RMUL th])) THEN
-    GEN_REWRITE_TAC (RAND_CONV o RAND_CONV) [REAL_MUL_SYM] THEN
-    GEN_REWRITE_TAC (LAND_CONV o RAND_CONV) [REAL_MUL_SYM] THEN
-    REWRITE_TAC [real_sub, REAL_LDISTRIB, REAL_RDISTRIB] THEN
-    REWRITE_TAC [← GSYM REAL_NEG_LMUL, ← GSYM REAL_NEG_RMUL,
-                REAL_NEG_ADD, REAL_NEG_NEG] THEN
-    REWRITE_TAC [← GSYM REAL_ADD_ASSOC] THEN
-    REWRITE_TAC [← AC REAL_ADD_AC
-      (← q r"w + x + y + z = (y + w) + (x + z)"), REAL_ADD_LINV, REAL_ADD_LID] THEN
-    REWRITE_TAC [REAL_ADD_RID])
+   (SMT_TAC [REAL_DIV_RMUL])
 
   let MVT ← prove
    r"!f a b. a < b /\
@@ -7220,12 +6778,7 @@ def setupMvt [HolBase] (D : AnalysisDeps) (BCompat : Compat) (BTactics : Tactics
    r"!f f' a b.
         a < b /\ (!x. a <= x /\ x <= b ==> (f diffl f'(x))(x))
         ==> ?z. a < z /\ z < b /\ (f b - f a = (b - a) * f'(z))"
-   (REPEAT STRIP_TAC THEN SUBGOAL_THEN
-     (← q r"?l z. a < z /\ z < b /\ (f diffl l) z /\ (f b - f a = (b - a) * l)")
-    MP_TAC THENL
-     [MATCH_MP_TAC MVT THEN REWRITE_TAC [differentiable] THEN
-      ASM_MESON_TAC [DIFF_CONT, REAL_LT_IMP_LE],
-      ASM_MESON_TAC [DIFF_UNIQ, REAL_LT_IMP_LE]])
+   (SMT_TAC [DIFF_CONT, DIFF_UNIQ, MVT, differentiable])
 
   let DIFF_ISCONST_END ← prove
    r"!f a b. a < b /\
@@ -7922,7 +7475,7 @@ def setupUniform [HolBase] (D : AnalysisDeps) (BReals1 : Reals1) (BReals2 : Real
        [EXISTS_TAC (← q "a:real") THEN ASM_REWRITE_TAC [REAL_LE_REFL] THEN
         REPEAT STRIP_TAC THEN EXISTS_TAC (← q r"&1") THEN
         REWRITE_TAC [REAL_OF_NUM_LT, ARITH] THEN
-        ASM_MESON_TAC [REAL_LE_ANTISYM, (← REAL_ARITH (← q r"abs(x - x) = &0"))],
+        ASM_SMT_TAC [REAL_LE_ANTISYM, (← REAL_ARITH (← q r"abs(x - x) = &0"))],
         ALL_TAC] THEN
       REWRITE_TAC [] THEN DISCH_THEN (X_CHOOSE_THEN sR STRIP_ASSUME_TAC) THEN
       SUBGOAL_THEN (← q r"?t. s < t /\ ?d. &0 < d /\
@@ -7975,7 +7528,7 @@ def setupUniform [HolBase] (D : AnalysisDeps) (BReals1 : Reals1) (BReals2 : Real
         EXISTS_TAC (← q "d:real") THEN ASM_REWRITE_TAC [] THEN
         MAP_EVERY X_GEN_TAC [← q "x:real", ← q "y:real"] THEN STRIP_TAC THEN
         ASM_CASES_TAC (← q r"x <= r /\ y <= r") THENL
-         [ASM_MESON_TAC [REAL_LT_TRANS], ALL_TAC] THEN
+         [ASM_SMT_TAC [REAL_LT_TRANS], ALL_TAC] THEN
         MATCH_MP_TAC (← ASSUME
      (← q r"!x y. abs(x - s) < d1 /\ abs(y - s) < d1 ==> abs(f x - f y) < e")) THEN
         MATCH_MP_TAC (← REAL_ARITH

@@ -81,7 +81,7 @@ structure DefineCasewise where
 @[nospecialize]
 def setupDefineCasewise [HolBase]
     (new_recursive_definition' : thm → term → IO (Except String thm))
-    (MESON_TAC ASM_MESON_TAC : List thm → tactic)
+    (_MESON_TAC _ASM_MESON_TAC : List thm → tactic)
     (list_RECURSION list_INDUCT : thm)
     (MEM ALL_MEM FORALL_PAIR_THM PAIR_EQ : thm) :
     ExceptT String IO DefineCasewise := do
@@ -112,7 +112,7 @@ def setupDefineCasewise [HolBase]
     (CASEWISE clauses c x = @y. T)"
    (MATCH_MP_TAC list_INDUCT THEN
     REWRITE_TAC [MEM, CASEWISE, FORALL_PAIR_THM, PAIR_EQ] THEN
-    REPEAT STRIP_TAC THEN COND_CASES_TAC THEN ASM_MESON_TAC [])
+    REPEAT STRIP_TAC THEN COND_CASES_TAC THEN ASM_SMT_TAC [])
 
   let CASEWISE_WORKS ← prove
    r"!clauses c:C.
@@ -120,7 +120,7 @@ def setupDefineCasewise [HolBase]
                       ==> (t c x = t' c y))
      ==> ALL (\(s:P->A,t). !x. CASEWISE clauses c (s x) :B = t c x) clauses"
    (REWRITE_TAC [← GSYM ALL_MEM, FORALL_PAIR_THM] THEN
-    MESON_TAC [CASEWISE_CASES])
+    SMT_TAC [CASEWISE_CASES])
 
   return {
     CASEWISE_DEF, CASEWISE, CASEWISE_CASES, CASEWISE_WORKS }
@@ -374,7 +374,7 @@ def setupDefineAdmissibleThms [HolBase]
     (MESON_TAC ASM_MESON_TAC : List thm → tactic)
     (admissible MATCH_SEQPATTERN : thm)
     (_MATCH _SEQPATTERN _UNGUARDED_PATTERN _GUARDED_PATTERN GEQ_DEF : thm)
-    (FUN_EQ_THM FORALL_PAIR_THM AND_FORALL_THM MONO_FORALL : thm)
+    (FUN_EQ_THM FORALL_PAIR_THM _AND_FORALL_THM _MONO_FORALL : thm)
     (NSUM_EQ_NUMSEG SUM_EQ_NUMSEG MAP_EQ ALL_MEM : thm) :
     ExceptT String IO DefineAdmissibleThms := do
   let MESON (ths : List thm) (t : term) : ExceptT String IO thm := MESON' ths t
@@ -395,13 +395,13 @@ def setupDefineAdmissibleThms [HolBase]
    r"!(<<) p s:P->A g:(A->B)->P->C->D y:(A->B)->P->C.
         admissible(<<) p s g /\ admissible(<<) p s y
         ==> admissible(<<) p s (\f x. (g f x) (y f x))"
-   (SIMP_TAC [admissible] THEN MESON_TAC [])
+   (SMT_TAC [admissible])
 
   let ADMISSIBLE_RAND ← prove
    r"!(<<) p s:P->A g:P->C->D y:(A->B)->P->C.
         admissible(<<) p s y
         ==> admissible(<<) p s (\f x. (g x) (y f x))"
-   (SIMP_TAC [admissible] THEN MESON_TAC [])
+   (SMT_TAC [admissible])
 
   let ADMISSIBLE_LAMBDA ← prove
    r"!(<<) p s:P->A t:(A->B)->C->P->bool.
@@ -422,18 +422,14 @@ def setupDefineAdmissibleThms [HolBase]
         admissible(<<) (\f x. p f x /\ P f x) s h /\
         admissible(<<) (\f x. p f x /\ ~P f x) s k
         ==> admissible(<<) p s (\f x:P. if P f x then h f x else k f x)"
-   (REPEAT GEN_TAC THEN
-    REWRITE_TAC [admissible, AND_FORALL_THM] THEN
-    REPEAT (MATCH_MP_TAC MONO_FORALL THEN GEN_TAC) THEN
-    DISCH_THEN (fun th => STRIP_TAC THEN MP_TAC th) THEN
-    ASM_REWRITE_TAC [] THEN ASM_MESON_TAC [])
+   (SMT_TAC [admissible])
 
   let ADMISSIBLE_MATCH ← prove
    r"!(<<) p s e c.
         admissible(<<) p s e /\ admissible(<<) p s (\f x. c f x (e f x))
         ==> admissible(<<) p s (\f x:P. _MATCH (e f x) (c f x))"
    (REWRITE_TAC [admissible, _MATCH] THEN
-    REPEAT STRIP_TAC THEN REPEAT COND_CASES_TAC THEN ASM_MESON_TAC [])
+    REPEAT STRIP_TAC THEN REPEAT COND_CASES_TAC THEN ASM_SMT_TAC [])
 
   let ADMISSIBLE_SEQPATTERN ← prove
    r"!(<<) p s c1 c2 e.
@@ -443,7 +439,7 @@ def setupDefineAdmissibleThms [HolBase]
         admissible(<<) (\f x. p f x /\ ~(?y. c1 f x (e f x) y)) s
                        (\f x. c2 f x (e f x))
         ==> admissible(<<) p s (\f x. _SEQPATTERN (c1 f x) (c2 f x) (e f x))"
-   (REWRITE_TAC [_SEQPATTERN, admissible] THEN MESON_TAC [])
+   (REWRITE_TAC [_SEQPATTERN, admissible] THEN SMT_TAC [])
 
   let ADMISSIBLE_UNGUARDED_PATTERN ← prove
    r"!(<<) p s pat e t y.
@@ -454,12 +450,7 @@ def setupDefineAdmissibleThms [HolBase]
         ==> admissible(<<) p s
              (\f x:P. _UNGUARDED_PATTERN (GEQ (pat f x) (e f x))
                                          (GEQ (t f x) (y f x)))"
-   (REPEAT GEN_TAC THEN
-    REWRITE_TAC [admissible, FORALL_PAIR_THM, _UNGUARDED_PATTERN] THEN
-    REWRITE_TAC [GEQ_DEF] THEN REPEAT STRIP_TAC THEN
-    MATCH_MP_TAC (← TAUT (← q r"(a <=> a') /\ (a /\ a' ==> (b <=> b'))
-                       ==> (a /\ b <=> a' /\ b')")) THEN
-    ASM_MESON_TAC [])
+   (SMT_TAC [GEQ_DEF, _UNGUARDED_PATTERN, admissible])
 
   let ADMISSIBLE_GUARDED_PATTERN ← prove
    r"!(<<) p s pat q e t y.
@@ -480,7 +471,7 @@ def setupDefineAdmissibleThms [HolBase]
                               ==> (a /\ b <=> a' /\ b')")) THEN
               REPEAT STRIP_TAC) THEN
        TRY (MATCH_MP_TAC (← MESON [] (← q r"x = x' /\ y = y' ==> (x = y <=> x' = y')"))) THEN
-       ASM_MESON_TAC []))
+       ASM_SMT_TAC []))
 
   let ADMISSIBLE_NSUM ← prove
    r"!(<<) p:(B->C)->P->bool s:P->A h a b.
@@ -488,7 +479,7 @@ def setupDefineAdmissibleThms [HolBase]
                        (\(k,x). s x) (\f (k,x). h f x k)
    ==> admissible(<<) p s (\f x. nsum(a(x)..b(x)) (h f x))"
    (REWRITE_TAC [admissible, FORALL_PAIR_THM] THEN REPEAT STRIP_TAC THEN
-    MATCH_MP_TAC NSUM_EQ_NUMSEG THEN ASM_MESON_TAC [])
+    MATCH_MP_TAC NSUM_EQ_NUMSEG THEN ASM_SMT_TAC [])
 
   let ADMISSIBLE_SUM ← prove
    r"!(<<) p:(B->C)->P->bool s:P->A h a b.
@@ -496,7 +487,7 @@ def setupDefineAdmissibleThms [HolBase]
                        (\(k,x). s x) (\f (k,x). h f x k)
    ==> admissible(<<) p s (\f x. sum(a(x)..b(x)) (h f x))"
    (REWRITE_TAC [admissible, FORALL_PAIR_THM] THEN REPEAT STRIP_TAC THEN
-    MATCH_MP_TAC SUM_EQ_NUMSEG THEN ASM_MESON_TAC [])
+    MATCH_MP_TAC SUM_EQ_NUMSEG THEN ASM_SMT_TAC [])
 
   let ADMISSIBLE_MAP ← prove
    r"!(<<) p s h l.
@@ -677,8 +668,8 @@ def setupDefineSuperadmissibleThms [HolBase]
    (REWRITE_TAC [superadmissible, admissible] THEN REPEAT GEN_TAC THEN
     DISCH_THEN (CONJUNCTS_THEN2 ASSUME_TAC MP_TAC) THEN
     DISCH_THEN (fun th => DISCH_TAC THEN CONJUNCTS_THEN MP_TAC th) THEN
-    ANTS_TAC THENL [ASM_MESON_TAC [], ALL_TAC] THEN
-    DISCH_THEN (fun th => ANTS_TAC THENL [ASM_MESON_TAC [], MP_TAC th]) THEN
+    ANTS_TAC THENL [ASM_SMT_TAC [], ALL_TAC] THEN
+    DISCH_THEN (fun th => ANTS_TAC THENL [ASM_SMT_TAC [], MP_TAC th]) THEN
     REWRITE_TAC [tailadmissible] THEN
     REWRITE_TAC [LEFT_IMP_EXISTS_THM, RIGHT_IMP_FORALL_THM] THEN
     MAP_EVERY X_GEN_TAC
@@ -699,7 +690,7 @@ def setupDefineSuperadmissibleThms [HolBase]
     REWRITE_TAC [IMP_IMP, AND_FORALL_THM] THEN
     REPEAT (MATCH_MP_TAC MONO_FORALL THEN GEN_TAC) THEN
     DISCH_THEN (fun th => DISCH_TAC THEN MP_TAC th) THEN
-    ASM_REWRITE_TAC [] THEN ASM_MESON_TAC [])
+    ASM_REWRITE_TAC [] THEN ASM_SMT_TAC [])
 
   let SUPERADMISSIBLE_MATCH_SEQPATTERN ← prove
    r"!(<<) p s c1 c2 e.
@@ -754,7 +745,7 @@ def setupDefineSuperadmissibleThms [HolBase]
      (← q r"!f:A->B x:P.
      p f x ==> ((?!v. ?t:Q. pat t:D = e x /\ q x t /\ f(arg x t) = v) <=>
                 ?t. pat t = e x /\ q x t)")
-     (fun th => SIMP_TAC [th]) THENL [ASM_MESON_TAC [], ALL_TAC] THEN
+     (fun th => SIMP_TAC [th]) THENL [ASM_SMT_TAC [], ALL_TAC] THEN
     MAP_EVERY EXISTS_TAC
      [← q r"\(f:A->B) x:P. p f x /\ ?t:Q. pat t:D = e x /\ q x t",
       ← q r"\f:A->B x:P. arg x (@t. (pat:Q->D) t = e x /\ q x t):A",
@@ -780,7 +771,7 @@ structure DefineWfCasewise where
          (!f x. H f x = if P f x then f(G f x) else H' f x)
          ==> ?f. !x. f x = H f x`.
       `REPEAT STRIP_TAC THEN ASM_REWRITE_TAC[] THEN
-      MATCH_MP_TAC WF_REC_TAIL_GENERAL THEN ASM_MESON_TAC[]` - reduces to the
+      MATCH_MP_TAC WF_REC_TAIL_GENERAL THEN ASM_SMT_TAC[]` - reduces to the
       UNPRIMED, pre-existing `WF_REC_TAIL_GENERAL`.  ZERO THENL. -/
   WF_REC_TAIL_GENERAL_prime : thm
   /-- `WF_REC_CASES` (define.ml 372):
@@ -854,7 +845,7 @@ structure DefineWfCasewise where
     `WF_REC_CASES'`. -/
 @[nospecialize]
 def setupDefineWfCasewise [HolBase]
-    (MESON_TAC ASM_MESON_TAC : List thm → tactic)
+    (MESON_TAC _ASM_MESON_TAC : List thm → tactic)
     (LIST_INDUCT_TAC : tactic)
     (WF_REC_TAIL_GENERAL : thm)
     (CASEWISE CASEWISE_WORKS : thm)
@@ -877,7 +868,7 @@ def setupDefineWfCasewise [HolBase]
          (!f x. H f x = if P f x then f(G f x) else H' f x)
          ==> ?f. !x. f x = H f x"
    (REPEAT STRIP_TAC THEN ASM_REWRITE_TAC [] THEN
-    MATCH_MP_TAC WF_REC_TAIL_GENERAL THEN ASM_MESON_TAC [])
+    MATCH_MP_TAC WF_REC_TAIL_GENERAL THEN ASM_SMT_TAC [])
 
   let WF_REC_CASES ← prove
    r"!(<<) clauses.
@@ -918,7 +909,7 @@ def setupDefineWfCasewise [HolBase]
      if ?y:P. s y = x then G2 f (@y. s y = x) else G1 f x:A") THEN
     EXISTS_TAC (← q r"\f:A->B x:A. if ?y:P. s y = x
                            then H2 f (@y. s y = x) else H1 f x:B") THEN
-    ASM_MESON_TAC [])
+    ASM_SMT_TAC [])
 
   let WF_REC_CASES_prime ← prove
    r"!(<<) clauses.
@@ -939,7 +930,7 @@ def setupDefineWfCasewise [HolBase]
     DISCH_THEN (CHOOSE_THEN (fun th => tactic_of do
       pure (MP_TAC (← MATCH_MP WF_REC_CASES_prime th)))) THEN
     MATCH_MP_TAC MONO_EXISTS THEN REPEAT STRIP_TAC THEN
-    ASM_REWRITE_TAC [] THEN ASM_MESON_TAC [CASEWISE_WORKS])
+    ASM_REWRITE_TAC [] THEN ASM_SMT_TAC [CASEWISE_WORKS])
 
   let RECURSION_CASEWISE_PAIRWISE ← do
     let lemma ← prove
@@ -948,7 +939,7 @@ def setupDefineWfCasewise [HolBase]
                  ALL (\x. P x x) l /\ PAIRWISE P l"
      (REWRITE_TAC [IMP_CONJ, RIGHT_FORALL_IMP_THM, ← GSYM ALL_MEM] THEN
       REPEAT GEN_TAC THEN DISCH_TAC THEN LIST_INDUCT_TAC THEN
-      REWRITE_TAC [PAIRWISE, MEM, ← GSYM ALL_MEM] THEN ASM_MESON_TAC [])
+      REWRITE_TAC [PAIRWISE, MEM, ← GSYM ALL_MEM] THEN ASM_SMT_TAC [])
     let paired_lambda ← prove
      r"(\x. P x) = (\(a,b). P (a,b))"
      (REWRITE_TAC [FUN_EQ_THM, FORALL_PAIR_THM])
@@ -1355,7 +1346,7 @@ def setupDefineSuite [HolBase]
     let dty ← end_itlist (fun s t => ExceptT.mk (mk_type "prod" [s, t])) domtys
     let f' ← liftExcept (variant (frees tm)
       (mk_var (← liftExcept (dest_var f)).1 (← ExceptT.mk (mk_fun_ty dty ranty))))
-    let gvs ← domtys.mapM (fun ty => do let g ← genvar ty; pure g)
+    let gvs := genvars [tm, f'] domtys
     let gpair ← end_itlist mkPair gvs
     let f'' ← liftExcept (do list_mk_abs gvs (← mk_comb f' gpair))
     let def' ← ExceptT.mk ((← ExceptT.mk (subst [(f'', f)])) def_)
@@ -1371,7 +1362,8 @@ def setupDefineSuite [HolBase]
       let (lefts, rights) := unzip (← liftExcept (eqs.mapM dest_eq))
       let arglists := lefts.map (fun l => (strip_comb l).2)
       let parms0 := freesl (unions arglists)
-      let parms ← if parms0 != [] then pure parms0 else do pure [← genvar aty]
+      let parms := if parms0 != [] then parms0
+                   else [mk_genvar (genvar_index [def_]) aty]
       let parm ← end_itlist mkPair parms
       let ss ← arglists.mapM (fun a => do ExceptT.mk (mk_gabs parm (← end_itlist mkPair a)))
       let ts ← rights.mapM (fun a => do liftExcept (mk_abs f (← ExceptT.mk (mk_gabs parm a))))
@@ -1431,7 +1423,8 @@ def setupDefineSuite [HolBase]
     let (lefts, _) := unzip (← liftExcept (eqs.mapM dest_eq))
     let arglists := lefts.map (fun l => (strip_comb l).2)
     let parms0 := freesl (unions arglists)
-    let parms ← if parms0 != [] then pure parms0 else do pure [← genvar aty]
+    let parms := if parms0 != [] then parms0
+                 else [mk_genvar (genvar_index (concl th1 :: hyp th1)) aty]
     let wfasm ← liftExcept (find is_exists (hyp th1))
     let (ord, bod) ← liftExcept (dest_exists wfasm)
     let SIMP_ADMISS_TAC : tactic :=
@@ -1496,7 +1489,7 @@ def setupDefineSuite [HolBase]
   let CONSTANT_MEASURE_THEN (tac : tactic) : tactic := fun gl => ExceptT.run do
     let (ev, _) ← liftExcept (dest_exists gl.2)
     let (ty, _) ← liftExcept (dest_fun_ty (type_of ev))
-    ExceptT.mk ((EXISTS_TAC (← liftExcept (mk_abs (← genvar ty) one_tm)) THEN tac) gl)
+    ExceptT.mk ((EXISTS_TAC (← liftExcept (mk_abs (mk_genvar (genvar_index [gl.2]) ty) one_tm)) THEN tac) gl)
   -- Applying it to `tac` parses `\n. n + 1`, as OCaml does.
   let GUESS_MEASURE_THEN (tac : tactic) : ExceptT String IO tactic := do
     let n1 ← q r"\n. n + 1"

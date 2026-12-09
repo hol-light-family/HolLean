@@ -36,8 +36,10 @@ open HolCore.Parser HolCore.Bool HolCore.Kernel HolCore.Equal Session
 /- ====================================================================== -/
 /- LAYER 1: the PURE Grobner algorithm (no Session needed).                -/
 /-                                                                         -/
-/- Encoding: monomial `[a,b]` = x^a * y^b; polynomials are lists of        -/
-/- monomials in DESCENDING order.  So `x = [(1,[1,0])]`, `y = [(1,[0,1])]`. -/
+/- Encoding: monomial `[d,a,b]` = x^a * y^b with total degree d = a+b      -/
+/- first (grobner.ml a4e3638); polynomials are lists of                   -/
+/- monomials in DESCENDING order.  So `x = [(1,[1,1,0])]`,                -/
+/- `y = [(1,[1,0,1])]`.                                                    -/
 /- ====================================================================== -/
 
 open HolMath.Grobner
@@ -55,9 +57,9 @@ private def pureCheck {α : Type} [Repr α] (lbl : String) (got : α)
   if g == e then IO.println s!"{lbl} -> OK"
   else IO.println s!"{lbl} -> MISMATCH got={g}"
 
--- Two variables (x,y): monomial [a,b] = x^a * y^b.
-private def px : poly := [(1, [1, 0])]              -- x
-private def py : poly := [(1, [0, 1])]              -- y
+-- Two variables (x,y): monomial [a+b,a,b] = x^a * y^b.
+private def px : poly := [(1, [1, 1, 0])]           -- x
+private def py : poly := [(1, [1, 0, 1])]           -- y
 
 /- ---------------------------------------------------------------------- -/
 /- Polynomial arithmetic: add, sub, mul, neg on the two-variable monomials. -/
@@ -65,32 +67,32 @@ private def py : poly := [(1, [0, 1])]              -- y
 /- monomial as printed below; the values are the algorithm's actual output. -/
 /- ---------------------------------------------------------------------- -/
 #eval pureCheck "arith x+y" (grob_add px py)
-  "Except.ok [(1, [0, 1]), (1, [1, 0])]"                 -- x + y
+  "Except.ok [(1, [1, 0, 1]), (1, [1, 1, 0])]"           -- x + y
 #eval pureCheck "arith x-y" (grob_sub px py)
-  "Except.ok [(-1, [0, 1]), (1, [1, 0])]"                -- x - y
+  "Except.ok [(-1, [1, 0, 1]), (1, [1, 1, 0])]"          -- x - y
 #eval pureCheck "arith x*y" (grob_mul px py)
-  "Except.ok [(1, [1, 1])]"                              -- x*y
+  "Except.ok [(1, [2, 1, 1])]"                           -- x*y
 #eval pureCheck "arith (x+y)^2" (do grob_mul (← grob_add px py) (← grob_add px py))
-  "Except.ok [(1, [0, 2]), (2, [1, 1]), (1, [2, 0])]"    -- x^2 + 2xy + y^2
+  "Except.ok [(1, [2, 0, 2]), (2, [2, 1, 1]), (1, [2, 2, 0])]" -- x^2 + 2xy + y^2
 #eval pureCheck "arith neg x" (grob_neg px)
-  "[(-1, [1, 0])]"                                       -- -x
+  "[(-1, [1, 1, 0])]"                                    -- -x
 #eval pureCheck "arith x-x" (grob_sub px px)
   "Except.ok []"                                         -- cancels to 0
 
 /- ---------------------------------------------------------------------- -/
 /- `monic`: the history multiplier is the RECIPROCAL of the leading        -/
-/- coefficient with ZEROED exponents.  Leading monomial here is `(2,[1,0])` -/
-/- so the multiplier is `Mmul (1/2, [0,0]) hist` and the polynomial is      -/
+/- coefficient with ZEROED exponents.  Leading monomial is `(2,[1,1,0])`   -/
+/- so the multiplier is `Mmul (1/2, [0,0,0]) hist` and the polynomial is  -/
 /- scaled by 1/2.                                                          -/
 /- ---------------------------------------------------------------------- -/
-#eval pureCheck "monic 2x+y" (monic ([(2, [1, 0]), (1, [0, 1])], history.Start 0))
-  "Except.ok ([(1, [1, 0]), ((1 : Rat)/2, [0, 1])], HolMath.Grobner.history.Mmul ((1 : Rat)/2, [0, 0]) (HolMath.Grobner.history.Start 0))"
+#eval pureCheck "monic 2x+y" (monic ([(2, [1, 1, 0]), (1, [1, 0, 1])], history.Start 0))
+  "Except.ok ([(1, [1, 1, 0]), ((1 : Rat)/2, [1, 0, 1])], HolMath.Grobner.history.Mmul ((1 : Rat)/2, [0, 0, 0]) (HolMath.Grobner.history.Start 0))"
 
 /- ---------------------------------------------------------------------- -/
 /- `grobner_refute` on an INCONSISTENT system, one variable x.  Equations  -/
 /- `x = 0` and `x = 1` grobify to the polynomials `x` and `x - 1`; their    -/
 /- ideal contains 1, so the system is inconsistent.  `resolve_proof`        -/
-/- produces the certificate `[(0, [(1,[0])]), (1, [(-1,[0])])]`: multiplier -/
+/- produces the certificate `[(0, [(1,[0,0])]), (1, [(-1,[0,0])])]`: mult. -/
 /- `1` on generator 0 (x) and `-1` on generator 1 (x-1).  Verified by hand: -/
 /-   1*(x) + (-1)*(x - 1) = x - x + 1 = 1,                                  -/
 /- the constant 1 - exactly the Nullstellensatz witness of contradiction.  -/
@@ -98,22 +100,22 @@ private def py : poly := [(1, [0, 1])]              -- y
 /- one real term for the single variable x.                                -/
 /- ---------------------------------------------------------------------- -/
 private def one_var : List term := [(.Var "x" (.Tyvar "A") : term)]
-private def gx : poly := [(1, [1])]                     -- x
-private def gxm1 : poly := [(1, [1]), (-1, [0])]        -- x - 1
+private def gx : poly := [(1, [1, 1])]                  -- x
+private def gxm1 : poly := [(1, [1, 1]), (-1, [0, 0])]  -- x - 1
 
 #eval (do
   let h ← grobner_refute [gx, gxm1]
   match resolve_proof one_var h with
-  | .ok cert => pureCheck "refute cert" cert "[(0, [(1, [0])]), (1, [(-1, [0])])]"
+  | .ok cert => pureCheck "refute cert" cert "[(0, [(1, [0, 0])]), (1, [(-1, [0, 0])])]"
   | .error e => IO.println s!"refute cert -> MISMATCH got=err {e}").run
 
 /- ---------------------------------------------------------------------- -/
 /- `grobner_ideal` POSITIVE: x IS in the ideal <x>.  Cofactor certificate  -/
-/- `[(0, [(1,[0])])]` = multiplier 1 on generator 0: 1*x = x.              -/
+/- `[(0, [(1,[0,0])])]` = multiplier 1 on generator 0: 1*x = x.          -/
 /- ---------------------------------------------------------------------- -/
 #eval (do
   match ← Session.grobner_ideal one_var [gx] gx with
-  | .ok cert => pureCheck "ideal in" cert "[(0, [(1, [0])])]"
+  | .ok cert => pureCheck "ideal in" cert "[(0, [(1, [0, 0])])]"
   | .error e => IO.println s!"ideal in -> MISMATCH got=err {e}")
 
 /- ---------------------------------------------------------------------- -/
@@ -121,7 +123,7 @@ private def gxm1 : poly := [(1, [1]), (-1, [0])]        -- x - 1
 /- exact error `"grobner_ideal: not in the ideal"`.                        -/
 /- ---------------------------------------------------------------------- -/
 #eval (do
-  match ← Session.grobner_ideal one_var [gx] [(1, [0])] with
+  match ← Session.grobner_ideal one_var [gx] [(1, [0, 0])] with
   | .ok _ => IO.println "ideal out -> MISMATCH got=proved (SOUNDNESS BUG)"
   | .error e =>
     if e == "grobner_ideal: not in the ideal" then IO.println "ideal out -> OK"

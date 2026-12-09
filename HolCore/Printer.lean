@@ -1021,6 +1021,28 @@ def string_of_term (tm : term) : IO String := print_to_string_io pp_print_term t
 def string_of_thm  (th : thm)  : IO String := print_to_string_io pp_print_thm th
 
 /- ---------------------------------------------------------------------- -/
+/- A term in backquotes for a failure message, or just dots if it is made -/
+/- of more than 200 variables, constants, combinations and abstractions. A -/
+/- rule may fail many times inside TRY or ORELSE, where its message is    -/
+/- never read, and printing a big term takes longer than most failed      -/
+/- attempts to prove it (printer.ml a4e3638 752-768).                     -/
+/- ---------------------------------------------------------------------- -/
+
+/-- string_of_small_term's `room tm n`. -/
+private partial def smallTermRoom : term → Int → Int
+  | tm, n =>
+    if n <= 0 then n else
+    match tm with
+    | .Comb l r => smallTermRoom r (smallTermRoom l (n - 1))
+    | .Abs _ b => smallTermRoom b (n - 1)
+    | _ => n - 1
+
+/-- `string_of_small_term tm`. -/
+def string_of_small_term (tm : term) : IO String := do
+  if smallTermRoom tm 201 > 0 then return "`" ++ (← string_of_term tm) ++ "`"
+  else return "`...`"
+
+/- ---------------------------------------------------------------------- -/
 /- Print on standard output.                                              -/
 /- ---------------------------------------------------------------------- -/
 /- The OCaml versions print to `std_formatter`.  Here a printer renders to a

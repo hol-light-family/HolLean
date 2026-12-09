@@ -788,7 +788,7 @@ def setupCalcNumProformas [HolBase] (K : CalcNumConsts) (A : ArithRewrites)
     REWRITE_TAC [EQ_MULT_LCANCEL, A.ARITH_EQ]))
   let shift_pth_base ← STANDARDIZE (← prove
    r"n = _0 + BIT1 _0 * n"
-   (MESON_TAC [ADD_CLAUSES, MULT_CLAUSES, NUMERAL]))
+   (SMT_TAC [ADD_CLAUSES, MULT_CLAUSES, NUMERAL]))
   let shift_pth_triv ← STANDARDIZE (← prove
    r"_0 = a + p * b <=> _0 = a + BIT0 p * b"
    (CONV_TAC (BINOP_CONV SYM_CONV) THEN

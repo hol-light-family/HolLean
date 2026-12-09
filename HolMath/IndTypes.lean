@@ -1075,7 +1075,7 @@ partial def mkTreeAux (D : DefTypeRaw) (c : term) (k : Nat) (fs : List term) :
 
 /-- `mk_tree fs` (ind_types.ml 743-752). -/
 def mk_tree (D : DefTypeRaw) (fs : List term) : ExceptT String IO term := do
-  let c ← (genvar D.numty : IO term)
+  let c := mk_genvar (genvar_index fs) D.numty
   mkTreeAux D c 0 fs
 
 /-- `derive_recursion_theorem tybijpairs consindex conthms rath`
@@ -1086,7 +1086,11 @@ def derive_recursion_theorem [HolBase] (D : DefTypeRaw) (tybijpairs : List (thm 
   let isocons ← conthms.mapM (← create_recursion_iso_constructor D consindex)
   let nums ← liftExcept ((List.range isocons.length).mapM (fun k =>
     HolMath.Nums.mk_small_numeral D.numK (Int.ofNat k)))
-  let gv ← (genvar (← mkFunTy D.numty (type_of (← liftExcept (hd isocons)))) : IO term)
+  -- A function variable for the constructor numbers, fresh for all the
+  -- terms it is combined with.
+  let gv := mk_genvar (genvar_index (concl rath :: hyp rath ++ isocons ++
+                                     tybijpairs.map (concl ∘ Prod.fst)))
+              (← mkFunTy D.numty (type_of (← liftExcept (hd isocons))))
   let gths ← map2M (fun k f => do ASSUME (← liftExcept (do mkEq (← mk_comb gv k) f))) nums isocons
   let eth ← ISPEC gv D.CONSTR_REC
   let fn ← liftExcept (do rator (← rand (← hd (conjuncts (concl rath)))))
@@ -1354,8 +1358,7 @@ def generalize_recursion_theorem [HolBase] (D2 : DefTypeRaw2) (th : thm) :
     let (_avs, bod) := strip_forall tm
     let (l, r) ← liftExcept (dest_eq bod)
     let (fn, args) := strip_comb r
-    let pargs ← args.mapM (fun a => do
-      let g ← liftM (genvar (type_of a) : IO term)
+    let pargs ← (args.zip (genvars [tm] (args.map type_of))).mapM (fun (a, g) => do
       if is_var a then return (g, g)
       let outl ← liftExcept (do Lib.assoc (← rator a) outlalist)
       return (← liftExcept (mk_comb outl g), g))
@@ -1482,7 +1485,7 @@ def instantiate_recursion [HolBase] (ax : thm) (vals : List (Nat × term)) : Exc
   for (k, v) in vals do
     let (xs, _, f, ts) := cls'[k]!
     if nargs[k]! >= 0 then throw "instantiate_recursion"
-    let ys ← ts.mapM (fun t => liftM (genvar (type_of t) : IO term))
+    let ys := genvars [v] (ts.map type_of)
     let tys ← liftExcept (zip ts ys)
     let theta ← liftExcept ((intersect (frees v) xs).mapM (fun x => do return (← assoc x tys, x)))
     nargs := nargs.set! k (Int.ofNat ts.length)
@@ -1527,7 +1530,7 @@ def prove_injectivity_slow [HolBase] (BETA_THM : thm) (DEPAIR : thm → ExceptT 
   let (f, args) := strip_comb pat
   let rt ← end_itlist (fun a b => ExceptT.mk (mk_pair (a, b))) args
   let ty ← mkFunTy (type_of pat) (type_of rt)
-  let fn ← liftM (genvar ty : IO term)
+  let fn := mk_genvar (genvar_index [pat]) ty
   let dtm ← liftExcept (do mkEq (← mk_comb fn pat) rt)
   let eth ← HolMath.Recursion.prove_recursive_functions_exist BETA_THM ax
     (← liftExcept (list_mk_forall args dtm))
@@ -1668,7 +1671,7 @@ def prove_distinctness_slow [HolBase] (BETA_THM : thm) (numK : HolMath.Nums.Nume
   let NEGATE (th : thm) : ExceptT String IO thm := do GEN_ALL (← CONV_RULE (REWR_CONV negth) th)
   let nums ← liftExcept ((List.range pat.length).mapM (fun k =>
     HolMath.Nums.mk_small_numeral numK (Int.ofNat k)))
-  let fn ← liftM (genvar (← mkType "fun" [type_of (← liftExcept (hd pat)), num_ty]) : IO term)
+  let fn := mk_genvar (genvar_index pat) (← mkType "fun" [type_of (← liftExcept (hd pat)), num_ty])
   let ls ← liftExcept (pat.mapM (mk_comb fn))
   let defs ← map2M (fun l r => liftExcept (do
     list_mk_forall (frees (← rand l)) (← mkEq l r))) ls nums
@@ -1764,10 +1767,9 @@ def constructors_distinct_convs [HolBase] (numK : HolMath.Nums.NumeralConsts)
         | .error _ => throw "constructors_distinct_convs"
       ExceptT.mk (REWR_CONV ((← row i)[j]!) tm)
     pats.toList.mapM (fun p => do
-      -- `mk_eq(..., genvar ty)`: OCaml evaluates the right component first.
-      let gv ← liftM (genvar ty : IO term)
-      let gargs ← (constructor_args p).mapM (fun a => liftM (genvar (type_of a) : IO term))
-      return (← liftExcept (do mkEq (← list_mk_comb (constructor_head p) gargs) gv), conv))
+      let args := constructor_args p
+      let gvs := genvars [] (ty :: args.map type_of)
+      return (← liftExcept (do mkEq (← list_mk_comb (constructor_head p) (← tl gvs)) (← hd gvs)), conv))
   groups.foldrM (fun g acc => do return (← mk_convs g) ++ acc) []
 
 /-- What `let prove_constructors_injective,prove_constructors_distinct,
@@ -2127,16 +2129,23 @@ partial def lift_type_bijections [HolBase] (R : DefTypeRaw3) (iths : List thm) (
         MATCH_MP R.ISO_FUN (← end_itlist CONJ (← isotys.mapM (lift_type_bijections R iths)))
       else throw ("lift_type_bijections: Unexpected type operator \"" ++ tycon ++ "\""))
 
-/-- `DE_EXISTENTIALIZE_RULE th` (ind_types.ml 1137-1145), with `USE_PTH =
-    MATCH_MP pth`. -/
-partial def DE_EXISTENTIALIZE_RULE [HolBase] (pth th : thm) : ExceptT String IO (List term × thm) := do
+/-- `DE_EXISTENTIALIZE_RULE n th` (ind_types.ml a4e3638 1517-1527), with
+    `USE_PTH = MATCH_MP pth`.  The new variables are numbered from an index
+    that is fresh for the theorem; each later theorem only adds the earlier
+    ones to it. -/
+partial def deExistentializeAux [HolBase] (pth : thm) (n : Int) (th : thm) :
+    ExceptT String IO (List term × thm) := do
   if !(is_exists (concl th)) then return ([], th)
   let th1 ← MATCH_MP pth th
   let v1 ← liftExcept (do rand (← rand (concl th1)))
-  let gv ← liftM (genvar (type_of v1) : IO term)
+  let gv := mk_genvar n (type_of v1)
   let th2 ← CONV_RULE BETA_CONV (← UNDISCH (← INST [(gv, v1)] th1))
-  let (vs, th3) ← DE_EXISTENTIALIZE_RULE pth th2
+  let (vs, th3) ← deExistentializeAux pth (n + 1) th2
   return (gv :: vs, th3)
+
+/-- `fun th -> DE_EXISTENTIALIZE_RULE (genvar_index(concl th::hyp th)) th`. -/
+def DE_EXISTENTIALIZE_RULE [HolBase] (pth th : thm) : ExceptT String IO (List term × thm) :=
+  deExistentializeAux pth (genvar_index (concl th :: hyp th)) th
 
 /-- `grab_type = type_of o rand o lhand o snd o strip_forall` (ind_types.ml
     1147). -/
@@ -2203,7 +2212,7 @@ def prove_inductive_types_isomorphic [HolBase] (R : DefTypeRaw3) (n k : Nat)
     let (l1, r1) ← liftExcept (dest_eq tm1)
     let (vc0, wargs0) := strip_comb r0
     let (_con0, vargs0) := strip_comb (← liftExcept (rand l0))
-    let gargs0 ← wargs0.mapM (fun a => liftM (genvar (type_of a) : IO term))
+    let gargs0 := genvars [tm0] (wargs0.map type_of)
     let nestf0 := vargs0.map (fun a => can (findArg wargs0) a)
     let targs0 ← map2M (fun a f => if f then liftExcept (findArg wargs0 a) else pure a) vargs0 nestf0
     let gvlist0 ← liftExcept (zip wargs0 gargs0)
@@ -2212,7 +2221,7 @@ def prove_inductive_types_isomorphic [HolBase] (R : DefTypeRaw3) (n k : Nat)
       list_mk_abs gargs0 (← list_mk_comb (strip_comb (← rand l1)).1 xargs0)), vc0)
     let (vc1, wargs1) := strip_comb r1
     let (_con1, vargs1) := strip_comb (← liftExcept (rand l1))
-    let gargs1 ← wargs1.mapM (fun a => liftM (genvar (type_of a) : IO term))
+    let gargs1 := genvars [tm1] (wargs1.map type_of)
     let targs1 ← map2M (fun a f => if f then liftExcept (findArg wargs1 a) else pure a) vargs1 nestf0
     let gvlist1 ← liftExcept (zip wargs1 gargs1)
     let xargs1 ← liftExcept (targs1.mapM (fun v => Lib.assoc v gvlist1))
@@ -2227,8 +2236,7 @@ def prove_inductive_types_isomorphic [HolBase] (R : DefTypeRaw3) (n k : Nat)
     let fvs := fvs1.map (inst tyins1)
     let mkSel ← ExceptT.mk mk_select
     let extra ← (subtract fvs (insts1.map Prod.snd)).mapM (fun v => do
-      let gv ← liftM (genvar (type_of v) : IO term)
-      return (← liftExcept (mkSel (gv, t_tm)), v))
+      return (← liftExcept (mkSel (mk_var "v" (type_of v), t_tm)), v))
     pure (insts1 ++ extra)
   let uth0 ← BETA_RULE (← INST insts0 tth0)
   let uth1 ← BETA_RULE (← INST insts1 tth1)
@@ -2296,14 +2304,38 @@ def SCRUB_ASSUMPTION [HolBase] (th : thm) : ExceptT String IO thm := do
 partial def repeatRule (f : thm → ExceptT String IO thm) (x : thm) : ExceptT String IO thm :=
   tryWith (do repeatRule f (← f x)) (pure x)
 
-/-- `define_type_basecase def` (ind_types.ml 1269-1272), with the second
-    `define_type_raw`. -/
+/- The internal names are derived from the names in the definition: the
+   names s, s', s'', ... are tried until one is neither a constant nor one of
+   the names given (e.g. those of the constructors of the definition)
+   (ind_types.ml a4e3638 1669-1682). -/
+
+/-- `fresh_const_name avoid s`. -/
+partial def fresh_const_name (avoid : List String) (s : String) : IO String := do
+  if mem s avoid then fresh_const_name avoid (s ++ "'")
+  else match ← HolCore.Kernel.get_const_type s with
+    | .ok _ => fresh_const_name avoid (s ++ "'")
+    | .error _ => return s
+
+/-- `constructor_names def`. -/
+def constructor_names (def_ : List (hol_type × List (String × List hol_type))) : List String :=
+  itlist (fun (cl : hol_type × List (String × List hol_type)) acc => cl.2.map Prod.fst ++ acc) def_ []
+
+/-- `define_type_basecase def` (ind_types.ml a4e3638 1689-1698), with the
+    second `define_type_raw`.  The pseudo-constructors that the basic function
+    defines for the constructors C1, ..., Cn of the (expanded) definition are
+    named _C1, ..., _Cn, apart from the constants and the names of the
+    constructors. -/
 def define_type_basecase [HolBase] (R : DefTypeRaw3)
     (def_ : List (hol_type × List (String × List hol_type))) : ExceptT String IO (thm × thm) := do
-  let add_id (_s : String) : ExceptT String IO String := do
-    return (← liftExcept (dest_var (← liftM (genvar bool_ty : IO term)))).1
+  let cnames := constructor_names def_
+  let rec rename (avoid : List String) : List String → IO (List (String × String))
+    | [] => pure []
+    | s :: t => do
+      let s' ← fresh_const_name avoid ("_" ++ s)
+      return (s, s') :: (← rename (s' :: avoid) t)
+  let tbl ← liftM (rename cnames cnames : IO _)
   let def' ← def_.mapM (fun (ty, lis) => do
-    return (ty, ← lis.mapM (fun (s, l) => do return (← add_id s, l))))
+    return (ty, ← lis.mapM (fun (s, l) => do return (← liftExcept (Lib.assoc s tbl), l))))
   define_type_raw2 R.D2 def'
 
 /-- `is_nested vs ty` (ind_types.ml 1283). -/
@@ -2333,17 +2365,39 @@ def modify_clause (alist : List (hol_type × hol_type))
     (cl : hol_type × List (String × List hol_type)) : IO (hol_type × List (String × List hol_type)) := do
   return (cl.1, ← cl.2.mapM (modify_item alist))
 
-/-- `recover_clause id tm` (ind_types.ml 1294-1296). -/
+/- The auxiliary types for a nested type, say (tree)list, and their
+   constructors get names with a suffix made from the level of nesting (1 for
+   the outermost) and the type arguments, as in list_1_tree and CONS_1_tree,
+   with primes added to the suffix until the names of the types are not those
+   of types or type variables in use and those of the constructors are not
+   those of the definition (cnames).  A constructor whose name is not
+   alphanumeric, like "," of the pairs, gives the name of its type instead,
+   as in prod_1_tree_num.  Since the level comes first, auxiliary types with
+   the same type constructor sort in the order of their creation, as they did
+   when they were numbered by genvar, so the order of the functions in the
+   recursion theorem is unchanged (ind_types.ml a4e3638 1721-1733). -/
+
+/-- `recover_clause id tm` (ind_types.ml a4e3638 1734-1739). -/
 def recover_clause (id : String) (tm : term) : Except String (String × List hol_type) := do
   let (con, args) := strip_comb tm
-  return ((← dest_const con).1 ++ id, args.map type_of)
+  let s := (← dest_const con).1
+  let s' ← if s.toList.all (fun c => HolCore.Printer.isalnum (String.singleton c)) then pure s
+           else pure (← dest_type (type_of tm)).1
+  return (s' ++ id, args.map type_of)
 
-/-- `create_auxiliary_clauses avoid nty` (ind_types.ml 1692-1717). -/
-def create_auxiliary_clauses (R : DefTypeRaw3) (avoid : List hol_type) (nty : hol_type) :
+/-- `suffix_of_type ty`. -/
+partial def suffix_of_type (ty : hol_type) : Except String String := do
+  if is_vartype ty then dest_vartype ty else
+  let (c, args) ← dest_type ty
+  return "_".intercalate ((← args.mapM suffix_of_type) ++ [c])
+
+/-- `create_auxiliary_clauses level avoid cnames nty` (ind_types.ml a4e3638
+    1744-1780). -/
+def create_auxiliary_clauses (R : DefTypeRaw3) (level : Int) (avoid : List hol_type)
+    (cnames : List String) (nty : hol_type) :
     ExceptT String IO (Int × List (hol_type × hol_type)
       × List (hol_type × List (String × List hol_type)) × thm × thm) := do
-  let id := (← liftExcept (dest_var (← liftM (genvar bool_ty : IO term)))).1
-  let (tycon, _tyargs) ← liftExcept (dest_type nty)
+  let (tycon, tyargs) ← liftExcept (dest_type nty)
   let (k, ith, rth) ← match Lib.assoc tycon (← liftM R.getStore) with
     | .ok kir => pure kir
     | .error _ => throw ("Can't find definition for nested type: " ++ tycon)
@@ -2361,6 +2415,25 @@ def create_auxiliary_clauses (R : DefTypeRaw3) (avoid : List hol_type) (nty : ho
   let cjs' ← liftExcept (do (← chop_list k.toNat cjs).1.mapM (fun c => do return inst tyins (← rand c)))
   let mtys := itlist (fun c acc => insert (type_of c) acc) cjs' []
   let pcons := mtys.map (fun ty => cjs'.filter (fun t => type_of t == ty))
+  let ok (id : String) : ExceptT String IO Bool := do
+    let mut r := true
+    for ty in mtys do
+      if r then
+        let s := (← liftExcept (dest_type ty)).1 ++ id
+        r := !(mem (mk_vartype s) avoid) &&
+             !(← liftM (HolCore.Kernel.get_type_arity s : IO _)).toBool &&
+             !(← liftM (HolCore.Kernel.get_const_type ("_mk_" ++ s) : IO _)).toBool &&
+             !(← liftM (HolCore.Kernel.get_const_type ("_dest_" ++ s) : IO _)).toBool
+    if !r then return false
+    for t in itlist (· ++ ·) pcons [] do
+      if mem (← liftExcept (recover_clause id t)).1 cnames then return false
+    return true
+  let rec fresh (fuel : Nat) (id : String) : ExceptT String IO String := do
+    match fuel with
+    | 0 => throw "create_auxiliary_clauses: fresh"
+    | fuel + 1 => if ← ok id then pure id else fresh fuel (id ++ "'")
+  let id ← fresh 100000 ("_" ++ "_".intercalate
+    (toString level :: (← liftExcept (tyargs.mapM suffix_of_type))))
   let cls' ← liftExcept (do zip mtys (← pcons.mapM (fun l => l.mapM (recover_clause id))))
   let tyal ← liftExcept (mtys.mapM (fun ty => do
     return (mk_vartype ((← dest_type ty).1 ++ id), ty)))
@@ -2369,8 +2442,8 @@ def create_auxiliary_clauses (R : DefTypeRaw3) (avoid : List hol_type) (nty : ho
     return (← modify_type tyal ty, l')) : IO _)
   return (k, tyal, cls'', ← INST_TYPE tyins ith, ← INST_TYPE tyins rth)
 
-/-- `define_type_nested def` (ind_types.ml 1313-1381). -/
-partial def define_type_nested [HolBase] (R : DefTypeRaw3)
+/-- `define_type_nested level def` (ind_types.ml a4e3638 1781-1857). -/
+partial def define_type_nested [HolBase] (R : DefTypeRaw3) (level : Int)
     (def_ : List (hol_type × List (String × List hol_type))) : ExceptT String IO (Int × thm × thm) := do
   let n : Int := (itlist (· ++ ·) (def_.map (fun cl => cl.2.map Prod.fst)) []).length
   let newtys := def_.map Prod.fst
@@ -2382,9 +2455,10 @@ partial def define_type_nested [HolBase] (R : DefTypeRaw3)
     return (n, th1, th2)
   let nty ← liftExcept (hd (sort (fun t1 t2 => occurs_in t2 t1) rectys))
   let (k, tyal, ncls, ith, rth) ←
-    create_auxiliary_clauses R (itlist (fun ty acc => union (tyvars ty) acc) utys newtys) nty
+    create_auxiliary_clauses R level (itlist (fun ty acc => union (tyvars ty) acc) utys newtys)
+      (constructor_names def_) nty
   let cls := (← liftM (def_.mapM (modify_clause tyal) : IO _)) ++ ncls
-  let (_, ith1, rth1) ← define_type_nested R cls
+  let (_, ith1, rth1) ← define_type_nested R (level + 1) cls
   let xnewtys ← liftExcept ((strip_exists (strip_forall (concl rth1)).2).1.mapM (fun e => do
     hd (← dest_type (type_of e)).2))
   let xtyal ← liftExcept ((cls.map Prod.fst).mapM (fun ty => do
@@ -2441,7 +2515,13 @@ partial def define_type_nested [HolBase] (R : DefTypeRaw3)
     let (vs, bod) := strip_forall tm
     let rdeb ← liftExcept (do rand (← lhs bod))
     let rdef ← liftExcept (list_mk_abs vs rdeb)
-    let newname := (← liftExcept (dest_var (← liftM (genvar bool_ty : IO term)))).1
+    -- The new constructors are named after the old ones, with a prime.
+    let rec repRator (fuel : Nat) (t : term) : term :=
+      match fuel with
+      | 0 => t
+      | fuel + 1 => match rator t with | .ok t' => repRator fuel t' | .error _ => t
+    let newname ← liftM (fresh_const_name (constructor_names def_)
+      ((← liftExcept (dest_const (repRator 100000 rdeb))).1 ++ "'") : IO _)
     let deftm ← liftExcept (mkEq (mk_var newname (type_of rdef)) rdef)
     let dth ← ExceptT.mk (R.D2.D.new_definition deftm)
     GSYM (← CONV_RULE R.simpleBetaConv dth)
@@ -2488,7 +2568,7 @@ def define_type_raw3 [HolBase] (R : DefTypeRaw3)
     (def_ : List (hol_type × List (String × List hol_type))) : ExceptT String IO (thm × thm) := do
   let newtys := def_.map Prod.fst
   let truecons := itlist (· ++ ·) (def_.map (fun cl => cl.2.map Prod.fst)) []
-  let (p, ith0, rth0) ← define_type_nested R def_
+  let (p, ith0, rth0) ← define_type_nested R 1 def_
   let (avs, etm) := strip_forall (concl rth0)
   let allcls := conjuncts (strip_exists etm).2
   let relcls := (← liftExcept (chop_list truecons.length allcls)).1
@@ -2711,6 +2791,99 @@ def setupForallUnwind [HolBase] (MESON : List thm → term → IO (Except String
   let m1 ← ExceptT.mk (MESON [] (← q r"(!x. x = a /\ p x ==> q x) <=> (p a ==> q a)"))
   let baseconv ← GEN_REWRITE_CONV_NET id [m1, m2, m3, m4]
   return forallUnwindConv PUSH_FORALL_CONV baseconv
+
+end
+
+section
+
+open HolCore HolCore.Basics
+open HolCore.Lib hiding rev end_itlist F_F
+open HolCore.Kernel hiding ASSUME INST INST_TYPE TRANS EQ_MP MK_COMB
+open HolCore.Equal (ioconv lhs lhand rhs)
+open HolLight HolLight.Syntax
+
+/- ---------------------------------------------------------------------- -/
+/- A theory solver for the SMT rule, for the constructors of recursive    -/
+/- types (and pairs): if two terms built by constructors are in the same  -/
+/- congruence class, then either the constructors differ, which is a      -/
+/- contradiction, or their arguments must be equal too. This uses the     -/
+/- stored distinctness and injectivity theorems (ind_types.ml a4e3638     -/
+/- 2088-2144).                                                            -/
+/- ---------------------------------------------------------------------- -/
+
+/-- `repeat rator tm`. -/
+private partial def repeatRator (tm : term) : term :=
+  match rator tm with
+  | .ok t => repeatRator t
+  | .error _ => tm
+
+/-- SMT_CONSTRUCTORS's `terms tm acc`. -/
+private partial def smtConsTerms (cs : List String) (tm : term) (acc : List term) : List term :=
+  match tm with
+  | .Comb _ _ =>
+    let (h, args) := strip_comb tm
+    let acc' := itlist (smtConsTerms cs) args acc
+    match h with
+    | .Const c _ => if mem c cs then insert tm acc' else acc'
+    | _ => acc'
+  | .Const c _ => if mem c cs then insert tm acc else acc
+  | _ => acc
+
+/-- `SMT_CONSTRUCTORS`.  `basicNet` reads `!basic_rectype_net`, `store`
+    reads `!inductive_type_store`; `known` is the solver's `ref(0,[])`. -/
+def SMT_CONSTRUCTORS [HolBase] (PAIR_EQ : thm)
+    (basicNet : IO (HolCore.Nets.net HolCore.Simp.gconv))
+    (store : IO (List (String × (Int × thm × thm))))
+    (known : IO.Ref (Nat × List String)) : HolCore.Smt.SmtSolver := fun rep lits => do
+  let conv (tm : term) : IO (Except String thm) := do
+    match ← HolCore.Simp.REWRITES_CONV (← basicNet) tm with
+    | .ok th => return .ok th
+    | .error _ => HolCore.Simp.GEN_REWRITE_CONV' HolBase.B id [PAIR_EQ] tm
+  -- The constructors, read off from the recursion theorems of the types
+  let constructors : ExceptT String IO (List String) := do
+    let st : List (String × (Int × thm × thm)) ← store
+    let tys := st.filter (fun (s, _) => s != "bool")
+    let (n0, cs0) : Nat × List String ← known.get
+    if n0 == tys.length then return cs0
+    let cs ← tys.foldrM (fun (_, (_, _, rth)) acc => do
+      let cls := conjuncts (strip_exists (strip_forall (concl rth)).2).2
+      cls.foldrM (fun cl acc => do
+        match repeatRator (← liftExcept (do rand (← lhand (strip_forall cl).2))) with
+        | .Const c _ => pure (insert c acc)
+        | _ => pure acc) acc) [","]
+    known.set (tys.length, cs)
+    return cs
+  let cs ← constructors
+  let tms := itlist (smtConsTerms cs) lits []
+  let classes ← tms.foldrM (fun tm acc => do
+    let r : term ← rep tm
+    match Lib.assoc r acc with
+    | .ok l => pure ((r, tm :: l) :: acc.filter (fun (r', _) => r' != r))
+    | .error _ => pure ((r, [tm]) :: acc)) ([] : List (term × List term))
+  let rec pairs : List term → List thm → ExceptT String IO (List thm)
+    | [], acc => pure acc
+    | u :: rest, acc => do
+      let acc' ← rest.foldrM (fun v acc => do
+        let r : Except String (List thm) ← (do
+          let mkEq ← ExceptT.mk (mk_eq : IO _)
+          let eq ← liftExcept (mkEq (u, v))
+          let th ← EQ_MP (← ExceptT.mk (conv eq)) (← ASSUME eq)
+          if is_eq (concl th) || is_conj (concl th) then
+            let kept ← (CONJUNCTS th).filterM (fun th => do
+              let (l, r) ← liftExcept (dest_eq (concl th))
+              let rl : term ← rep l
+              let rr : term ← rep r
+              return rl != rr)
+            pure (kept ++ acc)
+          else pure (th :: acc) : ExceptT String IO (List thm)).run
+        match r with
+        | .ok a => pure a
+        | .error _ => pure acc) acc
+      pairs rest acc'
+  let ths ← classes.foldrM (fun (_, l) acc => pairs l acc) []
+  match ths.find? (fun th => !(is_eq (concl th))) with
+  | some th => return [th]
+  | none => return ths
 
 end
 

@@ -801,7 +801,7 @@ def setupGMB [HolBase] (D : GammaDeps) : ExceptT String IO GMB := do
         REWRITE_TAC [lgamma, lim] THEN CONV_TAC SELECT_CONV THEN
         EXISTS_TAC (← q r"(ll:complex->complex->complex) z z - clog z") THEN
         ONCE_REWRITE_TAC [← ExceptT.mk (COMPLEX_RING (← q r"w - z - v:complex = (w - v) - z"))] THEN
-        MATCH_MP_TAC LIM_SUB THEN REWRITE_TAC [LIM_CONST] THEN ASM_MESON_TAC [],
+        MATCH_MP_TAC LIM_SUB THEN REWRITE_TAC [LIM_CONST] THEN ASM_SMT_TAC [],
         DISCH_TAC] THEN
       X_GEN_TAC (← q r"z:complex") THEN DISCH_TAC THEN
       SUBGOAL_THEN (← q r"!n. ~(z + Cx(&n) = Cx(&0))") ASSUME_TAC THENL
@@ -826,7 +826,7 @@ def setupGMB [HolBase] (D : GammaDeps) : ExceptT String IO GMB := do
                         vsum(1..n) (\m. clog((Cx(&m) + w) / Cx(&m)))") THEN
         ASM_SIMP_TAC [] THEN
         ONCE_REWRITE_TAC [← ExceptT.mk (COMPLEX_RING (← q r"w - z - v:complex = (w - v) - z"))] THEN
-        MATCH_MP_TAC LIM_SUB THEN REWRITE_TAC [LIM_CONST] THEN ASM_MESON_TAC [],
+        MATCH_MP_TAC LIM_SUB THEN REWRITE_TAC [LIM_CONST] THEN ASM_SMT_TAC [],
         ALL_TAC] THEN
       MATCH_MP_TAC COMPLEX_DIFFERENTIABLE_SUB THEN
       ASM_SIMP_TAC [COMPLEX_DIFFERENTIABLE_AT_CLOG] THEN
@@ -898,7 +898,7 @@ def setupGMB [HolBase] (D : GammaDeps) : ExceptT String IO GMB := do
         ASM_SIMP_TAC [REAL_LT_IMP_NZ, REAL_OF_NUM_LT, LE_1] THEN
         MATCH_MP_TAC (← REAL_ARITH (← q r"&0 < x ==> &0 < &m + x")) THEN
         RULE_ASSUM_TAC (REWRITE_RULE [CBALL_MIN_INTER, IN_INTER]) THEN
-        ASM_MESON_TAC [],
+        ASM_SMT_TAC [],
         SIMP_TAC [HOLOMORPHIC_ON_OPEN, OPEN_BALL, complex_differentiable] THEN
         DISCH_THEN (MATCH_MP_TAC o CONJUNCT2) THEN
         ASM_SIMP_TAC [CENTRE_IN_BALL, REAL_LT_MIN]]))
@@ -1781,7 +1781,7 @@ def setupGMD [HolBase] (D : GammaDeps) (BGMC : GMC) : ExceptT String IO GMD := d
           COMPLEX_DIFFERENTIABLE_TAC) THEN
          REWRITE_TAC [← ExceptT.mk (COMPLEX_RING (← q r"z + a:complex = b <=> z = b - a")),
                      ← ExceptT.mk (COMPLEX_RING (← q r"Cx(&1) - z = a - b <=> z = b - a + Cx(&1)"))] THEN
-         REWRITE_TAC [← GSYM CX_ADD, ← GSYM CX_SUB] THEN ASM_MESON_TAC [INTEGER_CLOSED],
+         REWRITE_TAC [← GSYM CX_ADD, ← GSYM CX_SUB] THEN ASM_SMT_TAC [INTEGER_CLOSED],
          ALL_TAC] THEN
       SUBGOAL_THEN (← q r"g complex_differentiable at (Cx(&0))") ASSUME_TAC THENL
        [MATCH_MP_TAC HOLOMORPHIC_ON_IMP_DIFFERENTIABLE_AT THEN
@@ -1903,7 +1903,7 @@ def setupGMD [HolBase] (D : GammaDeps) (BGMC : GMC) : ExceptT String IO GMD := d
         REWRITE_TAC [← ExceptT.mk (COMPLEX_RING (← q r"z / Cx(&2) = w <=> z = Cx(&2) * w"))] THEN
         REWRITE_TAC [← ExceptT.mk (COMPLEX_RING (← q r"z + Cx(&1) = w <=> z = w - Cx(&1)"))] THEN
         REWRITE_TAC [← GSYM CX_MUL, ← GSYM CX_SUB] THEN
-        REPEAT (COND_CASES_TAC THENL [ASM_MESON_TAC [INTEGER_CLOSED], ALL_TAC]) THEN
+        REPEAT (COND_CASES_TAC THENL [ASM_SMT_TAC [INTEGER_CLOSED], ALL_TAC]) THEN
         REWRITE_TAC [← ExceptT.mk (COMPLEX_RING
          (← q r"(a * b * c) * (d * e * f):complex =
           (a * d) * (e * b) * (c * f)"))] THEN
@@ -2062,7 +2062,7 @@ def setupGMD [HolBase] (D : GammaDeps) (BGMC : GMC) : ExceptT String IO GMD := d
           SUBGOAL_THEN (← q r"(g:complex->complex) z = g(Cx(&0))") MP_TAC THENL
            [ASM_REWRITE_TAC [], EXPAND_TAC "g"] THEN
           ASM_REWRITE_TAC [] THEN
-          COND_CASES_TAC THENL [ALL_TAC, ASM_MESON_TAC [INTEGER_CLOSED]] THEN
+          COND_CASES_TAC THENL [ALL_TAC, ASM_SMT_TAC [INTEGER_CLOSED]] THEN
           MP_TAC PI_NZ THEN REWRITE_TAC [← GSYM CX_INJ] THEN CONV_TAC COMPLEX_FIELD],
         DISCH_THEN (fun th => tactic_of do pure (
           MP_TAC (← SPEC (← q r"Cx(inv(&4 * n))") th) THEN MP_TAC (← SPEC (← q r"Cx(&0)") th))) THEN
@@ -2410,7 +2410,7 @@ def setupGMF [HolBase] (D : GammaDeps) (BGMC : GMC) (BGMD : GMD) (BGME : GME) : 
   let { LIM_AT_WITHIN, .. } := D.ky.mt.ra.ts.cn.ms.qtopology2
   let { MESON_TAC, new_definition, REAL_ARITH, REAL_ARITH_TAC,
         .. } := D.ky.mt.ra.ts.cn.cx.cvx
-  let { ARITH, COND_RAND, ETA_AX, FINITE_NUMSEG, .. } := D.ky.mt.ra.ts.cn.cx.cvx.core1
+  let { ARITH, ETA_AX, FINITE_NUMSEG, .. } := D.ky.mt.ra.ts.cn.cx.cvx.core1
   let { IMP_CONJ, IN, .. } := D.ky.mt.ra.ts.cn.cx.cvx.core2
   let { IN_ELIM_THM, IN_UNIV, LE_1, .. } := D.ky.mt.ra.ts.cn.cx.cvx.core3
   let { REAL_LT_01, .. } := D.ky.mt.ra.ts.cn.cx.cvx.core4
@@ -2535,9 +2535,7 @@ def setupGMF [HolBase] (D : GammaDeps) (BGMC : GMC) (BGMD : GMD) (BGME : GME) : 
 
   let GAMMA_RECURRENCE ← prove
    r"!x. gamma(x + &1) = if x = &0 then &1 else x * gamma(x)"
-   (REWRITE_TAC [← GSYM CX_INJ, CX_GAMMA] THEN
-    GEN_TAC THEN GEN_REWRITE_TAC RAND_CONV [COND_RAND] THEN
-    REWRITE_TAC [CX_MUL, CX_GAMMA, CX_ADD, ← GSYM CGAMMA_RECURRENCE])
+   (SMT_TAC [CGAMMA_RECURRENCE, CX_ADD, CX_GAMMA, CX_INJ, CX_MUL])
 
   let GAMMA_FACT ← prove
    r"!n. gamma(&(n + 1)) = &(FACT n)"
@@ -2737,7 +2735,7 @@ def setupGMG [HolBase] (D : GammaDeps) (BGMF : GMF) : ExceptT String IO GMG := d
          [ASM_CASES_TAC (← q r"n = 0") THEN
           ASM_SIMP_TAC [REAL_ADD_RID, REAL_LT_IMP_NZ] THEN
           SUBGOAL_THEN (← q r"&(n - 1) + &1 = &n")
-           (fun th => ASM_MESON_TAC [th, REAL_LE_REFL, REAL_LT_01]) THEN
+           (fun th => ASM_SMT_TAC [th, REAL_LE_REFL, REAL_LT_01]) THEN
           ASM_SIMP_TAC [← GSYM REAL_OF_NUM_SUB, LE_1] THEN REAL_ARITH_TAC,
           STRIP_TAC THEN FIRST_X_ASSUM (MP_TAC o SPEC (← q r"frac x")) THEN
           ANTS_TAC THENL [ASM_REAL_ARITH_TAC, ASM_MESON_TAC []]]]] THEN
@@ -3775,9 +3773,7 @@ def setupGMI [HolBase] (D : GammaDeps) (BGMF : GMF) (BGMH : GMH) : ExceptT Strin
          ==> integral (interval[vec 0,vec 1])
                       (\t. (--clog(Cx(drop t))) cpow (z - Cx(&1))) =
              cgamma(z)"
-   (REPEAT STRIP_TAC THEN MATCH_MP_TAC INTEGRAL_UNIQUE THEN
-    MATCH_MP_TAC EULER_ORIGINAL_HAS_INTEGRAL_CGAMMA THEN
-    ASM_REWRITE_TAC [])
+   (SMT_TAC [EULER_ORIGINAL_HAS_INTEGRAL_CGAMMA, INTEGRAL_UNIQUE])
 
   let EULER_ORIGINAL_HAS_REAL_INTEGRAL_GAMMA ← prove
    r"!x. &0 < x

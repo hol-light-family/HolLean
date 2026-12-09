@@ -26,7 +26,6 @@ initialize mesonLayer : Meson.MesonThms ← ioOk "setupMeson" (Meson.setupMeson 
 initialize mesonInferences : IO.Ref Int ← IO.mkRef 0
 initialize mesonContraposCache : Meson.ContraposCache ← IO.mkRef []
 initialize mesonVstore : IO.Ref (List (term × Int)) ← IO.mkRef []
-initialize mesonGstore : IO.Ref (List (term × Int)) ← IO.mkRef []
 initialize mesonVcounter : IO.Ref Int ← IO.mkRef 0
 initialize mesonCstore : IO.Ref (List (term × Int)) ← IO.mkRef []
 initialize mesonCcounter : IO.Ref Int ← IO.mkRef 2
@@ -34,7 +33,7 @@ initialize mesonVtable : IO.Ref (Std.HashMap term Int) ← IO.mkRef {}
 initialize mesonCtable : IO.Ref (Std.HashMap term Int) ← IO.mkRef {}
 
 def MesonS : Meson.FolStores :=
-  { vstore := mesonVstore, gstore := mesonGstore, vcounter := mesonVcounter,
+  { vstore := mesonVstore, vcounter := mesonVcounter,
     cstore := mesonCstore, ccounter := mesonCcounter, false_tm := mesonFalseTm,
     vtable := mesonVtable, ctable := mesonCtable }
 

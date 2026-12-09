@@ -637,9 +637,9 @@ private def cutState : HolCore.Meson.folState × HolCore.Meson.tup :=
   | .ok th => IO.println (if concl th == w && (hyp th).isEmpty then "NANOCOP INSERT commutes (NANOCOP.hlp) -> OK"
                           else "NANOCOP INSERT -> MISMATCH wrong theorem")
   | .error e => IO.println s!"NANOCOP INSERT -> MISMATCH {e}"
-  -- HOL Light prints this congruence axiom (thecops.ml Equality.create_eq_axs
-  -- false) as `~(_113910 = _113912) \/ ~(_113911 = _113913) \/ P _113912 _113913
-  -- \/ ~P _113910 _113911`; genvars renumbered here by first appearance.
+  -- HOL Light a4e3638 prints this congruence axiom (thecops.ml
+  -- Equality.create_eq_axs false) as `~(x0 = y0) \/ ~(x1 = y1) \/ P y0 y1
+  -- \/ ~P x0 x1` (genvars renumbered by first appearance, if any).
   let fm ← (match ← parse_term "(P:A->B->bool) x y /\\ (u:A = v)" with
             | .ok t => pure t | .error e => throw (IO.userError e))
   let renumber (s : String) : String := Id.run do
@@ -661,7 +661,8 @@ private def cutState : HolCore.Meson.folState × HolCore.Meson.tup :=
   | .ok axs =>
     let strs ← axs.mapM fun th => do
       pure (renumber (" ".intercalate ((← HolCore.Printer.string_of_term (concl th)).splitOn "\n" |>.map String.trimAscii |>.map toString)))
-    let want := "~(_1 = _2) \\/ ~(_3 = _4) \\/ P _2 _4 \\/ ~P _1 _3"
+    -- meson.ml a4e3638 743: the variables are `make_args "x"`/`"y"`.
+    let want := "~(x0 = y0) \\/ ~(x1 = y1) \\/ P y0 y1 \\/ ~P x0 x1"
     IO.println (if strs.contains want then "congruence axiom disjunct order (meson.ml 629) -> OK"
                 else s!"congruence axiom order -> MISMATCH {strs}")
   : IO Unit)

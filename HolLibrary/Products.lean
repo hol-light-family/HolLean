@@ -346,11 +346,7 @@ def setupNProduct [HolBase] (D : ProductsDeps) :
         (!m n m' n'. R m n /\ R m' n' ==> R (m * m') (n * n')) /\
         FINITE s /\ (!i. i IN s ==> R (f i) (g i))
         ==> R (nproduct s f) (nproduct s g)"
-   (REWRITE_TAC [IMP_CONJ, RIGHT_FORALL_IMP_THM] THEN
-    GEN_TAC THEN REPEAT DISCH_TAC THEN
-    MP_TAC (← ISPEC (← q "R:num->num->bool")
-      (← MATCH_MP ITERATE_RELATED MONOIDAL_MUL)) THEN
-    ASM_REWRITE_TAC [← GSYM nproduct, NEUTRAL_MUL] THEN ASM_MESON_TAC [])
+   (SMT_TAC [ITERATE_RELATED, MONOIDAL_MUL, NEUTRAL_MUL, nproduct])
 
   let NPRODUCT_CLOSED_NONEMPTY ← prove
    r"!P f:A->num s.
@@ -506,7 +502,7 @@ def setupNProduct [HolBase] (D : ProductsDeps) :
         STRIP_TAC THEN EXISTS_TAC (← q r"(v:A^N)$(SUC n)") THEN
         EXISTS_TAC (← q r"(lambda i. if i = SUC n then @x. F else (v:A^N)$i):A^N") THEN
         SIMP_TAC [CART_EQ, LAMBDA_BETA, a3] THEN
-        ASM_MESON_TAC [LE, a4, a5]],
+        ASM_SMT_TAC [LE, a4, a5]],
       MATCH_MP_TAC HAS_SIZE_IMAGE_INJ THEN CONJ_TAC THENL
        [REWRITE_TAC [IMP_CONJ, RIGHT_FORALL_IMP_THM, FORALL_IN_GSPEC] THEN
         REWRITE_TAC [IMP_IMP, PAIR_EQ, CART_EQ] THEN
@@ -521,7 +517,7 @@ def setupNProduct [HolBase] (D : ProductsDeps) :
           ASM_REWRITE_TAC [] THEN
           ASM_CASES_TAC (← q "(n:num) < i") THEN
           ASM_REWRITE_TAC [← GSYM NOT_LT] THEN
-          TRY ASM_ARITH_TAC THEN ASM_MESON_TAC []],
+          TRY ASM_ARITH_TAC THEN ASM_SMT_TAC []],
         REWRITE_TAC [a7] THEN
         GEN_REWRITE_TAC RAND_CONV [MULT_SYM] THEN
         MATCH_MP_TAC HAS_SIZE_PRODUCT THEN
@@ -758,7 +754,7 @@ def setupIProduct [HolBase] (D : ProductsDeps) :
    (GEN_TAC THEN REWRITE_TAC [IMP_CONJ] THEN
     MATCH_MP_TAC FINITE_INDUCT_STRONG THEN
     SIMP_TAC [IN_INSERT, IPRODUCT_CLAUSES, NOT_IN_EMPTY, INT_LE_REFL] THEN
-    MESON_TAC [INT_LE_MUL2, IPRODUCT_POS_LE])
+    SMT_TAC [INT_LE_MUL2, IPRODUCT_POS_LE])
 
   let IPRODUCT_LE_NUMSEG ← prove
    r"!f m n. (!i. m <= i /\ i <= n ==> &0 <= f(i) /\ f(i) <= g(i))
@@ -867,11 +863,7 @@ def setupIProduct [HolBase] (D : ProductsDeps) :
         (!m n m' n'. R m n /\ R m' n' ==> R (m * m') (n * n')) /\
         FINITE s /\ (!i. i IN s ==> R (f i) (g i))
         ==> R (iproduct s f) (iproduct s g)"
-   (REWRITE_TAC [IMP_CONJ, RIGHT_FORALL_IMP_THM] THEN
-    GEN_TAC THEN REPEAT DISCH_TAC THEN
-    MP_TAC (← ISPEC (← q "R:int->int->bool")
-      (← MATCH_MP ITERATE_RELATED MONOIDAL_INT_MUL)) THEN
-    ASM_REWRITE_TAC [← GSYM iproduct, NEUTRAL_INT_MUL] THEN ASM_MESON_TAC [])
+   (SMT_TAC [ITERATE_RELATED, MONOIDAL_INT_MUL, NEUTRAL_INT_MUL, iproduct])
 
   let IPRODUCT_CLOSED_NONEMPTY ← prove
    r"!P f:A->int s.
@@ -1183,7 +1175,7 @@ def setupProduct [HolBase] (D : ProductsDeps) :
    (GEN_TAC THEN REWRITE_TAC [IMP_CONJ] THEN
     MATCH_MP_TAC FINITE_INDUCT_STRONG THEN
     SIMP_TAC [IN_INSERT, PRODUCT_CLAUSES, NOT_IN_EMPTY, REAL_LE_REFL] THEN
-    MESON_TAC [REAL_LE_MUL2, PRODUCT_POS_LE])
+    SMT_TAC [REAL_LE_MUL2, PRODUCT_POS_LE])
 
   let PRODUCT_LE_NUMSEG ← prove
    r"!f m n. (!i. m <= i /\ i <= n ==> &0 <= f(i) /\ f(i) <= g(i))
@@ -1290,11 +1282,7 @@ def setupProduct [HolBase] (D : ProductsDeps) :
         (!m n m' n'. R m n /\ R m' n' ==> R (m * m') (n * n')) /\
         FINITE s /\ (!i. i IN s ==> R (f i) (g i))
         ==> R (product s f) (product s g)"
-   (REWRITE_TAC [IMP_CONJ, RIGHT_FORALL_IMP_THM] THEN
-    GEN_TAC THEN REPEAT DISCH_TAC THEN
-    MP_TAC (← ISPEC (← q "R:real->real->bool")
-      (← MATCH_MP ITERATE_RELATED MONOIDAL_REAL_MUL)) THEN
-    ASM_REWRITE_TAC [← GSYM product, NEUTRAL_REAL_MUL] THEN ASM_MESON_TAC [])
+   (SMT_TAC [ITERATE_RELATED, MONOIDAL_REAL_MUL, NEUTRAL_REAL_MUL, product])
 
   let PRODUCT_CLOSED_NONEMPTY ← prove
    r"!P f:A->real s.

@@ -263,9 +263,7 @@ def setupFYA [HolBase] (D : FlyspeckDeps) : ExceptT String IO FYA := do
           ~(a = &0)
           ==> (vec 0 INSERT (a % x) INSERT s SUBSET affine hull t <=>
                vec 0 INSERT x INSERT s SUBSET affine hull t)"
-   (REPEAT STRIP_TAC THEN REWRITE_TAC [INSERT_SUBSET] THEN
-    MATCH_MP_TAC (← TAUT (← q r"(a ==> (b <=> c)) ==> (a /\ b <=> a /\ c)")) THEN
-    ASM_SIMP_TAC [AFFINE_HULL_EQ_SPAN, SPAN_MUL_EQ])
+   (SMT_TAC [AFFINE_HULL_EQ_SPAN, INSERT_SUBSET, SPAN_MUL_EQ])
 
   let COLLINEAR_SPECIAL_SCALE ← prove
    r"!a x y. ~(a = &0) ==> (collinear {vec 0,a % x,y} <=> collinear{vec 0,x,y})"
@@ -528,19 +526,24 @@ def setupFYB [HolBase] (D : FlyspeckDeps) (BFYA : FYA) : ExceptT String IO FYB :
         COLLINEAR_AFF_DIM, .. } := D.gm.ra.ts.cn.ms.ig.dv.dg.pt.qcvx1
   -- @@SCOPE END
 
+  -- The intermediate bound variable is new to the term, free or bound.
   let PAD2D3D_QUANTIFY_CONV : ioconv ← do
-    let gv ← HolCore.Basics.genvar (← qty "real^2")
-    let pth ← CONV_RULE (BINOP_CONV (BINDER_CONV (RAND_CONV
-                (fun t => pure (HolCore.Equal.GEN_ALPHA_CONV gv t)))))
-                        QUANTIFY_PAD2D3D_THM
-    let conv1 := GEN_REWRITE_CONV id [pth]
+    let conv1 (gv : term) : ioconv := fun tm => ExceptT.run do
+      let pth ← CONV_RULE (BINOP_CONV (BINDER_CONV (RAND_CONV
+                  (fun t => pure (HolCore.Equal.GEN_ALPHA_CONV gv t)))))
+                          QUANTIFY_PAD2D3D_THM
+      ExceptT.mk (GEN_REWRITE_CONV id [pth] tm)
     let dest_quant (tm : term) : Except String (term × term) :=
       match HolCore.Basics.dest_forall tm with
       | .ok r => .ok r
       | .error _ => HolCore.Basics.dest_exists tm
+    let ty3 ← qty "real^3"
+    let ty2 ← qty "real^2"
     pure (fun tm => (do
-      let th ← ExceptT.mk (conv1 tm)
-      let name := (← liftExcept (dest_var (← liftExcept (dest_quant tm)).1)).1
+      let v := (← liftExcept (dest_quant tm)).1
+      if type_of v != ty3 then throw "PAD2D3D_QUANTIFY_CONV"
+      let th ← ExceptT.mk (conv1 (HolCore.Basics.mk_genvar (HolCore.Basics.genvar_index [tm]) ty2) tm)
+      let name := (← liftExcept (dest_var v)).1
       let ty := (← liftExcept (dest_var
                   (← liftExcept (dest_quant (← liftExcept (rand (concl th))))).1)).2
       CONV_RULE (RAND_CONV (fun t => pure (HolCore.Equal.GEN_ALPHA_CONV (mk_var name ty) t)))
@@ -594,13 +597,13 @@ def setupFYB [HolBase] (D : FlyspeckDeps) (BFYA : FYA) : ExceptT String IO FYB :
       REWRITE_TAC [← SET_RULE (← q r"{f a,f b,f c} = IMAGE f {a,b,c}")] THEN
       ASM_SIMP_TAC [AFFINE_HULL_LINEAR_IMAGE] THEN
       REPEAT (AP_TERM_TAC THEN ABS_TAC) THEN BINOP_TAC THENL
-       [ASM_MESON_TAC [COLLINEAR_LINEAR_IMAGE_EQ], ASM SET_TAC []]])
+       [ASM_SMT_TAC [COLLINEAR_LINEAR_IMAGE_EQ], ASM SET_TAC []]])
 
   let PLANE_LINEAR_IMAGE ← prove
    r"!f:real^M->real^N p.
           linear f /\ plane p /\ (!x y. f x = f y ==> x = y)
           ==> plane(IMAGE f p)"
-   (MESON_TAC [PLANE_LINEAR_IMAGE_EQ])
+   (SMT_TAC [PLANE_LINEAR_IMAGE_EQ])
 
   add_linear_invariants [PLANE_LINEAR_IMAGE_EQ]
 
@@ -659,7 +662,7 @@ def setupFYB [HolBase] (D : FlyspeckDeps) (BFYA : FYA) : ExceptT String IO FYB :
         ALL_TAC] THEN
       MATCH_MP_TAC LE_TRANS THEN EXISTS_TAC (← q r"dim {b - a:real^3,c - a}") THEN
       CONJ_TAC THENL
-       [ALL_TAC, ASM_MESON_TAC [LE_REFL, DIM_INJECTIVE_LINEAR_IMAGE,
+       [ALL_TAC, ASM_SMT_TAC [LE_REFL, DIM_INJECTIVE_LINEAR_IMAGE,
                  ORTHOGONAL_TRANSFORMATION_INJECTIVE]] THEN
       MP_TAC (← ISPEC (← q r"{b - a:real^3,c - a}") INDEPENDENT_BOUND_GENERAL) THEN
       SIMP_TAC [CARD_CLAUSES, FINITE_RULES, IN_SING, NOT_IN_EMPTY] THEN
@@ -915,7 +918,7 @@ def setupFYC [HolBase] (D : FlyspeckDeps) (BFYB : FYB) : ExceptT String IO FYC :
   let { ORTHOGONAL_TRANSFORMATION_SURJECTIVE, .. } := D.qdeterminants
   let { ITERATE_EXPAND_CASES, .. } := D.qsession
   let { LINEAR_INVARIANTS, TRANSLATION_INVARIANTS, .. } := D.geominv
-  let { EXISTS_GENVAR_RULE, .. } := D.geomorigin
+  let { EXISTS_GENVARS_RULE, .. } := D.geomorigin
   let { MONO_FORALL, o_DEF, ORTHOGONAL_TRANSFORMATION, ORTHOGONAL_TRANSFORMATION_LINEAR,
         VECTOR_MUL_LID, .. } := D.crd.thms
   let { add_translation_invariants, MESON, SET_RULE, SET_TAC, VECTOR_ARITH,
@@ -973,7 +976,7 @@ def setupFYC [HolBase] (D : FlyspeckDeps) (BFYB : FYB) : ExceptT String IO FYC :
       ==> ((?a f. q a f) ==> (p <=> !a f. q a f ==> p' a f))")
     pure (fun tm => do
       let (x, bod) ← liftExcept (HolCore.Basics.dest_forall tm)
-      let th1 ← EXISTS_GENVAR_RULE
+      let th1 ← EXISTS_GENVARS_RULE [tm]
         (← UNDISCH (← ISPEC x ROTATION_HORIZONTAL_PLANE))
       let (a, f, tm1) ← match HolCore.Basics.strip_exists (concl th1) with
         | ([a, f], tm1) => pure (a, f, tm1)
@@ -2402,7 +2405,7 @@ def setupFYG [HolBase] (D : FlyspeckDeps) (BFYC : FYC) (BFYE : FYE) (BFYF : FYF)
   let { CONVEX_HULL_AFF_GE, .. } := BFYF
   let { vector_angle, .. } := D.gea
   let { angle, ANGLE_LINEAR_IMAGE_EQ, ANGLE_TRANSLATION_EQ, .. } := D.gec
-  let { add_linear_invariants, ASM_MESON_TAC, MESON_TAC, new_definition, REAL_ARITH_TAC,
+  let { add_linear_invariants, ASM_MESON_TAC, MESON_TAC, new_definition,
         REAL_RING, .. } := D.crd
   let { cross, CROSS_ORTHOGONAL_TRANSFORMATION, CROSS_TRIPLE, .. } := D.crs
   let { CARD_EQ_DIM, INDEPENDENT_3, .. } := D.qvectors
@@ -2420,7 +2423,7 @@ def setupFYG [HolBase] (D : FlyspeckDeps) (BFYC : FYC) (BFYE : FYE) (BFYF : FYF)
         GEOM_BASIS_MULTIPLE_TAC, REAL_ARITH, SET_RULE, SET_TAC, VECTOR_ARITH,
         .. } := D.gm.ra.ts.cn.cx.cvx
   let { REAL_LE_SQUARE, REAL_SUB_LZERO, .. } := D.gm.ra.ts.cn.cx.cpx
-  let { CARD_CLAUSES, CARD_DELETE, CONTRAPOS_THM, DE_MORGAN_THM, FINITE_DELETE,
+  let { CARD_CLAUSES, CARD_DELETE, FINITE_DELETE,
         FINITE_EMPTY, FINITE_IMAGE, FINITE_INSERT, .. } := D.gm.ra.ts.cn.cx.cvx.core1
   let { FORALL_IN_IMAGE, HAS_SIZE, IMAGE_CLAUSES, .. } := D.gm.ra.ts.cn.cx.cvx.core2
   let { IN_ELIM_THM, IN_INSERT, MONO_EXISTS, NOT_IN_EMPTY, REAL_ADD_LID, REAL_ADD_RID,
@@ -2446,9 +2449,7 @@ def setupFYG [HolBase] (D : FlyspeckDeps) (BFYC : FYC) (BFYE : FYE) (BFYF : FYF)
   let CONV0_INJECTIVE_LINEAR_IMAGE ← prove
    r"!f s. linear f /\ (!x y. f x = f y ==> x = y)
            ==> conv0(IMAGE f s) = IMAGE f (conv0 s)"
-   (REPEAT GEN_TAC THEN DISCH_TAC THEN
-    FIRST_ASSUM (ASSUME_TAC o GSYM o MATCH_MP AFFSIGN_INJECTIVE_LINEAR_IMAGE) THEN
-    ASM_REWRITE_TAC [conv0, IMAGE_CLAUSES])
+   (SMT_TAC [ AFFSIGN_INJECTIVE_LINEAR_IMAGE, IMAGE_CLAUSES, conv0 ])
 
   add_linear_invariants [CONV0_INJECTIVE_LINEAR_IMAGE]
 
@@ -2484,9 +2485,7 @@ def setupFYG [HolBase] (D : FlyspeckDeps) (BFYC : FYC) (BFYE : FYE) (BFYF : FYF)
 
   let BOUNDED_CONV0 ← prove
    r"!s:real^N->bool. bounded s ==> bounded(conv0 s)"
-   (REPEAT STRIP_TAC THEN MATCH_MP_TAC BOUNDED_SUBSET THEN
-    EXISTS_TAC (← q r"convex hull s:real^N->bool") THEN
-    ASM_SIMP_TAC [BOUNDED_CONVEX_HULL, CONV0_SUBSET_CONVEX_HULL])
+   (SMT_TAC [BOUNDED_CONVEX_HULL, BOUNDED_SUBSET, CONV0_SUBSET_CONVEX_HULL])
 
   let MEASURABLE_CONV0 ← prove
    r"!s. bounded s ==> measurable(conv0 s)"
@@ -2537,10 +2536,7 @@ def setupFYG [HolBase] (D : FlyspeckDeps) (BFYC : FYC) (BFYE : FYE) (BFYF : FYF)
 
   let ORTHONORMAL_PERMUTE ← prove
    r"!e1 e2 e3. orthonormal e1 e2 e3 ==> orthonormal e2 e3 e1"
-   (REWRITE_TAC [orthonormal] THEN
-    REPEAT STRIP_TAC THEN ASM_REWRITE_TAC [] THEN
-    ONCE_REWRITE_TAC [← GSYM CROSS_TRIPLE] THEN ASM_REWRITE_TAC [] THEN
-    ONCE_REWRITE_TAC [DOT_SYM] THEN ASM_REWRITE_TAC [])
+   (SMT_TAC [CROSS_TRIPLE, DOT_SYM, orthonormal])
 
   let ORTHONORMAL_CROSS ← prove
    r"!e1 e2 e3.
@@ -2579,15 +2575,11 @@ def setupFYG [HolBase] (D : FlyspeckDeps) (BFYC : FYC) (BFYE : FYE) (BFYF : FYF)
   let ORTHONORMAL_IMP_NONZERO ← prove
    r"!e1 e2 e3. orthonormal e1 e2 e3
                 ==> ~(e1 = vec 0) /\ ~(e2 = vec 0) /\ ~(e3 = vec 0)"
-   (REPEAT GEN_TAC THEN ONCE_REWRITE_TAC [← GSYM CONTRAPOS_THM] THEN
-    REWRITE_TAC [DE_MORGAN_THM] THEN STRIP_TAC THEN
-    ASM_REWRITE_TAC [orthonormal, DOT_LZERO] THEN REAL_ARITH_TAC)
+   (SMT_TAC [DOT_LZERO, orthonormal])
 
   let ORTHONORMAL_IMP_DISTINCT ← prove
    r"!e1 e2 e3. orthonormal e1 e2 e3 ==> ~(e1 = e2) /\ ~(e1 = e3) /\ ~(e2 = e3)"
-   (REPEAT GEN_TAC THEN ONCE_REWRITE_TAC [← GSYM CONTRAPOS_THM] THEN
-    REWRITE_TAC [DE_MORGAN_THM] THEN STRIP_TAC THEN
-    ASM_REWRITE_TAC [orthonormal, DOT_LZERO] THEN REAL_ARITH_TAC)
+   (SMT_TAC [orthonormal])
 
   let ORTHONORMAL_IMP_INDEPENDENT ← prove
    r"!e1 e2 e3. orthonormal e1 e2 e3 ==> independent {e1,e2,e3}"
@@ -2596,7 +2588,7 @@ def setupFYG [HolBase] (D : FlyspeckDeps) (BFYC : FYC) (BFYE : FYE) (BFYF : FYF)
     RULE_ASSUM_TAC (REWRITE_RULE [orthonormal]) THEN
     REWRITE_TAC [pairwise, IN_INSERT, NOT_IN_EMPTY] THEN
     REPEAT STRIP_TAC THEN ASM_REWRITE_TAC [orthogonal] THEN
-    ASM_MESON_TAC [DOT_SYM])
+    ASM_SMT_TAC [DOT_SYM])
 
   let ORTHONORMAL_IMP_SPANNING ← prove
    r"!e1 e2 e3. orthonormal e1 e2 e3 ==> span {e1,e2,e3} = (:real^3)"
@@ -3148,7 +3140,7 @@ def setupFYI [HolBase] (D : FlyspeckDeps) (BFYA : FYA) (BFYD : FYD) (BFYE : FYE)
     ASM_SIMP_TAC [ORTHONORMAL_LINEAR_IMAGE] THEN
     ASM_SIMP_TAC [← GSYM LINEAR_CMUL, ← GSYM LINEAR_ADD] THEN
     SUBGOAL_THEN (← q r"!x y. (f:real^3->real^3) x = f y <=> x = y") ASSUME_TAC THENL
-     [ASM_MESON_TAC [PRESERVES_NORM_INJECTIVE], ALL_TAC] THEN
+     [ASM_SMT_TAC [PRESERVES_NORM_INJECTIVE], ALL_TAC] THEN
     ASM_REWRITE_TAC [] THEN
     REWRITE_TAC [← SET_RULE (← q r"{f x,f y,f z} = IMAGE f {x,y,z}")] THEN
     ASM_SIMP_TAC [COLLINEAR_LINEAR_IMAGE_EQ])
@@ -4151,23 +4143,13 @@ def setupFYK [HolBase] (D : FlyspeckDeps) (BFYA : FYA) (BFYB : FYB) (BFYC : FYC)
           ~collinear {v,w,v1} /\ ~collinear {v,w,v2}
           ==> azim v w v1 v2 = if azim v w v1 v2 < pi then dihV v w v1 v2
                                else &2 * pi - dihV v w v1 v2"
-   (REPEAT STRIP_TAC THEN COND_CASES_TAC THEN
-    RULE_ASSUM_TAC (REWRITE_RULE [REAL_NOT_LT]) THEN
-    ASM_SIMP_TAC [AZIM_DIHV_SAME, AZIM_DIHV_COMPL])
+   (SMT_TAC [AZIM_DIHV_COMPL, AZIM_DIHV_SAME, REAL_NOT_LT])
 
   let AZIM_DIHV_EQ_0 ← prove
    r"!v0 v1 w1 w2.
           ~collinear {v0,v1,w1} /\ ~collinear {v0,v1,w2}
           ==> (azim v0 v1 w1 w2 = &0 <=> dihV v0 v1 w1 w2 = &0)"
-   (REPEAT STRIP_TAC THEN
-    W (MP_TAC o PART_MATCH (lhs o rand) AZIM_DIVH o lhs o lhs o snd) THEN
-    ASM_REWRITE_TAC [] THEN COND_CASES_TAC THEN ASM_SIMP_TAC [] THEN
-    ONCE_REWRITE_TAC [← REAL_ARITH (← q r"a:real = p - b <=> b = p - a")] THEN
-    DISCH_THEN SUBST1_TAC THEN
-    REWRITE_TAC [← REAL_ARITH (← q r"&2 * p - (&2 * p - a) = &0 <=> a = &0")] THEN
-    MATCH_MP_TAC (← REAL_ARITH
-     (← q r"a < &2 * pi /\ ~(a < pi) ==> (a = &0 <=> &2 * pi - a = &0)")) THEN
-    ASM_REWRITE_TAC [azim])
+   (SMT_TAC [AZIM_DIVH, azim])
 
   let AZIM_DIHV_EQ_PI ← prove
    r"!v0 v1 w1 w2.
@@ -4217,9 +4199,7 @@ def setupFYK [HolBase] (D : FlyspeckDeps) (BFYA : FYA) (BFYB : FYB) (BFYC : FYC)
   let DIHV_SYM ← prove
    r"!v0 v1 v2 v3:real^N.
           dihV v0 v1 v3 v2 = dihV v0 v1 v2 v3"
-   (REPEAT GEN_TAC THEN REWRITE_TAC [DIHV] THEN
-    CONV_TAC (TOP_DEPTH_CONV let_CONV) THEN
-    REWRITE_TAC [DOT_SYM, ANGLE_SYM])
+   (SMT_TAC [ANGLE_SYM, DIHV])
 
   let DIHV_NEG ← prove
    r"!v0 v1 v2 v3. dihV (--v0) (--v1) (--v2) (--v3) = dihV v0 v1 v2 v3"
@@ -4262,10 +4242,7 @@ def setupFYK [HolBase] (D : FlyspeckDeps) (BFYA : FYA) (BFYB : FYB) (BFYC : FYC)
           ~collinear{u,e,v} /\ ~collinear{u,e,w} /\
           azim u e v w <= pi
           ==> azim u e v w = arcV u v w"
-   (REPEAT GEN_TAC THEN ASM_CASES_TAC (← q r"u:real^3 = e") THENL
-     [ASM_REWRITE_TAC [INSERT_AC, COLLINEAR_2], ALL_TAC] THEN
-    STRIP_TAC THEN ASM_SIMP_TAC [← GSYM DIHV_ARCV] THEN
-    MATCH_MP_TAC AZIM_DIHV_SAME_STRONG THEN ASM_REWRITE_TAC [])
+   (SMT_TAC [AZIM_DIHV_SAME_STRONG, COLLINEAR_2, DIHV_ARCV, INSERT_AC])
 
   let COLLINEAR_AZIM_0_OR_PI ← prove
    r"!u e v w. collinear {u,v,w} ==> azim u e v w = &0 \/ azim u e v w = pi"
@@ -4911,7 +4888,7 @@ def setupFYM [HolBase] (D : FlyspeckDeps) (BFYA : FYA) (BFYG : FYG) (BFYI : FYI)
     X_GEN_TAC (← q r"y:real^3") THEN REWRITE_TAC [wedge, IN_ELIM_THM] THEN
     BINOP_TAC THEN ASM_SIMP_TAC [AZIM_LINEAR_IMAGE] THEN
     SUBST1_TAC (← SET_RULE (← q r"{f v,f w,f y} = IMAGE (f:real^3->real^3) {v,w,y}")) THEN
-    ASM_MESON_TAC [COLLINEAR_LINEAR_IMAGE_EQ, PRESERVES_NORM_INJECTIVE])
+    ASM_SMT_TAC [COLLINEAR_LINEAR_IMAGE_EQ, PRESERVES_NORM_INJECTIVE])
 
   add_linear_invariants [WEDGE_LINEAR_IMAGE]
 
@@ -5274,7 +5251,7 @@ def setupFYN [HolBase] (D : FlyspeckDeps) (BFYA : FYA) (BFYC : FYC) (BFYE : FYE)
     REWRITE_TAC [IN_UNION] THEN
     REWRITE_TAC [SIMPLE_IMAGE, IMAGE_CLAUSES, UNIONS_1] THEN
     REWRITE_TAC [← SET_RULE (← q r"{a} DELETE a = {}"), AFF_GE_EQ_AFFINE_HULL] THEN
-    ASM_MESON_TAC [COLLINEAR_3_AFFINE_HULL])
+    ASM_SMT_TAC [COLLINEAR_3_AFFINE_HULL])
 
   let WEDGE_LUNE ← prove
    r"!v0 v1 w1 w2.
@@ -8885,8 +8862,7 @@ def setupFYX [HolBase] (D : FlyspeckDeps) : ExceptT String IO FYX := do
         f face_of P /\ ~(f = P) /\ f' face_of P /\ ~(f' = P) /\
         p IN f /\ q IN f' /\ s > &0 /\ t > &0 /\ s % p = t % q
         ==> s = t"
-   (MESON_TAC [POLYHEDRON_COLLINEAR_FACES_STRONG,
-              INTERIOR_SUBSET_RELATIVE_INTERIOR, SUBSET])
+   (SMT_TAC [INTERIOR_SUBSET_RELATIVE_INTERIOR, POLYHEDRON_COLLINEAR_FACES_STRONG])
 
   let vertices ← new_definition
    r"vertices s = {x:real^N | x extreme_point_of s}"
@@ -8918,14 +8894,14 @@ def setupFYX [HolBase] (D : FlyspeckDeps) : ExceptT String IO FYX := do
       REWRITE_TAC [IN_IMAGE] THEN ONCE_REWRITE_TAC [CONJ_SYM] THEN
       REWRITE_TAC [EXISTS_IN_GSPEC] THEN
       SUBGOAL_THEN (← q r"?v w. x = (f:real^M->real^N) v /\ y = f w") MP_TAC THENL
-       [ASM_MESON_TAC [ENDS_IN_SEGMENT, EDGE_OF_IMP_SUBSET, SUBSET, IN_IMAGE],
+       [ASM_SMT_TAC [ENDS_IN_SEGMENT, EDGE_OF_IMP_SUBSET, SUBSET, IN_IMAGE],
         REPEAT (MATCH_MP_TAC MONO_EXISTS THEN GEN_TAC) THEN
         DISCH_THEN (CONJUNCTS_THEN SUBST_ALL_TAC)],
       MAP_EVERY X_GEN_TAC [← q r"v:real^M", ← q r"w:real^M"] THEN DISCH_TAC THEN
       REWRITE_TAC [IN_ELIM_THM] THEN
       MAP_EVERY EXISTS_TAC [← q r"(f:real^M->real^N) v", ← q r"(f:real^M->real^N) w"]] THEN
     REWRITE_TAC [IMAGE_CLAUSES] THEN
-    ASM_MESON_TAC [EDGE_OF_LINEAR_IMAGE, CLOSED_SEGMENT_LINEAR_IMAGE])
+    ASM_SMT_TAC [EDGE_OF_LINEAR_IMAGE, CLOSED_SEGMENT_LINEAR_IMAGE])
 
   add_translation_invariants [VERTICES_TRANSLATION, EDGES_TRANSLATION]
   add_linear_invariants [VERTICES_LINEAR_IMAGE, EDGES_LINEAR_IMAGE]

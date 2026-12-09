@@ -215,8 +215,8 @@ structure Lemmas where
 @[nospecialize]
 def setupLemmas [HolBase] (D : MiscDeps) : ExceptT String IO Lemmas := do
   -- @@SCOPE BEGIN
-  let { ASM_MESON_TAC, ASM_METIS_TAC, ASM_REAL_ARITH_TAC, HAS_SIZE_CONV, MESON,
-        MESON_TAC, METIS_TAC, REAL_ARITH, REAL_ARITH_TAC, REAL_FIELD,
+  let { ASM_MESON_TAC, ASM_REAL_ARITH_TAC, HAS_SIZE_CONV, MESON,
+        MESON_TAC, REAL_ARITH, REAL_ARITH_TAC, REAL_FIELD,
         REAL_RAT_REDUCE_CONV, REAL_RING, SET_RULE, SET_TAC, .. } := D
   let { ARITH, ARITH_EQ, COMPL_COMPL, CONJ_SYM, CONTRAPOS_THM, DE_MORGAN_THM,
         EQ_IMP, EXISTS_IN_IMAGE, EXTENSION, FINITE_IMAGE, FINITE_INDUCT_STRONG,
@@ -302,25 +302,25 @@ def setupLemmas [HolBase] (D : MiscDeps) : ExceptT String IO Lemmas := do
    r"!f:(A->num) s. FINITE(s) ==> ?a. !x. x IN s ==> f(x) <= a"
    (GEN_TAC THEN MATCH_MP_TAC FINITE_INDUCT_STRONG THEN
     REWRITE_TAC [IN_INSERT, NOT_IN_EMPTY] THEN
-    METIS_TAC [LE_CASES, LE_REFL, LE_TRANS])
+    SMT_TAC [LE_CASES, LE_REFL, LE_TRANS])
 
   let UPPER_BOUND_FINITE_SET_REAL ← prove
    r"!f:(A->real) s. FINITE(s) ==> ?a. !x. x IN s ==> f(x) <= a"
    (GEN_TAC THEN MATCH_MP_TAC FINITE_INDUCT_STRONG THEN
     REWRITE_TAC [IN_INSERT, NOT_IN_EMPTY] THEN
-    METIS_TAC [REAL_LE_TOTAL, REAL_LE_REFL, REAL_LE_TRANS])
+    SMT_TAC [REAL_LE_TOTAL, REAL_LE_REFL, REAL_LE_TRANS])
 
   let LOWER_BOUND_FINITE_SET ← prove
    r"!f:(A->num) s. FINITE(s) ==> ?a. !x. x IN s ==> a <= f(x)"
    (GEN_TAC THEN MATCH_MP_TAC FINITE_INDUCT_STRONG THEN
     REWRITE_TAC [IN_INSERT, NOT_IN_EMPTY] THEN
-    METIS_TAC [LE_CASES, LE_REFL, LE_TRANS])
+    SMT_TAC [LE_CASES, LE_REFL, LE_TRANS])
 
   let LOWER_BOUND_FINITE_SET_REAL ← prove
    r"!f:(A->real) s. FINITE(s) ==> ?a. !x. x IN s ==> a <= f(x)"
    (GEN_TAC THEN MATCH_MP_TAC FINITE_INDUCT_STRONG THEN
     REWRITE_TAC [IN_INSERT, NOT_IN_EMPTY] THEN
-    METIS_TAC [REAL_LE_TOTAL, REAL_LE_REFL, REAL_LE_TRANS])
+    SMT_TAC [REAL_LE_TOTAL, REAL_LE_REFL, REAL_LE_TRANS])
 
   let REAL_CONVEX_SUM_BOUND_LE ← prove
    r"!s d a b x:A->real.
@@ -506,7 +506,7 @@ def setupLemmas [HolBase] (D : MiscDeps) : ExceptT String IO Lemmas := do
         (a = &0 /\ b = &0 /\ c = &0 /\ d = &0 ==> u = &0 /\ v = &0)"
    (REPEAT GEN_TAC THEN EQ_TAC THENL [CONV_TAC (fun t => REAL_RING t), ALL_TAC] THEN
     ASM_CASES_TAC (← q r"u = &0 /\ v = &0") THEN ASM_REWRITE_TAC [] THENL
-     [ASM_METIS_TAC [REAL_MUL_RZERO, REAL_ADD_LID], ALL_TAC] THEN
+     [ASM_SMT_TAC [REAL_MUL_RZERO, REAL_ADD_LID], ALL_TAC] THEN
     REWRITE_TAC [DE_MORGAN_THM] THEN STRIP_TAC THENL
      [ALL_TAC,
       ONCE_REWRITE_TAC [REAL_ADD_SYM] THEN ONCE_REWRITE_TAC [SWAP_EXISTS_THM],
@@ -573,7 +573,7 @@ def setupRealInterval [HolBase] (D : MiscDeps) (BLemmas : Lemmas) :
         IMP_IMP, .. } := D.core1
   let { IN_DIFF, IN_ELIM_THM, IN_IMAGE, IN_INSERT, IN_INTER, IN_SING, IN_UNION,
         IN_UNIV, NOT_EXISTS_THM, NOT_IN_EMPTY, REAL_LE_REFL, REAL_LE_TOTAL,
-        REAL_LE_TRANS, .. } := D.core2
+        .. } := D.core2
   let { REAL_NOT_LE, REAL_NOT_LT, REAL_POS, REAL_SHRINK_GALOIS,
         REAL_SHRINK_GROW, REAL_SHRINK_LE, REAL_SHRINK_RANGE,
         RIGHT_FORALL_IMP_THM, RIGHT_IMP_FORALL_THM, SUBSET, UNWIND_THM1, .. } := D.core3
@@ -591,9 +591,7 @@ def setupRealInterval [HolBase] (D : MiscDeps) (BLemmas : Lemmas) :
   let IS_REALINTERVAL_UNION ← prove
    r"!s t. is_realinterval s /\ is_realinterval t /\ ~(s INTER t = {})
          ==> is_realinterval(s UNION t)"
-   (REWRITE_TAC [is_realinterval, IN_UNION, IN_INTER,
-                 NOT_IN_EMPTY, EXTENSION] THEN
-    MESON_TAC [REAL_LE_TRANS, REAL_LE_TOTAL])
+   (SMT_TAC [REAL_LE_TOTAL, is_realinterval])
 
   let IS_REALINTERVAL_UNIV ← prove
    r"is_realinterval (:real)"
@@ -1423,7 +1421,7 @@ def setupSubseq [HolBase] (D : MiscDeps) : ExceptT String IO Subseq := do
       TRY (CONJ_TAC THENL [GEN_TAC, DISJ1_TAC THEN GEN_TAC]) THEN
       INDUCT_TAC THEN ASM_REWRITE_TAC [LT, LE] THEN
       TRY STRIP_TAC THEN ASM_REWRITE_TAC [] THEN
-      ASM_MESON_TAC [REAL_LT_REFL, LT_LE, LTE_TRANS, REAL_LE_REFL,
+      ASM_SMT_TAC [REAL_LT_REFL, LT_LE, LTE_TRANS, REAL_LE_REFL,
                      REAL_LT_LE, REAL_LE_TRANS, LT]])
 
   let CONVERGENT_BOUNDED_INCREASING ← prove
@@ -1478,16 +1476,16 @@ def setupDiagonal [HolBase] (D : MiscDeps) (BSubseq : Subseq) :
     ExceptT String IO Diagonal := do
   -- @@SCOPE BEGIN
   let { ASM_MESON_TAC, ASM_REAL_ARITH_TAC, INDUCT_TAC, MESON, MESON_TAC,
-        METIS_TAC, REAL_ARITH, REAL_ARITH_TAC, SET_RULE, CNF_CONV, NNFC_CONV,
+        REAL_ARITH, REAL_ARITH_TAC, SET_RULE, CNF_CONV, NNFC_CONV,
         prove_recursive_functions_exist, .. } := D
   let { ADD_CLAUSES, AND_FORALL_THM, CONJ_ASSOC, CONTRAPOS_THM, DE_MORGAN_THM,
         ETA_AX, EXISTS_PAIR_THM, FORALL_AND_THM, FORALL_UNWIND_THM2, IMP_CONJ,
         IN, IN_CROSS, .. } := D.core1
   let { IN_IMAGE, IN_UNION, IN_UNIV, LEFT_IMP_EXISTS_THM, LET_TRANS, LE_EXISTS,
         LE_LT, LE_REFL, LE_TRANS, LT_IMP_LE, MONO_AND, MONO_EXISTS,
-        NOT_FORALL_THM, NOT_IMP, OR_EXISTS_THM, REAL_LET_ANTISYM, REAL_LE_LT,
-        REAL_LT_ANTISYM, REAL_LT_IMP_LE, REAL_LT_LE, REAL_LT_REFL, .. } := D.core2
-  let { REAL_LT_TOTAL, REAL_NOT_LE, REAL_OF_NUM_EQ, SKOLEM_THM, SUBSET,
+        NOT_FORALL_THM, NOT_IMP, OR_EXISTS_THM, REAL_LET_ANTISYM,
+        REAL_LT_IMP_LE, REAL_LT_LE, REAL_LT_REFL, .. } := D.core2
+  let { REAL_NOT_LE, REAL_OF_NUM_EQ, SKOLEM_THM, SUBSET,
         SWAP_FORALL_THM, le_c, num_INDUCTION, num_RECURSION, o_ASSOC,
         o_THM, .. } := D.core3
   let { CARD_LE_ANTISYM, COUNTABLE_ALT, COUNTABLE_CART, COUNTABLE_CROSS,
@@ -1501,14 +1499,14 @@ def setupDiagonal [HolBase] (D : MiscDeps) (BSubseq : Subseq) :
         (!x y. P x /\ P y /\ x < y ==> f x < f y) <=>
         (!x y. P x /\ P y /\ x <= y ==> f x <= f y) /\
         (!x y. P x /\ P y /\ f x = f y ==> x = y)"
-   (METIS_TAC [REAL_LT_TOTAL, REAL_LE_LT, REAL_LT_ANTISYM])
+   (SMT_TAC [])
 
   let STRICTLY_DECREASING_ALT ← prove
    r"!P f:real->real.
         (!x y. P x /\ P y /\ x < y ==> f y < f x) <=>
         (!x y. P x /\ P y /\ x <= y ==> f y <= f x) /\
         (!x y. P x /\ P y /\ f x = f y ==> x = y)"
-   (METIS_TAC [REAL_LT_TOTAL, REAL_LE_LT, REAL_LT_ANTISYM])
+   (SMT_TAC [])
 
   let REAL_NON_MONOTONE ← prove
    r"!P f:real->real.
@@ -2358,7 +2356,7 @@ def setupReduction [HolBase] (D : MiscDeps) : ExceptT String IO Reduction := do
       MP_TAC THENL
        [REWRITE_TAC [← ARITH_RULE (← q r"m < n \/ n < m <=> ~(m:num = n)")] THEN
         DISCH_THEN (MP_TAC o AP_TERM (← q r"q:num->num#num")) THEN
-        ASM_REWRITE_TAC [PAIR_EQ] THEN ASM SET_TAC [],
+        ASM_REWRITE_TAC [PAIR_EQ] THEN ASM_SMT_TAC [],
         REWRITE_TAC [EXTENSION, IN_DIFF, IN_INTER, UNIONS_GSPEC] THEN
         SET_TAC []],
        GEN_REWRITE_TAC id [EXTENSION] THEN X_GEN_TAC (← q r"x:A") THEN
@@ -2525,7 +2523,7 @@ def setupBackAndForth [HolBase] (D : MiscDeps) : ExceptT String IO BackAndForth 
         REPEAT (POP_ASSUM MP_TAC) THEN
         REWRITE_TAC [IN_IMAGE, EXISTS_PAIR_THM, UNWIND_THM1, RIGHT_EXISTS_AND_THM,
                      SUBSET, FORALL_PAIR_THM, IN_CROSS] THEN
-        SET_TAC []]])
+        SMT_TAC []]])
 
   let BACK_AND_FORTH ← prove
    r"!R s:A->bool t:B->bool.
@@ -2563,12 +2561,12 @@ def setupBackAndForth [HolBase] (D : MiscDeps) : ExceptT String IO BackAndForth 
       ASSUME_TAC THENL
        [EXPAND_TAC "f" THEN REWRITE_TAC [] THEN ASM_MESON_TAC [], ALL_TAC] THEN
       CONJ_TAC THENL
-       [REWRITE_TAC [EXTENSION, IN_IMAGE] THEN ASM_MESON_TAC [], ALL_TAC] THEN
+       [REWRITE_TAC [EXTENSION, IN_IMAGE] THEN ASM_SMT_TAC [], ALL_TAC] THEN
       CONJ_TAC THENL [ASM_MESON_TAC [], ALL_TAC] THEN
       MAP_EVERY X_GEN_TAC [← q r"x:A", ← q r"y:A"] THEN STRIP_TAC THEN
       FIRST_X_ASSUM (MP_TAC o
         SPECL [← q r"x:A", ← q r"(f:A->B) x", ← q r"y:A", ← q r"(f:A->B) y"]) THEN
-      ASM_CASES_TAC (← q r"x:A = y") THEN ASM_MESON_TAC []] THEN
+      ASM_CASES_TAC (← q r"x:A = y") THEN ASM_SMT_TAC []] THEN
     X_GEN_TAC (← q r"r:A#B->bool") THEN REWRITE_TAC [SUBSET, pairwise] THEN
     REWRITE_TAC [FORALL_PAIR_THM, PAIR_EQ, LEFT_IMP_EXISTS_THM, IN_CROSS] THEN
     STRIP_TAC THEN
@@ -2589,16 +2587,16 @@ def setupBackAndForth [HolBase] (D : MiscDeps) : ExceptT String IO BackAndForth 
     STRIP_ASSUME_TAC THENL
      [MAP_EVERY EXPAND_TAC ["s'", "t'"] THEN
       REWRITE_TAC [SUBSET, FORALL_PAIR_THM, FORALL_IN_IMAGE] THEN
-      ASM_MESON_TAC [],
+      ASM_SMT_TAC [],
       ALL_TAC] THEN
     SUBGOAL_THEN (← q r"IMAGE (f:A->B) s' = t'") ASSUME_TAC THENL
      [MAP_EVERY EXPAND_TAC ["s'", "t'"] THEN REWRITE_TAC [← GSYM IMAGE_o] THEN
       MATCH_MP_TAC IMAGE_EQ THEN
-      REWRITE_TAC [FORALL_PAIR_THM, o_THM] THEN ASM_MESON_TAC [],
+      REWRITE_TAC [FORALL_PAIR_THM, o_THM] THEN ASM_SMT_TAC [],
       ASM_REWRITE_TAC []] THEN
     ANTS_TAC THENL
      [REPLICATE_TAC 2
-        (CONJ_TAC THENL [ASM_MESON_TAC [FINITE_IMAGE], ALL_TAC]) THEN
+        (CONJ_TAC THENL [ASM_SMT_TAC [FINITE_IMAGE], ALL_TAC]) THEN
       CONJ_TAC THEN MAP_EVERY X_GEN_TAC [← q r"x:A", ← q r"y:A"] THEN
       ASM_CASES_TAC (← q r"x:A = y") THEN ASM_REWRITE_TAC [] THEN ASM SET_TAC [],
       ALL_TAC] THEN
@@ -2607,13 +2605,13 @@ def setupBackAndForth [HolBase] (D : MiscDeps) : ExceptT String IO BackAndForth 
       ASM_CASES_TAC (← q r"(x:A) IN s") THEN ASM_REWRITE_TAC [IN_DIFF] THEN
       ASM_CASES_TAC (← q r"(x:A) IN s'") THEN ASM_REWRITE_TAC [] THENL
        [EXISTS_TAC (← q r"(f:A->B) x") THEN ASM SET_TAC [], ALL_TAC] THEN
-      MATCH_MP_TAC MONO_EXISTS THEN ASM SET_TAC [],
+      MATCH_MP_TAC MONO_EXISTS THEN ASM_SMT_TAC [],
       X_GEN_TAC (← q r"y:B") THEN
       ASM_CASES_TAC (← q r"(y:B) IN t") THEN ASM_REWRITE_TAC [IN_DIFF] THEN
       ASM_CASES_TAC (← q r"(y:B) IN t'") THEN ASM_REWRITE_TAC [] THENL
        [SUBGOAL_THEN (← q r"?x:A. x IN s' /\ (f:A->B) x = y") STRIP_ASSUME_TAC THENL
-         [ASM SET_TAC [], EXISTS_TAC (← q r"x:A") THEN ASM SET_TAC []],
-        MATCH_MP_TAC MONO_EXISTS THEN ASM SET_TAC []]])
+         [ASM SET_TAC [], EXISTS_TAC (← q r"x:A") THEN ASM_SMT_TAC []],
+        MATCH_MP_TAC MONO_EXISTS THEN ASM_SMT_TAC []]])
 
   let BACK_AND_FORTH_2 ← prove
    r"!R s:A->bool t:B->bool.
@@ -2673,7 +2671,7 @@ structure Dyadic where
 @[nospecialize]
 def setupDyadic [HolBase] (D : MiscDeps) : ExceptT String IO Dyadic := do
   -- @@SCOPE BEGIN
-  let { ARITH_RULE, ASM_ARITH_TAC, ASM_MESON_TAC, INDUCT_TAC, MESON, MESON_TAC,
+  let { ARITH_RULE, ASM_ARITH_TAC, INDUCT_TAC, MESON, MESON_TAC,
         REAL_ARITH, REAL_FIELD, NUM_REDUCE_CONV, SELECT_CONV, .. } := D
   let { ADD1, ADD_CLAUSES, ADD_SUB, ADD_SUB2, ARITH_EQ, ARITH_EVEN, EQ_SYM_EQ,
         EVEN_ADD, EVEN_EXISTS, EVEN_MULT, EVEN_OR_ODD, EXP, EXP_ADD,
@@ -2795,7 +2793,7 @@ def setupDyadic [HolBase] (D : MiscDeps) : ExceptT String IO Dyadic := do
       FIRST_X_ASSUM MATCH_MP_TAC THEN EXISTS_TAC (← q r"(g:num->num->A) n b") THEN
       ASM_REWRITE_TAC [] THEN FIRST_X_ASSUM MATCH_MP_TAC THEN
       ASM_ARITH_TAC,
-      ASM_CASES_TAC (← q r"a + 1 = b") THENL [ASM_MESON_TAC [], ALL_TAC] THEN
+      ASM_CASES_TAC (← q r"a + 1 = b") THENL [ASM_SMT_TAC [], ALL_TAC] THEN
       FIRST_ASSUM MATCH_MP_TAC THEN EXISTS_TAC (← q r"(g:num->num->A) n (a + 1)") THEN
       ASM_REWRITE_TAC [] THEN
       FIRST_ASSUM MATCH_MP_TAC THEN EXISTS_TAC (← q r"(g:num->num->A) n b")] THEN
@@ -2898,7 +2896,7 @@ def setupSuslin [HolBase] (D : MiscDeps) : ExceptT String IO Suslin := do
       AP_TERM_TAC THEN REWRITE_TAC [LIST_EQ] THEN
       SIMP_TAC [LENGTH_LIST_OF_SEQ, EL_LIST_OF_SEQ] THEN
       X_GEN_TAC (← q r"q:num") THEN DISCH_TAC THEN
-      ASM_MESON_TAC [EL_LIST_OF_SEQ, LT_TRANS, LTE_TRANS],
+      ASM_SMT_TAC [EL_LIST_OF_SEQ, LT_TRANS, LTE_TRANS],
       REWRITE_TAC [suslin_operation] THEN AP_TERM_TAC THEN
       ONCE_REWRITE_TAC [SIMPLE_IMAGE] THEN MATCH_MP_TAC (← SET_RULE (← q
        r"(!x. f x = g x) ==> IMAGE f UNIV = IMAGE g UNIV")) THEN
@@ -3048,7 +3046,7 @@ def setupSuslin2 [HolBase] (D : MiscDeps) (BLemmas : Lemmas) (BSuslin : Suslin) 
           REPEAT DISCH_TAC THEN FIRST_X_ASSUM (fun th => tactic_of do
             pure (MP_TAC (← SPECL [← q r"a:num", ← q r"b:num"] th) THEN
                   MP_TAC (← SPECL [← q r"c:num", ← q r"d:num"] th))) THEN
-          ASM_REWRITE_TAC [← GSYM PAIR_EQ] THEN ASM_MESON_TAC [],
+          ASM_REWRITE_TAC [← GSYM PAIR_EQ] THEN ASM_SMT_TAC [],
           ALL_TAC] THEN
         EXISTS_TAC (← q r"\(a,b). if (a,b) = (0,0) then 1
                           else if (a,b) = (0,1) then 2 else q(a,b)") THEN
@@ -3056,7 +3054,7 @@ def setupSuslin2 [HolBase] (D : MiscDeps) (BLemmas : Lemmas) (BSuslin : Suslin) 
         CONV_TAC NUM_REDUCE_CONV THEN
         CONJ_TAC THEN REPEAT GEN_TAC THEN
         REPEAT (COND_CASES_TAC THEN ASM_REWRITE_TAC []) THEN
-        CONV_TAC NUM_REDUCE_CONV THEN ASM_MESON_TAC []],
+        CONV_TAC NUM_REDUCE_CONV THEN ASM_SMT_TAC []],
       ALL_TAC] THEN
     ABBREV_TAC (← q r"J = \(k,m). {(i,0) | i < k} UNION {(i,k) | i < m}") THEN
     SUBGOAL_THEN
@@ -3108,7 +3106,7 @@ def setupSuslin2 [HolBase] (D : MiscDeps) (BLemmas : Lemmas) (BSuslin : Suslin) 
           REWRITE_TAC [← ARITH_RULE (← q r"2 < n <=> 3 <= n")] THEN STRIP_TAC] THEN
         EXISTS_TAC (← q r"(t:num->num) o (p':num#num->num)") THEN
         ASM_REWRITE_TAC [o_THM, IN_ELIM_THM] THEN
-        CONJ_TAC THENL [ASM SET_TAC [], ALL_TAC] THEN
+        CONJ_TAC THENL [ASM_SMT_TAC [], ALL_TAC] THEN
         SUBGOAL_THEN
          (← q r"((:num) DELETE 0) CROSS ((:num) DELETE 0) =
         IMAGE p (:num)")
@@ -3231,7 +3229,7 @@ def setupSuslin2 [HolBase] (D : MiscDeps) (BLemmas : Lemmas) (BSuslin : Suslin) 
      [SUBSET, IN_ELIM_THM, FORALL_IN_IMAGE, RIGHT_IMP_FORALL_THM, IMP_IMP]) THEN
     FIRST_X_ASSUM MATCH_MP_TAC THEN ASM_REWRITE_TAC [] THEN
     EXPAND_TAC "J" THEN REWRITE_TAC [IN_UNION, IN_ELIM_PAIR_THM] THEN
-    ASM SET_TAC [])
+    ASM_SMT_TAC [])
 
   let SUSLIN_INTERS ← prove
    r"!C f:(A->bool)->bool.

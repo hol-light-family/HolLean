@@ -323,16 +323,12 @@ def setupPOA [HolBase] (D : PolytopeDeps) : ExceptT String IO POA := do
    r"!f s t.
         f face_of s /\ convex t
         ==> (f INTER t) face_of (s INTER t)"
-   (REPEAT GEN_TAC THEN REWRITE_TAC [face_of, IN_INTER] THEN STRIP_TAC THEN
-    REPEAT CONJ_TAC THENL
-     [ASM SET_TAC [],
-      ASM_MESON_TAC [CONVEX_INTER],
-      ASM_MESON_TAC []])
+   (SMT_TAC [CONVEX_INTER, face_of])
 
   let FACE_OF_INTER ← prove
    r"!s t1 t2. t1 face_of s /\ t2 face_of s
              ==> (t1 INTER t2) face_of s"
-   (SIMP_TAC [face_of, CONVEX_INTER] THEN SET_TAC [])
+   (SMT_TAC [CONVEX_INTER, face_of])
 
   let FACE_OF_INTERS ← prove
    r"!P s. ~(P = {}) /\ (!t. t IN P ==> t face_of s)
@@ -401,7 +397,7 @@ def setupPOA [HolBase] (D : PolytopeDeps) : ExceptT String IO POA := do
        (← q r"!a b x:real^N. a IN s /\ b IN s /\ x IN t /\ x IN segment(a,b) /\
                        (a IN affine hull t ==> b IN affine hull t)
                        ==> a IN t /\ b IN t")
-       (fun th => MESON_TAC [th, SEGMENT_SYM]) THEN
+       (fun th => SMT_TAC [th, SEGMENT_SYM]) THEN
       REPEAT GEN_TAC THEN ASM_CASES_TAC (← q r"(a:real^N) IN affine hull t") THEN
       ASM_REWRITE_TAC [] THENL [ASM SET_TAC [], STRIP_TAC] THEN
       ASM_CASES_TAC (← q r"a:real^N = b") THENL
@@ -428,7 +424,7 @@ def setupPOA [HolBase] (D : PolytopeDeps) : ExceptT String IO POA := do
         DISCH_THEN (MP_TAC o SPECL [← q r"a:real^N", ← q r"b:real^N"]) THEN
         ASM_REWRITE_TAC [SUBSET, IN_DIFF] THEN
         DISCH_THEN (MP_TAC o SPEC (← q r"x:real^N")) THEN
-        ASM_MESON_TAC [segment, IN_DIFF]]])
+        ASM_SMT_TAC [segment, IN_DIFF]]])
 
   let FACE_OF_INTER_SUPPORTING_HYPERPLANE_LE_STRONG ← prove
    r"!s a:real^N b.
@@ -767,7 +763,7 @@ def setupPOB [HolBase] (D : PolytopeDeps) (BPOA : POA) : ExceptT String IO POB :
         ALL_TAC] THEN
       ASM_CASES_TAC (← q r"sum (s DIFF f:real^N->bool) c = &0") THENL
        [SUBGOAL_THEN (← q r"!x:real^N. x IN (s DIFF f) ==> c x = &0") MP_TAC THENL
-         [MATCH_MP_TAC SUM_POS_EQ_0 THEN ASM_MESON_TAC [FINITE_DIFF, IN_DIFF],
+         [MATCH_MP_TAC SUM_POS_EQ_0 THEN ASM_SMT_TAC [FINITE_DIFF, IN_DIFF],
           ALL_TAC] THEN
         EXPAND_TAC "c" THEN
         ASM_SIMP_TAC [IN_DIFF, REAL_LE_MUL, REAL_LT_IMP_LE, REAL_SUB_LT,
@@ -798,7 +794,7 @@ def setupPOB [HolBase] (D : PolytopeDeps) (BPOA : POA) : ExceptT String IO POB :
           ASM_SIMP_TAC [VSUM_ADD, ← GSYM VECTOR_MUL_ASSOC, VSUM_LMUL] THEN
           REWRITE_TAC [VECTOR_SUB_RZERO]] THEN
         SUBGOAL_THEN (← q r"sum(s DIFF f) c = sum s c - sum f (c:real^N->real)")
-        MP_TAC THENL [ASM_MESON_TAC [SUM_DIFF], ALL_TAC] THEN ASM_REWRITE_TAC [] THEN
+        MP_TAC THENL [ASM_SMT_TAC [SUM_DIFF], ALL_TAC] THEN ASM_REWRITE_TAC [] THEN
         SUBGOAL_THEN (← q r"sum s (c:real^N->real) = &1") SUBST1_TAC THENL
          [EXPAND_TAC "c" THEN REWRITE_TAC [VECTOR_ADD_RDISTRIB] THEN
           ASM_SIMP_TAC [SUM_ADD, ← GSYM REAL_MUL_ASSOC, SUM_LMUL] THEN
@@ -806,7 +802,7 @@ def setupPOB [HolBase] (D : PolytopeDeps) (BPOA : POA) : ExceptT String IO POB :
           ALL_TAC] THEN
         REWRITE_TAC [← REAL_ARITH (← q r"&1 = &1 - x <=> x = &0")] THEN DISCH_TAC THEN
         MP_TAC (← ISPECL [← q r"c:real^N->real", ← q r"f:real^N->bool"] SUM_POS_EQ_0) THEN
-        ANTS_TAC THENL [ASM_MESON_TAC [FINITE_SUBSET, SUBSET], ALL_TAC] THEN
+        ANTS_TAC THENL [ASM_SMT_TAC [FINITE_SUBSET, SUBSET], ALL_TAC] THEN
         SIMP_TAC [VECTOR_MUL_LZERO, VSUM_0],
         ALL_TAC] THEN
       FIRST_X_ASSUM (MP_TAC o GEN_REWRITE_RULE I [IN_DISJOINT]) THEN
@@ -830,7 +826,7 @@ def setupPOB [HolBase] (D : PolytopeDeps) (BPOA : POA) : ExceptT String IO POB :
        [REWRITE_TAC [AFFINE_AFFINE_HULL],
         ASM_REWRITE_TAC [],
         ASM_REWRITE_TAC [],
-        ASM_MESON_TAC [CONVEX_HULL_SUBSET_AFFINE_HULL, SUBSET],
+        ASM_SMT_TAC [CONVEX_HULL_SUBSET_AFFINE_HULL, SUBSET],
         ALL_TAC] THEN
       ASM_SIMP_TAC [← GSYM VSUM_LMUL, AFFINE_HULL_FINITE, IN_ELIM_THM] THEN
       EXISTS_TAC (← q r"(\x. inv(&1 - k) * c x):real^N->real") THEN
@@ -839,7 +835,7 @@ def setupPOB [HolBase] (D : PolytopeDeps) (BPOA : POA) : ExceptT String IO POB :
        (← q r"~(k = &1) /\ f = &1 - k ==> inv(&1 - k) * f = &1")) THEN
       ASM_REWRITE_TAC [] THEN
       SUBGOAL_THEN (← q r"sum(s DIFF f) c = sum s c - sum f (c:real^N->real)")
-      MP_TAC THENL [ASM_MESON_TAC [SUM_DIFF], ALL_TAC] THEN ASM_REWRITE_TAC [] THEN
+      MP_TAC THENL [ASM_SMT_TAC [SUM_DIFF], ALL_TAC] THEN ASM_REWRITE_TAC [] THEN
       SUBGOAL_THEN (← q r"sum s (c:real^N->real) = &1") SUBST1_TAC THENL
        [EXPAND_TAC "c" THEN REWRITE_TAC [VECTOR_ADD_RDISTRIB] THEN
         ASM_SIMP_TAC [SUM_ADD, ← GSYM REAL_MUL_ASSOC, SUM_LMUL],
@@ -913,7 +909,7 @@ def setupPOB [HolBase] (D : PolytopeDeps) (BPOA : POA) : ExceptT String IO POB :
       MATCH_MP_TAC MONO_EXISTS THEN X_GEN_TAC (← q r"f':(real^N->bool)->bool") THEN
       STRIP_TAC THEN ASM_REWRITE_TAC [] THEN
       SUBGOAL_THEN (← q r"f = (s:real^N->bool) INSERT (f DELETE s)") MP_TAC THENL
-       [ASM SET_TAC [],
+       [ASM_SMT_TAC [],
         DISCH_THEN (fun th => GEN_REWRITE_TAC (funpow 2 RAND_CONV) [th])] THEN
       REWRITE_TAC [INTERS_INSERT] THEN
       MATCH_MP_TAC (← SET_RULE (← q r"t SUBSET s ==> t = s INTER t")) THEN
@@ -1255,7 +1251,7 @@ def setupPOC [HolBase] (D : PolytopeDeps) (BPOA : POA) (BPOB : POB) : ExceptT St
      [← q r"a:real^M", ← q r"a':real^N", ← q r"b:real^M", ← q r"b':real^N"] THEN
     MAP_EVERY ASM_CASES_TAC [← q r"b:real^M = a", ← q r"b':real^N = a'"] THEN
     ASM_REWRITE_TAC [← VECTOR_ARITH (← q r"(&1 - u) % a + u % a:real^N = a")] THEN
-    ASM_MESON_TAC [])
+    ASM_SMT_TAC [])
 
   let FACE_OF_PCROSS_DECOMP ← prove
    r"!s:real^M->bool s':real^N->bool c.
@@ -1557,7 +1553,7 @@ def setupPOC [HolBase] (D : PolytopeDeps) (BPOA : POA) (BPOB : POB) : ExceptT St
     ASM_CASES_TAC (← q r"relative_interior f:real^N->bool = {}") THENL
      [REPEAT (EXISTS_TAC (← q r"{}:real^N->bool")) THEN REWRITE_TAC [EMPTY_FACE_OF] THEN
       MP_TAC (← ISPEC (← q r"f:real^N->bool") RELATIVE_INTERIOR_EQ_EMPTY) THEN
-      REWRITE_TAC [INTER_EMPTY] THEN ASM_MESON_TAC [face_of],
+      REWRITE_TAC [INTER_EMPTY] THEN ASM_SMT_TAC [face_of],
       ALL_TAC] THEN
     FIRST_X_ASSUM (MP_TAC o GEN_REWRITE_RULE I [← GSYM MEMBER_NOT_EMPTY]) THEN
     DISCH_THEN (X_CHOOSE_THEN (← q r"x:real^N") STRIP_ASSUME_TAC) THEN
@@ -1725,7 +1721,7 @@ def setupPOD [HolBase] (D : PolytopeDeps) (BPOA : POA) (BPOB : POB) : ExceptT St
       linear f /\ (!x y. f x = f y ==> x = y) /\ (!y. ?x. f x = y)
       ==> ((IMAGE f c) exposed_face_of (IMAGE f s) <=> c exposed_face_of s)"
    (REPEAT STRIP_TAC THEN REWRITE_TAC [exposed_face_of] THEN
-    BINOP_TAC THENL [ASM_MESON_TAC [FACE_OF_LINEAR_IMAGE], ALL_TAC] THEN
+    BINOP_TAC THENL [ASM_SMT_TAC [FACE_OF_LINEAR_IMAGE], ALL_TAC] THEN
     MP_TAC (← ISPEC (← q r"f:real^M->real^N") QUANTIFY_SURJECTION_THM) THEN
     ASM_REWRITE_TAC [] THEN
     DISCH_THEN (fun th => tactic_of do
@@ -2017,7 +2013,7 @@ def setupPOE [HolBase] (D : PolytopeDeps) (BPOA : POA) (BPOB : POB) (BPOC : POC)
   let { REAL_ENTIRE, REAL_EQ_NEG2, REAL_LE_ANTISYM, REAL_LE_DIV, REAL_LE_INV_EQ,
         REAL_LE_MUL, REAL_LE_NEG2, REAL_LE_REFL, REAL_LT_ADD, REAL_LT_IMP_LE,
         REAL_LT_IMP_NZ, REAL_LT_LE, REAL_LT_MUL, REAL_LT_REFL, .. } := D.cvx.core4
-  let { REAL_MUL_AC, REAL_MUL_LINV, REAL_SUB_0, REAL_SUB_LE, REAL_SUB_LT,
+  let { REAL_MUL_AC, REAL_MUL_LINV, REAL_SUB_LE, REAL_SUB_LT,
         RIGHT_AND_EXISTS_THM, RIGHT_FORALL_IMP_THM, SING_SUBSET, SUBSET, SUBSET_ANTISYM,
         SUBSET_DELETE, SUBSET_EMPTY, SUBSET_REFL, .. } := D.cvx.core5
   let { real_div, real_ge, SURJECTIVE_IMAGE_EQ, SWAP_EXISTS_THM, .. } := D.cvx.core6
@@ -2095,7 +2091,7 @@ def setupPOE [HolBase] (D : PolytopeDeps) (BPOA : POA) (BPOB : POB) (BPOC : POC)
   let FACE_OF_SING ← prove
    r"!x s. {x} face_of s <=> x extreme_point_of s"
    (SIMP_TAC [face_of, extreme_point_of, SING_SUBSET, CONVEX_SING, IN_SING] THEN
-    MESON_TAC [SEGMENT_REFL, NOT_IN_EMPTY])
+    SMT_TAC [SEGMENT_REFL, NOT_IN_EMPTY])
 
   let FACE_OF_AFF_DIM_0 ← prove
    r"!s f:real^N->bool.
@@ -2106,10 +2102,7 @@ def setupPOE [HolBase] (D : PolytopeDeps) (BPOA : POA) (BPOB : POB) (BPOC : POC)
    r"!s x:real^N.
         x extreme_point_of s /\ ~(s = {x})
         ==> ~(x IN relative_interior s)"
-   (REPEAT GEN_TAC THEN CONV_TAC (ONCE_DEPTH_CONV SYM_CONV) THEN
-    REWRITE_TAC [← GSYM FACE_OF_SING] THEN
-    DISCH_THEN (MP_TAC o MATCH_MP FACE_OF_DISJOINT_RELATIVE_INTERIOR) THEN
-    SET_TAC [])
+   (SMT_TAC [FACE_OF_DISJOINT_RELATIVE_INTERIOR, FACE_OF_SING])
 
   let EXTREME_POINT_NOT_IN_INTERIOR ← prove
    r"!s x:real^N. x extreme_point_of s ==> ~(x IN interior s)"
@@ -2318,22 +2311,18 @@ def setupPOE [HolBase] (D : PolytopeDeps) (BPOA : POA) (BPOB : POB) (BPOC : POC)
       b extreme_point_of s /\ c extreme_point_of s")
     STRIP_ASSUME_TAC THENL [ASM SET_TAC [], ALL_TAC] THEN
     SUBGOAL_THEN (← q r"(a:real^N) IN s /\ b IN s /\ c IN s") STRIP_ASSUME_TAC THENL
-     [ASM_MESON_TAC [extreme_point_of], ALL_TAC] THEN
+     [ASM_SMT_TAC [extreme_point_of], ALL_TAC] THEN
     SUBGOAL_THEN (← q r"collinear {a:real^N,b,c}") MP_TAC THENL
      [MATCH_MP_TAC COLLINEAR_SUBSET THEN EXISTS_TAC (← q r"s:real^N->bool") THEN
       ASM SET_TAC [],
       REWRITE_TAC [COLLINEAR_BETWEEN_CASES, BETWEEN_IN_SEGMENT] THEN
       ASM_SIMP_TAC [SEGMENT_CLOSED_OPEN, IN_INSERT, NOT_IN_EMPTY, IN_UNION] THEN
-      ASM_MESON_TAC [extreme_point_of]])
+      ASM_SMT_TAC [extreme_point_of]])
 
   let EXTREME_POINT_OF_CONIC ← prove
    r"!s x:real^N.
         conic s /\ x extreme_point_of s ==> x = vec 0"
-   (REPEAT GEN_TAC THEN REWRITE_TAC [← GSYM FACE_OF_SING] THEN
-    DISCH_THEN (MP_TAC o MATCH_MP FACE_OF_CONIC) THEN
-    SIMP_TAC [conic, IN_SING, VECTOR_MUL_EQ_0, REAL_SUB_0, ← VECTOR_ARITH
-      (← q r"c % x:real^N = x <=> (c - &1) % x = vec 0")] THEN
-    MESON_TAC [← REAL_ARITH (← q r"&0 <= &0 /\ ~(&1 = &0)")])
+   (SMT_TAC [FACE_OF_CONIC, FACE_OF_SING, VECTOR_MUL_EQ_0, conic])
 
   let EXTREME_POINT_OF_CONVEX_HULL_INSERT ← prove
    r"!s a:real^N.
@@ -2396,7 +2385,7 @@ def setupPOE [HolBase] (D : PolytopeDeps) (BPOA : POA) (BPOB : POB) (BPOC : POC)
       DISCH_THEN (SUBST1_TAC o SYM) THEN CONJ_TAC THEN
       ONCE_REWRITE_TAC [SWAP_EXISTS_THM] THEN EXISTS_TAC (← q r"y:real^N") THEN
       REWRITE_TAC [VECTOR_MUL_ASSOC] THEN
-      ASM_MESON_TAC [REAL_LE_MUL, REAL_LE_INV_EQ, VECTOR_MUL_LZERO, REAL_LE_REFL,
+      ASM_SMT_TAC [REAL_LE_MUL, REAL_LE_INV_EQ, VECTOR_MUL_LZERO, REAL_LE_REFL,
                      REAL_LT_IMP_LE],
       ALL_TAC] THEN
     ASM_CASES_TAC (← q r"c = &0") THENL
@@ -2410,7 +2399,7 @@ def setupPOE [HolBase] (D : PolytopeDeps) (BPOA : POA) (BPOB : POB) (BPOC : POC)
       DISCH_THEN (SUBST1_TAC o SYM) THEN CONJ_TAC THEN
       ONCE_REWRITE_TAC [SWAP_EXISTS_THM] THEN EXISTS_TAC (← q r"y:real^N") THEN
       REWRITE_TAC [VECTOR_MUL_ASSOC] THEN
-      ASM_MESON_TAC [REAL_LE_MUL, REAL_LE_INV_EQ, VECTOR_MUL_LZERO, REAL_LE_REFL,
+      ASM_SMT_TAC [REAL_LE_MUL, REAL_LE_INV_EQ, VECTOR_MUL_LZERO, REAL_LE_REFL,
                      REAL_LT_IMP_LE, REAL_SUB_LE],
       ALL_TAC] THEN
     DISCH_TAC THEN MP_TAC (← ISPECL
@@ -3169,7 +3158,7 @@ def setupPOF [HolBase] (D : PolytopeDeps) (BPOE : POE) : ExceptT String IO POF :
       REPLICATE_TAC 3 (AP_TERM_TAC THEN ABS_TAC) THEN
       GEN_REWRITE_TAC RAND_CONV [SWAP_FORALL_THM] THEN
       REPLICATE_TAC 2 (AP_TERM_TAC THEN ABS_TAC) THEN
-      MESON_TAC [INTER_COMM, UNION_COMM],
+      SMT_TAC [INTER_COMM, UNION_COMM],
       REPEAT STRIP_TAC] THEN
     MP_TAC (← ISPECL
      [← q r"u:real^N->bool", ← q r"vec 0:real^N", ← q r"x:real^N"]
@@ -3515,7 +3504,7 @@ def setupPOG [HolBase] (D : PolytopeDeps) (BPOA : POA) (BPOC : POC) (BPOD : POD)
     ASM_SIMP_TAC [EXPOSED_FACE_OF_IMP_FACE_OF] THEN
     CONJ_TAC THENL [ASM_MESON_TAC [exposed_face_of, face_of], ALL_TAC] THEN
     MATCH_MP_TAC FACE_OF_SUBSET THEN EXISTS_TAC (← q r"s:real^N->bool") THEN
-    ASM_MESON_TAC [exposed_face_of, face_of])
+    ASM_SMT_TAC [exposed_face_of, face_of])
 
   let OPEN_IN_RELATIVE_FRONTIER_INTERIOR_FACET ← prove
    r"!s f:real^N->bool.
@@ -3543,7 +3532,7 @@ def setupPOG [HolBase] (D : PolytopeDeps) (BPOA : POA) (BPOC : POC) (BPOD : POD)
       ANTS_TAC THENL [ASM_MESON_TAC [facet_of, FACET_OF_REFL], ASM SET_TAC []],
       ASM_SIMP_TAC [CONIC_HULL_RELATIVE_INTERIOR]] THEN
     COND_CASES_TAC THENL
-     [ASM_MESON_TAC [RELATIVE_INTERIOR_EQ_EMPTY, facet_of, face_of], ALL_TAC] THEN
+     [ASM_SMT_TAC [RELATIVE_INTERIOR_EQ_EMPTY, facet_of, face_of], ALL_TAC] THEN
     ASM_SIMP_TAC [relative_frontier, ← SET_RULE
       (← q r"z IN i ==> (c DIFF i) INTER (z INSERT s) = (c DIFF i) INTER s")] THEN
     REWRITE_TAC [← GSYM relative_frontier] THEN
@@ -3884,12 +3873,12 @@ set_option maxHeartbeats 8000000 in
 def setupPOH [HolBase] (D : PolytopeDeps) (BPOA : POA) (BPOB : POB) (BPOE : POE) (BPOG : POG) : ExceptT String IO POH := do
   -- @@SCOPE BEGIN
   let { ARITH_RULE, ARITH_TAC, ASM_MESON_TAC, ASM_REAL_ARITH_TAC, HAS_SIZE_CONV, INT_ARITH,
-        INT_ARITH_TAC, MESON_TAC, NORM_ARITH, REAL_ARITH, REAL_ARITH_TAC, REAL_FIELD,
+        MESON_TAC, NORM_ARITH, REAL_ARITH, REAL_ARITH_TAC, REAL_FIELD,
         REAL_RING, SET_RULE, SET_TAC, VECTOR_ARITH, .. } := D.cvx
-  let { CARD_CLAUSES, CARD_DELETE, CARD_DIFF, CARD_EQ_0, CONJ_ASSOC, CONTRAPOS_THM,
+  let { CARD_CLAUSES, CARD_DELETE, CARD_DIFF, CARD_EQ_0, CONJ_ASSOC,
         DISJ_SYM, EMPTY_SUBSET, EXTENSION, FINITE_DELETE, FINITE_DIFF, FINITE_INSERT,
         FINITE_SUBSET, FORALL_IN_GSPEC, .. } := D.cvx.core1
-  let { FORALL_UNWIND_THM2, FUN_EQ_THM, HAS_SIZE, IMP_CONJ, IMP_CONJ_ALT, IMP_IMP,
+  let { FORALL_UNWIND_THM2, HAS_SIZE, IMP_CONJ, IMP_CONJ_ALT, IMP_IMP,
         IN_DELETE, IN_DIFF, INSERT_SUBSET, INT_OF_NUM_ADD, INT_OF_NUM_EQ, INTER_SUBSET, .. }
         := D.cvx.core2
   let { IN_ELIM_THM, IN_INSERT, IN_INTER, IN_SING, LEFT_EXISTS_AND_THM, LEFT_IMP_EXISTS_THM,
@@ -3899,7 +3888,7 @@ def setupPOH [HolBase] (D : PolytopeDeps) (BPOA : POA) (BPOB : POB) (BPOE : POE)
         REAL_LT_IMP_NZ, REAL_LT_LDIV_EQ, REAL_LT_MUL, REAL_LT_RDIV_EQ, REAL_LTE_TRANS, .. }
         := D.cvx.core4
   let { REAL_MUL_LID, REAL_MUL_LINV, REAL_MUL_LZERO, REAL_MUL_RZERO, REAL_MUL_SYM,
-        REAL_SUB_0, REAL_SUB_LE, REAL_SUB_LT, RIGHT_AND_EXISTS_THM, RIGHT_EXISTS_AND_THM,
+        REAL_SUB_0, REAL_SUB_LE, REAL_SUB_LT, RIGHT_EXISTS_AND_THM,
         RIGHT_FORALL_IMP_THM, SUBSET, SUBSET_ANTISYM, SUBSET_ANTISYM_EQ, SUBSET_TRANS, .. }
         := D.cvx.core5
   let { real_abs, real_div, .. } := D.cvx.core6
@@ -4102,21 +4091,7 @@ def setupPOH [HolBase] (D : PolytopeDeps) (BPOA : POA) (BPOB : POB) (BPOE : POE)
         ~affine_dependent s
         ==> (t facet_of (convex hull s) <=>
              2 <= CARD s /\ ?u. u IN s /\ t = convex hull (s DELETE u))"
-   (REPEAT STRIP_TAC THEN
-    ASM_SIMP_TAC [FACET_OF_CONVEX_HULL_AFFINE_INDEPENDENT] THEN
-    REWRITE_TAC [RIGHT_AND_EXISTS_THM] THEN AP_TERM_TAC THEN
-    GEN_REWRITE_TAC I [FUN_EQ_THM] THEN
-    X_GEN_TAC (← q r"u:real^N") THEN
-    ASM_CASES_TAC (← q r"t = convex hull (s DELETE (u:real^N))") THEN
-    ASM_REWRITE_TAC [CONVEX_HULL_EQ_EMPTY] THEN
-    ASM_CASES_TAC (← q r"(u:real^N) IN s") THEN ASM_REWRITE_TAC [] THEN
-    SUBGOAL_THEN (← q r"CARD s = 1 + CARD(s DELETE (u:real^N))") SUBST1_TAC THENL
-     [ASM_SIMP_TAC [CARD_DELETE, AFFINE_INDEPENDENT_IMP_FINITE] THEN
-      MATCH_MP_TAC (← ARITH_RULE (← q r"~(s = 0) ==> s = 1 + s - 1")) THEN
-      ASM_SIMP_TAC [CARD_EQ_0, AFFINE_INDEPENDENT_IMP_FINITE] THEN
-      ASM SET_TAC [],
-      REWRITE_TAC [← ARITH_RULE (← q r"2 <= 1 + x <=> ~(x = 0)")] THEN
-      ASM_SIMP_TAC [CARD_EQ_0, AFFINE_INDEPENDENT_IMP_FINITE, FINITE_DELETE]])
+   (SMT_TAC [AFFINE_INDEPENDENT_IMP_FINITE, CARD_DELETE, CARD_EQ_0, CONVEX_HULL_EQ_EMPTY, FACET_OF_CONVEX_HULL_AFFINE_INDEPENDENT, FINITE_DELETE])
 
   let SEGMENT_FACE_OF ← prove
    r"!s a b:real^N.
@@ -4129,10 +4104,7 @@ def setupPOH [HolBase] (D : PolytopeDeps) (BPOA : POA) (BPOB : POB) (BPOE : POE)
    r"!s a b:real^N.
         segment[a,b] edge_of s
         ==> ~(a = b) /\ a extreme_point_of s /\ b extreme_point_of s"
-   (REPEAT GEN_TAC THEN DISCH_TAC THEN CONJ_TAC THENL
-     [ALL_TAC, ASM_MESON_TAC [edge_of, SEGMENT_FACE_OF]] THEN
-    POP_ASSUM MP_TAC THEN ONCE_REWRITE_TAC [← GSYM CONTRAPOS_THM] THEN
-    SIMP_TAC [SEGMENT_REFL, edge_of, AFF_DIM_SING] THEN INT_ARITH_TAC)
+   (SMT_TAC [AFF_DIM_SING, SEGMENT_FACE_OF, SEGMENT_REFL, edge_of])
 
   let EXTREME_POINT_OF_CONVEX_HULL_INSERT_EQ ← prove
    r"!s a x:real^N.
@@ -4283,7 +4255,7 @@ def setupPOH [HolBase] (D : PolytopeDeps) (BPOA : POA) (BPOB : POB) (BPOE : POE)
           REWRITE_TAC [VECTOR_SUB_EQ, VECTOR_MUL_LCANCEL, REAL_ENTIRE] THEN
           STRIP_TAC THENL
            [ASM_REAL_ARITH_TAC,
-            ASM_MESON_TAC [VECTOR_MUL_LZERO],
+            ASM_SMT_TAC [VECTOR_MUL_LZERO],
             ASM_REWRITE_TAC [] THEN CONJ_TAC THENL [ASM SET_TAC [], ALL_TAC] THEN
             REWRITE_TAC [IN_ELIM_THM] THEN
             MAP_EVERY EXISTS_TAC [← q r"&0", ← q r"x:real^N"] THEN
@@ -4297,7 +4269,7 @@ def setupPOH [HolBase] (D : PolytopeDeps) (BPOA : POA) (BPOB : POB) (BPOE : POE)
           REWRITE_TAC [VECTOR_SUB_EQ, VECTOR_MUL_LCANCEL, REAL_ENTIRE] THEN
           STRIP_TAC THENL
            [ASM_REAL_ARITH_TAC,
-            ASM_MESON_TAC [VECTOR_MUL_LZERO],
+            ASM_SMT_TAC [VECTOR_MUL_LZERO],
             ASM_REWRITE_TAC [] THEN CONJ_TAC THENL [ALL_TAC, ASM SET_TAC []] THEN
             REWRITE_TAC [IN_ELIM_THM] THEN
             MAP_EVERY EXISTS_TAC [← q r"&0", ← q r"x:real^N"] THEN
@@ -4427,7 +4399,7 @@ def setupPOH [HolBase] (D : PolytopeDeps) (BPOA : POA) (BPOB : POB) (BPOE : POE)
          ==> &0 < u - w * u + w * v")) THEN
       ASM_SIMP_TAC [REAL_LE_MUL, REAL_LT_IMP_LE, REAL_SUB_LE, REAL_ENTIRE] THEN
       ASM_CASES_TAC (← q r"u = &0 /\ v = &0") THENL
-       [ASM_MESON_TAC [VECTOR_MUL_LZERO], ASM_REAL_ARITH_TAC],
+       [ASM_SMT_TAC [VECTOR_MUL_LZERO], ASM_REAL_ARITH_TAC],
       DISCH_THEN (MP_TAC o AP_TERM
        (← q r"(%) (inv(u - w * u + w * v)):real^N->real^N")) THEN
       ASM_SIMP_TAC [VECTOR_MUL_ASSOC, REAL_MUL_LINV, REAL_LT_IMP_NZ] THEN
@@ -4617,13 +4589,13 @@ def setupPOI [HolBase] (D : PolytopeDeps) (BPOF : POF) : ExceptT String IO POI :
   let { CONJ_ASSOC, CONTRAPOS_THM, DE_MORGAN_THM, .. } := D.cvx.core1
   let { FORALL_IN_IMAGE, FORALL_UNWIND_THM2, IMP_CONJ, IMP_CONJ_ALT, IN_DIFF, .. } :=
         D.cvx.core2
-  let { IN_ELIM_THM, IN_INTER, IN_SING, IN_UNIV, LEFT_EXISTS_AND_THM, LEFT_IMP_EXISTS_THM,
-        MEMBER_NOT_EMPTY, MONO_EXISTS, MONO_IMP, NOT_EXISTS_THM, NOT_IMP, NOT_IN_EMPTY,
+  let { IN_ELIM_THM, IN_INTER, IN_SING, IN_UNIV, LEFT_IMP_EXISTS_THM,
+        MEMBER_NOT_EMPTY, MONO_EXISTS, MONO_IMP, NOT_EXISTS_THM, NOT_IMP,
         NOT_INSERT_EMPTY, PAIR_EQ, REAL_DIV_LMUL, REAL_DIV_RMUL, .. } := D.cvx.core3
   let { REAL_EQ_IMP_LE, REAL_LE_INV_EQ, REAL_LE_LMUL_EQ, REAL_LE_MUL, REAL_LE_REFL,
         REAL_LE_TRANS, REAL_LET_TRANS, REAL_LT_01, REAL_LT_DIV, REAL_LT_IMP_LE,
         REAL_LT_IMP_NZ, REAL_LT_LE, REAL_LT_MIN, REAL_LT_MUL_EQ, REAL_LT_RDIV_EQ,
-        REAL_LT_REFL, REAL_LT_SUB_LADD, REAL_LTE_TRANS, REAL_MIN_LE, .. } := D.cvx.core4
+        REAL_LT_SUB_LADD, REAL_LTE_TRANS, REAL_MIN_LE, .. } := D.cvx.core4
   let { REAL_MUL_LID, REAL_MUL_LINV, REAL_MUL_LZERO, REAL_MUL_SYM, REAL_NOT_LE, REAL_NOT_LT,
         REAL_SUB_LT, RIGHT_EXISTS_AND_THM, RIGHT_FORALL_IMP_THM, SUBSET, SUBSET_TRANS, .. }
         := D.cvx.core5
@@ -4639,7 +4611,7 @@ def setupPOI [HolBase] (D : PolytopeDeps) (BPOF : POF) : ExceptT String IO POI :
         HAUSDIST_EMPTY, HAUSDIST_POS_LE, HAUSDIST_SYM, .. } := D.cvx.top3
   let { IN_BALL, IN_BALL_0, IN_INTERIOR, INTERIOR_SUBSET, NOT_BOUNDED_UNIV, .. } :=
         D.cvx.top4
-  let { frontier, REAL_LE_HAUSDIST, REAL_SETDIST_LT_EXISTS, SETDIST_CLOSURE, SETDIST_EMPTY,
+  let { frontier, REAL_SETDIST_LT_EXISTS, SETDIST_CLOSURE, SETDIST_EMPTY,
         SETDIST_LE_DIST, SETDIST_POS_LE, .. } := D.cvx.top5
   let { REAL_LE_RCANCEL_IMP, .. } := D.qses
   let { HULL_INSERT, .. } := D.qmisc
@@ -4660,17 +4632,7 @@ def setupPOI [HolBase] (D : PolytopeDeps) (BPOF : POF) : ExceptT String IO POI :
 
         bounded s /\ bounded t /\ hausdist(s,t) < setdist({x},s)
         ==> ~(x IN t)"
-   (REPEAT GEN_TAC THEN
-    ASM_CASES_TAC (← q r"s:real^N->bool = {}") THEN
-    ASM_REWRITE_TAC [HAUSDIST_EMPTY, SETDIST_EMPTY, REAL_LT_REFL] THEN
-    ASM_CASES_TAC (← q r"t:real^N->bool = {}") THEN
-    ASM_REWRITE_TAC [NOT_IN_EMPTY] THEN
-    REPEAT (DISCH_THEN (CONJUNCTS_THEN2 ASSUME_TAC MP_TAC)) THEN
-    ONCE_REWRITE_TAC [← GSYM CONTRAPOS_THM] THEN
-    REWRITE_TAC [REAL_NOT_LT] THEN STRIP_TAC THEN
-    MATCH_MP_TAC REAL_LE_HAUSDIST THEN
-    ASM_REWRITE_TAC [RIGHT_EXISTS_AND_THM, LEFT_EXISTS_AND_THM] THEN
-    ASM_MESON_TAC [REAL_HAUSDIST_LE_EQ, REAL_LE_REFL])
+   (SMT_TAC [HAUSDIST_EMPTY, REAL_HAUSDIST_LE_EQ, SETDIST_EMPTY])
 
   let HAUSDIST_STILL_INSIDE ← prove
    r"!s t x:real^N.
@@ -4783,9 +4745,7 @@ def setupPOI [HolBase] (D : PolytopeDeps) (BPOF : POF) : ExceptT String IO POI :
         bounded s /\ bounded t /\ convex s /\ convex t /\
         ~(t = {}) /\ hausdist(s,t) < setdist({x},frontier s)
         ==> (x IN t <=> x IN s)"
-   (REPEAT GEN_TAC THEN
-    DISCH_THEN (MP_TAC o MATCH_MP HAUSDIST_STILL_SAME_PLACE_STRONG) THEN
-    MESON_TAC [])
+   (SMT_TAC [HAUSDIST_STILL_SAME_PLACE_STRONG])
 
   let HAUSDIST_STILL_SAME_PLACE_CONIC_HULL_STRONG ← (do
     let lemma ← prove
@@ -5120,11 +5080,7 @@ def setupPOJ [HolBase] (D : PolytopeDeps) (BPOG : POG) (BPOH : POH) : ExceptT St
   let POLYTOPE_LINEAR_IMAGE ← prove
    r"!f:real^M->real^N p.
         linear f /\ polytope p ==> polytope(IMAGE f p)"
-   (REPEAT GEN_TAC THEN DISCH_THEN (CONJUNCTS_THEN2 ASSUME_TAC MP_TAC) THEN
-    REWRITE_TAC [polytope] THEN
-    DISCH_THEN (X_CHOOSE_THEN (← q r"s:real^M->bool") STRIP_ASSUME_TAC) THEN
-    EXISTS_TAC (← q r"IMAGE (f:real^M->real^N) s") THEN
-    ASM_SIMP_TAC [CONVEX_HULL_LINEAR_IMAGE, FINITE_IMAGE])
+   (SMT_TAC [CONVEX_HULL_LINEAR_IMAGE, FINITE_IMAGE, polytope])
 
   let POLYTOPE_LINEAR_IMAGE_EQ ← prove
    r"!f:real^M->real^N s.
@@ -5153,9 +5109,7 @@ def setupPOJ [HolBase] (D : PolytopeDeps) (BPOG : POG) (BPOH : POH) : ExceptT St
 
   let POLYTOPE_SEGMENT ← prove
    r"!a b:real^N. polytope(segment[a,b])"
-   (REPEAT GEN_TAC THEN REWRITE_TAC [polytope] THEN
-    EXISTS_TAC (← q r"{a:real^N,b}") THEN
-    ASM_REWRITE_TAC [SEGMENT_CONVEX_HULL, FINITE_INSERT, FINITE_EMPTY])
+   (SMT_TAC [FINITE_EMPTY, FINITE_INSERT, SEGMENT_CONVEX_HULL, polytope])
 
   let POLYTOPE_PCROSS ← prove
    r"!s:real^M->bool t:real^N->bool.
@@ -5447,11 +5401,7 @@ def setupPOJ [HolBase] (D : PolytopeDeps) (BPOG : POG) (BPOH : POH) : ExceptT St
    r"!s:real^N->bool e.
         bounded s /\ convex s /\ &0 < e
         ==> ?p. polytope p /\ s SUBSET p /\ hausdist(p,s) < e"
-   (REPEAT GEN_TAC THEN DISCH_TAC THEN
-    FIRST_ASSUM (X_CHOOSE_THEN (← q r"k:real^N->bool") STRIP_ASSUME_TAC o
-          MATCH_MP CONVEX_OUTER_APPROXIMATION) THEN
-    EXISTS_TAC (← q r"convex hull k:real^N->bool") THEN
-    ASM_SIMP_TAC [CONVEX_HULL_EQ_EMPTY, POLYTOPE_CONVEX_HULL])
+   (SMT_TAC [CONVEX_OUTER_APPROXIMATION, POLYTOPE_CONVEX_HULL])
 
   /- ----------------------------------------------------------------------- -/
   /- Polyhedra.                                                              -/
@@ -5735,7 +5685,7 @@ def setupPOK [HolBase] (D : PolytopeDeps) (BPOA : POA) (BPOB : POB) (BPOG : POG)
       X_GEN_TAC (← q r"h:real^N->bool") THEN STRIP_TAC THEN
       MAP_EVERY EXISTS_TAC
        [← q r"(a:(real^N->bool)->real^N) h", ← q r"(b:(real^N->bool)->real) h"] THEN
-      ASM_MESON_TAC []] THEN
+      ASM_SMT_TAC []] THEN
     FIRST_X_ASSUM (fun th => tactic_of do
       pure (GEN_REWRITE_TAC LAND_CONV [← GSYM th])) THEN
     GEN_REWRITE_TAC I [EXTENSION] THEN X_GEN_TAC (← q r"x:real^N") THEN
@@ -5754,7 +5704,7 @@ def setupPOK [HolBase] (D : PolytopeDeps) (BPOA : POA) (BPOB : POB) (BPOG : POG)
                                 ==> (x + a) IN affine hull s)) /\
             !f'. f' PSUBSET f ==> s PSUBSET (affine hull s) INTER (INTERS f')"
    (GEN_TAC THEN REWRITE_TAC [POLYHEDRON_INTER_AFFINE_PARALLEL] THEN
-    EQ_TAC THENL [ALL_TAC, MATCH_MP_TAC MONO_EXISTS THEN MESON_TAC []] THEN
+    EQ_TAC THENL [ALL_TAC, MATCH_MP_TAC MONO_EXISTS THEN SMT_TAC []] THEN
     GEN_REWRITE_TAC LAND_CONV
      [← MESON [HAS_SIZE]
        (← q r"(?f. FINITE f /\ P f) <=> (?n f. f HAS_SIZE n /\ P f)")] THEN
@@ -5856,7 +5806,7 @@ def setupPOK [HolBase] (D : PolytopeDeps) (BPOA : POA) (BPOB : POB) (BPOG : POG)
         UNDISCH_TAC (← q r"&0 < e") THEN REAL_ARITH_TAC,
         ONCE_REWRITE_TAC [VECTOR_ADD_SYM] THEN
         MATCH_MP_TAC (← REWRITE_RULE [AFFINE_ALT] AFFINE_AFFINE_HULL) THEN
-        ASM SET_TAC []],
+        ASM_SMT_TAC []],
       ALL_TAC] THEN
     MATCH_MP_TAC REAL_LT_RCANCEL_IMP THEN EXISTS_TAC (← q r"&1 - l") THEN
     ASM_REWRITE_TAC [REAL_SUB_LT] THEN
@@ -5928,7 +5878,7 @@ def setupPOK [HolBase] (D : PolytopeDeps) (BPOA : POA) (BPOB : POB) (BPOG : POG)
         ASM SET_TAC [],
         ALL_TAC] THEN
       SUBGOAL_THEN (← q r"~(z:real^N = x)") ASSUME_TAC THENL
-       [ASM_MESON_TAC [], ALL_TAC] THEN
+       [ASM_SMT_TAC [], ALL_TAC] THEN
       MP_TAC (← ISPECL [← q r"s:real^N->bool", ← q r"f:(real^N->bool)->bool",
                         ← q r"a:(real^N->bool)->real^N", ← q r"b:(real^N->bool)->real"]
              RELATIVE_INTERIOR_POLYHEDRON_EXPLICIT) THEN
@@ -5976,7 +5926,7 @@ def setupPOK [HolBase] (D : PolytopeDeps) (BPOA : POA) (BPOB : POB) (BPOG : POG)
          [EXPAND_TAC "w" THEN
           MATCH_MP_TAC (← REWRITE_RULE [AFFINE_ALT] AFFINE_AFFINE_HULL) THEN
           ASM_REWRITE_TAC [] THEN MATCH_MP_TAC HULL_INC THEN
-          ASM_MESON_TAC [RELATIVE_INTERIOR_SUBSET, SUBSET],
+          ASM_SMT_TAC [RELATIVE_INTERIOR_SUBSET, SUBSET],
           ALL_TAC] THEN
         X_GEN_TAC (← q r"i:real^N->bool") THEN DISCH_TAC THEN
         ASM_CASES_TAC (← q r"i:real^N->bool = h") THENL
@@ -5993,7 +5943,7 @@ def setupPOK [HolBase] (D : PolytopeDeps) (BPOA : POA) (BPOB : POB) (BPOG : POG)
         FIRST_ASSUM (fun t => GEN_REWRITE_TAC (LAND_CONV o RAND_CONV) [t]) THEN
         REWRITE_TAC [IN_INTER, IN_INTERS] THEN ASM_SIMP_TAC [REAL_LT_IMP_LE],
         ALL_TAC] THEN
-      CONJ_TAC THENL [ASM_MESON_TAC [], ALL_TAC] THEN
+      CONJ_TAC THENL [ASM_SMT_TAC [], ALL_TAC] THEN
       ONCE_REWRITE_TAC [← GSYM AFF_DIM_AFFINE_HULL] THEN
       SUBGOAL_THEN
        (← q r"affine hull (s INTER {x | (a:(real^N->bool)->real^N) h dot x = b h}) =
@@ -6002,7 +5952,7 @@ def setupPOK [HolBase] (D : PolytopeDeps) (BPOA : POA) (BPOB : POB) (BPOG : POG)
        [ALL_TAC,
         SIMP_TAC [AFF_DIM_AFFINE_INTER_HYPERPLANE, AFFINE_AFFINE_HULL] THEN
         COND_CASES_TAC THENL [ASM SET_TAC [], ALL_TAC] THEN
-        COND_CASES_TAC THENL [ASM SET_TAC [REAL_LT_REFL], REFL_TAC]] THEN
+        COND_CASES_TAC THENL [ASM_SMT_TAC [REAL_LT_REFL], REFL_TAC]] THEN
       MATCH_MP_TAC SUBSET_ANTISYM THEN REWRITE_TAC [SUBSET_INTER] THEN
       REPEAT CONJ_TAC THENL
        [MATCH_MP_TAC HULL_MONO THEN SET_TAC [],
@@ -6088,7 +6038,7 @@ def setupPOK [HolBase] (D : PolytopeDeps) (BPOA : POA) (BPOB : POB) (BPOG : POG)
     GEN_REWRITE_TAC LAND_CONV [EXTENSION] THEN
     DISCH_THEN (MP_TAC o SPEC (← q r"x:real^N")) THEN ASM_REWRITE_TAC [IN_ELIM_THM] THEN
     SUBGOAL_THEN (← q r"~(c:real^N->bool = s)") ASSUME_TAC THENL
-     [ASM_MESON_TAC [← INT_ARITH (← q r"~(i:int = i - &1)")], ALL_TAC] THEN
+     [ASM_SMT_TAC [← INT_ARITH (← q r"~(i:int = i - &1)")], ALL_TAC] THEN
     SUBGOAL_THEN (← q r"~((x:real^N) IN relative_interior s)") ASSUME_TAC THENL
      [UNDISCH_TAC (← q r"~(c:real^N->bool = s)") THEN REWRITE_TAC [CONTRAPOS_THM] THEN
       DISCH_TAC THEN MATCH_MP_TAC FACE_OF_EQ THEN
@@ -6157,7 +6107,7 @@ def setupPOK [HolBase] (D : PolytopeDeps) (BPOA : POA) (BPOB : POB) (BPOG : POG)
     FIRST_ASSUM (ASSUME_TAC o MATCH_MP FACE_OF_IMP_SUBSET) THEN
     SUBGOAL_THEN (← q r"polyhedron(s:real^N->bool)") ASSUME_TAC THENL
      [REWRITE_TAC [POLYHEDRON_INTER_AFFINE] THEN
-      REWRITE_TAC [RIGHT_IMP_EXISTS_THM, SKOLEM_THM] THEN ASM_MESON_TAC [],
+      REWRITE_TAC [RIGHT_IMP_EXISTS_THM, SKOLEM_THM] THEN ASM_SMT_TAC [],
       ALL_TAC] THEN
     FIRST_ASSUM (ASSUME_TAC o MATCH_MP POLYHEDRON_IMP_CONVEX) THEN
     SUBGOAL_THEN
@@ -6168,7 +6118,7 @@ def setupPOK [HolBase] (D : PolytopeDeps) (BPOA : POA) (BPOB : POB) (BPOG : POG)
       MATCH_MP_TAC FACE_OF_INTER_SUPPORTING_HYPERPLANE_LE THEN CONJ_TAC THENL
        [MATCH_MP_TAC POLYHEDRON_IMP_CONVEX THEN
         REWRITE_TAC [POLYHEDRON_INTER_AFFINE] THEN
-        REWRITE_TAC [RIGHT_IMP_EXISTS_THM, SKOLEM_THM] THEN ASM_MESON_TAC [],
+        REWRITE_TAC [RIGHT_IMP_EXISTS_THM, SKOLEM_THM] THEN ASM_SMT_TAC [],
         X_GEN_TAC (← q r"x:real^N") THEN FIRST_X_ASSUM SUBST1_TAC THEN
         REWRITE_TAC [IN_INTER, IN_INTERS] THEN
         DISCH_THEN (MP_TAC o SPEC (← q r"h:real^N->bool") o CONJUNCT2) THEN
@@ -6240,7 +6190,7 @@ def setupPOK [HolBase] (D : PolytopeDeps) (BPOA : POA) (BPOB : POB) (BPOG : POG)
       FIRST_ASSUM (ASSUME_TAC o MATCH_MP FACE_OF_IMP_SUBSET) THEN
       SUBGOAL_THEN (← q r"polyhedron(s:real^N->bool)") ASSUME_TAC THENL
        [REWRITE_TAC [POLYHEDRON_INTER_AFFINE] THEN
-        REWRITE_TAC [RIGHT_IMP_EXISTS_THM, SKOLEM_THM] THEN ASM_MESON_TAC [],
+        REWRITE_TAC [RIGHT_IMP_EXISTS_THM, SKOLEM_THM] THEN ASM_SMT_TAC [],
         ALL_TAC] THEN
       FIRST_ASSUM (ASSUME_TAC o MATCH_MP POLYHEDRON_IMP_CONVEX) THEN
       SUBGOAL_THEN
@@ -6251,7 +6201,7 @@ def setupPOK [HolBase] (D : PolytopeDeps) (BPOA : POA) (BPOB : POB) (BPOG : POG)
         MATCH_MP_TAC FACE_OF_INTER_SUPPORTING_HYPERPLANE_LE THEN CONJ_TAC THENL
          [MATCH_MP_TAC POLYHEDRON_IMP_CONVEX THEN
           REWRITE_TAC [POLYHEDRON_INTER_AFFINE] THEN
-          REWRITE_TAC [RIGHT_IMP_EXISTS_THM, SKOLEM_THM] THEN ASM_MESON_TAC [],
+          REWRITE_TAC [RIGHT_IMP_EXISTS_THM, SKOLEM_THM] THEN ASM_SMT_TAC [],
           X_GEN_TAC (← q r"x:real^N") THEN FIRST_X_ASSUM SUBST1_TAC THEN
           REWRITE_TAC [IN_INTER, IN_INTERS] THEN
           DISCH_THEN (MP_TAC o SPEC (← q r"h:real^N->bool") o CONJUNCT2) THEN
@@ -6321,12 +6271,12 @@ def setupPOK [HolBase] (D : PolytopeDeps) (BPOA : POA) (BPOB : POB) (BPOG : POG)
         ==> (b INTER ae) SUBSET (as INTER fs) INTER hs")) THEN
       REPEAT CONJ_TAC THENL
        [MATCH_MP_TAC HULL_MONO THEN
-        REWRITE_TAC [SUBSET, IN_INTERS, FORALL_IN_GSPEC] THEN ASM SET_TAC [],
+        REWRITE_TAC [SUBSET, IN_INTERS, FORALL_IN_GSPEC] THEN ASM_SMT_TAC [],
         SIMP_TAC [← SET_RULE (← q r"s SUBSET INTERS f <=> !t. t IN f ==> s SUBSET t")] THEN
         REWRITE_TAC [FORALL_IN_GSPEC] THEN X_GEN_TAC (← q r"j:real^N->bool") THEN
         STRIP_TAC THEN MATCH_MP_TAC HULL_MINIMAL THEN
         REWRITE_TAC [AFFINE_HYPERPLANE] THEN
-        REWRITE_TAC [SUBSET, IN_INTERS, FORALL_IN_GSPEC] THEN ASM SET_TAC [],
+        REWRITE_TAC [SUBSET, IN_INTERS, FORALL_IN_GSPEC] THEN ASM_SMT_TAC [],
         ALL_TAC] THEN
       REWRITE_TAC [← SET_RULE (← q r"s SUBSET INTERS f <=> !t. t IN f ==> s SUBSET t")] THEN
       X_GEN_TAC (← q r"j:real^N->bool") THEN DISCH_TAC THEN
@@ -6435,7 +6385,7 @@ def setupPOL [HolBase] (D : PolytopeDeps) (BPOA : POA) (BPOC : POC) (BPOD : POD)
     EXISTS_TAC (← q r"(b:(real^N->bool)->real) i") THEN ASM_SIMP_TAC [] THEN
     FIRST_X_ASSUM (fun th => GEN_REWRITE_TAC LAND_CONV [th]) THEN
     MATCH_MP_TAC (← SET_RULE (← q r"t SUBSET u ==> (s INTER t) SUBSET u")) THEN
-    MATCH_MP_TAC (← SET_RULE (← q r"t IN f ==> INTERS f SUBSET t")) THEN ASM_MESON_TAC [])
+    MATCH_MP_TAC (← SET_RULE (← q r"t IN f ==> INTERS f SUBSET t")) THEN ASM_SMT_TAC [])
 
   let FACE_OF_POLYHEDRON ← prove
    r"!s:real^N->bool c.
@@ -6618,15 +6568,15 @@ def setupPOL [HolBase] (D : PolytopeDeps) (BPOA : POA) (BPOC : POC) (BPOD : POD)
       X_GEN_TAC (← q r"h:real^N->bool") THEN DISCH_TAC THEN
       REWRITE_TAC [← GSYM REAL_LE_LT] THEN
       SUBGOAL_THEN (← q r"(x:real^N) IN INTERS f") MP_TAC THENL
-       [ASM SET_TAC [], ALL_TAC] THEN
+       [ASM_SMT_TAC [], ALL_TAC] THEN
       REWRITE_TAC [IN_INTERS] THEN
       DISCH_THEN (MP_TAC o SPEC (← q r"h:real^N->bool")) THEN
       SUBGOAL_THEN (← q r"h = {x:real^N | a h dot x <= b h}") MP_TAC THENL
-       [ASM_MESON_TAC [], ASM_REWRITE_TAC [] THEN SET_TAC []],
+       [ASM_SMT_TAC [], ASM_REWRITE_TAC [] THEN SET_TAC []],
       X_GEN_TAC (← q r"h:real^N->bool") THEN
       DISCH_THEN (X_CHOOSE_THEN (← q r"g:real^N->bool") STRIP_ASSUME_TAC) THEN
       X_GEN_TAC (← q r"x:real^N") THEN ASM_REWRITE_TAC [IN_INTER, IN_ELIM_THM] THEN
-      ASM_MESON_TAC [REAL_LT_REFL]])
+      ASM_SMT_TAC [REAL_LT_REFL]])
 
   let RELATIVE_BOUNDARY_OF_POLYHEDRON ← prove
    r"!s:real^N->bool.
@@ -6708,7 +6658,7 @@ def setupPOL [HolBase] (D : PolytopeDeps) (BPOA : POA) (BPOC : POC) (BPOD : POD)
       [← q r"s:real^N->bool", ← q r"f:(real^N->bool)->bool", ← q r"a:(real^N->bool)->real^N",
        ← q r"b:(real^N->bool)->real"] FACET_OF_POLYHEDRON_EXPLICIT) THEN
     ANTS_TAC THENL
-     [ASM_SIMP_TAC [] THEN ASM_MESON_TAC [],
+     [ASM_SIMP_TAC [] THEN ASM_SMT_TAC [],
       DISCH_THEN (fun th => ONCE_REWRITE_TAC [th])] THEN
     REWRITE_TAC [← SET_RULE (← q r"{y | ?x. x IN s /\ y = f x} = IMAGE f s")] THEN
     REWRITE_TAC [UNIONS_IMAGE, IN_ELIM_THM, IN_INTER] THEN
@@ -6720,14 +6670,14 @@ def setupPOL [HolBase] (D : PolytopeDeps) (BPOA : POA) (BPOC : POC) (BPOD : POD)
        [EXISTS_TAC (← q r"h1:real^N->bool") THEN ASM_REWRITE_TAC [] THEN
         UNDISCH_TAC (← q r"s INTER {x:real^N | a(h1:real^N->bool) dot x = b h1} =
                      s INTER {x | a h2 dot x = b h2}") THEN
-        REWRITE_TAC [EXTENSION, IN_INTER, IN_ELIM_THM] THEN ASM_MESON_TAC [],
-        ASM_MESON_TAC []],
+        REWRITE_TAC [EXTENSION, IN_INTER, IN_ELIM_THM] THEN ASM_SMT_TAC [],
+        ASM_SMT_TAC []],
       ALL_TAC] THEN
     SUBGOAL_THEN
      (← q r"(a:(real^N->bool)->real^N) k dot z < b k /\ a k dot x <= b k")
     STRIP_ASSUME_TAC THENL [ASM_SIMP_TAC [] THEN ASM SET_TAC [], ALL_TAC] THEN
     SUBGOAL_THEN (← q r"y IN segment(x:real^N,z)") MP_TAC THENL
-     [ASM_REWRITE_TAC [IN_OPEN_SEGMENT_ALT] THEN ASM_MESON_TAC [],
+     [ASM_REWRITE_TAC [IN_OPEN_SEGMENT_ALT] THEN ASM_SMT_TAC [],
       REWRITE_TAC [IN_SEGMENT] THEN STRIP_TAC] THEN
     UNDISCH_TAC (← q r"(a:(real^N->bool)->real^N) k dot y = b k") THEN
     ASM_REWRITE_TAC [DOT_RADD, DOT_RMUL] THEN
@@ -6778,14 +6728,14 @@ def setupPOL [HolBase] (D : PolytopeDeps) (BPOA : POA) (BPOC : POC) (BPOD : POD)
         MATCH_MP_TAC (← SET_RULE
          (← q r"s SUBSET t /\ u = s ==> t INTER u = s")) THEN
         REWRITE_TAC [HULL_SUBSET] THEN ASM_MESON_TAC [],
-        MATCH_MP_TAC MONO_EXISTS THEN SIMP_TAC [] THEN ASM SET_TAC []],
+        MATCH_MP_TAC MONO_EXISTS THEN SIMP_TAC [] THEN ASM_SMT_TAC []],
       DISCH_THEN (X_CHOOSE_THEN (← q r"f':(real^N->bool)->bool") STRIP_ASSUME_TAC) THEN
       MP_TAC (← ISPEC (← q r"affine hull s:real^N->bool") AFFINE_IMP_POLYHEDRON) THEN
       REWRITE_TAC [polyhedron, AFFINE_AFFINE_HULL] THEN
       DISCH_THEN (X_CHOOSE_THEN (← q r"f'':(real^N->bool)->bool") STRIP_ASSUME_TAC) THEN
       EXISTS_TAC (← q r"f' UNION f'':(real^N->bool)->bool") THEN
       ASM_REWRITE_TAC [FINITE_UNION, FORALL_IN_UNION, INTERS_UNION] THEN
-      ASM SET_TAC []])
+      ASM_SMT_TAC []])
 
   pure { FACET_OF_POLYHEDRON, FACE_OF_POLYHEDRON, FACE_OF_POLYHEDRON_SUBSET_FACET,
          FACE_OF_POLYHEDRON_FACE_OF_FACET, EXPOSED_FACE_OF_POLYHEDRON,
@@ -6911,7 +6861,7 @@ def setupPOM [HolBase] (D : PolytopeDeps) (BPOA : POA) (BPOD : POD) (BPOE : POE)
                     h = s INTER {x | a dot x = b}")
     MP_TAC THENL
      [EXPAND_TAC "f" THEN REWRITE_TAC [EXPOSED_FACE_OF, IN_ELIM_THM] THEN
-      MESON_TAC [],
+      SMT_TAC [],
       ALL_TAC] THEN
     REWRITE_TAC [RIGHT_IMP_EXISTS_THM, SKOLEM_THM, FORALL_AND_THM,
                  ← TAUT (← q r"a ==> b /\ c <=> (a ==> b) /\ (a ==> c)")] THEN
@@ -6956,15 +6906,15 @@ def setupPOM [HolBase] (D : PolytopeDeps) (BPOA : POA) (BPOD : POD) (BPOE : POE)
         REWRITE_TAC [SEGMENT_CONVEX_HULL] THEN MATCH_MP_TAC HULL_MINIMAL THEN
         SIMP_TAC [AFFINE_IMP_CONVEX, AFFINE_AFFINE_HULL] THEN
         ASM_REWRITE_TAC [INSERT_SUBSET, EMPTY_SUBSET] THEN
-        ASM_MESON_TAC [RELATIVE_INTERIOR_SUBSET, HULL_INC, SUBSET],
+        ASM_SMT_TAC [RELATIVE_INTERIOR_SUBSET, HULL_INC, SUBSET],
         REWRITE_TAC [OPEN_IN_OPEN] THEN EXISTS_TAC (← q r"(:real^N) DIFF s") THEN
         ASM_REWRITE_TAC [← GSYM closed],
-       MP_TAC (← ISPEC (← q r"s:real^N->bool") RELATIVE_INTERIOR_SUBSET) THEN ASM SET_TAC [],
+       MP_TAC (← ISPEC (← q r"s:real^N->bool") RELATIVE_INTERIOR_SUBSET) THEN ASM_SMT_TAC [],
        MP_TAC (← ISPEC (← q r"s:real^N->bool") RELATIVE_INTERIOR_SUBSET) THEN SET_TAC [],
         REWRITE_TAC [← GSYM MEMBER_NOT_EMPTY, IN_INTER] THEN
-        ASM_MESON_TAC [ENDS_IN_SEGMENT],
+        ASM_SMT_TAC [ENDS_IN_SEGMENT],
         REWRITE_TAC [← GSYM MEMBER_NOT_EMPTY, IN_DIFF, IN_INTER, IN_UNIV] THEN
-        ASM_MESON_TAC [ENDS_IN_SEGMENT]],
+        ASM_SMT_TAC [ENDS_IN_SEGMENT]],
       REWRITE_TAC [IN_SEGMENT, LEFT_AND_EXISTS_THM] THEN
       ONCE_REWRITE_TAC [SWAP_EXISTS_THM] THEN
       REWRITE_TAC [← GSYM CONJ_ASSOC, RIGHT_EXISTS_AND_THM, UNWIND_THM2] THEN
@@ -6991,7 +6941,7 @@ def setupPOM [HolBase] (D : PolytopeDeps) (BPOA : POA) (BPOD : POD) (BPOE : POE)
         ASM SET_TAC [],
         REWRITE_TAC [EXTENSION, IN_INTER, IN_ELIM_THM] THEN
         DISCH_THEN (MP_TAC o SPEC (← q r"c:real^N")) THEN
-        ASM_MESON_TAC [SUBSET, REAL_LT_REFL, RELATIVE_INTERIOR_SUBSET]],
+        ASM_SMT_TAC [SUBSET, REAL_LT_REFL, RELATIVE_INTERIOR_SUBSET]],
       ALL_TAC] THEN
     SUBGOAL_THEN (← q r"{y:real^N | a(h:real^N->bool) dot y = b h} face_of
                   {y | a h dot y <= b h}")
@@ -7010,9 +6960,9 @@ def setupPOM [HolBase] (D : PolytopeDeps) (BPOA : POA) (BPOD : POD) (BPOE : POE)
     FIRST_ASSUM (ASSUME_TAC o MATCH_MP (← REWRITE_RULE [SUBSET]
         RELATIVE_INTERIOR_SUBSET)) THEN
     REPEAT CONJ_TAC THENL
-     [ASM SET_TAC [],
-      ASM SET_TAC [],
-      REWRITE_TAC [IN_SEGMENT] THEN ASM SET_TAC [],
+     [ASM_SMT_TAC [],
+      ASM_SMT_TAC [],
+      REWRITE_TAC [IN_SEGMENT] THEN ASM_SMT_TAC [],
       STRIP_TAC] THEN
     MP_TAC (← ISPECL [← q r"s:real^N->bool", ← q r"h:real^N->bool", ← q r"s:real^N->bool"]
           SUBSET_OF_FACE_OF) THEN
@@ -7054,8 +7004,8 @@ def setupPOM [HolBase] (D : PolytopeDeps) (BPOA : POA) (BPOD : POD) (BPOE : POE)
         ==> (polyhedron (IMAGE f s) <=> polyhedron s)"
    (REPEAT STRIP_TAC THEN REWRITE_TAC [POLYHEDRON_EQ_FINITE_FACES] THEN
     BINOP_TAC THENL
-     [ASM_MESON_TAC [CLOSED_INJECTIVE_LINEAR_IMAGE_EQ], ALL_TAC] THEN
-    BINOP_TAC THENL [ASM_MESON_TAC [CONVEX_LINEAR_IMAGE_EQ], ALL_TAC] THEN
+     [ASM_SMT_TAC [CLOSED_INJECTIVE_LINEAR_IMAGE_EQ], ALL_TAC] THEN
+    BINOP_TAC THENL [ASM_SMT_TAC [CONVEX_LINEAR_IMAGE_EQ], ALL_TAC] THEN
     MP_TAC (← ISPEC (← q r"IMAGE (f:real^M->real^N)") QUANTIFY_SURJECTION_THM) THEN
     ASM_REWRITE_TAC [SURJECTIVE_IMAGE] THEN
     DISCH_THEN (fun th => GEN_REWRITE_TAC (LAND_CONV o RAND_CONV) [th]) THEN
@@ -7738,7 +7688,7 @@ def setupPOO [HolBase] (D : PolytopeDeps) (BPOD : POD) (BPOJ : POJ) (BPOL : POL)
         ASSUME_TAC THENL
          [GEN_TAC THEN DISCH_TAC THEN
           SUBGOAL_THEN (← q r"(x:real^(N,1)finite_sum) IN s'") MP_TAC THENL
-           [ASM_MESON_TAC [HULL_INC], EXPAND_TAC "s'"] THEN
+           [ASM_SMT_TAC [HULL_INC], EXPAND_TAC "s'"] THEN
           SIMP_TAC [IN_ELIM_THM],
           ALL_TAC] THEN
         MATCH_MP_TAC SUBSET_ANTISYM THEN CONJ_TAC THEN
@@ -7821,7 +7771,7 @@ def setupPOO [HolBase] (D : PolytopeDeps) (BPOD : POD) (BPOJ : POJ) (BPOL : POL)
          (← q r"x:real^N = c % x <=> (c - &1) % x = vec 0")] THEN
         ASM_SIMP_TAC [REAL_SUB_0, VEC_EQ, ARITH_EQ, VECTOR_MUL_LID],
         DISCH_TAC THEN ASM_SIMP_TAC [] THEN EXISTS_TAC (← q r"&1") THEN
-        ASM_REWRITE_TAC [REAL_POS, VECTOR_MUL_LID] THEN ASM_MESON_TAC []]])
+        ASM_REWRITE_TAC [REAL_POS, VECTOR_MUL_LID] THEN ASM_SMT_TAC []]])
 
   let POLYHEDRON_LINEAR_IMAGE ← prove
    r"!f:real^M->real^N s.
@@ -8612,7 +8562,7 @@ def setupPOQ [HolBase] (D : PolytopeDeps) (BPOA : POA) (BPOG : POG) (BPOJ : POJ)
           f =  h1 INSERT h2 INSERT h3 INSERT (f DELETE h1)")
          (fun th => ONCE_REWRITE_TAC [th]) THENL [ASM SET_TAC [], ALL_TAC]] THEN
       REWRITE_TAC [INTERS_INSERT] THEN REWRITE_TAC [← GSYM INTER_ASSOC] THEN
-      AP_THM_TAC THEN AP_TERM_TAC THEN ASM SET_TAC [],
+      AP_THM_TAC THEN AP_TERM_TAC THEN ASM_SMT_TAC [],
       ALL_TAC] THEN
     SUBGOAL_THEN
      (← q r"?w. (a:(real^N->bool)->real^N) h1 dot w < b h1 /\
@@ -8621,7 +8571,7 @@ def setupPOQ [HolBase] (D : PolytopeDeps) (BPOA : POA) (BPOG : POG) (BPOJ : POJ)
     THENL
      [SUBGOAL_THEN (← q r"~(relative_interior p :real^N->bool = {})") MP_TAC THENL
        [ASM_SIMP_TAC [RELATIVE_INTERIOR_EQ_EMPTY, POLYHEDRON_IMP_CONVEX] THEN
-        ASM SET_TAC [],
+        ASM_SMT_TAC [],
         ALL_TAC] THEN
       MP_TAC (← ISPECL
        [← q r"p:real^N->bool", ← q r"f:(real^N->bool)->bool", ← q r"a:(real^N->bool)->real^N",
@@ -8635,9 +8585,9 @@ def setupPOQ [HolBase] (D : PolytopeDeps) (BPOA : POA) (BPOG : POG) (BPOJ : POJ)
      (← q r"!x. x IN r ==> (a h1) dot (x:real^N) = b h1 /\
                      (a h2) dot x = b h2 /\
                      (a (h3:real^N->bool)) dot x = b h3")
-    MP_TAC THENL [ASM SET_TAC [], ALL_TAC] THEN
+    MP_TAC THENL [ASM_SMT_TAC [], ALL_TAC] THEN
     SUBGOAL_THEN (← q r"?z:real^N. z IN r") CHOOSE_TAC THENL
-     [ASM SET_TAC [], ALL_TAC] THEN
+     [ASM_SMT_TAC [], ALL_TAC] THEN
     MAP_EVERY UNDISCH_TAC
      [← q r"~((a:(real^N->bool)->real^N) h1 = a h2)",
       ← q r"~((a:(real^N->bool)->real^N) h1 = a h3)",
@@ -8649,14 +8599,14 @@ def setupPOQ [HolBase] (D : PolytopeDeps) (BPOA : POA) (BPOG : POG) (BPOJ : POJ)
       DISCH_THEN (MP_TAC o SPEC (← q r"z:real^N") o CONJUNCT2 o CONJUNCT2)))
      [← q r"h1:real^N->bool", ← q r"h2:real^N->bool", ← q r"h3:real^N->bool"] THEN
     SUBGOAL_THEN (← q r"(z:real^N) IN (affine hull p)") ASSUME_TAC THENL
-     [MATCH_MP_TAC HULL_INC THEN ASM SET_TAC [],
+     [MATCH_MP_TAC HULL_INC THEN ASM_SMT_TAC [],
       ASM_REWRITE_TAC []] THEN
     UNDISCH_TAC (← q r"(z:real^N) IN (affine hull p)") THEN
     SUBGOAL_THEN (← q r"(a h1) dot (z:real^N) = b h1 /\
                   (a h2) dot z = b h2 /\
                   (a (h3:real^N->bool)) dot z = b h3")
     (REPEAT_TCL CONJUNCTS_THEN (SUBST1_TAC o SYM))
-    THENL [ASM SET_TAC [], ALL_TAC] THEN
+    THENL [ASM_SMT_TAC [], ALL_TAC] THEN
     SUBGOAL_THEN (← q r"(r:real^N->bool) SUBSET affine hull p") MP_TAC THENL
      [ASM_MESON_TAC [FACE_OF_IMP_SUBSET, HULL_SUBSET, SUBSET_TRANS], ALL_TAC] THEN
     SUBGOAL_THEN
@@ -8934,7 +8884,7 @@ def setupPOR [HolBase] (D : PolytopeDeps) (BPOG : POG) (BPOJ : POJ) (BPOK : POK)
           EXISTS_TAC (← q r"CARD(H DELETE (h:real^N->bool))") THEN
           ASM_SIMP_TAC [CARD_IMAGE_LE, FINITE_DELETE] THEN
           ASM_SIMP_TAC [CARD_DELETE, ← ARITH_RULE (← q r"n - 1 < n <=> ~(n = 0)")] THEN
-          ASM_SIMP_TAC [CARD_EQ_0] THEN ASM SET_TAC []],
+          ASM_SIMP_TAC [CARD_EQ_0] THEN ASM_SMT_TAC []],
         DISCH_THEN (MP_TAC o MATCH_MP ORTHOGONAL_TO_SUBSPACE_EXISTS_GEN)] THEN
       REWRITE_TAC [NOT_EXISTS_THM] THEN X_GEN_TAC (← q r"n:real^N") THEN STRIP_TAC THEN
       FIRST_ASSUM (MP_TAC o MATCH_MP POLYTOPE_IMP_BOUNDED) THEN
@@ -9029,7 +8979,7 @@ def setupPOS [HolBase] (D : PolytopeDeps) (BPOB : POB) (BPOE : POE) (BPOG : POG)
         MESON, MESON_TAC, new_definition, parse_as_infix, SET_RULE, SET_TAC, VECTOR_ARITH,
         .. } := D.cvx
   let { CARD_CLAUSES, CARD_EQ_0, CARD_SING, CARD_SUBSET, CONJ_ASSOC, CONJ_SYM,
-        CONTRAPOS_THM, DIMINDEX_GE_1, EQ_SYM_EQ, EXISTS_REFL, EXTENSION, FINITE_EMPTY,
+        CONTRAPOS_THM, DIMINDEX_GE_1, EQ_SYM_EQ, EXISTS_REFL, FINITE_EMPTY,
         FINITE_SING, .. } := D.cvx.core1
   let { HAS_SIZE, HAS_SIZE_IMAGE_INJ, IMP_CONJ, INT_ADD_LINV, INT_LE_REFL, INT_OF_NUM_EQ,
         INT_OF_NUM_EXISTS, INT_OF_NUM_LE, INT_OF_NUM_SUC, INT_POS, INT_SUB_ADD, .. } :=
@@ -9165,9 +9115,7 @@ def setupPOS [HolBase] (D : PolytopeDeps) (BPOB : POB) (BPOE : POE) (BPOG : POG)
 
   let AFF_DIM_SIMPLEX ← prove
    r"!s n. n simplex s ==> aff_dim s = n"
-   (REWRITE_TAC [simplex, ← INT_ARITH (← q r"x:int = n + &1 <=> n = x - &1")] THEN
-    REPEAT STRIP_TAC THEN
-    ASM_SIMP_TAC [AFF_DIM_CONVEX_HULL, AFF_DIM_AFFINE_INDEPENDENT])
+   (SMT_TAC [AFF_DIM_AFFINE_INDEPENDENT, AFF_DIM_CONVEX_HULL, simplex])
 
   let SIMPLEX_EXTREME_POINTS ← prove
    r"!n s:real^N->bool.
@@ -9224,13 +9172,7 @@ def setupPOS [HolBase] (D : PolytopeDeps) (BPOB : POB) (BPOE : POE) (BPOG : POG)
    r"!n s f:real^N->bool.
         n simplex s /\ f face_of s
         ==> ?c. c SUBSET {x | x extreme_point_of s} /\ f = convex hull c"
-   (REPEAT STRIP_TAC THEN
-    FIRST_ASSUM (MP_TAC o MATCH_MP SIMPLEX_EXTREME_POINTS) THEN
-    ABBREV_TAC (← q r"c = {x:real^N | x extreme_point_of s}") THEN
-    REPEAT (DISCH_THEN (CONJUNCTS_THEN2 ASSUME_TAC MP_TAC)) THEN
-    DISCH_THEN SUBST_ALL_TAC THEN
-    RULE_ASSUM_TAC (REWRITE_RULE [HAS_SIZE]) THEN
-    ASM_MESON_TAC [FACE_OF_CONVEX_HULL_SUBSET, FINITE_IMP_COMPACT])
+   (SMT_TAC [FACE_OF_CONVEX_HULL_SUBSET, FINITE_IMP_COMPACT, SIMPLEX_EXTREME_POINTS])
 
   let SUBSET_FACE_OF_SIMPLEX ← prove
    r"!s n c:real^N->bool.
@@ -9253,9 +9195,7 @@ def setupPOS [HolBase] (D : PolytopeDeps) (BPOB : POB) (BPOE : POE) (BPOG : POG)
    r"!n s. n simplex s
          ==> {f | f face_of s} =
              {convex hull c | c SUBSET {v | v extreme_point_of s}}"
-   (REPEAT STRIP_TAC THEN GEN_REWRITE_TAC I [EXTENSION] THEN
-    REWRITE_TAC [IN_ELIM_THM] THEN
-    ASM_MESON_TAC [FACE_OF_SIMPLEX_SUBSET, SUBSET_FACE_OF_SIMPLEX])
+   (SMT_TAC [FACE_OF_SIMPLEX_SUBSET, SUBSET_FACE_OF_SIMPLEX])
 
   let HAS_SIZE_FACES_OF_SIMPLEX ← prove
    r"!n s:real^N->bool.
@@ -9291,15 +9231,11 @@ def setupPOS [HolBase] (D : PolytopeDeps) (BPOB : POB) (BPOE : POE) (BPOG : POG)
 
   let FINITE_FACES_OF_SIMPLEX ← prove
    r"!n s. n simplex s ==> FINITE {f | f face_of s}"
-   (REPEAT GEN_TAC THEN
-    DISCH_THEN (MP_TAC o MATCH_MP HAS_SIZE_FACES_OF_SIMPLEX) THEN
-    SIMP_TAC [HAS_SIZE])
+   (SMT_TAC [HAS_SIZE, HAS_SIZE_FACES_OF_SIMPLEX])
 
   let CARD_FACES_OF_SIMPLEX ← prove
    r"!n s. n simplex s ==> CARD {f | f face_of s} = 2 EXP (num_of_int(n + &1))"
-   (REPEAT GEN_TAC THEN
-    DISCH_THEN (MP_TAC o MATCH_MP HAS_SIZE_FACES_OF_SIMPLEX) THEN
-    SIMP_TAC [HAS_SIZE])
+   (SMT_TAC [HAS_SIZE, HAS_SIZE_FACES_OF_SIMPLEX])
 
   let CHOOSE_SIMPLEX ← prove
    r"!n. --(&1) <= n /\ n <= &(dimindex(:N)) ==> ?s:real^N->bool. n simplex s"
@@ -9425,11 +9361,7 @@ def setupPOS [HolBase] (D : PolytopeDeps) (BPOB : POB) (BPOE : POE) (BPOG : POG)
           FINITE {v | v extreme_point_of s} /\
           &(CARD {v | v extreme_point_of s}) = i + &1 /\
           ~affine_dependent {v | v extreme_point_of s}"
-   (REPEAT GEN_TAC THEN EQ_TAC THENL
-     [MESON_TAC [SIMPLEX_EXTREME_POINTS, SIMPLEX_IMP_CONVEX, SIMPLEX_IMP_COMPACT],
-      STRIP_TAC THEN REWRITE_TAC [simplex] THEN
-      EXISTS_TAC (← q r"{v:real^N | v extreme_point_of s}") THEN
-      ASM_MESON_TAC [KREIN_MILMAN_MINKOWSKI]])
+   (SMT_TAC [KREIN_MILMAN_MINKOWSKI, SIMPLEX_EXTREME_POINTS, SIMPLEX_IMP_COMPACT, SIMPLEX_IMP_CONVEX, simplex])
 
   let SIMPLEX_ALT1 ← prove
    r"!s:real^N->bool.
@@ -9450,7 +9382,7 @@ def setupPOS [HolBase] (D : PolytopeDeps) (BPOB : POB) (BPOE : POE) (BPOG : POG)
     MP_TAC (← ISPEC (← q r"s:real^N->bool") KREIN_MILMAN_MINKOWSKI) THEN
     REWRITE_TAC [independent, DEPENDENT_AFFINE_DEPENDENT_CASES,
                  SIMPLEX_ALT1] THEN
-    MESON_TAC [AFFINE_HULL_CONVEX_HULL])
+    SMT_TAC [AFFINE_HULL_CONVEX_HULL])
 
   let SIMPLEX_EXTREME_POINTS_NONEMPTY ← prove
    r"!c. &(dimindex (:N)) - &1 simplex c ==> ~({v | v extreme_point_of c} = {})"
@@ -9586,8 +9518,7 @@ def setupPOT [HolBase] (D : PolytopeDeps) (BPOA : POA) (BPOC : POC) (BPOE : POE)
   let TRIANGULATION_SUBSET ← prove
    r"!tr:(real^N->bool)->bool tr'.
         triangulation tr /\ tr' SUBSET tr ==> triangulation tr'"
-   (REWRITE_TAC [triangulation] THEN
-    MESON_TAC [SUBSET, FINITE_SUBSET])
+   (SMT_TAC [FINITE_SUBSET, triangulation])
 
   let TRIANGULATION_UNION ← prove
    r"!tr1 tr2.
@@ -9596,7 +9527,7 @@ def setupPOT [HolBase] (D : PolytopeDeps) (BPOA : POA) (BPOC : POC) (BPOE : POE)
         (!s t. s IN tr1 /\ t IN tr2
                ==> s INTER t face_of s /\ s INTER t face_of t)"
    (REWRITE_TAC [triangulation, FINITE_UNION, IN_UNION] THEN
-    MESON_TAC [INTER_COMM])
+    SMT_TAC [INTER_COMM])
 
   let TRIANGULATION_INTER_SIMPLEX ← prove
    r"!tr t t':real^N->bool.
@@ -9865,12 +9796,12 @@ def setupPOU [HolBase] (D : PolytopeDeps) (BPOA : POA) (BPOC : POC) (BPOJ : POJ)
         ASM_REWRITE_TAC [] THEN MATCH_MP_TAC MONO_EXISTS THEN
         SIMP_TAC [IN_INTER, IN_ELIM_THM] THEN REPEAT STRIP_TAC THEN
         MP_TAC (← ISPECL [← q r"(a:real^N) dot x", ← q r"b:real"] REAL_LE_TOTAL) THEN
-        REWRITE_TAC [real_ge] THEN ASM SET_TAC [],
+        REWRITE_TAC [real_ge] THEN ASM_SMT_TAC [],
         REWRITE_TAC [IN_UNION, IN_ELIM_THM] THEN REPEAT STRIP_TAC THEN
         ASM_SIMP_TAC [POLYTOPE_INTER_POLYHEDRON, POLYHEDRON_HALFSPACE_LE,
                       POLYHEDRON_HALFSPACE_GE],
         REWRITE_TAC [IN_UNION, IN_ELIM_THM] THEN REPEAT STRIP_TAC THEN
-        ASM_MESON_TAC [INT_LE_TRANS, AFF_DIM_SUBSET, INTER_SUBSET],
+        ASM_SMT_TAC [INT_LE_TRANS, AFF_DIM_SUBSET, INTER_SUBSET],
         REWRITE_TAC [IN_UNION, IN_ELIM_THM] THEN REPEAT STRIP_TAC THEN
         ASM_REWRITE_TAC [] THEN
         ONCE_REWRITE_TAC [← SET_RULE
@@ -9886,7 +9817,7 @@ def setupPOU [HolBase] (D : PolytopeDeps) (BPOA : POA) (BPOC : POC) (BPOJ : POJ)
                      IN_INSERT,
                      ← TAUT (← q r"p \/ q ==> r <=> (p ==> r) /\ (q ==> r)")] THEN
         REWRITE_TAC [FORALL_IN_GSPEC, IN_INTER, IN_ELIM_THM, PAIR_EQ] THEN
-        SIMP_TAC [] THEN ASM_MESON_TAC []])
+        SIMP_TAC [] THEN ASM_SMT_TAC []])
     prove
      r"!m:(real^N->bool)->bool d e.
      &0 < e /\
@@ -10057,7 +9988,7 @@ def setupPOV [HolBase] (D : PolytopeDeps) (BPOA : POA) (BPOH : POH) (BPOJ : POJ)
           MATCH_MP_TAC (← TAUT (← q r"F ==> p"))]] THEN
       SUBGOAL_THEN (← q r"~(v:real^N = z) /\ ~(w:real^N = z)")
       STRIP_ASSUME_TAC THENL
-       [ASM_MESON_TAC [relative_frontier, SUBSET, IN_DIFF], ALL_TAC] THEN
+       [ASM_SMT_TAC [relative_frontier, SUBSET, IN_DIFF], ALL_TAC] THEN
       MP_TAC (← ISPECL
        [← q r"v:real^N", ← q r"z:real^N", ← q r"x:real^N", ← q r"w:real^N"]
             COLLINEAR_3_TRANS) THEN
@@ -10110,7 +10041,7 @@ def setupPOV [HolBase] (D : PolytopeDeps) (BPOA : POA) (BPOH : POH) (BPOJ : POJ)
        [EXISTS_TAC (← q r"m:(real^N->bool)->bool") THEN
         ASM_REWRITE_TAC [simplicial_complex] THEN CONJ_TAC THENL
          [REPEAT STRIP_TAC THEN MATCH_MP_TAC POLYTOPE_LOWDIM_IMP_SIMPLEX THEN
-          ASM_MESON_TAC [INT_OF_NUM_LE, INT_LE_TRANS],
+          ASM_SMT_TAC [INT_OF_NUM_LE, INT_LE_TRANS],
           MESON_TAC [SING_SUBSET, UNIONS_1, FINITE_SING, SUBSET_REFL]],
         RULE_ASSUM_TAC (REWRITE_RULE [NOT_LE]) THEN
         FIRST_ASSUM (ASSUME_TAC o MATCH_MP (← ARITH_RULE
@@ -10138,7 +10069,7 @@ def setupPOV [HolBase] (D : PolytopeDeps) (BPOA : POA) (BPOH : POH) (BPOJ : POJ)
        [ALL_TAC,
         MATCH_MP_TAC MONO_EXISTS THEN X_GEN_TAC (← q r"t:(real^N->bool)->bool") THEN
         ASM_CASES_TAC (← q r"FINITE(t:(real^N->bool)->bool)") THENL
-         [ALL_TAC, ASM_MESON_TAC [simplicial_complex]] THEN
+         [ALL_TAC, ASM_SMT_TAC [simplicial_complex]] THEN
         REPLICATE_TAC 2 (MATCH_MP_TAC MONO_AND THEN REWRITE_TAC []) THEN
         MATCH_MP_TAC (← TAUT
          (← q r"(q /\ r ==> p) /\ (q ==> q')
@@ -10173,16 +10104,16 @@ def setupPOV [HolBase] (D : PolytopeDeps) (BPOA : POA) (BPOH : POH) (BPOJ : POJ)
       THENL
        [REPEAT STRIP_TAC THEN
         SUBGOAL_THEN (← q r"?r. r simplex (k:real^N->bool)") CHOOSE_TAC THENL
-         [ASM SET_TAC [], ALL_TAC] THEN
+         [ASM_SMT_TAC [], ALL_TAC] THEN
         ASM_CASES_TAC (← q r"r = aff_dim(k:real^N->bool)") THENL
-         [ALL_TAC, ASM_MESON_TAC [AFF_DIM_SIMPLEX]] THEN
+         [ALL_TAC, ASM_SMT_TAC [AFF_DIM_SIMPLEX]] THEN
         FIRST_ASSUM (MP_TAC o GEN_REWRITE_RULE I [simplex]) THEN
         MATCH_MP_TAC MONO_EXISTS THEN ASM_REWRITE_TAC [] THEN
         X_GEN_TAC (← q r"t:real^N->bool") THEN SIMP_TAC [] THEN
-        REPEAT STRIP_TAC THENL [ALL_TAC, ASM_MESON_TAC []] THEN
+        REPEAT STRIP_TAC THENL [ALL_TAC, ASM_SMT_TAC []] THEN
         ASM_REWRITE_TAC [← GSYM INT_OF_NUM_LE] THEN
         MATCH_MP_TAC (← INT_ARITH (← q r"x:int < n ==> x + &1 <= n")) THEN
-        ASM_MESON_TAC [],
+        ASM_SMT_TAC [],
         ALL_TAC] THEN
       SUBGOAL_THEN
         (← q r"!c k. c IN fat /\ k IN sc /\ k SUBSET relative_frontier c
@@ -10195,7 +10126,7 @@ def setupPOV [HolBase] (D : PolytopeDeps) (BPOA : POA) (BPOH : POH) (BPOJ : POJ)
         STRIP_ASSUME_TAC THENL
          [SUBGOAL_THEN
            (← q r"?l:real^N->bool. l IN sk /\ k SUBSET l")
-          STRIP_ASSUME_TAC THENL [ASM MESON_TAC [], ALL_TAC] THEN
+          STRIP_ASSUME_TAC THENL [ASM_SMT_TAC [], ALL_TAC] THEN
           EXISTS_TAC (← q r"l INTER c:real^N->bool") THEN
           CONJ_TAC THENL [ASM SET_TAC [], ASM_REWRITE_TAC [SUBSET_INTER]] THEN
           CONJ_TAC THENL
@@ -10204,7 +10135,7 @@ def setupPOV [HolBase] (D : PolytopeDeps) (BPOA : POA) (BPOH : POH) (BPOJ : POJ)
             TRANS_TAC INT_LET_TRANS (← q r"aff_dim(l:real^N->bool)") THEN
             SIMP_TAC [AFF_DIM_SUBSET, INTER_SUBSET] THEN ASM SET_TAC [],
             TRANS_TAC SUBSET_TRANS (← q r"relative_frontier c:real^N->bool") THEN
-            ASM_SIMP_TAC [relative_frontier, CLOSURE_CLOSED] THEN ASM SET_TAC []],
+            ASM_SIMP_TAC [relative_frontier, CLOSURE_CLOSED] THEN ASM_SMT_TAC []],
           MP_TAC (← ISPECL [← q r"c:real^N->bool", ← q r"f:real^N->bool"]
             AFFINE_HULL_FACE_OF_DISJOINT_RELATIVE_INTERIOR) THEN
           ASM_SIMP_TAC [] THEN MATCH_MP_TAC (← SET_RULE
@@ -10231,13 +10162,13 @@ def setupPOV [HolBase] (D : PolytopeDeps) (BPOA : POA) (BPOH : POH) (BPOJ : POJ)
         ASM_SIMP_TAC [],
         REWRITE_TAC [FORALL_IN_UNION, IMP_CONJ] THEN
         X_GEN_TAC (← q r"f:real^N->bool") THEN
-        CONJ_TAC THENL [ASM_MESON_TAC [IN_UNION], ALL_TAC] THEN
+        CONJ_TAC THENL [ASM_SMT_TAC [IN_UNION], ALL_TAC] THEN
         REWRITE_TAC [FORALL_IN_GSPEC] THEN
         MAP_EVERY X_GEN_TAC [← q r"c:real^N->bool", ← q r"k:real^N->bool"] THEN
         STRIP_TAC THEN
         ABBREV_TAC (← q r"z:real^N = @z. z IN relative_interior c") THEN
         SUBGOAL_THEN (← q r"(z:real^N) IN relative_interior c") ASSUME_TAC THENL
-         [ASM_MESON_TAC [], ALL_TAC] THEN
+         [ASM_SMT_TAC [], ALL_TAC] THEN
         REMOVE_THEN "*" (MP_TAC o SPEC (← q r"k:real^N->bool")) THEN
         ASM_REWRITE_TAC [LEFT_IMP_EXISTS_THM] THEN
         X_GEN_TAC (← q r"i:real^N->bool") THEN SIMP_TAC [] THEN
@@ -10269,16 +10200,16 @@ def setupPOV [HolBase] (D : PolytopeDeps) (BPOA : POA) (BPOH : POH) (BPOJ : POJ)
             ASM_SIMP_TAC [FACE_OF_CONVEX_HULL_AFFINE_INDEPENDENT] THEN
             EXISTS_TAC (← q r"j DELETE (z:real^N)") THEN ASM SET_TAC [],
             TRANS_TAC SUBSET_TRANS (← q r"k:real^N->bool") THEN ASM_REWRITE_TAC [] THEN
-            EXPAND_TAC "k" THEN MATCH_MP_TAC HULL_MONO THEN ASM SET_TAC [],
+            EXPAND_TAC "k" THEN MATCH_MP_TAC HULL_MONO THEN ASM_SMT_TAC [],
             ONCE_REWRITE_TAC [← SET_RULE (← q r"z INSERT i = {z} UNION i")] THEN
             REWRITE_TAC [← GSYM HULL_UNION_RIGHT] THEN
             REWRITE_TAC [← SET_RULE (← q r"{z} UNION i = z INSERT i")] THEN
-            EXPAND_TAC "f" THEN AP_TERM_TAC THEN ASM SET_TAC []],
+            EXPAND_TAC "f" THEN AP_TERM_TAC THEN ASM_SMT_TAC []],
           DISJ1_TAC THEN FIRST_ASSUM MATCH_MP_TAC THEN
           EXISTS_TAC (← q r"k:real^N->bool") THEN ASM_REWRITE_TAC [] THEN
           EXPAND_TAC "k" THEN
           ASM_SIMP_TAC [FACE_OF_CONVEX_HULL_AFFINE_INDEPENDENT] THEN
-          EXISTS_TAC (← q r"j:real^N->bool") THEN ASM SET_TAC []],
+          EXISTS_TAC (← q r"j:real^N->bool") THEN ASM_SMT_TAC []],
           REWRITE_TAC [IN_UNION] THEN MATCH_MP_TAC (← MESON []
            (← q r"(!x y. R x y ==> R y x) /\
             (!x y. P x /\ P y ==> R x y) /\
@@ -10293,7 +10224,7 @@ def setupPOV [HolBase] (D : PolytopeDeps) (BPOA : POA) (BPOH : POH) (BPOJ : POJ)
             STRIP_TAC THEN
             ABBREV_TAC (← q r"z:real^N = @z. z IN relative_interior c") THEN
             SUBGOAL_THEN (← q r"(z:real^N) IN relative_interior c") ASSUME_TAC THENL
-             [ASM_MESON_TAC [], ALL_TAC] THEN
+             [ASM_SMT_TAC [], ALL_TAC] THEN
             SUBGOAL_THEN
              (← q r"l INTER convex hull (z INSERT k):real^N->bool =
               l INTER convex hull k")
@@ -10303,10 +10234,10 @@ def setupPOV [HolBase] (D : PolytopeDeps) (BPOA : POA) (BPOH : POH) (BPOJ : POJ)
               CONJ_TAC THENL
                [TRANS_TAC SUBSET_TRANS (← q r"relative_frontier c:real^N->bool") THEN
                 ASM_SIMP_TAC [relative_frontier, CLOSURE_CLOSED] THEN
-                ASM SET_TAC [],
+                ASM_SMT_TAC [],
                 ALL_TAC] THEN
               SUBGOAL_THEN (← q r"?d:real^N->bool. d IN sk /\ l SUBSET d") MP_TAC THENL
-               [ASM_MESON_TAC [], REWRITE_TAC [LEFT_IMP_EXISTS_THM]] THEN
+               [ASM_SMT_TAC [], REWRITE_TAC [LEFT_IMP_EXISTS_THM]] THEN
               X_GEN_TAC (← q r"d:real^N->bool") THEN
               DISCH_THEN (CONJUNCTS_THEN2 ASSUME_TAC MP_TAC) THEN
               MATCH_MP_TAC (← SET_RULE
@@ -10325,11 +10256,11 @@ def setupPOV [HolBase] (D : PolytopeDeps) (BPOA : POA) (BPOH : POH) (BPOJ : POJ)
              ALL_TAC] THEN
            SUBGOAL_THEN (← q r"convex hull k:real^N->bool = k") SUBST1_TAC THENL
             [MATCH_MP_TAC HULL_P THEN MATCH_MP_TAC POLYTOPE_IMP_CONVEX THEN
-             MATCH_MP_TAC SIMPLEX_IMP_POLYTOPE THEN ASM SET_TAC [],
+             MATCH_MP_TAC SIMPLEX_IMP_POLYTOPE THEN ASM_SMT_TAC [],
              ALL_TAC] THEN
-           CONJ_TAC THENL [ASM SET_TAC [], ALL_TAC] THEN
+           CONJ_TAC THENL [ASM_SMT_TAC [], ALL_TAC] THEN
            TRANS_TAC FACE_OF_TRANS (← q r"k:real^N->bool") THEN
-           CONJ_TAC THENL [ASM SET_TAC [], ALL_TAC] THEN
+           CONJ_TAC THENL [ASM_SMT_TAC [], ALL_TAC] THEN
            REMOVE_THEN "*" (MP_TAC o SPEC (← q r"k:real^N->bool")) THEN
            ASM_REWRITE_TAC [LEFT_IMP_EXISTS_THM] THEN
            X_GEN_TAC (← q r"i:real^N->bool") THEN
@@ -10348,7 +10279,7 @@ def setupPOV [HolBase] (D : PolytopeDeps) (BPOA : POA) (BPOH : POH) (BPOJ : POJ)
             REWRITE_TAC [← SET_RULE (← q r"{z} UNION i = z INSERT i")]  THEN
             ASM_SIMP_TAC [FACE_OF_CONVEX_HULL_AFFINE_INDEPENDENT,
                           AFFINE_INDEPENDENT_INSERT] THEN
-            EXISTS_TAC (← q r"i:real^N->bool") THEN ASM SET_TAC [],
+            EXISTS_TAC (← q r"i:real^N->bool") THEN ASM_SMT_TAC [],
             ALL_TAC] THEN
          MAP_EVERY X_GEN_TAC
           [← q r"c:real^N->bool", ← q r"k:real^N->bool",
@@ -10356,12 +10287,12 @@ def setupPOV [HolBase] (D : PolytopeDeps) (BPOA : POA) (BPOH : POH) (BPOJ : POJ)
          STRIP_TAC THEN
          ABBREV_TAC (← q r"z:real^N = @z. z IN relative_interior c") THEN
          SUBGOAL_THEN (← q r"(z:real^N) IN relative_interior c") ASSUME_TAC THENL
-          [ASM_MESON_TAC [], ALL_TAC] THEN
+          [ASM_SMT_TAC [], ALL_TAC] THEN
          ASM_CASES_TAC (← q r"d:real^N->bool = c") THENL
           [FIRST_X_ASSUM SUBST_ALL_TAC THEN ASM_REWRITE_TAC [],
            ABBREV_TAC (← q r"w:real^N = @z. z IN relative_interior d") THEN
            SUBGOAL_THEN (← q r"(w:real^N) IN relative_interior d") ASSUME_TAC THENL
-            [ASM_MESON_TAC [], ALL_TAC] THEN
+            [ASM_SMT_TAC [], ALL_TAC] THEN
            SUBGOAL_THEN
             (← q r"convex hull (z INSERT k) INTER
              convex hull (w INSERT l):real^N->bool =
@@ -10372,14 +10303,14 @@ def setupPOV [HolBase] (D : PolytopeDeps) (BPOA : POA) (BPOH : POH) (BPOJ : POJ)
              CONJ_TAC THENL
               [TRANS_TAC SUBSET_TRANS (← q r"relative_frontier d:real^N->bool") THEN
                ASM_SIMP_TAC [relative_frontier, CLOSURE_CLOSED] THEN
-               ASM SET_TAC [],
+               ASM_SMT_TAC [],
                ALL_TAC] THEN
              MATCH_MP_TAC (← SET_RULE
               (← q r"!c. s SUBSET c /\ c INTER d = {} ==> DISJOINT s d")) THEN
              EXISTS_TAC (← q r"c:real^N->bool") THEN CONJ_TAC THENL
               [MATCH_MP_TAC HULL_MINIMAL THEN ASM_SIMP_TAC [INSERT_SUBSET] THEN
                CONJ_TAC THENL
-                [ASM_MESON_TAC [RELATIVE_INTERIOR_SUBSET, SUBSET], ALL_TAC] THEN
+                [ASM_SMT_TAC [RELATIVE_INTERIOR_SUBSET, SUBSET], ALL_TAC] THEN
                TRANS_TAC SUBSET_TRANS (← q r"relative_frontier c:real^N->bool") THEN
                ASM_SIMP_TAC [relative_frontier, CLOSURE_CLOSED] THEN SET_TAC [],
                ALL_TAC] THEN
@@ -10396,11 +10327,11 @@ def setupPOV [HolBase] (D : PolytopeDeps) (BPOA : POA) (BPOH : POH) (BPOJ : POJ)
              MATCH_MP_TAC INT_LT_IMP_NE THEN EXPAND_TAC "d" THEN
              MATCH_MP_TAC FACE_OF_AFF_DIM_LT THEN
              CONJ_TAC THENL [ALL_TAC, ASM SET_TAC []] THEN
-             MATCH_MP_TAC POLYTOPE_IMP_CONVEX THEN ASM SET_TAC [],
+             MATCH_MP_TAC POLYTOPE_IMP_CONVEX THEN ASM_SMT_TAC [],
              ALL_TAC] THEN
            SUBGOAL_THEN (← q r"convex hull l:real^N->bool = l") SUBST1_TAC THENL
             [MATCH_MP_TAC HULL_P THEN MATCH_MP_TAC POLYTOPE_IMP_CONVEX THEN
-             MATCH_MP_TAC SIMPLEX_IMP_POLYTOPE THEN ASM SET_TAC [],
+             MATCH_MP_TAC SIMPLEX_IMP_POLYTOPE THEN ASM_SMT_TAC [],
              ALL_TAC] THEN
            SUBGOAL_THEN
             (← q r"convex hull (z INSERT k) INTER l:real^N->bool =
@@ -10412,7 +10343,7 @@ def setupPOV [HolBase] (D : PolytopeDeps) (BPOA : POA) (BPOH : POH) (BPOJ : POJ)
              CONJ_TAC THENL
               [TRANS_TAC SUBSET_TRANS (← q r"relative_frontier c:real^N->bool") THEN
                ASM_SIMP_TAC [relative_frontier, CLOSURE_CLOSED] THEN
-               ASM SET_TAC [],
+               ASM_SMT_TAC [],
                ALL_TAC] THEN
              MATCH_MP_TAC (← SET_RULE
               (← q r"!c. s SUBSET c /\ c INTER d = {} ==> DISJOINT s d")) THEN
@@ -10433,15 +10364,15 @@ def setupPOV [HolBase] (D : PolytopeDeps) (BPOA : POA) (BPOH : POH) (BPOJ : POJ)
              MATCH_MP_TAC INT_LT_IMP_NE THEN EXPAND_TAC "c" THEN
              MATCH_MP_TAC FACE_OF_AFF_DIM_LT THEN
              CONJ_TAC THENL [ALL_TAC, ASM SET_TAC []] THEN
-             MATCH_MP_TAC POLYTOPE_IMP_CONVEX THEN ASM SET_TAC [],
+             MATCH_MP_TAC POLYTOPE_IMP_CONVEX THEN ASM_SMT_TAC [],
              ALL_TAC] THEN
            SUBGOAL_THEN (← q r"convex hull k:real^N->bool = k") SUBST1_TAC THENL
             [MATCH_MP_TAC HULL_P THEN MATCH_MP_TAC POLYTOPE_IMP_CONVEX THEN
-             MATCH_MP_TAC SIMPLEX_IMP_POLYTOPE THEN ASM SET_TAC [],
+             MATCH_MP_TAC SIMPLEX_IMP_POLYTOPE THEN ASM_SMT_TAC [],
              ALL_TAC] THEN
            CONJ_TAC THEN MATCH_MP_TAC FACE_OF_TRANS THENL
             [EXISTS_TAC (← q r"k:real^N->bool"), EXISTS_TAC (← q r"l:real^N->bool")] THEN
-           (CONJ_TAC THENL [ASM_MESON_TAC [], ALL_TAC]) THENL
+           (CONJ_TAC THENL [ASM_SMT_TAC [], ALL_TAC]) THENL
             [REMOVE_THEN "*" (MP_TAC o SPEC (← q r"k:real^N->bool")),
              REMOVE_THEN "*" (MP_TAC o SPEC (← q r"l:real^N->bool"))] THEN
            ASM_REWRITE_TAC [LEFT_IMP_EXISTS_THM] THEN
@@ -10456,7 +10387,7 @@ def setupPOV [HolBase] (D : PolytopeDeps) (BPOA : POA) (BPOH : POH) (BPOJ : POJ)
            (ANTS_TAC THENL
              [ALL_TAC,
               DISCH_THEN SUBST1_TAC THEN EXISTS_TAC (← q r"i:real^N->bool") THEN
-              ASM SET_TAC []]) THEN
+              ASM_SMT_TAC []]) THEN
            MATCH_MP_TAC AFFINE_INDEPENDENT_INSERT THEN ASM_REWRITE_TAC [] THENL
             [REMOVE_THEN "-"
               (MP_TAC o SPECL [← q r"c:real^N->bool", ← q r"k:real^N->bool"]),
@@ -10473,7 +10404,7 @@ def setupPOV [HolBase] (D : PolytopeDeps) (BPOA : POA) (BPOH : POH) (BPOJ : POJ)
          (ANTS_TAC THENL
            [ASM_SIMP_TAC [] THEN CONJ_TAC THEN
             MATCH_MP_TAC POLYTOPE_IMP_CONVEX THEN
-            MATCH_MP_TAC SIMPLEX_IMP_POLYTOPE THEN ASM SET_TAC [],
+            MATCH_MP_TAC SIMPLEX_IMP_POLYTOPE THEN ASM_SMT_TAC [],
             DISCH_THEN SUBST1_TAC] THEN
           W (MP_TAC o PART_MATCH (lhand o rand) FACE_OF_POLYTOPE_INSERT_EQ o
             snd) THEN
@@ -10481,9 +10412,9 @@ def setupPOV [HolBase] (D : PolytopeDeps) (BPOA : POA) (BPOH : POH) (BPOJ : POJ)
            [ALL_TAC,
             DISCH_THEN SUBST1_TAC THEN DISJ2_TAC THEN
             EXISTS_TAC (← q r"k INTER l:real^N->bool") THEN
-            ASM_MESON_TAC []] THEN
+            ASM_SMT_TAC []] THEN
           CONJ_TAC THENL
-           [MATCH_MP_TAC SIMPLEX_IMP_POLYTOPE THEN ASM SET_TAC [],
+           [MATCH_MP_TAC SIMPLEX_IMP_POLYTOPE THEN ASM_SMT_TAC [],
             ASM_MESON_TAC [MEMBER_NOT_EMPTY, IN_INTER]]),
          ASM_SIMP_TAC [FORALL_IN_UNION, INT_LT_IMP_LE] THEN
          REWRITE_TAC [FORALL_IN_GSPEC] THEN
@@ -10492,7 +10423,7 @@ def setupPOV [HolBase] (D : PolytopeDeps) (BPOA : POA) (BPOH : POH) (BPOJ : POJ)
          ASM_SIMP_TAC [INT_LT_IMP_LE, ← INT_ARITH (← q r"k:int < n ==> k + &1 <= n")],
          X_GEN_TAC (← q r"c:real^N->bool") THEN DISCH_TAC THEN
          ASM_CASES_TAC (← q r"(c:real^N->bool) IN sk") THENL
-          [ASM_MESON_TAC [SUBSET, IN_UNION], ALL_TAC] THEN
+          [ASM_SMT_TAC [SUBSET, IN_UNION], ALL_TAC] THEN
          SUBGOAL_THEN (← q r"(c:real^N->bool) IN fat") ASSUME_TAC THENL
           [EXPAND_TAC "fat" THEN ASM_REWRITE_TAC [IN_ELIM_THM] THEN
            MATCH_MP_TAC (← INT_ARITH (← q r"x:int <= n /\ ~(x < n) ==> x = n")) THEN
@@ -10505,7 +10436,7 @@ def setupPOV [HolBase] (D : PolytopeDeps) (BPOA : POA) (BPOH : POH) (BPOJ : POJ)
           [GEN_REWRITE_TAC I [SUBSET] THEN REWRITE_TAC [FORALL_IN_GSPEC] THEN
            X_GEN_TAC (← q r"k:real^N->bool") THEN STRIP_TAC THEN
            REWRITE_TAC [IN_UNION] THEN DISJ2_TAC THEN
-           REWRITE_TAC [IN_ELIM_THM] THEN ASM_MESON_TAC [],
+           REWRITE_TAC [IN_ELIM_THM] THEN ASM_SMT_TAC [],
            ALL_TAC] THEN
          REWRITE_TAC [← GSYM (← ONCE_REWRITE_RULE [CONJ_SYM] SUBSET_ANTISYM_EQ)] THEN
          CONJ_TAC THEN GEN_REWRITE_TAC I [SUBSET] THENL
@@ -10514,7 +10445,7 @@ def setupPOV [HolBase] (D : PolytopeDeps) (BPOA : POA) (BPOH : POH) (BPOJ : POJ)
            X_GEN_TAC (← q r"k:real^N->bool") THEN REPEAT DISCH_TAC THEN
            REWRITE_TAC [← GSYM SUBSET] THEN MATCH_MP_TAC HULL_MINIMAL THEN
            ASM_SIMP_TAC [INSERT_SUBSET] THEN CONJ_TAC THENL
-            [ASM_MESON_TAC [RELATIVE_INTERIOR_SUBSET, SUBSET], ALL_TAC] THEN
+            [ASM_SMT_TAC [RELATIVE_INTERIOR_SUBSET, SUBSET], ALL_TAC] THEN
            TRANS_TAC SUBSET_TRANS (← q r"relative_frontier c:real^N->bool") THEN
            ASM_SIMP_TAC [relative_frontier, CLOSURE_CLOSED] THEN SET_TAC [],
            ALL_TAC] THEN
@@ -10522,7 +10453,7 @@ def setupPOV [HolBase] (D : PolytopeDeps) (BPOA : POA) (BPOH : POH) (BPOJ : POJ)
          REWRITE_TAC [UNIONS_GSPEC, IN_ELIM_THM] THEN
          ABBREV_TAC (← q r"z:real^N = @z. z IN relative_interior c") THEN
          SUBGOAL_THEN (← q r"(z:real^N) IN relative_interior c") ASSUME_TAC THENL
-          [ASM_MESON_TAC [], ALL_TAC] THEN
+          [ASM_SMT_TAC [], ALL_TAC] THEN
          MP_TAC (← ISPECL [← q r"c:real^N->bool", ← q r"z:real^N", ← q r"x:real^N"]
             SEGMENT_TO_RELATIVE_FRONTIER) THEN
          ANTS_TAC THENL
@@ -10543,21 +10474,21 @@ def setupPOV [HolBase] (D : PolytopeDeps) (BPOA : POA) (BPOH : POH) (BPOJ : POJ)
          MP_TAC THENL
           [FIRST_X_ASSUM MATCH_MP_TAC THEN EXPAND_TAC "sk" THEN
            REWRITE_TAC [IN_ELIM_THM] THEN
-           CONJ_TAC THENL [ASM_MESON_TAC [], ALL_TAC] THEN
+           CONJ_TAC THENL [ASM_SMT_TAC [], ALL_TAC] THEN
            MP_TAC (← ISPECL [← q r"f:real^N->bool", ← q r"c:real^N->bool"]
              FACE_OF_AFF_DIM_LT) THEN
-           ASM SET_TAC [],
+           ASM_SMT_TAC [],
            DISCH_TAC THEN
            SUBGOAL_THEN (← q r"?k:real^N->bool. k IN sc /\ y IN k /\ k SUBSET f")
            MP_TAC THENL [ASM SET_TAC [], MATCH_MP_TAC MONO_EXISTS]] THEN
          X_GEN_TAC (← q r"k:real^N->bool") THEN STRIP_TAC THEN ASM_REWRITE_TAC [] THEN
          CONJ_TAC THENL
-          [ASM_MESON_TAC [FACE_OF_SUBSET_RELATIVE_FRONTIER, SUBSET_TRANS],
+          [ASM_SMT_TAC [FACE_OF_SUBSET_RELATIVE_FRONTIER, SUBSET_TRANS],
            ALL_TAC] THEN
          FIRST_X_ASSUM (MATCH_MP_TAC o MATCH_MP (← SET_RULE
           (← q r"x IN s ==> s SUBSET t ==> x IN t"))) THEN
          REWRITE_TAC [SEGMENT_CONVEX_HULL] THEN
-         MATCH_MP_TAC HULL_MONO THEN ASM SET_TAC [],
+         MATCH_MP_TAC HULL_MONO THEN ASM_SMT_TAC [],
          REWRITE_TAC [FORALL_IN_UNION, FORALL_IN_GSPEC] THEN
          CONJ_TAC THENL [ASM SET_TAC [], ALL_TAC] THEN
          MAP_EVERY X_GEN_TAC [← q r"c:real^N->bool", ← q r"k:real^N->bool"] THEN
@@ -10565,7 +10496,7 @@ def setupPOV [HolBase] (D : PolytopeDeps) (BPOA : POA) (BPOH : POH) (BPOJ : POJ)
          CONJ_TAC THENL [ASM SET_TAC [], ALL_TAC] THEN
          MATCH_MP_TAC HULL_MINIMAL THEN ASM_SIMP_TAC [INSERT_SUBSET] THEN
          CONJ_TAC THENL
-          [ASM_MESON_TAC [RELATIVE_INTERIOR_SUBSET, SUBSET], ALL_TAC] THEN
+          [ASM_SMT_TAC [RELATIVE_INTERIOR_SUBSET, SUBSET], ALL_TAC] THEN
          TRANS_TAC SUBSET_TRANS (← q r"relative_frontier c:real^N->bool") THEN
          ASM_SIMP_TAC [relative_frontier, CLOSURE_CLOSED] THEN SET_TAC []])
     prove
@@ -10664,11 +10595,11 @@ def setupPOV [HolBase] (D : PolytopeDeps) (BPOA : POA) (BPOH : POH) (BPOJ : POJ)
     CONJ_TAC THENL [REWRITE_TAC [UNIONS_GSPEC], SET_TAC []] THEN
     REWRITE_TAC [IN_ELIM_THM] THEN X_GEN_TAC (← q r"x:real^N") THEN STRIP_TAC THEN
     SUBGOAL_THEN (← q r"?d. d IN n /\ (x:real^N) IN d /\ d SUBSET c")
-    STRIP_ASSUME_TAC THENL [ASM_MESON_TAC [], ALL_TAC] THEN
+    STRIP_ASSUME_TAC THENL [ASM_SMT_TAC [], ALL_TAC] THEN
     SUBGOAL_THEN (← q r"?f. FINITE f /\ f SUBSET t /\ d:real^N->bool = UNIONS f")
-    STRIP_ASSUME_TAC THENL [ASM_MESON_TAC [], ALL_TAC] THEN
+    STRIP_ASSUME_TAC THENL [ASM_SMT_TAC [], ALL_TAC] THEN
     SUBGOAL_THEN (← q r"(x:real^N) IN UNIONS f") MP_TAC THENL
-     [ASM SET_TAC [], REWRITE_TAC [IN_UNIONS]] THEN
+     [ASM_SMT_TAC [], REWRITE_TAC [IN_UNIONS]] THEN
     MATCH_MP_TAC MONO_EXISTS THEN ASM SET_TAC [])
 
   pure { SIMPLICIAL_SUBDIVISION_OF_CELL_COMPLEX_LOWDIM,
@@ -10830,11 +10761,11 @@ def setupPOW [HolBase] (D : PolytopeDeps) (BPOJ : POJ) (BPOS : POS) (BPOT : POT)
       (STRIP_ASSUME_TAC o GSYM)) THEN
     EXISTS_TAC (← q r"{k:real^N->bool | k IN f /\ aff_dim k = d}") THEN
     ASM_SIMP_TAC [FINITE_RESTRICT] THEN
-    CONJ_TAC THENL [ASM SET_TAC [], CONV_TAC SYM_CONV] THEN
+    CONJ_TAC THENL [ASM_SMT_TAC [], CONV_TAC SYM_CONV] THEN
     SUBGOAL_THEN (← q r"d = aff_dim(c:real^N->bool)") SUBST1_TAC THENL
      [ASM_MESON_TAC [], MATCH_MP_TAC CONVEX_UNIONS_FULLDIM_CELLS] THEN
     ASM_REWRITE_TAC [] THEN
-    ASM_MESON_TAC [SUBSET, POLYTOPE_IMP_CONVEX, POLYTOPE_IMP_CLOSED,
+    ASM_SMT_TAC [SUBSET, POLYTOPE_IMP_CONVEX, POLYTOPE_IMP_CLOSED,
                    SIMPLEX_IMP_POLYTOPE])
 
   let FINE_TRIANGULAR_SUBDIVISION_OF_CELL_COMPLEX ← prove
@@ -10868,11 +10799,11 @@ def setupPOW [HolBase] (D : PolytopeDeps) (BPOJ : POJ) (BPOS : POS) (BPOT : POT)
       (STRIP_ASSUME_TAC o GSYM)) THEN
     EXISTS_TAC (← q r"{k:real^N->bool | k IN f /\ aff_dim k = d}") THEN
     ASM_SIMP_TAC [FINITE_RESTRICT] THEN
-    CONJ_TAC THENL [ASM SET_TAC [], CONV_TAC SYM_CONV] THEN
+    CONJ_TAC THENL [ASM_SMT_TAC [], CONV_TAC SYM_CONV] THEN
     SUBGOAL_THEN (← q r"d = aff_dim(c:real^N->bool)") SUBST1_TAC THENL
      [ASM_MESON_TAC [], MATCH_MP_TAC CONVEX_UNIONS_FULLDIM_CELLS] THEN
     ASM_REWRITE_TAC [] THEN
-    ASM_MESON_TAC [SUBSET, POLYTOPE_IMP_CONVEX, POLYTOPE_IMP_CLOSED,
+    ASM_SMT_TAC [SUBSET, POLYTOPE_IMP_CONVEX, POLYTOPE_IMP_CLOSED,
                    SIMPLEX_IMP_POLYTOPE])
 
   pure { REGULAR_CLOSED_UNIONS_FAT_CELLS_UNIV, CONVEX_UNIONS_FULLDIM_CELLS,

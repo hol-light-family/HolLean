@@ -41,7 +41,7 @@ def UNIFY_ACCEPT_TAC (mvs : List term) (th : thm) : tactic := fun g =>
 /- ---------------------------------------------------------------------- -/
 
 /-- Reflexivity modulo unification: close a goal `expr = x` (or `expr = f …`)
-    by taking `x` (or `f`) as the metavariable to unify. Uses `prove`/`genvar`
+    by taking `x` (or `f`) as the metavariable to unify. Uses `prove`/`genvars`
     (hence `B`). -/
 def UNIFY_REFL_TAC (B : BoolThms) : tactic := fun g => ExceptT.run do
   let (asl, w) := g
@@ -58,11 +58,12 @@ def UNIFY_REFL_TAC (B : BoolThms) : tactic := fun g => ExceptT.run do
       throw s!"UNIFY_REFL_TAC: failed: `{← liftM (HolCore.Printer.string_of_term w)}`"
     else
       -- replace non-variable arguments of the RHS function with temporary
-      -- variables.
-      let rargs_vars ← rargs.mapM (fun v =>
+      -- variables, distinct from each other and from those of the goal.
+      let gvs := genvars [w] (rargs.map type_of)
+      let rargs_vars ← (rargs.zip gvs).mapM (fun (v, gv) =>
         if is_var v then pure v else do
           IO.println s!"UNIFY_REFL_TAC: warning: this isn't var: {← HolCore.Printer.string_of_term v}"
-          liftM (genvar (type_of v)))
+          pure gv)
       let f ← liftExcept (list_mk_abs rargs_vars w_lhs)
       let rhs ← liftExcept (list_mk_comb f rargs)
       let mkEq ← (mk_eq : IO (Except String ((term × term) → Except String term)))
@@ -128,9 +129,10 @@ private def LEFT_REVERSIBLE_TAC (B : BoolThms) (th : thm) : tactic := fun gl =>
       notTac,                               -- not
       iffTac ] gl                           -- iff
 
-/-- The core intuitionistic search tactic: `ITAUT_TAC mvs n` searches to
-    depth `n` with metavariables `mvs`. -/
-private partial def ITAUT_TAC (B : BoolThms) (mvs : List term) (n : Int) : tactic :=
+/-- The core intuitionistic search tactic: `ITAUT_TAC gv mvs n` searches to
+    depth `n` with metavariables `mvs`, new ones made by `gv`. -/
+private partial def ITAUT_TAC (B : BoolThms) (gvf : hol_type → IO term) (mvs : List term)
+    (n : Int) : tactic :=
   fun gl => do
     if n <= 0 then return .error "ITAUT_TAC: Too deep"
     else
@@ -139,19 +141,19 @@ private partial def ITAUT_TAC (B : BoolThms) (mvs : List term) (n : Int) : tacti
         match dest_exists w with
         | .error e => return .error e
         | .ok (ev, _) => do
-            let gv ← genvar (type_of ev)
+            let gv ← gvf (type_of ev)
             -- OCaml `A THEN B THEN C` is `(A THEN B) THEN C`; the grouping
             -- matters on failure (`B` runs on every subgoal before `C` fails).
-            (THEN B (THEN B (X_META_EXISTS_TAC B gv) (ITAUT_TAC B (gv :: mvs) (n - 2)))
+            (THEN B (THEN B (X_META_EXISTS_TAC B gv) (ITAUT_TAC B gvf (gv :: mvs) (n - 2)))
                 NO_TAC g
               : IO (Except String goalstate))
       let allTac : thm_tactic := fun th => fun g => do
         match dest_forall (concl th) with
         | .error e => return .error e
         | .ok (fv, _) => do
-            let gv ← genvar (type_of fv)
+            let gv ← gvf (type_of fv)
             (THEN B (ASSUME_TAC B th)
-              (THEN B (THEN B (META_SPEC_TAC B gv th) (ITAUT_TAC B (gv :: mvs) (n - 2)))
+              (THEN B (THEN B (META_SPEC_TAC B gv th) (ITAUT_TAC B gvf (gv :: mvs) (n - 2)))
                 NO_TAC) g
               : IO (Except String goalstate))
       let impTac : thm → tactic := fun th => fun g => do
@@ -163,27 +165,40 @@ private partial def ITAUT_TAC (B : BoolThms) (mvs : List term) (n : Int) : tacti
                         match B.MP th ath with
                         | .ok m => (ASSUME_TAC B m g2 : IO (Except String goalstate))
                         | .error e => return .error e))
-              (ITAUT_TAC B mvs (n - 1))) NO_TAC g
+              (ITAUT_TAC B gvf mvs (n - 1))) NO_TAC g
               : IO (Except String goalstate))
       (ORELSE (FIRST_ASSUM (UNIFY_ACCEPT_TAC mvs))
        (ORELSE (ACCEPT_TAC B B.TRUTH)
        (ORELSE (FIRST_ASSUM (CONTR_TAC B))
-       (ORELSE (THEN B (RIGHT_REVERSIBLE_TAC B) (TRY B (ITAUT_TAC B mvs n)))
-       (ORELSE (THEN B (FIRST_X_ASSUM B (LEFT_REVERSIBLE_TAC B)) (TRY B (ITAUT_TAC B mvs n)))
+       (ORELSE (THEN B (RIGHT_REVERSIBLE_TAC B) (TRY B (ITAUT_TAC B gvf mvs n)))
+       (ORELSE (THEN B (FIRST_X_ASSUM B (LEFT_REVERSIBLE_TAC B)) (TRY B (ITAUT_TAC B gvf mvs n)))
        (ORELSE (FIRST_X_ASSUM B allTac)
-       (ORELSE (THEN B (THEN B (DISJ1_TAC B) (ITAUT_TAC B mvs n)) NO_TAC)
-       (ORELSE (THEN B (THEN B (DISJ2_TAC B) (ITAUT_TAC B mvs n)) NO_TAC)
+       (ORELSE (THEN B (THEN B (DISJ1_TAC B) (ITAUT_TAC B gvf mvs n)) NO_TAC)
+       (ORELSE (THEN B (THEN B (DISJ2_TAC B) (ITAUT_TAC B gvf mvs n)) NO_TAC)
        (ORELSE step7
                (FIRST_ASSUM impTac)))))))))) gl
 
 /-- Iterative-deepening driver: search with increasing depth limit. -/
-private partial def ITAUT_ITERDEEP_TAC (B : BoolThms) (n : Int) : tactic := fun gl => do
+private partial def ITAUT_ITERDEEP_TAC (B : BoolThms) (gvf : hol_type → IO term) (n : Int) :
+    tactic := fun gl => do
   remark s!"Searching with limit {n}"
-  (ORELSE (THEN B (ITAUT_TAC B [] n) NO_TAC) (ITAUT_ITERDEEP_TAC B (n + 1)) gl
+  (ORELSE (THEN B (ITAUT_TAC B gvf [] n) NO_TAC) (ITAUT_ITERDEEP_TAC B gvf (n + 1)) gl
     : IO (Except String goalstate))
 
-/-- The intuitionistic tableau prover as a tactic. -/
-def ITAUT_TAC_MAIN (B : BoolThms) : tactic := ITAUT_ITERDEEP_TAC B 0
+/-- The intuitionistic tableau prover as a tactic (itab.ml a4e3638 64-113).
+    The metavariables are made by gv, which numbers them upwards from the
+    genvar_index of the initial goal (with the hypotheses of its
+    assumptions).  Since the tactic solves the goal completely, it need not
+    return them or their instantiation. -/
+def ITAUT_TAC_MAIN (B : BoolThms) : tactic := fun gl => do
+  let next ← IO.mkRef (-1 : Int)
+  let gvf : hol_type → IO term := fun ty => do
+    let nx ← next.get
+    let n := if nx >= 0 then nx else genvar_index_goal gl.1 gl.2
+    next.set (n + 1); return mk_genvar n ty
+  match ← ITAUT_ITERDEEP_TAC B gvf 0 gl with
+  | .error e => return .error e
+  | .ok (_, gls, just) => return .ok (null_meta, gls, just)
 
 /- ---------------------------------------------------------------------- -/
 /- Alternative interface.                                                 -/

@@ -330,5 +330,14 @@ initialize calcNumConvsLayer : Unit ← do
   | .error e => throw (IO.userError s!"NUM_COMPUTE_CONV setup: {e}")
 
 /- ---------------------------------------------------------------------- -/
+/- Numerals are values for the SMT rule, which evaluates these operations -/
+/- on them (calc_num.ml a4e3638 1561-1567).                                -/
+/- ---------------------------------------------------------------------- -/
+initialize calcNumSmtLayer : Unit ← do
+  match ← (do
+      let l ← ExceptT.mk numRedConvList
+      HolCore.Smt.extend_smt_values HolMath.Nums.is_numeral l : ExceptT String IO Unit).run with
+  | .ok _ => pure ()
+  | .error e => throw (IO.userError s!"calc_num.ml extend_smt_values: {e}")
 
 end Session

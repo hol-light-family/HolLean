@@ -275,16 +275,15 @@ def setupBasics [HolBase] (D : VectorsDeps) : ExceptT String IO Basics := do
 
   let FORALL_2 ← prove
    r"!P. (!i. 1 <= i /\ i <= 2 ==> P i) <=> P 1 /\ P 2"
-   (MESON_TAC [← ARITH_RULE (← q r"1 <= i /\ i <= 2 <=> i = 1 \/ i = 2")])
+   (SMT_TAC [])
 
   let FORALL_3 ← prove
    r"!P. (!i. 1 <= i /\ i <= 3 ==> P i) <=> P 1 /\ P 2 /\ P 3"
-   (MESON_TAC [← ARITH_RULE (← q r"1 <= i /\ i <= 3 <=> i = 1 \/ i = 2 \/ i = 3")])
+   (SMT_TAC [← ARITH_RULE (← q r"1 <= i /\ i <= 3 <=> i = 1 \/ i = 2 \/ i = 3")])
 
   let FORALL_4 ← prove
    r"!P. (!i. 1 <= i /\ i <= 4 ==> P i) <=> P 1 /\ P 2 /\ P 3 /\ P 4"
-   (MESON_TAC [← ARITH_RULE (← q r"1 <= i /\ i <= 4 <=>
-    i = 1 \/ i = 2 \/ i = 3 \/ i = 4")])
+   (SMT_TAC [])
 
   let SUM_1 ← prove
    r"sum(1..1) f = f(1)"
@@ -649,7 +648,7 @@ def setupDotProps [HolBase] (D : VectorsDeps) (BBasics : Basics)
   let FORALL_DOT_EQ_0 ← prove
    r"(!y. (!x. x dot y = &0) <=> y = vec 0) /\
    (!x. (!y. x dot y = &0) <=> x = vec 0)"
-   (MESON_TAC [DOT_LZERO, DOT_RZERO, DOT_EQ_0])
+   (SMT_TAC [DOT_EQ_0, DOT_LZERO, DOT_RZERO])
 
   let REFLECT_UNIV ← prove
    r"IMAGE (--) (:real^N) = (:real^N)"
@@ -752,7 +751,7 @@ structure Norm1 where
 def setupNorm1 [HolBase] (D : VectorsDeps) (BBasics : Basics)
     (BVectorArith : VectorArith) (BDotProps : DotProps) : ExceptT String IO Norm1 := do
   -- @@SCOPE BEGIN
-  let { MESON_TAC, REAL_ARITH, REAL_ARITH_TAC, make_overloadable, new_definition,
+  let { MESON_TAC, REAL_ARITH, make_overloadable, new_definition,
         overload_interface, override_interface, .. } := D
   let { DIMINDEX_1, FINITE_INDEX_INRANGE, FINITE_NUMSEG, .. } := D.core1
   let { IN_NUMSEG, LAMBDA_BETA, LE_REFL, .. } := D.core2
@@ -763,7 +762,7 @@ def setupNorm1 [HolBase] (D : VectorsDeps) (BBasics : Basics)
         REAL_LT_LE, REAL_LT_MUL, REAL_MUL_ASSOC, REAL_MUL_LID, REAL_MUL_LZERO,
         REAL_LE_ANTISYM, .. } := D.core3
   let { REAL_MUL_RZERO, REAL_NEG_NEG, REAL_POS, REAL_POW_2, REAL_SQRT_POW_2,
-        REAL_SUB_0, SQRT_0, SQRT_EQ_0, SQRT_MUL, SQRT_POS_LE, SQRT_POW_2,
+        SQRT_0, SQRT_EQ_0, SQRT_MUL, SQRT_POS_LE, SQRT_POW_2,
         SUM_DELTA, .. } := D.core4
   let { SUM_LE, SUM_SING_NUMSEG, real_abs, real_div, .. } := D.core5
   let { dot, vector_sub, .. } := BBasics
@@ -848,7 +847,7 @@ def setupNorm1 [HolBase] (D : VectorsDeps) (BBasics : Basics)
 
   let VECTOR_MUL_RCANCEL ← prove
    r"!a b x. (a % x = b % x) <=> (a = b) \/ (x = vec 0)"
-   (MESON_TAC [VECTOR_MUL_EQ_0, VECTOR_SUB_RDISTRIB, REAL_SUB_0, VECTOR_SUB_EQ])
+   (SMT_TAC [VECTOR_MUL_EQ_0, VECTOR_SUB_RDISTRIB])
 
   let VECTOR_MUL_LCANCEL_IMP ← prove
    r"!a x y. ~(a = &0) /\ (a % x = a % y) ==> (x = y)"
@@ -874,11 +873,7 @@ def setupNorm1 [HolBase] (D : VectorsDeps) (BBasics : Basics)
 
   let NORM_CAUCHY_SCHWARZ_ABS ← prove
    r"!x:real^N y. abs(x dot y) <= norm(x) * norm(y)"
-   (REPEAT GEN_TAC THEN MP_TAC (← ISPEC (← q r"x:real^N") NORM_CAUCHY_SCHWARZ) THEN
-    DISCH_THEN (fun th => tactic_of do
-      pure (MP_TAC (← SPEC (← q r"y:real^N") th) THEN
-            MP_TAC (← SPEC (← q r"--(y:real^N)") th))) THEN
-    REWRITE_TAC [DOT_RNEG, NORM_NEG] THEN REAL_ARITH_TAC)
+   (SMT_TAC [DOT_RNEG, NORM_CAUCHY_SCHWARZ, NORM_NEG])
 
   let REAL_ABS_NORM ← prove
    r"!x. abs(norm x) = norm x"
@@ -1520,15 +1515,19 @@ def setupNormArith [HolBase] (D : VectorsDeps) (BVectorArith : VectorArith)
      (DISCH_THEN (SUBST_ALL_TAC o SYM) THEN
       REWRITE_TAC [real_ge, NORM_POS_LE] THEN REAL_ARITH_TAC)
     let NORM_MP (th : thm) : ExceptT String IO thm := MATCH_MP pth th
+    let real_ty ← qty "real"
     pure (fun translator (ges, gts) => do
       let ntms ← liftExcept ((ges ++ gts).foldrM
         (fun th acc => do find_normedterms (← lhand (concl th)) acc) [])
       let lctab ← liftExcept (vector_lincombs ((ntms.filter (fun p => !p.1)).map (fun p => p.2)))
       let mkEq ← ExceptT.mk (mk_eq : IO _)
-      let asl ← lctab.mapM (fun (p : term × Func term Rat) => do
+      -- The variables standing for the norms are later instantiated in a
+      -- theorem with the hypotheses of ges and gts, so they avoid those.
+      let gvs := HolCore.Basics.genvars (itlist (fun th l => concl th :: hyp th ++ l) (ges ++ gts) [])
+                   (lctab.map (fun _ => real_ty))
+      let asl ← (lctab.zip gvs).mapM (fun ((p : term × Func term Rat), v) => do
         let nrm ← ExceptT.mk (mk_const "vector_norm" [])
         let lhs ← liftExcept (HolCore.Basics.mk_icomb nrm p.1)
-        let v ← (HolCore.Basics.genvar (← qty "real") : IO term)
         ASSUME (← liftExcept (mkEq (lhs, v))))
       let replace_conv := GEN_REWRITE_CONV TRY_CONV asl
       let replace_rule (th : thm) : ExceptT String IO thm :=
@@ -1995,7 +1994,7 @@ def setupVSum1 [HolBase] (D : VectorsDeps) (BBasics : Basics) (BVectorArith : Ve
         (!x. x IN t ==> (f x = g x)) /\
         (!x. x IN s /\ ~(x IN t) ==> f(x) = vec 0)
         ==> vsum s f = vsum t g"
-   (MESON_TAC [VSUM_SUPERSET, VSUM_EQ])
+   (SMT_TAC [VSUM_EQ, VSUM_SUPERSET])
 
   let VSUM_UNION_RZERO ← prove
    r"!f:A->real^N u v.
@@ -2040,9 +2039,7 @@ def setupVSum1 [HolBase] (D : VectorsDeps) (BBasics : Basics) (BVectorArith : Ve
    r"!s f:A->real^N g.
         FINITE s /\ (!x. x IN s ==> norm(f x) <= g(x))
         ==> norm(vsum s f) <= sum s g"
-   (REPEAT STRIP_TAC THEN MATCH_MP_TAC REAL_LE_TRANS THEN
-    EXISTS_TAC (← q r"sum s (\x:A. norm(f x :real^N))") THEN
-    ASM_SIMP_TAC [VSUM_NORM, SUM_LE])
+   (SMT_TAC [REAL_LE_TRANS, SUM_LE, VSUM_NORM])
 
   let VSUM_NORM_TRIANGLE ← prove
    r"!s f b. FINITE s /\ sum s (\a. norm(f a)) <= b ==> norm(vsum s f) <= b"
@@ -2213,7 +2210,7 @@ def setupVSum2 [HolBase] (D : VectorsDeps) (BVectorArith : VectorArith)
     SUBST1_TAC THENL [ASM_MESON_TAC [], ALL_TAC] THEN
     COND_CASES_TAC THEN ASM_REWRITE_TAC [o_THM] THEN
     REWRITE_TAC [← va r"a = x + a <=> x = vec 0"] THEN
-    ASM_MESON_TAC [IN_IMAGE])
+    ASM_SMT_TAC [IN_IMAGE])
 
   let VSUM_UNION_NONZERO ← prove
    r"!f s t. FINITE s /\ FINITE t /\ (!x. x IN s INTER t ==> f(x) = vec 0)
@@ -2657,11 +2654,11 @@ def setupBasis [HolBase] (D : VectorsDeps) (BBasics : Basics) (BVectorArith : Ve
     (BNorm1 : Norm1) (BVSum1 : VSum1) : ExceptT String IO Basis := do
   -- @@SCOPE BEGIN
   let { ARITH_RULE, MESON_TAC, REAL_ARITH, REAL_ARITH_TAC, new_definition, .. } := D
-  let { ARITH_EQ, CART_EQ, COND_ID, COND_RAND, COND_RATOR, CONTRAPOS_THM,
+  let { ARITH_EQ, CART_EQ, COND_ID, COND_RAND, COND_RATOR,
         DIMINDEX_NONZERO, EQ_SYM_EQ, EQ_TRANS, .. } := D.core1
   let { IN_NUMSEG, LAMBDA_BETA, .. } := D.core2
   let { REAL_MUL_LID, REAL_MUL_LZERO, REAL_MUL_RID, .. } := D.core3
-  let { REAL_MUL_RZERO, REAL_OF_NUM_EQ, SQRT_1, SUM_0, SUM_DELTA, SUM_EQ_NUMSEG, .. } :=
+  let { REAL_MUL_RZERO, SQRT_1, SUM_0, SUM_DELTA, SUM_EQ_NUMSEG, .. } :=
     D.core4
   let { real_abs, .. } := D.core5
   let { dot, .. } := BBasics
@@ -2710,10 +2707,7 @@ def setupBasis [HolBase] (D : VectorsDeps) (BBasics : Basics) (BVectorArith : Ve
          1 <= j /\ j <= dimindex(:N) /\
          (basis i :real^N = basis j)
          ==> (i = j)"
-   (SIMP_TAC [basis, CART_EQ, LAMBDA_BETA] THEN REPEAT GEN_TAC THEN
-    REPEAT STRIP_TAC THEN FIRST_X_ASSUM (MP_TAC o SPEC (← q r"i:num")) THEN
-    ONCE_REWRITE_TAC [← GSYM CONTRAPOS_THM] THEN
-    ASM_SIMP_TAC [REAL_OF_NUM_EQ, ARITH_EQ])
+   (SMT_TAC [CART_EQ, LAMBDA_BETA, basis])
 
   let BASIS_INJ_EQ ← prove
    r"!i j. 1 <= i /\ i <= dimindex(:N) /\ 1 <= j /\ j <= dimindex(:N)
@@ -3163,7 +3157,7 @@ def setupLinear [HolBase] (D : VectorsDeps) (BVectorArith : VectorArith) (BNorm1
 
   let LINEAR_0 ← prove
    r"!f. linear f ==> (f(vec 0) = vec 0)"
-   (MESON_TAC [VECTOR_MUL_LZERO, linear])
+   (SMT_TAC [VECTOR_MUL_LZERO, linear])
 
   let LINEAR_CMUL ← prove
    r"!f c x. linear f ==> (f(c % x) = c % f(x))"
@@ -4621,7 +4615,7 @@ def setupInvertible [HolBase] (D : VectorsDeps) (BBasics : Basics)
   -- @@SCOPE BEGIN
   let { MESON_TAC, NUM_REDUCE_CONV, new_definition, .. } := D
   let { ARITH, CART_EQ, COND_ID, DIMINDEX_1, FINITE_INDEX_WORKS, .. } := D.core1
-  let { FUN_EQ_THM, IMP_CONJ_ALT, I_DEF, LAMBDA_BETA, LEFT_IMP_EXISTS_THM, .. } := D.core2
+  let { FUN_EQ_THM, IMP_CONJ_ALT, I_DEF, LAMBDA_BETA, .. } := D.core2
   let { REAL_ADD_AC, REAL_ADD_LDISTRIB, REAL_MUL_AC, REAL_MUL_RID, REAL_MUL_RINV, .. } :=
     D.core3
   let { REAL_MUL_SYM, REAL_OF_NUM_EQ, SUM_ADD_NUMSEG, SUM_EQ_NUMSEG, .. } := D.core4
@@ -4658,7 +4652,7 @@ def setupInvertible [HolBase] (D : VectorsDeps) (BBasics : Basics)
   let INVERTIBLE_NEG ← prove
    r"!A:real^N^M. invertible(--A) <=> invertible A"
    (REWRITE_TAC [invertible] THEN
-    MESON_TAC [MATRIX_MUL_LNEG, MATRIX_MUL_RNEG, MATRIX_NEG_NEG])
+    SMT_TAC [MATRIX_MUL_LNEG, MATRIX_MUL_RNEG, MATRIX_NEG_NEG])
 
   let INVERTIBLE_CMUL ← prove
    r"!A:real^N^M c. invertible(c %% A) <=> ~(c = &0) /\ invertible(A)"
@@ -4808,10 +4802,7 @@ def setupInvertible [HolBase] (D : VectorsDeps) (BBasics : Basics)
 
   let LINEAR_MATRIX_EXISTS ← prove
    r"!f:real^M->real^N. linear f <=> ?A:real^M^N. f = \x. A ** x"
-   (GEN_TAC THEN EQ_TAC THEN
-    SIMP_TAC [MATRIX_VECTOR_MUL_LINEAR, LEFT_IMP_EXISTS_THM] THEN
-    DISCH_TAC THEN EXISTS_TAC (← q r"matrix(f:real^M->real^N)") THEN
-    ASM_SIMP_TAC [← GSYM MATRIX_VECTOR_MUL])
+   (SMT_TAC [MATRIX_VECTOR_MUL, MATRIX_VECTOR_MUL_LINEAR])
 
   let LINEAR_1_GEN ← prove
    r"!f:real^N->real^N.
@@ -5002,14 +4993,11 @@ def setupONorm [HolBase] (D : VectorsDeps) (BVectorArith : VectorArith)
   let ONORM_LE_EQ ← prove
    r"!f:real^M->real^N b.
         linear f ==> (onorm f <= b <=> !x. norm(f x) <= b * norm x)"
-   (REPEAT STRIP_TAC THEN EQ_TAC THEN REPEAT STRIP_TAC THENL
-     [TRANS_TAC REAL_LE_TRANS (← q r"onorm(f:real^M->real^N) * norm(x:real^M)") THEN
-      ASM_SIMP_TAC [ONORM, REAL_LE_RMUL, NORM_POS_LE],
-      ASM_MESON_TAC [ONORM]])
+   (SMT_TAC [NORM_POS_LE, ONORM, REAL_LE_RMUL, REAL_LE_TRANS])
 
   let ONORM_POS_LE ← prove
    r"!f. linear f ==> &0 <= onorm f"
-   (MESON_TAC [ONORM, VECTOR_CHOOSE_SIZE, REAL_POS, REAL_MUL_RID, NORM_POS_LE,
+   (SMT_TAC [ONORM, VECTOR_CHOOSE_SIZE, REAL_POS, REAL_MUL_RID, NORM_POS_LE,
                REAL_LE_TRANS])
 
   let ONORM_EQ_0 ← prove
@@ -5037,7 +5025,7 @@ def setupONorm [HolBase] (D : VectorsDeps) (BVectorArith : VectorArith)
 
   let ONORM_COMPOSE ← prove
    r"!f g. linear f /\ linear g ==> onorm(f o g) <= onorm f * onorm g"
-   (MESON_TAC [ONORM, LINEAR_COMPOSE, o_THM, REAL_MUL_ASSOC, REAL_LE_TRANS, ONORM,
+   (SMT_TAC [ONORM, LINEAR_COMPOSE, o_THM, REAL_MUL_ASSOC, REAL_LE_TRANS, ONORM,
                REAL_LE_LMUL, ONORM_POS_LE])
 
   let ONORM_CMUL ← prove
@@ -5100,10 +5088,7 @@ def setupONorm [HolBase] (D : VectorsDeps) (BVectorArith : VectorArith)
   let ONORM_INVERSE_FUNCTION_BOUND ← prove
    r"!f g:real^M->real^N.
         linear f /\ linear g /\ f o g = I ==> &1 <= onorm f * onorm g"
-   (REPEAT STRIP_TAC THEN
-    FIRST_ASSUM (MP_TAC o AP_TERM (← q r"onorm:(real^M->real^M)->real")) THEN
-    REWRITE_TAC [ONORM_I] THEN DISCH_THEN (SUBST1_TAC o SYM) THEN
-    MATCH_MP_TAC ONORM_COMPOSE THEN ASM_REWRITE_TAC [])
+   (SMT_TAC [ONORM_COMPOSE, ONORM_I])
 
   let ONORM_ADJOINT ← prove
    r"!f:real^N->real^N. linear f ==> onorm(adjoint f) = onorm f"
@@ -5425,7 +5410,7 @@ def setupLiftDrop1 [HolBase] (D : VectorsDeps) (BBasics : Basics)
 
   let DROP_ADD ← prove
    r"!x y. drop(x + y) = drop x + drop y"
-   (MESON_TAC [LIFT_DROP, LIFT_ADD])
+   (SMT_TAC [LIFT_DROP, LIFT_ADD])
 
   return { lift, drop, LIFT_COMPONENT, LIFT_DROP, IMAGE_LIFT_DROP, IN_IMAGE_LIFT_DROP,
            FORALL_LIFT, EXISTS_LIFT, FORALL_DROP, EXISTS_DROP, FORALL_LIFT_FUN,
@@ -5494,11 +5479,11 @@ def setupLiftDrop2 [HolBase] (D : VectorsDeps) (BBasics : Basics)
 
   let DROP_SUB ← prove
    r"!x y. drop(x - y) = drop x - drop y"
-   (MESON_TAC [LIFT_DROP, LIFT_SUB])
+   (SMT_TAC [LIFT_DROP, LIFT_SUB])
 
   let DROP_CMUL ← prove
    r"!x c. drop(c % x) = c * drop(x)"
-   (MESON_TAC [LIFT_DROP, LIFT_CMUL])
+   (SMT_TAC [LIFT_DROP, LIFT_CMUL])
 
   let DROP_NEG ← prove
    r"!x. drop(--x) = --(drop x)"
@@ -5578,9 +5563,7 @@ def setupLiftDrop2 [HolBase] (D : VectorsDeps) (BBasics : Basics)
 
   let LINEAR_TO_1 ← prove
    r"!f:real^N->real^1. linear f <=> ?a. f = \x. lift(a dot x)"
-   (GEN_TAC THEN EQ_TAC THEN STRIP_TAC THEN ASM_SIMP_TAC [LINEAR_LIFT_DOT] THEN
-    FIRST_ASSUM (MP_TAC o MATCH_MP LINEAR_TO_REALS) THEN
-    DISCH_THEN SUBST1_TAC THEN REWRITE_TAC [FUN_EQ_THM] THEN MESON_TAC [])
+   (SMT_TAC [LINEAR_LIFT_DOT, LINEAR_TO_REALS])
 
   let LINEAR_LIFT_COMPONENT ← prove
    r"!k. linear(\x:real^N. lift(x$k))"
@@ -5856,9 +5839,7 @@ def setupPaste1 [HolBase] (D : VectorsDeps) (BBasics : Basics) (BVectorArith : V
 
   let SNDCART_VEC ← prove
    r"!n. sndcart(vec n) = vec n"
-   (SIMP_TAC [vec, sndcart, LAMBDA_BETA, CART_EQ, DIMINDEX_FINITE_SUM,
-              ← ARITH_RULE (← q r"x <= a ==> x <= a + b:num"),
-              ← ARITH_RULE (← q r"x <= b ==> x + a <= a + b:num")])
+   (SMT_TAC [CART_EQ, DIMINDEX_FINITE_SUM, LAMBDA_BETA, sndcart, vec])
 
   let SNDCART_ADD ← prove
    r"!x:real^(M,N)finite_sum y. sndcart(x + y) = sndcart(x) + sndcart(y)"
@@ -6031,9 +6012,9 @@ def setupDropout [HolBase] (D : VectorsDeps) (BBasics : Basics) (BVectorArith : 
     (BDotProps : DotProps) (BNorm1 : Norm1) (BNorm2 : Norm2) (BLinear : Linear)
     (BPaste1 : Paste1) : ExceptT String IO Dropout := do
   -- @@SCOPE BEGIN
-  let { ARITH_RULE, ARITH_TAC, ASM_ARITH_TAC, MESON_TAC, REAL_ARITH_TAC, REAL_RING,
+  let { ARITH_RULE, ARITH_TAC, ASM_ARITH_TAC, MESON_TAC, REAL_ARITH_TAC,
         new_definition, .. } := D
-  let { ADD_SUB, CART_EQ, COND_ID, DISJOINT_NUMSEG, EQ_TRANS, EXTENSION, FINITE_NUMSEG,
+  let { ADD_SUB, CART_EQ, COND_ID, DISJOINT_NUMSEG, EXTENSION, FINITE_NUMSEG,
         FINITE_RESTRICT, .. } := D.core1
   let { IMAGE_ID, IN_DELETE, IN_ELIM_THM, IN_IMAGE, IN_NUMSEG, IN_UNION, LAMBDA_BETA,
         LT_REFL, .. } := D.core2
@@ -6144,11 +6125,7 @@ def setupDropout [HolBase] (D : VectorsDeps) (BBasics : Basics) (BVectorArith : 
    r"!k x:real^N y:real^M.
         dimindex(:M) + 1 = dimindex(:N) /\ 1 <= k /\ k <= dimindex(:N)
         ==> (y = dropout k x <=> (?t. x = pushin k t y))"
-   (REPEAT STRIP_TAC THEN EQ_TAC THENL
-     [DISCH_THEN SUBST1_TAC THEN
-      EXISTS_TAC (← q r"(x:real^N)$k") THEN ASM_SIMP_TAC [PUSHIN_DROPOUT],
-      DISCH_THEN (X_CHOOSE_THEN (← q r"t:real") SUBST1_TAC) THEN
-      ASM_SIMP_TAC [DROPOUT_PUSHIN]])
+   (SMT_TAC [DROPOUT_PUSHIN, PUSHIN_DROPOUT])
 
   let IN_IMAGE_DROPOUT ← prove
    r"!x s.
@@ -6211,16 +6188,7 @@ def setupDropout [HolBase] (D : VectorsDeps) (BBasics : Basics) (BVectorArith : 
    r"!k a b x y:real^M.
         dimindex(:M) + 1 = dimindex(:N) /\ 1 <= k /\ k <= dimindex(:N)
         ==> (pushin k a x:real^N) dot (pushin k b y) = x dot y + a * b"
-   (REPEAT STRIP_TAC THEN
-    MATCH_MP_TAC EQ_TRANS THEN
-    EXISTS_TAC (← q r"(dropout k (pushin k a (x:real^M):real^N):real^M) dot
-              (dropout k (pushin k b (y:real^M):real^N):real^M) +
-              a * b") THEN
-    CONJ_TAC THENL [ALL_TAC, ASM_SIMP_TAC [DROPOUT_PUSHIN]] THEN
-    ASM_SIMP_TAC [DOT_DROPOUT] THEN
-    MATCH_MP_TAC (← REAL_RING (← q
-     r"a':real = a /\ b' = b ==> x = x - a' * b' + a * b")) THEN
-    ASM_SIMP_TAC [pushin, LAMBDA_BETA, LT_REFL])
+   (SMT_TAC [DOT_DROPOUT, DROPOUT_PUSHIN, LAMBDA_BETA, pushin])
 
   let DROPOUT_ADD ← prove
    r"!k x y:real^N. dropout k (x + y) = dropout k x + dropout k y"
@@ -6307,7 +6275,7 @@ def setupSubspace [HolBase] (D : VectorsDeps) (BVectorArith : VectorArith) (BVSu
   let { ASM_MESON_TAC, MESON_TAC, SET_RULE, SET_TAC, new_definition,
         prove_inductive_relations_exist, .. } := D
   let { DE_MORGAN_THM, EQ_IMP, EXISTS_PASTECART, EXTENSION, FINITE_INDUCT_STRONG,
-        FORALL_IN_IMAGE, .. } := D.core1
+        .. } := D.core1
   let { FORALL_IN_PCROSS, FSTCART_PASTECART, IMP_CONJ, IN, IN_DELETE, IN_ELIM_THM,
         IN_IMAGE, IN_INSERT, IN_INTER, IN_INTERS, IN_SING, IN_UNION, IN_UNIV,
         NOT_IN_EMPTY, .. } := D.core2
@@ -6392,14 +6360,12 @@ def setupSubspace [HolBase] (D : VectorsDeps) (BVectorArith : VectorArith) (BVSu
 
   let SUBSPACE_LINEAR_IMAGE ← prove
    r"!f s. linear f /\ subspace s ==> subspace(IMAGE f s)"
-   (REWRITE_TAC [subspace, IMP_CONJ, RIGHT_FORALL_IMP_THM] THEN
-    REWRITE_TAC [FORALL_IN_IMAGE] THEN REWRITE_TAC [IN_IMAGE] THEN
-    MESON_TAC [linear, LINEAR_0])
+   (SMT_TAC [IN_IMAGE, LINEAR_0, linear, subspace])
 
   let SUBSPACE_LINEAR_PREIMAGE ← prove
    r"!f s. linear f /\ subspace s ==> subspace {x | f(x) IN s}"
    (REWRITE_TAC [subspace, IN_ELIM_THM] THEN
-    MESON_TAC [linear, LINEAR_0])
+    SMT_TAC [linear, LINEAR_0])
 
   let SUBSPACE_TRIVIAL ← prove
    r"subspace {vec 0}"
@@ -6485,7 +6451,7 @@ def setupSubspace [HolBase] (D : VectorsDeps) (BVectorArith : VectorArith) (BVSu
    (vec(0) IN span s) /\
    (!x y s. x IN span s /\ y IN span s ==> (x + y) IN span s) /\
    (!x c s. x IN span s ==> (c % x) IN span s)"
-   (MESON_TAC [span, HULL_SUBSET, SUBSET, SUBSPACE_SPAN, subspace])
+   (SMT_TAC [span, HULL_SUBSET, SUBSET, SUBSPACE_SPAN, subspace])
 
   let SPAN_INDUCT ← prove
    r"!s h. (!x. x IN s ==> x IN h) /\ subspace h ==> !x. x IN span(s) ==> h(x)"
@@ -6594,7 +6560,7 @@ def setupSpan1 [HolBase] (D : VectorsDeps) (BVectorArith : VectorArith)
   let { FUN_EQ_THM, FUN_IN_IMAGE, IMP_CONJ, IN_DELETE, IN_ELIM_THM, IN_IMAGE, IN_INSERT,
         IN_SING, IN_UNION, IN_UNIV, MONO_EXISTS, .. } := D.core2
   let { REAL_MUL_LINV, .. } := D.core3
-  let { RIGHT_FORALL_IMP_THM, SUBSET, SUBSET_ANTISYM, SUBSET_REFL, SUBSET_UNION, .. } :=
+  let { RIGHT_FORALL_IMP_THM, SUBSET, SUBSET_ANTISYM, SUBSET_UNION, .. } :=
     D.core4
   let { SURJECTIVE_IMAGE_EQ, .. } := D.core5
   let { HULL_UNION_SUBSET, .. } := D.misc
@@ -6666,9 +6632,7 @@ def setupSpan1 [HolBase] (D : VectorsDeps) (BVectorArith : VectorArith)
 
   let SPAN_EQ_SELF ← prove
    r"!s. span s = s <=> subspace s"
-   (GEN_TAC THEN EQ_TAC THENL [MESON_TAC [SUBSPACE_SPAN], ALL_TAC] THEN
-    DISCH_TAC THEN MATCH_MP_TAC SPAN_SUBSPACE THEN
-    ASM_REWRITE_TAC [SUBSET_REFL, SPAN_INC])
+   (SMT_TAC [SPAN_INC, SPAN_SUBSPACE, SUBSPACE_SPAN])
 
   let SPAN_OF_SUBSPACE ← prove
    r"!s:real^N->bool. subspace s ==> span s = s"
@@ -6688,12 +6652,7 @@ def setupSpan1 [HolBase] (D : VectorsDeps) (BVectorArith : VectorArith)
 
   let SUBSPACE_TRANSLATION_SELF_EQ ← prove
    r"!s a:real^N. subspace s ==> (IMAGE (\x. a + x) s = s <=> a IN s)"
-   (REPEAT STRIP_TAC THEN EQ_TAC THEN
-    ASM_SIMP_TAC [SUBSPACE_TRANSLATION_SELF] THEN
-    DISCH_THEN (MP_TAC o AP_TERM (← q r"\s. (a:real^N) IN s")) THEN
-    REWRITE_TAC [] THEN DISCH_THEN (SUBST1_TAC o SYM) THEN
-    REWRITE_TAC [IN_IMAGE] THEN EXISTS_TAC (← q r"vec 0:real^N") THEN
-    ASM_MESON_TAC [subspace, VECTOR_ADD_RID])
+   (SMT_TAC [IN_IMAGE, SUBSPACE_TRANSLATION_SELF, VECTOR_ADD_RID, subspace])
 
   let SUBSPACE_SUMS ← prove
    r"!s t. subspace s /\ subspace t
@@ -6735,7 +6694,7 @@ def setupSpan1 [HolBase] (D : VectorsDeps) (BVectorArith : VectorArith)
       REWRITE_TAC [← SET_RULE (← q r"(\x. f x IN span(s)) = {x | f(x) IN span s}")] THEN
       ASM_SIMP_TAC [SUBSPACE_LINEAR_PREIMAGE, SUBSPACE_SPAN] THEN
       REWRITE_TAC [IN_ELIM_THM] THEN
-      MESON_TAC [SPAN_SUPERSET, SUBSET, IN_IMAGE]])
+      SMT_TAC [SPAN_SUPERSET, SUBSET, IN_IMAGE]])
 
   let DEPENDENT_LINEAR_IMAGE_EQ ← prove
    r"!f:real^M->real^N s.
@@ -7146,7 +7105,7 @@ def setupDim1 [HolBase] (D : VectorsDeps) (BSubspace : Subspace) (BSpan1 : Span1
   let { FUN_EQ_THM, GT, HAS_SIZE, IN_ELIM_THM, IN_UNIV, LEFT_IMP_EXISTS_THM, LE_ANTISYM,
         MONO_EXISTS, MONO_FORALL, NOT_LE, .. } := D.core2
   let { PAIR_EQ, .. } := D.core3
-  let { SUBSET_ANTISYM_EQ, SUBSET_REFL, SUBSET_TRANS, SUBSET_UNIV, .. } := D.core4
+  let { SUBSET_TRANS, SUBSET_UNIV, .. } := D.core4
   let { MATROID_BASIS_SUBMATROID, MATROID_DIMENSION_UNIQUE, MATROID_DIM_ALT,
         MATROID_FINITE_DIMENSIONAL, MATROID_FINITE_DIMENSIONAL_DIM,
         MATROID_INDEPENDENT_INSERT, MATROID_INDEPENDENT_SUBMATROID,
@@ -7275,9 +7234,7 @@ def setupDim1 [HolBase] (D : VectorsDeps) (BSubspace : Subspace) (BSpan1 : Span1
   let INDEPENDENT_SPAN_BOUND ← prove
    r"!s t. FINITE t /\ independent s /\ s SUBSET span(t)
          ==> FINITE s /\ CARD(s) <= CARD(t)"
-   (REPEAT GEN_TAC THEN DISCH_TAC THEN
-    FIRST_ASSUM (MP_TAC o MATCH_MP EXCHANGE_LEMMA) THEN
-    ASM_MESON_TAC [HAS_SIZE, CARD_SUBSET, FINITE_SUBSET])
+   (SMT_TAC [CARD_SUBSET, EXCHANGE_LEMMA, FINITE_SUBSET, HAS_SIZE])
 
   let INDEPENDENT_BOUND ← prove
    r"!s:real^N->bool.
@@ -7337,11 +7294,7 @@ def setupDim1 [HolBase] (D : VectorsDeps) (BSubspace : Subspace) (BSpan1 : Span1
                 independent b /\
                 span b = s /\
                 b HAS_SIZE dim s"
-   (REPEAT STRIP_TAC THEN
-    MP_TAC (← ISPEC (← q r"s:real^N->bool") BASIS_EXISTS) THEN
-    MATCH_MP_TAC MONO_EXISTS THEN REPEAT STRIP_TAC THEN
-    ASM_REWRITE_TAC [← GSYM SUBSET_ANTISYM_EQ] THEN
-    ASM_MESON_TAC [SPAN_EQ_SELF, SPAN_MONO, INDEPENDENT_IMP_FINITE])
+   (SMT_TAC [BASIS_EXISTS, INDEPENDENT_IMP_FINITE, SPAN_EQ_SELF, SPAN_MONO])
 
   let INDEPENDENT_CARD_LE_DIM ← prove
    r"!v b:real^N->bool.
@@ -7360,9 +7313,7 @@ def setupDim1 [HolBase] (D : VectorsDeps) (BSubspace : Subspace) (BSpan1 : Span1
 
   let BASIS_HAS_SIZE_DIM ← prove
    r"!v b. independent b /\ span b = v ==> b HAS_SIZE (dim v)"
-   (REPEAT STRIP_TAC THEN REWRITE_TAC [HAS_SIZE] THEN
-    MATCH_MP_TAC BASIS_CARD_EQ_DIM THEN ASM_REWRITE_TAC [SUBSET_REFL] THEN
-    FIRST_X_ASSUM (SUBST1_TAC o SYM) THEN REWRITE_TAC [SPAN_INC])
+   (SMT_TAC [BASIS_CARD_EQ_DIM, HAS_SIZE, SPAN_INC])
 
   return { dim, euclidean_matroid, EUCLIDEAN_MATROID, EUCLIDEAN_MATROID_INDEPENDENT,
            EUCLIDEAN_MATROID_SPANNING, EUCLIDEAN_MATROID_SUBSPACE,
@@ -7414,11 +7365,11 @@ def setupDim2 [HolBase] (D : VectorsDeps) (BSubspace : Subspace) (BSpan1 : Span1
     (BSpan2 : Span2) (BDim1 : Dim1) : ExceptT String IO Dim2 := do
   -- @@SCOPE BEGIN
   let { ASM_ARITH_TAC, ASM_MESON_TAC, MESON_TAC, .. } := D
-  let { CONTRAPOS_THM, EQ_IMP_LE, .. } := D.core1
-  let { GT, HAS_SIZE, IN_UNIV, LE_ANTISYM, LE_REFL, LE_TRANS, LT_LE, LT_REFL,
+  let { CONTRAPOS_THM, .. } := D.core1
+  let { GT, HAS_SIZE, IN_UNIV, LE_ANTISYM, LE_REFL, LE_TRANS,
         MONO_FORALL, NOT_IMP, NOT_LE, .. } := D.core2
   let { PSUBSET, .. } := D.core3
-  let { SUBSET, SUBSET_REFL, SUBSET_UNIV, .. } := D.core4
+  let { SUBSET_REFL, SUBSET_UNIV, .. } := D.core4
   let { MATROID_CHOOSE_SUBSPACE, MATROID_DIM_EMPTY, MATROID_DIM_EQ_SPAN,
         MATROID_DIM_GE_FINITE_CARD_EQ, MATROID_DIM_INSERT, MATROID_DIM_SPAN,
         MATROID_DIM_SPAN_EQ_GEN, MATROID_LOWDIM_EXPAND_BASIS,
@@ -7429,7 +7380,7 @@ def setupDim2 [HolBase] (D : VectorsDeps) (BSubspace : Subspace) (BSpan1 : Span1
   let { BASIS_CARD_EQ_DIM, BASIS_EXISTS, BASIS_HAS_SIZE_DIM, EUCLIDEAN_MATROID,
         EUCLIDEAN_MATROID_DIM, EUCLIDEAN_MATROID_DIMENSION, EUCLIDEAN_MATROID_FINITE_DIM,
         EUCLIDEAN_MATROID_INDEPENDENT, EUCLIDEAN_MATROID_SUBSPACE, INDEPENDENT_BOUND,
-        INDEPENDENT_CARD_LE_DIM, INDEPENDENT_IMP_FINITE, INDEPENDENT_SPAN_BOUND,
+        INDEPENDENT_CARD_LE_DIM, INDEPENDENT_SPAN_BOUND,
         SPAN_CARD_GE_DIM, .. } := BDim1
   -- @@SCOPE END
 
@@ -7459,7 +7410,7 @@ def setupDim2 [HolBase] (D : VectorsDeps) (BSubspace : Subspace) (BSpan1 : Span1
 
   let DIM_SUBSET ← prove
    r"!s t:real^N->bool. s SUBSET t ==> dim(s) <= dim(t)"
-   (MESON_TAC [BASIS_EXISTS, INDEPENDENT_SPAN_BOUND, SUBSET, HAS_SIZE])
+   (SMT_TAC [BASIS_EXISTS, HAS_SIZE, INDEPENDENT_SPAN_BOUND])
 
   let DIM_SUBSET_UNIV ← prove
    r"!s:real^N->bool. dim(s) <= dimindex(:N)"
@@ -7516,9 +7467,7 @@ def setupDim2 [HolBase] (D : VectorsDeps) (BSubspace : Subspace) (BSpan1 : Span1
 
   let DIM_EQ_CARD ← prove
    r"!s:real^N->bool. independent s ==> dim s = CARD s"
-   (REPEAT STRIP_TAC THEN MP_TAC
-     (← ISPECL [← q r"span s:real^N->bool", ← q r"s:real^N->bool"] BASIS_CARD_EQ_DIM) THEN
-    ASM_SIMP_TAC [SUBSET_REFL, SPAN_INC, DIM_SPAN])
+   (SMT_TAC [BASIS_CARD_EQ_DIM, SPAN_INC])
 
   let DEPENDENT_EQ_DIM_LT_CARD ← prove
    r"!s:real^N->bool. dependent s <=> FINITE s ==> dim s < CARD s"
@@ -7532,9 +7481,7 @@ def setupDim2 [HolBase] (D : VectorsDeps) (BSubspace : Subspace) (BSpan1 : Span1
 
   let INDEPENDENT_EQ_DIM_EQ_CARD ← prove
    r"!s:real^N->bool. independent s <=> FINITE s /\ dim s = CARD s"
-   (GEN_TAC THEN EQ_TAC THEN
-    SIMP_TAC [DIM_EQ_CARD, INDEPENDENT_IMP_FINITE] THEN
-    SIMP_TAC [DEPENDENT_EQ_DIM_LT_CARD, independent, LT_REFL])
+   (SMT_TAC [DEPENDENT_EQ_DIM_LT_CARD, DIM_EQ_CARD, independent])
 
   let SUBSET_LE_DIM ← prove
    r"!s t:real^N->bool. s SUBSET (span t) ==> dim s <= dim t"
@@ -7566,9 +7513,7 @@ def setupDim2 [HolBase] (D : VectorsDeps) (BSubspace : Subspace) (BSpan1 : Span1
 
   let SUBSPACE_EXISTS ← prove
    r"!n. n <= dimindex(:N) ==> ?s:real^N->bool. subspace s /\ dim s = n"
-   (REPEAT GEN_TAC THEN REWRITE_TAC [← GSYM DIM_UNIV] THEN
-    DISCH_THEN (MP_TAC o MATCH_MP CHOOSE_SUBSPACE_OF_SUBSPACE) THEN
-    MESON_TAC [])
+   (SMT_TAC [CHOOSE_SUBSPACE_OF_SUBSPACE, DIM_UNIV])
 
   let DIM_EQ_SPAN ← prove
    r"!s t:real^N->bool. s SUBSET t /\ dim t <= dim s ==> span s = span t"
@@ -7589,9 +7534,7 @@ def setupDim2 [HolBase] (D : VectorsDeps) (BSubspace : Subspace) (BSpan1 : Span1
 
   let DIM_PSUBSET ← prove
    r"!s t:real^N->bool. span s PSUBSET span t ==> dim s < dim t"
-   (ONCE_REWRITE_TAC [← GSYM DIM_SPAN] THEN
-    SIMP_TAC [PSUBSET, DIM_SUBSET, LT_LE] THEN
-    MESON_TAC [EQ_IMP_LE, DIM_EQ_SPAN, SPAN_SPAN])
+   (SMT_TAC [DIM_EQ_SPAN, DIM_SPAN, PSUBSET, SPAN_SPAN])
 
   let LOWDIM_EXPAND_DIMENSION ← prove
    r"!s:real^N->bool n.
@@ -7656,7 +7599,7 @@ def setupExplicit [HolBase] (D : VectorsDeps) (BVectorArith : VectorArith)
   let { ARITH, CARD_IMAGE_LE, CONJ_ASSOC, CONTRAPOS_THM, EXISTS_IN_IMAGE,
         EXISTS_IN_INSERT, FINITE_EMPTY, FINITE_IMAGE, FINITE_INSERT, FINITE_SUBSET_IMAGE,
         FORALL_IN_GSPEC, .. } := D.core1
-  let { HAS_SIZE, IMAGE_SUBSET, IMP_CONJ, IMP_CONJ_ALT, IN_ELIM_THM, IN_IMAGE, IN_INSERT,
+  let { HAS_SIZE, IMAGE_SUBSET, IMP_CONJ, IN_ELIM_THM, IN_IMAGE, IN_INSERT,
         IN_SING, IN_UNIV, LEFT_IMP_EXISTS_THM, LE_TRANS, NOT_IN_EMPTY, .. } := D.core2
   let { PASTECART_INJ, .. } := D.core3
   let { RIGHT_FORALL_IMP_THM, SUBSET, SUBSET_IMAGE, SUBSET_TRANS, .. } := D.core4
@@ -7677,10 +7620,7 @@ def setupExplicit [HolBase] (D : VectorsDeps) (BVectorArith : VectorArith)
         independent b <=>
             FINITE b /\
             !c. vsum b (\v. c(v) % v) = vec 0 ==> !v. v IN b ==> c(v) = &0"
-   (GEN_TAC THEN
-    ASM_CASES_TAC (← q r"FINITE(b:real^N->bool)") THENL
-     [ALL_TAC, ASM_MESON_TAC [INDEPENDENT_BOUND]] THEN
-    ASM_SIMP_TAC [independent, DEPENDENT_FINITE] THEN MESON_TAC [])
+   (SMT_TAC [DEPENDENT_FINITE, INDEPENDENT_BOUND, independent])
 
   let INDEPENDENT_SING ← prove
    r"!x. independent {x} <=> ~(x = vec 0)"
@@ -7706,7 +7646,7 @@ def setupExplicit [HolBase] (D : VectorsDeps) (BVectorArith : VectorArith)
       ASM_REWRITE_TAC [],
       MAP_EVERY X_GEN_TAC [← q r"x:real", ← q r"y:real"] THEN DISCH_TAC THEN EXISTS_TAC
        (← q r"\v:real^N. if v = a then x else if v = b then y else z:real") THEN
-      ASM_MESON_TAC []])
+      ASM_SMT_TAC []])
 
   let DEPENDENT_3 ← prove
    r"!a b c:real^N.
@@ -7723,21 +7663,19 @@ def setupExplicit [HolBase] (D : VectorsDeps) (BVectorArith : VectorArith)
       MAP_EVERY X_GEN_TAC [← q r"x:real", ← q r"y:real", ← q r"z:real"] THEN DISCH_TAC THEN
       EXISTS_TAC
        (← q r"\v:real^N. if v = a then x else if v = b then y else z:real")] THEN
-    ASM_MESON_TAC [])
+    ASM_SMT_TAC [])
 
   let INDEPENDENT_2 ← prove
    r"!a b:real^N x y.
         independent{a,b} /\ ~(a = b)
         ==> (x % a + y % b = vec 0 <=> x = &0 /\ y = &0)"
-   (SIMP_TAC [IMP_CONJ_ALT, independent, DEPENDENT_2] THEN
-    MESON_TAC [VECTOR_MUL_LZERO, VECTOR_ADD_LID])
+   (SMT_TAC [DEPENDENT_2, VECTOR_ADD_LID, VECTOR_MUL_LZERO, independent])
 
   let INDEPENDENT_3 ← prove
    r"!a b c:real^N x y z.
         independent{a,b,c} /\ ~(a = b) /\ ~(a = c) /\ ~(b = c)
         ==> (x % a + y % b + z % c = vec 0 <=> x = &0 /\ y = &0 /\ z = &0)"
-   (SIMP_TAC [IMP_CONJ_ALT, independent, DEPENDENT_3] THEN
-    MESON_TAC [VECTOR_MUL_LZERO, VECTOR_ADD_LID])
+   (SMT_TAC [DEPENDENT_3, VECTOR_ADD_LID, VECTOR_MUL_LZERO, independent])
 
   let LINEAR_SUBSPACE_GRAPH ← prove
    r"!f:real^M->real^N.
@@ -7759,7 +7697,7 @@ def setupExplicit [HolBase] (D : VectorsDeps) (BVectorArith : VectorArith)
     REWRITE_TAC [HAS_SIZE] THEN STRIP_TAC THEN FIRST_ASSUM (SUBST1_TAC o SYM) THEN
     MATCH_MP_TAC LE_TRANS THEN EXISTS_TAC (← q r"CARD(IMAGE (f:real^M->real^N) b)") THEN
     ASM_SIMP_TAC [CARD_IMAGE_LE] THEN MATCH_MP_TAC SPAN_CARD_GE_DIM THEN
-    ASM_MESON_TAC [SPAN_LINEAR_IMAGE, SPANS_IMAGE, SUBSET_IMAGE, FINITE_IMAGE])
+    ASM_SMT_TAC [SPAN_LINEAR_IMAGE, SPANS_IMAGE, SUBSET_IMAGE, FINITE_IMAGE])
 
   let DIM_SING ← prove
    r"!x. dim{x} = if x = vec 0 then 0 else 1"
@@ -7856,7 +7794,7 @@ def setupExtend [HolBase] (D : VectorsDeps) (BVectorArith : VectorArith)
         IN_SING, IN_UNIV, LE_ANTISYM, LE_REFL, LE_TRANS, MONO_EXISTS, NOT_EXISTS_THM,
         NOT_IN_EMPTY, .. } := D.core2
   let { REAL_DIV_RMUL, REAL_MUL_LINV, REAL_MUL_LNEG, REAL_MUL_LZERO, .. } := D.core3
-  let { REAL_MUL_RNEG, REAL_MUL_RZERO, REAL_NEG_NEG, REAL_SUB_0, REAL_SUB_REFL,
+  let { REAL_MUL_RNEG, REAL_MUL_RZERO, REAL_NEG_NEG, REAL_SUB_0,
         RIGHT_FORALL_IMP_THM, RIGHT_IMP_FORALL_THM, SUBSET, SUBSET_TRANS, SUBSET_UNIV,
         SUM_EQ_0, .. } := D.core4
   let { UNIV_SUBSET, pairwise, .. } := D.core5
@@ -7882,10 +7820,7 @@ def setupExtend [HolBase] (D : VectorsDeps) (BVectorArith : VectorArith)
 
   let VECTOR_SUB_PROJECT_ORTHOGONAL ← prove
    r"!b:real^N x. b dot (x - ((b dot x) / (b dot b)) % b) = &0"
-   (REPEAT GEN_TAC THEN ASM_CASES_TAC (← q r"b = vec 0 :real^N") THENL
-     [ASM_REWRITE_TAC [DOT_LZERO], ALL_TAC] THEN
-    ASM_SIMP_TAC [DOT_RSUB, DOT_RMUL] THEN
-    ASM_SIMP_TAC [REAL_SUB_REFL, REAL_DIV_RMUL, DOT_EQ_0])
+   (SMT_TAC [DOT_EQ_0, DOT_LZERO, DOT_RMUL, DOT_RSUB, REAL_DIV_RMUL])
 
   let BASIS_ORTHOGONAL ← prove
    r"!b:real^N->bool.
@@ -7994,7 +7929,7 @@ def setupExtend [HolBase] (D : VectorsDeps) (BVectorArith : VectorArith)
       r"~(a IN b) ==> ((a INSERT b) DELETE a = b)")] THEN
     DISCH_THEN (X_CHOOSE_THEN (← q r"k:real") STRIP_ASSUME_TAC) THEN DISCH_TAC THEN
     SUBGOAL_THEN (← q r"(f:real^M->real^N)(x - k % a) IN span(IMAGE f b)") MP_TAC THENL
-     [ASM_MESON_TAC [SPAN_LINEAR_IMAGE, IN_IMAGE], ALL_TAC] THEN
+     [ASM_SMT_TAC [SPAN_LINEAR_IMAGE, IN_IMAGE], ALL_TAC] THEN
     FIRST_ASSUM (fun th => tactic_of do pure (REWRITE_TAC [← MATCH_MP LINEAR_SUB th])) THEN
     FIRST_ASSUM (fun th => tactic_of do pure (REWRITE_TAC [← MATCH_MP LINEAR_CMUL th])) THEN
     ASM_REWRITE_TAC [← va r"vec 0 - k % x = (--k) % x"] THEN
@@ -8044,7 +7979,7 @@ def setupExtend [HolBase] (D : VectorsDeps) (BVectorArith : VectorArith)
      [GEN_TAC THEN DISCH_TAC THEN
       MATCH_MP_TAC (← TAUT (← q r"a /\ (a ==> b) ==> a /\ b")) THEN CONJ_TAC THENL
        [EXPAND_TAC "h" THEN CONV_TAC SELECT_CONV THEN
-        ASM_MESON_TAC [SPAN_BREAKDOWN_EQ],
+        ASM_SMT_TAC [SPAN_BREAKDOWN_EQ],
         ALL_TAC] THEN
       REWRITE_TAC [RIGHT_IMP_FORALL_THM, IMP_IMP] THEN GEN_TAC THEN
       DISCH_THEN (MP_TAC o MATCH_MP SPAN_SUB) THEN
@@ -8088,7 +8023,7 @@ def setupExtend [HolBase] (D : VectorsDeps) (BVectorArith : VectorArith)
      [SUBGOAL_THEN (← q r"&1 = h(a:real^M)") (SUBST1_TAC o SYM) THENL
        [FIRST_X_ASSUM MATCH_MP_TAC, ALL_TAC] THEN
       REWRITE_TAC [← va r"a - &1 % a = vec 0", SPAN_0] THENL
-       [ASM_MESON_TAC [SPAN_SUPERSET, SUBSET, IN_INSERT], ALL_TAC] THEN
+       [ASM_SMT_TAC [SPAN_SUPERSET, SUBSET, IN_INSERT], ALL_TAC] THEN
       FIRST_X_ASSUM (MP_TAC o SPECL [← q r"vec 0:real^M", ← q r"vec 0:real^M"]) THEN
       REWRITE_TAC [SPAN_0, VECTOR_ADD_LID] THEN
       REWRITE_TAC [← va r"(a = a + a) <=> (a = vec 0)"] THEN
@@ -8097,7 +8032,7 @@ def setupExtend [HolBase] (D : VectorsDeps) (BVectorArith : VectorArith)
     SUBGOAL_THEN (← q r"&0 = h(x:real^M)") (SUBST1_TAC o SYM) THENL
      [FIRST_X_ASSUM MATCH_MP_TAC, ALL_TAC] THEN
     REWRITE_TAC [VECTOR_ADD_LID, VECTOR_MUL_LZERO, VECTOR_SUB_RZERO] THEN
-    ASM_MESON_TAC [SUBSET, IN_INSERT, SPAN_SUPERSET])
+    ASM_SMT_TAC [SUBSET, IN_INSERT, SPAN_SUPERSET])
 
   let LINEAR_INDEPENDENT_EXTEND ← prove
    r"!f b. independent b
@@ -8146,9 +8081,9 @@ def setupLinEq [HolBase] (D : VectorsDeps) (BVectorArith : VectorArith)
     (BMatProps : MatProps) (BSubspace : Subspace) (BSpan2 : Span2)
     (BExplicit : Explicit) (BExtend : Extend) : ExceptT String IO LinEq := do
   -- @@SCOPE BEGIN
-  let { ASM_MESON_TAC, MESON, MESON_TAC, .. } := D
-  let { EQ_IMP, EXTENSION, FORALL_IN_IMAGE, .. } := D.core1
-  let { FUN_EQ_THM, IN, INJECTIVE_LEFT_INVERSE, IN_ELIM_THM, IN_UNIV, I_DEF, I_THM,
+  let { ASM_MESON_TAC, MESON_TAC, .. } := D
+  let { FORALL_IN_IMAGE, .. } := D.core1
+  let { FUN_EQ_THM, INJECTIVE_LEFT_INVERSE, IN_ELIM_THM, IN_UNIV, I_DEF, I_THM,
         MONO_EXISTS, .. } := D.core2
   let { SUBSET, SUBSET_REFL, .. } := D.core4
   let { SURJECTIVE_RIGHT_INVERSE, o_THM, .. } := D.core5
@@ -8158,7 +8093,7 @@ def setupLinEq [HolBase] (D : VectorsDeps) (BVectorArith : VectorArith)
   let { BILINEAR_LADD, BILINEAR_LMUL, BILINEAR_LZERO, BILINEAR_RADD, BILINEAR_RMUL,
         BILINEAR_RZERO, .. } := BBilinear
   let { invertible, .. } := BInvertible
-  let { MATRIX_TRANSP_MUL, TRANSP_EQ, TRANSP_MAT, TRANSP_TRANSP, .. } := BMatProps
+  let { MATRIX_TRANSP_MUL, TRANSP_MAT, TRANSP_TRANSP, .. } := BMatProps
   let { SPAN_INDUCT, subspace, .. } := BSubspace
   let { INDEPENDENT_STDBASIS, SPAN_STDBASIS, .. } := BSpan2
   let { INDEPENDENT_INJECTIVE_IMAGE, .. } := BExplicit
@@ -8175,17 +8110,12 @@ def setupLinEq [HolBase] (D : VectorsDeps) (BVectorArith : VectorArith)
    r"!f:real^M->real^N b.
         linear f /\ (!x. x IN b ==> f(x) = vec 0)
         ==> !x. x IN span(b) ==> f(x) = vec 0"
-   (REPEAT GEN_TAC THEN STRIP_TAC THEN
-    RULE_ASSUM_TAC (REWRITE_RULE [IN]) THEN
-    MATCH_MP_TAC SPAN_INDUCT THEN ASM_REWRITE_TAC [IN] THEN
-    MP_TAC (← ISPEC (← q r"f:real^M->real^N") SUBSPACE_KERNEL) THEN
-    ASM_REWRITE_TAC [] THEN MATCH_MP_TAC EQ_IMP THEN
-    AP_TERM_TAC THEN REWRITE_TAC [EXTENSION, IN_ELIM_THM])
+   (SMT_TAC [SPAN_INDUCT, SUBSPACE_KERNEL])
 
   let LINEAR_EQ_0 ← prove
    r"!f b s. linear f /\ s SUBSET (span b) /\ (!x. x IN b ==> f(x) = vec 0)
            ==> !x. x IN s ==> f(x) = vec 0"
-   (MESON_TAC [LINEAR_EQ_0_SPAN, SUBSET])
+   (SMT_TAC [LINEAR_EQ_0_SPAN])
 
   let LINEAR_EQ ← prove
    r"!f g b s. linear f /\ linear g /\ s SUBSET (span b) /\
@@ -8252,20 +8182,16 @@ def setupLinEq [HolBase] (D : VectorsDeps) (BVectorArith : VectorArith)
   let LEFT_INVERTIBLE_TRANSP ← prove
    r"!A:real^N^M.
     (?B:real^N^M. B ** transp A = mat 1) <=> (?B:real^M^N. A ** B = mat 1)"
-   (MESON_TAC [MATRIX_TRANSP_MUL, TRANSP_MAT, TRANSP_TRANSP])
+   (SMT_TAC [MATRIX_TRANSP_MUL, TRANSP_MAT, TRANSP_TRANSP])
 
   let RIGHT_INVERTIBLE_TRANSP ← prove
    r"!A:real^N^M.
     (?B:real^N^M. transp A ** B = mat 1) <=> (?B:real^M^N. B ** A = mat 1)"
-   (MESON_TAC [MATRIX_TRANSP_MUL, TRANSP_MAT, TRANSP_TRANSP])
+   (SMT_TAC [MATRIX_TRANSP_MUL, TRANSP_MAT, TRANSP_TRANSP])
 
   let INVERTIBLE_TRANSP ← prove
    r"!A:real^N^M. invertible(transp A) <=> invertible A"
-   (GEN_TAC THEN REWRITE_TAC [invertible] THEN
-    GEN_REWRITE_TAC LAND_CONV [← MESON [TRANSP_TRANSP] (← q
-      r"(?A:real^M^N. P A) <=> (?A:real^N^M. P(transp A))")] THEN
-    GEN_REWRITE_TAC (LAND_CONV o ONCE_DEPTH_CONV) [← GSYM TRANSP_MAT] THEN
-    REWRITE_TAC [← GSYM MATRIX_TRANSP_MUL, TRANSP_EQ] THEN MESON_TAC [])
+   (SMT_TAC [MATRIX_TRANSP_MUL, TRANSP_MAT, TRANSP_TRANSP, invertible])
 
   let LINEAR_INJECTIVE_LEFT_INVERSE ← prove
    r"!f:real^M->real^N.
@@ -8278,7 +8204,7 @@ def setupLinEq [HolBase] (D : VectorsDeps) (BVectorArith : VectorArith)
     MP_TAC THENL
      [MATCH_MP_TAC LINEAR_INDEPENDENT_EXTEND THEN
       MATCH_MP_TAC INDEPENDENT_INJECTIVE_IMAGE THEN
-      ASM_MESON_TAC [INJECTIVE_LEFT_INVERSE, INDEPENDENT_STDBASIS],
+      ASM_SMT_TAC [INJECTIVE_LEFT_INVERSE, INDEPENDENT_STDBASIS],
       MATCH_MP_TAC MONO_EXISTS THEN X_GEN_TAC (← q r"h:real^N->real^M") THEN
       ASM_REWRITE_TAC [FORALL_IN_IMAGE, IN_ELIM_THM] THEN STRIP_TAC THEN
       ASM_REWRITE_TAC [] THEN MATCH_MP_TAC LINEAR_EQ_STDBASIS THEN
@@ -8289,9 +8215,7 @@ def setupLinEq [HolBase] (D : VectorsDeps) (BVectorArith : VectorArith)
    r"!f:real^M->real^N.
         linear f
         ==> ((!x y. f x = f y ==> x = y) <=> ?g. linear g /\ g o f = I)"
-   (REPEAT STRIP_TAC THEN EQ_TAC THENL
-     [ASM_MESON_TAC [LINEAR_INJECTIVE_LEFT_INVERSE],
-      REWRITE_TAC [FUN_EQ_THM, o_THM, I_THM] THEN MESON_TAC []])
+   (SMT_TAC [I_THM, LINEAR_INJECTIVE_LEFT_INVERSE, o_THM])
 
   let LINEAR_SURJECTIVE_RIGHT_INVERSE ← prove
    r"!f:real^M->real^N.
@@ -8397,7 +8321,7 @@ def setupMatInv [HolBase] (D : VectorsDeps) (BVectorArith : VectorArith)
       DISCH_THEN (X_CHOOSE_THEN (← q r"g:real^M->real^N") STRIP_ASSUME_TAC) THEN
       EXISTS_TAC (← q r"matrix(g):real^M^N") THEN
       REWRITE_TAC [MATRIX_EQ, MATRIX_VECTOR_MUL_LID] THEN
-      ASM_MESON_TAC [MATRIX_VECTOR_MUL_ASSOC, MATRIX_WORKS]])
+      ASM_SMT_TAC [MATRIX_VECTOR_MUL_ASSOC, MATRIX_WORKS]])
 
   let MATRIX_LEFT_INVERTIBLE_INDEPENDENT_COLUMNS ← prove
    r"!A:real^N^M. (?B:real^M^N. B ** A = mat 1) <=>
@@ -8486,7 +8410,7 @@ def setupIso [HolBase] (D : VectorsDeps) (BLinear : Linear) (BSpan1 : Span1)
     (BDim1 : Dim1) (BDim2 : Dim2) (BExplicit : Explicit) (BExtend : Extend)
     (BLinEq : LinEq) : ExceptT String IO Iso := do
   -- @@SCOPE BEGIN
-  let { ASM_MESON_TAC, MESON_TAC, METIS_TAC, .. } := D
+  let { ASM_MESON_TAC, MESON_TAC, .. } := D
   let { BIJECTIVE_LEFT_RIGHT_INVERSE, CARD_IMAGE_INJ, CARD_IMAGE_LE, FINITE_IMAGE,
         FORALL_IN_IMAGE, .. } := D.core1
   let { FUN_EQ_THM, HAS_SIZE, IMAGE_SUBSET, IMP_IMP, IN_IMAGE, IN_UNIV, I_O_ID, I_THM,
@@ -8512,7 +8436,7 @@ def setupIso [HolBase] (D : VectorsDeps) (BLinear : Linear) (BSpan1 : Span1)
     DISCH_THEN (X_CHOOSE_THEN (← q r"b:real^N->bool") STRIP_ASSUME_TAC) THEN
     SUBGOAL_THEN (← q r"UNIV SUBSET span(IMAGE (f:real^N->real^N) b)") MP_TAC THENL
      [MATCH_MP_TAC CARD_GE_DIM_INDEPENDENT THEN
-      ASM_MESON_TAC [INDEPENDENT_INJECTIVE_IMAGE, LE_REFL,
+      ASM_SMT_TAC [INDEPENDENT_INJECTIVE_IMAGE, LE_REFL,
                      SUBSET_UNIV, CARD_IMAGE_INJ],
       ASM_SIMP_TAC [SPAN_LINEAR_IMAGE] THEN
       ASM_MESON_TAC [SUBSET, IN_IMAGE, IN_UNIV]])
@@ -8527,7 +8451,7 @@ def setupIso [HolBase] (D : VectorsDeps) (BLinear : Linear) (BSpan1 : Span1)
     DISCH_THEN (X_CHOOSE_THEN (← q r"b:real^N->bool") STRIP_ASSUME_TAC) THEN
     SUBGOAL_THEN
      (← q r"!x. x IN span b ==> (f:real^N->real^N) x = vec 0 ==> x = vec 0")
-     (fun th => ASM_MESON_TAC [th, LINEAR_INJECTIVE_0, SUBSET, IN_UNIV]) THEN
+     (fun th => ASM_SMT_TAC [th, LINEAR_INJECTIVE_0, SUBSET, IN_UNIV]) THEN
     MATCH_MP_TAC LINEAR_INDEP_IMAGE_LEMMA THEN
     ASM_REWRITE_TAC [] THEN CONJ_TAC THENL
      [MATCH_MP_TAC CARD_LE_DIM_SPANNING THEN
@@ -8562,7 +8486,7 @@ def setupIso [HolBase] (D : VectorsDeps) (BLinear : Linear) (BSpan1 : Span1)
 
   let LEFT_RIGHT_INVERSE_EQ ← prove
    r"!f:A->A g h. f o g = I /\ g o h = I ==> f = h"
-   (MESON_TAC [o_ASSOC, I_O_ID])
+   (SMT_TAC [o_ASSOC, I_O_ID])
 
   let ISOMORPHISM_EXPAND ← prove
    r"!f g. f o g = I /\ g o f = I <=> (!x. f(g x) = x) /\ (!x. g(f x) = x)"
@@ -8623,7 +8547,7 @@ def setupIso [HolBase] (D : VectorsDeps) (BLinear : Linear) (BSpan1 : Span1)
   let LEFT_RIGHT_INVERSE_LINEAR ← prove
    r"!f g:real^M->real^N.
         linear f /\ g o f = I /\ f o g = I ==> linear g"
-   (REWRITE_TAC [linear, FUN_EQ_THM, o_THM, I_THM] THEN MESON_TAC [])
+   (REWRITE_TAC [linear, FUN_EQ_THM, o_THM, I_THM] THEN SMT_TAC [])
 
   let LINEAR_BIJECTIVE_LEFT_RIGHT_INVERSE ← prove
    r"!f:real^M->real^N.
@@ -8641,19 +8565,14 @@ def setupIso [HolBase] (D : VectorsDeps) (BLinear : Linear) (BSpan1 : Span1)
         linear f
         ==> ((!x y. f x = f y ==> x = y) /\ (!y. ?x. f x = y) <=>
              ?g. linear g /\ f o g = I /\ g o f = I)"
-   (REWRITE_TAC [FUN_EQ_THM, o_THM, I_THM] THEN
-    REPEAT STRIP_TAC THEN EQ_TAC THENL [REPEAT STRIP_TAC, MESON_TAC []] THEN
-    ASM METIS_TAC [LINEAR_BIJECTIVE_LEFT_RIGHT_INVERSE])
+   (REWRITE_TAC [FUN_EQ_THM, o_THM, I_THM] THEN REPEAT STRIP_TAC THEN EQ_TAC THENL [REPEAT STRIP_TAC, MESON_TAC []] THEN ASM_SMT_TAC [LINEAR_BIJECTIVE_LEFT_RIGHT_INVERSE])
 
   let LINEAR_INJECTIVE_LEFT_RIGHT_INVERSE_EQ ← prove
    r"!f:real^N->real^N.
         linear f
         ==> ((!x y. f x = f y ==> x = y) <=>
              (?g. linear g /\ f o g = I /\ g o f = I))"
-   (REPEAT STRIP_TAC THEN
-    FIRST_ASSUM (SUBST1_TAC o SYM o MATCH_MP
-      LINEAR_BIJECTIVE_LEFT_RIGHT_INVERSE_EQ) THEN
-    ASM_MESON_TAC [LINEAR_INJECTIVE_IMP_SURJECTIVE])
+   (SMT_TAC [LINEAR_BIJECTIVE_LEFT_RIGHT_INVERSE_EQ, LINEAR_INJECTIVE_IMP_SURJECTIVE])
 
   let LINEAR_SURJECTIVE_LEFT_RIGHT_INVERSE_EQ ← prove
    r"!f:real^N->real^N.
@@ -8828,7 +8747,7 @@ def setupMatInv2 [HolBase] (D : VectorsDeps) (BLinear : Linear) (BMatArith : Mat
    r"!f:real^M->real^N g.
         linear f /\ linear g /\ (g o f = I)
         ==> ?B. !x. B * norm(x) <= norm(f x)"
-   (MESON_TAC [LINEAR_INVERTIBLE_BOUNDED_BELOW_POS])
+   (SMT_TAC [LINEAR_INVERTIBLE_BOUNDED_BELOW_POS])
 
   let LINEAR_INJECTIVE_BOUNDED_BELOW_POS ← prove
    r"!f:real^M->real^N.
@@ -8836,7 +8755,7 @@ def setupMatInv2 [HolBase] (D : VectorsDeps) (BLinear : Linear) (BMatArith : Mat
         ==> ?B. &0 < B /\ !x. norm(x) * B <= norm(f x)"
    (REPEAT STRIP_TAC THEN ONCE_REWRITE_TAC [REAL_MUL_SYM] THEN
     MATCH_MP_TAC LINEAR_INVERTIBLE_BOUNDED_BELOW_POS THEN
-    ASM_MESON_TAC [LINEAR_INJECTIVE_LEFT_INVERSE])
+    ASM_SMT_TAC [LINEAR_INJECTIVE_LEFT_INVERSE])
 
   let DIM_INJECTIVE_LINEAR_IMAGE ← prove
    r"!f:real^M->real^N s.
@@ -8876,10 +8795,7 @@ def setupMatInv2 [HolBase] (D : VectorsDeps) (BLinear : Linear) (BMatArith : Mat
    r"!f:real^M->real^N.
         linear f /\ (!x y. f x = f y ==> x = y) /\ (!y. ?x. f x = y)
         ==> dimindex(:M) = dimindex(:N)"
-   (REWRITE_TAC [← GSYM LE_ANTISYM] THEN REPEAT STRIP_TAC THENL
-     [MATCH_MP_TAC LINEAR_INJECTIVE_DIMINDEX_LE,
-      MATCH_MP_TAC LINEAR_SURJECTIVE_DIMINDEX_LE] THEN
-    EXISTS_TAC (← q r"f:real^M->real^N") THEN ASM_REWRITE_TAC [])
+   (SMT_TAC [LINEAR_INJECTIVE_DIMINDEX_LE, LINEAR_SURJECTIVE_DIMINDEX_LE])
 
   let INVERTIBLE_IMP_SQUARE_MATRIX ← prove
    r"!A:real^N^M. invertible A ==> dimindex(:M) = dimindex(:N)"
@@ -9150,10 +9066,7 @@ def setupRank [HolBase] (D : VectorsDeps) (BVectorArith : VectorArith)
 
   let RANK_ROW ← prove
    r"!A:real^M^N. rank(A) = dim(rows A)"
-   (GEN_TAC THEN REWRITE_TAC [rank] THEN
-    MP_TAC (← ISPEC (← q r"A:real^M^N") DIM_ROWS_LE_DIM_COLUMNS) THEN
-    MP_TAC (← ISPEC (← q r"transp(A:real^M^N)") DIM_ROWS_LE_DIM_COLUMNS) THEN
-    REWRITE_TAC [ROWS_TRANSP, COLUMNS_TRANSP] THEN ARITH_TAC)
+   (SMT_TAC [COLUMNS_TRANSP, DIM_ROWS_LE_DIM_COLUMNS, ROWS_TRANSP, rank])
 
   let RANK_TRANSP ← prove
    r"!A:real^M^N. rank(transp A) = rank A"
@@ -9184,10 +9097,7 @@ def setupRank [HolBase] (D : VectorsDeps) (BVectorArith : VectorArith)
 
   let RANK_BOUND ← prove
    r"!A:real^M^N. rank(A) <= MIN (dimindex(:M)) (dimindex(:N))"
-   (GEN_TAC THEN REWRITE_TAC [← ARITH_RULE (← q r"x <= MIN a b <=> x <= a /\ x <= b")] THEN
-    CONJ_TAC THENL
-     [REWRITE_TAC [DIM_SUBSET_UNIV, RANK_ROW],
-      REWRITE_TAC [DIM_SUBSET_UNIV, rank]])
+   (SMT_TAC [DIM_SUBSET_UNIV, RANK_ROW, rank])
 
   let FULL_RANK_INJECTIVE ← prove
    r"!A:real^M^N.
@@ -9217,9 +9127,7 @@ def setupRank [HolBase] (D : VectorsDeps) (BVectorArith : VectorArith)
   let MATRIX_NONFULL_LINEAR_EQUATIONS_EQ ← prove
    r"!A:real^M^N.
         (?x. ~(x = vec 0) /\ A ** x = vec 0) <=> ~(rank A = dimindex(:M))"
-   (REPEAT GEN_TAC THEN REWRITE_TAC [FULL_RANK_INJECTIVE] THEN
-    SIMP_TAC [LINEAR_INJECTIVE_0, MATRIX_VECTOR_MUL_LINEAR] THEN
-    MESON_TAC [])
+   (SMT_TAC [FULL_RANK_INJECTIVE, LINEAR_INJECTIVE_0, MATRIX_VECTOR_MUL_LINEAR])
 
   let MATRIX_NONFULL_LINEAR_EQUATIONS ← prove
    r"!A:real^M^N.
@@ -9230,10 +9138,7 @@ def setupRank [HolBase] (D : VectorsDeps) (BVectorArith : VectorArith)
    r"!A:real^M^N.
         dimindex(:N) < dimindex(:M)
         ==> ?x. ~(x = vec 0) /\ A ** x = vec 0"
-   (REPEAT STRIP_TAC THEN MATCH_MP_TAC MATRIX_NONFULL_LINEAR_EQUATIONS THEN
-    MATCH_MP_TAC (← ARITH_RULE (← q
-     r"!a. x <= MIN b a /\ a < b ==> ~(x = b)")) THEN
-    EXISTS_TAC (← q r"dimindex(:N)") THEN ASM_REWRITE_TAC [RANK_BOUND])
+   (SMT_TAC [MATRIX_NONFULL_LINEAR_EQUATIONS, RANK_BOUND])
 
   let RANK_EQ_0 ← prove
    r"!A:real^M^N. rank A = 0 <=> A = mat 0"
@@ -9261,9 +9166,7 @@ def setupRank [HolBase] (D : VectorsDeps) (BVectorArith : VectorArith)
 
   let RANK_MUL_LE_LEFT ← prove
    r"!A:real^N^M B:real^P^N. rank(A ** B) <= rank(A)"
-   (ONCE_REWRITE_TAC [← GSYM RANK_TRANSP] THEN
-    REWRITE_TAC [MATRIX_TRANSP_MUL] THEN
-    REWRITE_TAC [RANK_MUL_LE_RIGHT])
+   (SMT_TAC [MATRIX_TRANSP_MUL, RANK_MUL_LE_RIGHT, RANK_TRANSP])
 
   let SPAN_COLUMNSPACE ← prove
    r"!A:real^M^N. span(columns A) = {y | ?x. A ** x = y}"
@@ -9386,10 +9289,7 @@ def setupONormMat [HolBase] (D : VectorsDeps) (BNorm1 : Norm1) (BNorm2 : Norm2)
 
   let COMPONENT_LE_ONORM ← prove
    r"!f:real^M->real^N i j. linear f ==> abs(matrix f$i$j) <= onorm f"
-   (REPEAT STRIP_TAC THEN
-    FIRST_ASSUM (fun th => tactic_of do
-      pure (GEN_REWRITE_TAC (RAND_CONV o RAND_CONV) [← MATCH_MP MATRIX_VECTOR_MUL th])) THEN
-    REWRITE_TAC [MATRIX_COMPONENT_LE_ONORM])
+   (SMT_TAC [MATRIX_COMPONENT_LE_ONORM, MATRIX_VECTOR_MUL])
 
   let ONORM_LE_MATRIX_COMPONENT_SUM ← prove
    r"!A:real^N^M.
@@ -9500,7 +9400,7 @@ def setupHyperplane [HolBase] (D : VectorsDeps) (BVectorArith : VectorArith)
     (BInvertible : Invertible) (BIso : Iso) (BRank : Rank) :
     ExceptT String IO Hyperplane := do
   -- @@SCOPE BEGIN
-  let { ASM_MESON_TAC, ASM_REAL_ARITH_TAC, MESON, MESON_TAC, REAL_ARITH_TAC, SET_RULE,
+  let { ASM_REAL_ARITH_TAC, MESON, MESON_TAC, REAL_ARITH_TAC, SET_RULE,
         SET_TAC, .. } := D
   let { EXTENSION, FORALL_IN_IMAGE, .. } := D.core1
   let { IN_ELIM_THM, IN_UNIV, MEMBER_NOT_EMPTY, NOT_IN_EMPTY, .. } := D.core2
@@ -9595,19 +9495,14 @@ def setupHyperplane [HolBase] (D : VectorsDeps) (BVectorArith : VectorArith)
         linear f
         ==> ((!x y. adjoint f x = adjoint f y ==> x = y) <=>
              (!x y. f x = f y ==> x = y))"
-   (SIMP_TAC [ADJOINT_INJECTIVE] THEN
-    MESON_TAC [LINEAR_INJECTIVE_IMP_SURJECTIVE,
-               LINEAR_SURJECTIVE_IMP_INJECTIVE])
+   (SMT_TAC [ADJOINT_INJECTIVE, LINEAR_INJECTIVE_IMP_SURJECTIVE, LINEAR_SURJECTIVE_IMP_INJECTIVE])
 
   let ADJOINT_INJECTIVE_INJECTIVE_0 ← prove
    r"!f:real^N->real^N.
         linear f
         ==> ((!x. adjoint f x = vec 0 ==> x = vec 0) <=>
              (!x. f x = vec 0 ==> x = vec 0))"
-   (REPEAT STRIP_TAC THEN
-    FIRST_ASSUM (MP_TAC o MATCH_MP ADJOINT_INJECTIVE_INJECTIVE) THEN
-    FIRST_ASSUM (ASSUME_TAC o MATCH_MP ADJOINT_LINEAR) THEN
-    ASM_MESON_TAC [LINEAR_INJECTIVE_0])
+   (SMT_TAC [ADJOINT_INJECTIVE_INJECTIVE, ADJOINT_LINEAR, LINEAR_INJECTIVE_0])
 
   let TRANSP_INJECTIVE ← prove
    r"!m:real^M^N.
@@ -9997,7 +9892,7 @@ def setupGram2 [HolBase] (D : VectorsDeps) (BVectorArith : VectorArith)
     MATCH_MP_TAC (← TAUT (← q r"a /\ (a ==> b) ==> a /\ b")) THEN CONJ_TAC THENL
      [REWRITE_TAC [pairwise, IMP_CONJ, RIGHT_FORALL_IMP_THM, FORALL_IN_IMAGE] THEN
       RULE_ASSUM_TAC (REWRITE_RULE [pairwise]) THEN
-      ASM_MESON_TAC [ORTHOGONAL_CLAUSES],
+      ASM_SMT_TAC [ORTHOGONAL_CLAUSES],
       DISCH_TAC] THEN
     MATCH_MP_TAC (← TAUT (← q r"a /\ (a ==> b) ==> a /\ b")) THEN CONJ_TAC THENL
      [REWRITE_TAC [FORALL_IN_IMAGE, NORM_MUL, REAL_ABS_INV, REAL_ABS_NORM] THEN
@@ -10079,7 +9974,7 @@ def setupGram3 [HolBase] (D : VectorsDeps) (BVectorArith : VectorArith)
   let { PSUBSET, PSUBSET_ALT, REAL_ABS_INV, REAL_INV_EQ_0, REAL_MUL_LINV, REAL_MUL_RID,
         .. } := D.core3
   let { REAL_MUL_RZERO, REAL_MUL_SYM, REAL_POW_2, REAL_SUB_0, RIGHT_FORALL_IMP_THM, SUBSET,
-        SUBSET_ANTISYM_EQ, SUBSET_TRANS, SUBSET_UNIV, SUM_DELTA, SUM_EQ, .. } := D.core4
+        SUBSET_TRANS, SUBSET_UNIV, SUM_DELTA, SUM_EQ, .. } := D.core4
   let { UNION_EMPTY, pairwise, .. } := D.core5
   let { VECTOR_SUB_EQ, .. } := BVectorArith
   let { DOT_LMUL, DOT_RMUL, DOT_RSUB, DOT_SYM, .. } := BDotProps
@@ -10091,7 +9986,7 @@ def setupGram3 [HolBase] (D : VectorsDeps) (BVectorArith : VectorArith)
   let { SPAN_INC, SPAN_INSERT_0, SPAN_MUL, SPAN_SUB, SPAN_SUBSET_SUBSPACE, SPAN_SUPERSET,
         SPAN_UNIV, SPAN_VSUM, .. } := BSpan1
   let { BASIS_EXISTS, BASIS_HAS_SIZE_DIM, .. } := BDim1
-  let { DIM_EQ_FULL, DIM_SPAN, DIM_SUBSET, DIM_SUBSET_UNIV, DIM_UNIV, .. } := BDim2
+  let { DIM_EQ_FULL, DIM_SPAN, DIM_SUBSET_UNIV, DIM_UNIV, .. } := BDim2
   let { DIM_SING, .. } := BExplicit
   let { ORTHOGONAL_TO_SPAN, SUBSPACE_ORTHOGONAL_TO_VECTOR, .. } := BRowSpace
   let { ORTHOGONAL_EXTENSION, PAIRWISE_ORTHOGONAL_IMP_FINITE,
@@ -10158,7 +10053,7 @@ def setupGram3 [HolBase] (D : VectorsDeps) (BVectorArith : VectorArith)
     MATCH_MP_TAC (← TAUT (← q r"a /\ (a ==> b) ==> a /\ b")) THEN CONJ_TAC THENL
      [REWRITE_TAC [pairwise, IMP_CONJ, RIGHT_FORALL_IMP_THM, FORALL_IN_IMAGE] THEN
       RULE_ASSUM_TAC (REWRITE_RULE [pairwise]) THEN
-      ASM_MESON_TAC [ORTHOGONAL_CLAUSES],
+      ASM_SMT_TAC [ORTHOGONAL_CLAUSES],
       DISCH_TAC] THEN
     MATCH_MP_TAC (← TAUT (← q r"a /\ (a ==> b) ==> a /\ b")) THEN CONJ_TAC THENL
      [REWRITE_TAC [FORALL_IN_IMAGE, NORM_MUL, REAL_ABS_INV, REAL_ABS_NORM] THEN
@@ -10255,10 +10150,7 @@ def setupGram3 [HolBase] (D : VectorsDeps) (BVectorArith : VectorArith)
   let LOWDIM_SUBSET_HYPERPLANE ← prove
    r"!s. dim s < dimindex(:N)
        ==> ?a:real^N. ~(a = vec 0) /\ span s SUBSET {x | a dot x = &0}"
-   (REPEAT STRIP_TAC THEN MATCH_MP_TAC SPAN_NOT_UNIV_SUBSET_HYPERPLANE THEN
-    REWRITE_TAC [← GSYM SUBSET_ANTISYM_EQ, SUBSET_UNIV] THEN
-    DISCH_THEN (MP_TAC o MATCH_MP DIM_SUBSET) THEN
-    ASM_REWRITE_TAC [NOT_LE, DIM_SPAN, DIM_UNIV])
+   (SMT_TAC [DIM_SPAN, DIM_UNIV, SPAN_NOT_UNIV_SUBSET_HYPERPLANE])
 
   let VECTOR_EQ_DOT_SPAN ← prove
    r"!b x y:real^N.
@@ -10335,7 +10227,7 @@ def setupIndepSub [HolBase] (D : VectorsDeps) (BVectorArith : VectorArith)
     (BRowSpace : RowSpace) (BGram1 : Gram1) (BGram3 : Gram3) :
     ExceptT String IO IndepSub := do
   -- @@SCOPE BEGIN
-  let { ASM_MESON_TAC, MESON, MESON_TAC, .. } := D
+  let { MESON, MESON_TAC, .. } := D
   let { EXISTS_PAIRED_THM, EXISTS_UNIQUE_DEF, .. } := D.core1
   let { FORALL_PAIRED_THM, FORALL_PAIR_THM, IN_ELIM_THM, IN_INTER, IN_SING,
         LEFT_IMP_EXISTS_THM, .. } := D.core2
@@ -10411,7 +10303,7 @@ def setupIndepSub [HolBase] (D : VectorsDeps) (BVectorArith : VectorArith)
     STRIP_TAC THEN ASM_REWRITE_TAC [← GSYM ORTHOGONAL_REFL] THEN
     FIRST_X_ASSUM (fun th => tactic_of do
       pure (GEN_REWRITE_TAC RAND_CONV [← SYM th])) THEN
-    ASM_MESON_TAC [ORTHOGONAL_CLAUSES, ORTHOGONAL_SYM])
+    ASM_SMT_TAC [ORTHOGONAL_CLAUSES, ORTHOGONAL_SYM])
 
   let ORTHOGONAL_SUBSPACE_DECOMP_EXISTS ← prove
    r"!s x:real^N. ?y z. y IN span s /\ (!w. w IN span s ==> orthogonal z w) /\
@@ -10442,7 +10334,7 @@ def setupIndepSub [HolBase] (D : VectorsDeps) (BVectorArith : VectorArith)
     MAP_EVERY EXISTS_TAC
      [← q r"s:real^N->bool", ← q r"{z:real^N | !x. x IN span s ==> orthogonal z x}"] THEN
     ASM_SIMP_TAC [SPAN_CLAUSES, IN_ELIM_THM] THEN
-    ASM_MESON_TAC [SPAN_CLAUSES, ORTHOGONAL_SYM])
+    ASM_SMT_TAC [SPAN_CLAUSES, ORTHOGONAL_SYM])
 
   return { ORTHOGONAL_IMP_INDEPENDENT_SUBSPACES, INDEPENDENT_SUBSPACES_ALT,
            INDEPENDENT_SUBSPACES_0, INDEPENDENT_SUBSPACES, ORTHOGONAL_SUBSPACE_DECOMP_UNIQUE,
@@ -10583,7 +10475,7 @@ def setupIsometry [HolBase] (D : VectorsDeps) (BBasics : Basics)
         NORM_VSUM_PYTHAGOREAN o lhand o rand o snd) THEN
       RULE_ASSUM_TAC (REWRITE_RULE [pairwise]) THEN
       ASM_SIMP_TAC [pairwise, ORTHOGONAL_CLAUSES] THEN ANTS_TAC THENL
-       [REPEAT STRIP_TAC THEN REWRITE_TAC [ORTHOGONAL_MUL] THEN ASM SET_TAC [],
+       [REPEAT STRIP_TAC THEN REWRITE_TAC [ORTHOGONAL_MUL] THEN ASM_SMT_TAC [],
         REPEAT (DISCH_THEN SUBST1_TAC) THEN
         ASM_SIMP_TAC [NORM_MUL]],
       UNDISCH_THEN (← q r"span c:real^N->bool = t") (SUBST1_TAC o SYM) THEN
@@ -10599,26 +10491,24 @@ def setupIsometry [HolBase] (D : VectorsDeps) (BBasics : Basics)
         NORM_VSUM_PYTHAGOREAN o lhand o rand o snd) THEN
       RULE_ASSUM_TAC (REWRITE_RULE [pairwise]) THEN
       ASM_SIMP_TAC [pairwise, ORTHOGONAL_CLAUSES] THEN ANTS_TAC THENL
-       [REPEAT STRIP_TAC THEN REWRITE_TAC [ORTHOGONAL_MUL] THEN ASM SET_TAC [],
+       [REPEAT STRIP_TAC THEN REWRITE_TAC [ORTHOGONAL_MUL] THEN ASM_SMT_TAC [],
         REPEAT (DISCH_THEN SUBST1_TAC) THEN
         ASM_SIMP_TAC [NORM_MUL]],
       REWRITE_TAC [← SYM (← ASSUME (← q r"span b:real^M->bool = s"))] THEN
       MATCH_MP_TAC SPAN_INDUCT THEN
-      CONJ_TAC THENL [ASM_MESON_TAC [SUBSET, IN], ALL_TAC] THEN
-      REWRITE_TAC [subspace, IN] THEN ASM_MESON_TAC [linear, LINEAR_0],
+      CONJ_TAC THENL [ASM_SMT_TAC [SUBSET, IN], ALL_TAC] THEN
+      REWRITE_TAC [subspace, IN] THEN ASM_SMT_TAC [linear, LINEAR_0],
       REWRITE_TAC [← SYM (← ASSUME (← q r"span c:real^N->bool = t"))] THEN
       MATCH_MP_TAC SPAN_INDUCT THEN
-      CONJ_TAC THENL [ASM_MESON_TAC [SUBSET, IN], ALL_TAC] THEN
-      REWRITE_TAC [subspace, IN] THEN ASM_MESON_TAC [linear, LINEAR_0]])
+      CONJ_TAC THENL [ASM_SMT_TAC [SUBSET, IN], ALL_TAC] THEN
+      REWRITE_TAC [subspace, IN] THEN ASM_SMT_TAC [linear, LINEAR_0]])
 
   let ISOMETRY_SUBSPACES ← prove
    r"!s:real^M->bool t:real^N->bool.
         subspace s /\ subspace t /\ dim s = dim t
         ==> ?f:real^M->real^N. linear f /\ IMAGE f s = t /\
                                (!x. x IN s ==> norm(f x) = norm(x))"
-   (REPEAT GEN_TAC THEN
-    DISCH_THEN (MP_TAC o MATCH_MP ISOMETRIES_SUBSPACES) THEN
-    MATCH_MP_TAC MONO_EXISTS THEN MESON_TAC [])
+   (SMT_TAC [ISOMETRIES_SUBSPACES])
 
   let ISOMETRY_UNIV_SUBSPACE ← prove
    r"!s. subspace s /\ dimindex(:M) = dim s
@@ -10909,7 +10799,7 @@ def setupDimKernel [HolBase] (D : VectorsDeps) (BVectorArith : VectorArith)
       ALL_TAC] THEN
     SUBGOAL_THEN (← q r"{x | x IN s /\ (f:real^M->real^N) x = vec 0} = span v")
     ASSUME_TAC THENL
-     [ASM_MESON_TAC [SUBSET_ANTISYM, SPAN_SUBSET_SUBSPACE, SUBSPACE_KERNEL],
+     [ASM_SMT_TAC [SUBSET_ANTISYM, SPAN_SUBSET_SUBSPACE, SUBSPACE_KERNEL],
       ALL_TAC] THEN
     ASM_SIMP_TAC [DIM_SPAN, DIM_EQ_CARD] THEN
     SUBGOAL_THEN
@@ -10978,7 +10868,7 @@ def setupDimKernel [HolBase] (D : VectorsDeps) (BVectorArith : VectorArith)
                 LINEAR_CMUL, IN_DIFF, ← TAUT (← q r"a /\ ~(a /\ ~b) <=> a /\ b"),
                 ← ASSUME (← q r"independent(w:real^M->bool)"),
                 ← ASSUME (← q r"linear(f:real^M->real^N)")] THEN
-      REWRITE_TAC [VECTOR_MUL_EQ_0] THEN ASM SET_TAC [],
+      REWRITE_TAC [VECTOR_MUL_EQ_0] THEN ASM_SMT_TAC [],
       SUBGOAL_THEN (← q r"independent(IMAGE (f:real^M->real^N) (w DIFF v))")
       ASSUME_TAC THENL
        [MATCH_MP_TAC INDEPENDENT_INJECTIVE_IMAGE_GEN THEN
@@ -11082,7 +10972,7 @@ def setupDimSums [HolBase] (D : VectorsDeps) (BVectorArith : VectorArith)
       ONCE_REWRITE_TAC [← GSYM CONTRAPOS_THM] THEN STRIP_TAC THEN
       REWRITE_TAC [] THEN
       SUBGOAL_THEN (← q r"(x:real^N) IN span b") MP_TAC THENL
-       [ASM_MESON_TAC [SUBSET, IN_INTER, SPAN_INC],
+       [ASM_SMT_TAC [SUBSET, IN_INTER, SPAN_INC],
         MP_TAC (← ISPECL [← q r"b:real^N->bool", ← q r"c DELETE (x:real^N)"] SPAN_MONO) THEN
         ASM SET_TAC []],
       ALL_TAC] THEN
@@ -11160,7 +11050,7 @@ def setupDimSums [HolBase] (D : VectorsDeps) (BVectorArith : VectorArith)
     SUBGOAL_THEN (← q r"d:real^N->bool = b UNION (d DIFF c)")
      (fun th => GEN_REWRITE_TAC (LAND_CONV o LAND_CONV o ONCE_DEPTH_CONV) [th])
     THENL [ASM SET_TAC [], ALL_TAC] THEN
-    ANTS_TAC THENL [ALL_TAC, ASM SET_TAC []] THEN
+    ANTS_TAC THENL [ALL_TAC, ASM_SMT_TAC []] THEN
     ASM_SIMP_TAC [VSUM_UNION, FINITE_DIFF, INDEPENDENT_IMP_FINITE,
                   ← SET_RULE (← q r"c INTER d = b ==> DISJOINT b (d DIFF c)")] THEN
     SUBGOAL_THEN (← q r"vsum b (\x:real^N. a x % x) = vsum c (\x. a x % x)")
@@ -11204,7 +11094,7 @@ def setupDimSums [HolBase] (D : VectorsDeps) (BVectorArith : VectorArith)
       MATCH_MP_TAC MONO_EXISTS THEN X_GEN_TAC (← q r"d:real^M->bool") THEN
       DISCH_THEN (CONJUNCTS_THEN2 ASSUME_TAC
        (CONJUNCTS_THEN2 SUBST_ALL_TAC ASSUME_TAC)) THEN
-      ASM_REWRITE_TAC [] THEN ASM_MESON_TAC [FINITE_SUBSET],
+      ASM_REWRITE_TAC [] THEN ASM_SMT_TAC [FINITE_SUBSET],
       ALL_TAC] THEN
     MATCH_MP_TAC LE_TRANS THEN
     EXISTS_TAC (← q r"dim(span(b UNION c:real^M->bool))") THEN CONJ_TAC THENL
@@ -11221,7 +11111,7 @@ def setupDimSums [HolBase] (D : VectorsDeps) (BVectorArith : VectorArith)
       MATCH_MP_TAC (← SET_RULE (← q
        r"!t. x IN t /\ t SUBSET s ==> x IN s")) THEN
       EXISTS_TAC (← q r"{x | (f:real^M->real^N) x = vec 0}") THEN CONJ_TAC THENL
-       [REWRITE_TAC [IN_ELIM_THM] THEN ASM_MESON_TAC [LINEAR_SUB, VECTOR_SUB_EQ],
+       [REWRITE_TAC [IN_ELIM_THM] THEN ASM_SMT_TAC [LINEAR_SUB, VECTOR_SUB_EQ],
         ASM_MESON_TAC [SUBSET_TRANS, SUBSET_UNION, SPAN_MONO]],
       REWRITE_TAC [DIM_SPAN] THEN MATCH_MP_TAC LE_TRANS THEN
       EXISTS_TAC (← q r"CARD(b UNION c:real^M->bool)") THEN
@@ -11233,7 +11123,7 @@ def setupDimSums [HolBase] (D : VectorsDeps) (BVectorArith : VectorArith)
       MATCH_MP_TAC LE_TRANS THEN
       EXISTS_TAC (← q r"dim(IMAGE (f:real^M->real^N) c)") THEN CONJ_TAC THENL
        [ASM_SIMP_TAC [DIM_EQ_CARD] THEN
-        ASM_MESON_TAC [CARD_IMAGE_INJ, LE_REFL],
+        ASM_SMT_TAC [CARD_IMAGE_INJ, LE_REFL],
         ASM_SIMP_TAC [← GSYM DIM_EQ_CARD, DIM_SUBSET]]])
 
   let DIM_ORTHOGONAL_SUM ← prove
@@ -11406,7 +11296,7 @@ def setupInjDim [HolBase] (D : VectorsDeps) (BSubspace : Subspace) (BSpan1 : Spa
         linear f /\ subspace s /\
         (!x y. x IN s /\ y IN s /\ f x = f y ==> x = y)
         ==> dim(IMAGE f s) = dim s"
-   (MESON_TAC [LINEAR_INJECTIVE_ON_IFF_DIM])
+   (SMT_TAC [LINEAR_INJECTIVE_ON_IFF_DIM])
 
   let DIM_EQ_SUBSPACES ← prove
    r"!s t:real^N->bool.
@@ -11418,9 +11308,7 @@ def setupInjDim [HolBase] (D : VectorsDeps) (BSubspace : Subspace) (BSpan1 : Spa
    r"!s t:real^N->bool.
         subspace s /\ subspace t /\ s SUBSET t
         ==> (dim s = dim t <=> s = t)"
-   (REPEAT STRIP_TAC THEN EQ_TAC THEN SIMP_TAC [] THEN
-    DISCH_TAC THEN MATCH_MP_TAC DIM_EQ_SUBSPACES THEN
-    ASM_REWRITE_TAC [LE_REFL])
+   (SMT_TAC [DIM_EQ_SUBSPACES])
 
   let LINEAR_SURJECTIVE_ON_IFF_DIM ← prove
    r"!f:real^M->real^N s t.
@@ -11920,7 +11808,7 @@ def setupMatPinv [HolBase] (D : VectorsDeps) (BVectorArith : VectorArith)
        THENL
         [SIMP_TAC [MATRIX_VECTOR_MUL_SUB_LDISTRIB] THEN CONV_TAC (fun t => VECTOR_ARITH t),
          DISCH_THEN (fun th => GEN_REWRITE_TAC LAND_CONV [th])]) THEN
-      ASM_MESON_TAC [ORTHOGONAL_CLAUSES])
+      ASM_SMT_TAC [ORTHOGONAL_CLAUSES])
     let MOORE_PENROSE_PSEUDOINVERSE ← prove
      r"!A:real^M^N y.
            (!w. A ** w = vec 0 ==> orthogonal (matrix_inv A ** y) w) /\
@@ -11993,15 +11881,11 @@ def setupMatPinv [HolBase] (D : VectorsDeps) (BVectorArith : VectorArith)
 
   let MATRIX_INV_MUL_OUTER ← prove
    r"!A:real^M^N. matrix_inv A ** A ** matrix_inv A = matrix_inv A"
-   (GEN_TAC THEN
-    MP_TAC (← ISPEC (← q r"matrix_inv(A:real^M^N)") MATRIX_INV_MUL_INNER) THEN
-    REWRITE_TAC [MATRIX_INV_INV])
+   (SMT_TAC [MATRIX_INV_INV, MATRIX_INV_MUL_INNER])
 
   let SYMMETRIC_MATRIX_INV_LMUL ← prove
    r"!A:real^M^N. symmetric_matrix(matrix_inv A ** A)"
-   (GEN_TAC THEN
-    MP_TAC (← ISPEC (← q r"matrix_inv(A:real^M^N)") SYMMETRIC_MATRIX_INV_RMUL) THEN
-    REWRITE_TAC [MATRIX_INV_INV])
+   (SMT_TAC [MATRIX_INV_INV, SYMMETRIC_MATRIX_INV_RMUL])
 
   let MATRIX_INV_UNIQUE_STRONG ← prove
    r"!A:real^M^N X.
@@ -12206,9 +12090,7 @@ def setupMatPinv2 [HolBase] (D : VectorsDeps) (BMatrix : Matrix) (BMatArith : Ma
 
   let MATRIX_INV_UNIQUE ← prove
    r"!A:real^N^M B. A ** B = mat 1 /\ B ** A = mat 1 ==> matrix_inv A = B"
-   (REPEAT STRIP_TAC THEN
-    MATCH_MP_TAC MATRIX_INV_UNIQUE_STRONG THEN
-    ASM_REWRITE_TAC [SYMMETRIC_MATRIX_MAT, MATRIX_MUL_RID])
+   (SMT_TAC [MATRIX_INV_UNIQUE_STRONG, MATRIX_MUL_RID, SYMMETRIC_MATRIX_MAT])
 
   let MATRIX_INV_I ← prove
    r"matrix_inv(mat 1:real^N^N) = mat 1"
@@ -12234,7 +12116,7 @@ def setupMatPinv2 [HolBase] (D : VectorsDeps) (BMatrix : Matrix) (BMatArith : Ma
      matrix_inv(transp A ** A) = matrix_inv(A) ** transp(matrix_inv A)"
    (GEN_TAC THEN MATCH_MP_TAC MATRIX_INV_UNIQUE_STRONG THEN
     REWRITE_TAC [symmetric_matrix, MATRIX_TRANSP_MUL, TRANSP_TRANSP] THEN
-    REWRITE_TAC [← GSYM MATRIX_MUL_ASSOC, ← MESON [MATRIX_MUL_ASSOC, MATRIX_TRANSP_MUL] (← q
+    REWRITE_TAC [← GSYM MATRIX_MUL_ASSOC, ← SMT [MATRIX_MUL_ASSOC, MATRIX_TRANSP_MUL] (← q
      r"(A:real^M^N) ** transp B ** transp C ** (D:real^P^Q) =
     A ** transp(C ** B) ** D")] THEN
     REWRITE_TAC [← REWRITE_RULE [symmetric_matrix] SYMMETRIC_MATRIX_INV_LMUL,
@@ -12349,11 +12231,7 @@ def setupMatPinv3 [HolBase] (D : VectorsDeps) (BMatrix : Matrix) (BMatArith : Ma
 
   let RANK_MATRIX_INV_RMUL ← prove
    r"!A:real^M^N. rank(A ** matrix_inv A) = rank A"
-   (GEN_TAC THEN REWRITE_TAC [← GSYM LE_ANTISYM] THEN
-    REWRITE_TAC [RANK_MUL_LE_LEFT] THEN
-    GEN_REWRITE_TAC LAND_CONV [← GSYM RANK_MATRIX_INV] THEN
-    GEN_REWRITE_TAC (LAND_CONV o RAND_CONV) [← GSYM MATRIX_INV_MUL_OUTER] THEN
-    REWRITE_TAC [RANK_MUL_LE_RIGHT])
+   (SMT_TAC [MATRIX_INV_MUL_OUTER, RANK_MATRIX_INV, RANK_MUL_LE_RIGHT])
 
   let RANK_MATRIX_INV_LMUL ← prove
    r"!A:real^M^N. rank(matrix_inv A ** A) = rank A"
@@ -12464,16 +12342,12 @@ def setupMatPinv3 [HolBase] (D : VectorsDeps) (BMatrix : Matrix) (BMatArith : Ma
   let IDEMPOTENT_MATRIX_MUL_LINV ← prove
    r"!A:real^N^M.
         (matrix_inv A ** A) ** (matrix_inv A ** A) = matrix_inv A ** A"
-   (GEN_TAC THEN REWRITE_TAC [MATRIX_MUL_ASSOC] THEN
-    AP_THM_TAC THEN AP_TERM_TAC THEN
-    REWRITE_TAC [← GSYM MATRIX_MUL_ASSOC, MATRIX_INV_MUL_OUTER])
+   (SMT_TAC [MATRIX_INV_MUL_OUTER, MATRIX_MUL_ASSOC])
 
   let IDEMPOTENT_MATRIX_MUL_RINV ← prove
    r"!A:real^N^M.
         (A ** matrix_inv A) ** (A ** matrix_inv A) = A ** matrix_inv A"
-   (GEN_TAC THEN REWRITE_TAC [MATRIX_MUL_ASSOC] THEN
-    AP_THM_TAC THEN AP_TERM_TAC THEN
-    REWRITE_TAC [← GSYM MATRIX_MUL_ASSOC, MATRIX_INV_MUL_INNER])
+   (SMT_TAC [MATRIX_INV_MUL_INNER, MATRIX_MUL_ASSOC])
 
   let MATRIX_INV_MUL_LINV ← prove
    r"!A:real^N^M. matrix_inv(matrix_inv A ** A) = matrix_inv A ** A"
@@ -12553,7 +12427,7 @@ def setupInfnorm [HolBase] (D : VectorsDeps) (BBasics : Basics)
         .. } := D.core4
   let { SUP_FINITE, numseg, real_abs, .. } := D.core5
   let { dot, .. } := BBasics
-  let { VECTOR_ADD_COMPONENT, VECTOR_ADD_SYM, VECTOR_ARITH_TAC, VECTOR_MUL_ASSOC,
+  let { VECTOR_ADD_COMPONENT, VECTOR_ARITH_TAC, VECTOR_MUL_ASSOC,
         VECTOR_MUL_COMPONENT, VECTOR_MUL_LID, VECTOR_MUL_LZERO, VECTOR_MUL_RZERO,
         VECTOR_NEG_COMPONENT, VECTOR_NEG_SUB, VECTOR_SUB_ADD2, VECTOR_SUB_EQ, VEC_COMPONENT,
         .. } := BVectorArith
@@ -12625,9 +12499,7 @@ def setupInfnorm [HolBase] (D : VectorsDeps) (BBasics : Basics)
 
   let REAL_ABS_SUB_INFNORM ← prove
    r"abs(infnorm x - infnorm y) <= infnorm(x - y)"
-   (MATCH_MP_TAC (← REAL_ARITH (← q
-      r"nx <= n + ny /\ ny <= n + nx ==> abs(nx - ny) <= n")) THEN
-    MESON_TAC [INFNORM_SUB, VECTOR_SUB_ADD2, INFNORM_TRIANGLE, VECTOR_ADD_SYM])
+   (SMT_TAC [INFNORM_SUB, INFNORM_TRIANGLE, VECTOR_SUB_ADD2])
 
   let REAL_ABS_INFNORM ← prove
    r"!x. abs(infnorm x) = infnorm x"
@@ -13504,7 +13376,7 @@ def setupInterval [HolBase] (D : VectorsDeps) (BVectorArith : VectorArith) :
        DISCH_TAC THEN EQ_TAC THEN REWRITE_TAC [SUBSET_INTERVAL_IMP] THEN
        REWRITE_TAC [SUBSET, IN_INTERVAL] THEN
        DISCH_THEN (MP_TAC o MATCH_MP lemma) THEN ANTS_TAC THENL
-        [ASM_MESON_TAC [REAL_LT_BETWEEN, REAL_LE_BETWEEN], ALL_TAC] THEN
+        [ASM_SMT_TAC [REAL_LT_BETWEEN, REAL_LE_BETWEEN], ALL_TAC] THEN
        MATCH_MP_TAC MONO_FORALL THEN X_GEN_TAC (← q r"i:num") THEN
        DISCH_THEN (fun th => STRIP_TAC THEN MP_TAC th) THEN ASM_REWRITE_TAC [] THEN
        FIRST_X_ASSUM (MP_TAC o SPEC (← q r"i:num")) THEN
@@ -13615,7 +13487,7 @@ def setupInvariance1 [HolBase] (D : VectorsDeps) (BVectorArith : VectorArith)
     (BNorm1 : Norm1) (BLinear : Linear) (BSubspace : Subspace) (BLinEq : LinEq)
     (BIso : Iso) : ExceptT String IO Invariance1 := do
   -- @@SCOPE BEGIN
-  let { ASM_MESON_TAC, MESON, MESON_TAC, SET_TAC, .. } := D
+  let { MESON, MESON_TAC, SET_TAC, .. } := D
   let { ARITH, CARD_IMAGE_INJ, CONJ_SYM, EQ_IMP, EXISTS_REFL, FINITE_IMAGE_INJ_EQ, FORALL_IN_IMAGE,
         .. } := D.core1
   let { FUN_EQ_THM, HAS_SIZE, IMAGE_ID, IMAGE_UNIONS, IMAGE_o, IMP_IMP, IN, INFINITE,
@@ -13825,7 +13697,7 @@ def setupInvariance1 [HolBase] (D : VectorsDeps) (BVectorArith : VectorArith)
       REWRITE_TAC [INFINITE, ← TAUT (← q r"(~p <=> ~q) <=> (p <=> q)")] THEN
       REPLICATE_TAC 11 (CONJ_TAC THENL [ASM SET_TAC [], ALL_TAC]) THEN
       REWRITE_TAC [HAS_SIZE] THEN
-      ASM_MESON_TAC [COUNTABLE_IMAGE_INJ_EQ,
+      ASM_SMT_TAC [COUNTABLE_IMAGE_INJ_EQ,
                      FINITE_IMAGE_INJ_EQ, CARD_IMAGE_INJ])
     let f ← q r"f:real^M->real^N"
     let imf ← q r"IMAGE (f:real^M->real^N)"

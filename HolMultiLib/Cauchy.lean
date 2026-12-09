@@ -264,7 +264,6 @@ def setupKYA [HolBase] (D : CauchyDeps) : ExceptT String IO KYA := do
   let { IN_ELIM_THM, IN_INSERT, IN_INTER, IN_UNION, IN_UNIV, MONO_AND, MONO_EXISTS,
         .. } := D.mt.ra.ts.cn.cx.cvx.core3
   let { REAL_LE_ANTISYM, .. } := D.mt.ra.ts.cn.cx.cvx.core4
-  let { SUBSET, .. } := D.mt.ra.ts.cn.cx.cvx.core5
   let { o_DEF, SUBSET_UNIV, UNIONS_IMAGE, .. } := D.mt.ra.ts.cn.cx.cvx.core6
   let { DIST_NZ, .. } := D.mt.ra.ts.cn.cx.cvx.vec1
   let { DROP_EQ, DROP_SUB, INTERVAL_OPEN_SUBSET_CLOSED, .. } := D.mt.ra.ts.cn.cx.cvx.vec2
@@ -298,8 +297,7 @@ def setupKYA [HolBase] (D : CauchyDeps) : ExceptT String IO KYA := do
    r"!f s t.
         f piecewise_differentiable_on s /\ t SUBSET s
         ==> f piecewise_differentiable_on t"
-   (REWRITE_TAC [piecewise_differentiable_on] THEN
-    MESON_TAC [SUBSET, IN_DIFF, CONTINUOUS_ON_SUBSET])
+   (SMT_TAC [CONTINUOUS_ON_SUBSET, piecewise_differentiable_on])
 
   let DIFFERENTIABLE_ON_IMP_PIECEWISE_DIFFERENTIABLE ← prove
    r"!f:real^1->real^N a b.
@@ -353,7 +351,7 @@ def setupKYA [HolBase] (D : CauchyDeps) : ExceptT String IO KYA := do
         ==> (g o f) piecewise_differentiable_on s"
    (REPEAT GEN_TAC THEN REWRITE_TAC [piecewise_differentiable_on] THEN
     DISCH_THEN (REPEAT_TCL CONJUNCTS_THEN ASSUME_TAC) THEN CONJ_TAC THENL
-     [ASM_MESON_TAC [CONTINUOUS_ON_COMPOSE, CONTINUOUS_ON_SUBSET, SUBSET_UNIV,
+     [ASM_SMT_TAC [CONTINUOUS_ON_COMPOSE, CONTINUOUS_ON_SUBSET, SUBSET_UNIV,
                      DIFFERENTIABLE_IMP_CONTINUOUS_ON],
       FIRST_X_ASSUM (MP_TAC o check (HolCore.Basics.is_exists o concl)) THEN
       MATCH_MP_TAC MONO_EXISTS THEN REPEAT STRIP_TAC THEN ASM_REWRITE_TAC [] THEN
@@ -1625,7 +1623,7 @@ def setupKYE [HolBase] (D : CauchyDeps) (BKYA : KYA) (BKYB : KYB) (BKYC : KYC) :
     REPEAT STRIP_TAC THENL
      [CONV_TAC SYM_CONV THEN MATCH_MP_TAC SHIFTPATH_SHIFTPATH,
       FIRST_X_ASSUM MATCH_MP_TAC] THEN
-    ASM_MESON_TAC [INTERVAL_OPEN_SUBSET_CLOSED, SUBSET, IN_DIFF])
+    ASM_SMT_TAC [INTERVAL_OPEN_SUBSET_CLOSED, SUBSET, IN_DIFF])
 
   let PATH_INTEGRAL_SHIFTPATH ← prove
    r"!f g a. valid_path g /\ pathfinish g = pathstart g /\
@@ -1667,9 +1665,7 @@ def setupKYE [HolBase] (D : CauchyDeps) (BKYA : KYA) (BKYB : KYB) (BKYC : KYC) :
 
   let VECTOR_DERIVATIVE_LINEPATH_AT ← prove
    r"!a b x. vector_derivative (linepath(a,b)) (at x) = b - a"
-   (REPEAT STRIP_TAC THEN
-    MATCH_MP_TAC VECTOR_DERIVATIVE_AT THEN
-    ASM_REWRITE_TAC [HAS_VECTOR_DERIVATIVE_LINEPATH_AT])
+   (SMT_TAC [HAS_VECTOR_DERIVATIVE_LINEPATH_AT, VECTOR_DERIVATIVE_AT])
 
   let HAS_PATH_INTEGRAL_LINEPATH ← prove
    r"!f i a b. (f has_path_integral i) (linepath(a,b)) <=>
@@ -2124,7 +2120,7 @@ def setupKYF [HolBase] (D : CauchyDeps) (BKYA : KYA) (BKYB : KYB) (BKYC : KYC) :
         valid_path g /\ (path_image g) SUBSET s /\
         pathfinish g = pathstart g
         ==> (f' has_path_integral Cx(&0)) (g)"
-   (MESON_TAC [PATH_INTEGRAL_PRIMITIVE, COMPLEX_SUB_REFL])
+   (SMT_TAC [PATH_INTEGRAL_PRIMITIVE, COMPLEX_SUB_REFL])
 
   pure { VALID_PATH_SUBPATH, HAS_PATH_INTEGRAL_SUBPATH_REFL, PATH_INTEGRABLE_SUBPATH_REFL,
          PATH_INTEGRAL_SUBPATH_REFL, HAS_PATH_INTEGRAL_SUBPATH, PATH_INTEGRABLE_SUBPATH,
@@ -2289,10 +2285,7 @@ def setupKYG [HolBase] (D : CauchyDeps) (BKYC : KYC) (BKYE : KYE) : ExceptT Stri
         (!x. x IN path_image p ==> f x = g x) /\
         (f has_path_integral y) p
         ==> (g has_path_integral y) p"
-   (REPEAT GEN_TAC THEN
-    REWRITE_TAC [path_image, IN_IMAGE, has_path_integral, IMP_CONJ] THEN
-    DISCH_TAC THEN MATCH_MP_TAC (← REWRITE_RULE [IMP_CONJ] HAS_INTEGRAL_EQ) THEN
-    ASM_SIMP_TAC [] THEN ASM_MESON_TAC [])
+   (SMT_TAC [HAS_INTEGRAL_EQ, IN_IMAGE, has_path_integral, path_image])
 
   let HAS_PATH_INTEGRAL_BOUND_LINEPATH ← prove
    r"!f i a b B.
@@ -2358,9 +2351,7 @@ def setupKYG [HolBase] (D : CauchyDeps) (BKYC : KYC) (BKYE : KYE) : ExceptT Stri
   let HAS_PATH_INTEGRAL_IS_0 ← prove
    r"!f g. (!z. z IN path_image g ==> f(z) = Cx(&0))
          ==> (f has_path_integral Cx(&0)) g"
-   (REPEAT STRIP_TAC THEN MATCH_MP_TAC HAS_PATH_INTEGRAL_EQ THEN
-    EXISTS_TAC (← q r"\z:complex. Cx(&0)") THEN
-    ASM_REWRITE_TAC [HAS_PATH_INTEGRAL_0] THEN ASM_MESON_TAC [])
+   (SMT_TAC [HAS_PATH_INTEGRAL_0, HAS_PATH_INTEGRAL_EQ])
 
   let HAS_PATH_INTEGRAL_VSUM ← prove
    r"!f p s. FINITE s /\ (!a. a IN s ==> (f a has_path_integral i a) p)
@@ -2441,10 +2432,7 @@ def setupKYG [HolBase] (D : CauchyDeps) (BKYC : KYC) (BKYE : KYE) : ExceptT Stri
         f path_integrable_on (linepath(a,b)) /\
         &0 <= B /\ (!x. x IN segment[a,b] ==> norm(f x) <= B)
         ==> norm(path_integral (linepath(a,b)) f) <= B * norm(b - a)"
-   (REPEAT STRIP_TAC THEN
-    MATCH_MP_TAC HAS_PATH_INTEGRAL_BOUND_LINEPATH THEN
-    EXISTS_TAC (← q r"f:complex->complex") THEN
-    ASM_SIMP_TAC [HAS_PATH_INTEGRAL_INTEGRAL])
+   (SMT_TAC [HAS_PATH_INTEGRAL_BOUND_LINEPATH, HAS_PATH_INTEGRAL_INTEGRAL])
 
   let PATH_INTEGRAL_0 ← prove
    r"!g. path_integral g (\x. Cx(&0)) = Cx(&0)"
@@ -2634,7 +2622,7 @@ def setupKYH [HolBase] (D : CauchyDeps) (BKYB : KYB) (BKYC : KYC) (BKYD : KYD) (
     ASM_CASES_TAC (← q r"k = &1") THEN ASM_REWRITE_TAC [VECTOR_MUL_LID] THENL
      [REWRITE_TAC [← VECTOR_ARITH (← q r"c - a = b - a <=> c = b:real^N")] THEN
       DISCH_THEN (CONJUNCTS_THEN2 ASSUME_TAC MP_TAC) THEN ASM_REWRITE_TAC [] THEN
-      ASM_MESON_TAC [HAS_PATH_INTEGRAL_TRIVIAL, PATH_INTEGRAL_UNIQUE,
+      ASM_SMT_TAC [HAS_PATH_INTEGRAL_TRIVIAL, PATH_INTEGRAL_UNIQUE,
                      COMPLEX_ADD_RID],
       ALL_TAC] THEN
     REWRITE_TAC [HAS_PATH_INTEGRAL_LINEPATH] THEN
@@ -2951,7 +2939,7 @@ def setupKYI [HolBase] (D : CauchyDeps) (BKYC : KYC) (BKYD : KYD) (BKYE : KYE) (
   let { COMPLEX_RING, .. } := D.mt.ra.ts.cn.cxd
   let { COMPLEX_NORM_NZ, .. } := D.mt.ra.ts.cn.cxf
   let { ASM_MESON_TAC, INDUCT_TAC, MESON_TAC, NORM_ARITH_TAC, REAL_ARITH, REAL_ARITH_TAC,
-        REAL_FIELD, SET_RULE, SET_TAC, VECTOR_ARITH, .. } := D.mt.ra.ts.cn.cx.cvx
+        REAL_FIELD, SET_RULE, VECTOR_ARITH, .. } := D.mt.ra.ts.cn.cx.cvx
   let { HAS_DERIVATIVE_WITHIN_ALT, .. } := D.mt.ra.ts.cn.ms.ig.qderivatives
   let { REAL_ARCH_POW2, REAL_LE_MAX, .. } := D.mt.ra.ts.cn.ms.ig.qsession
   let { ARITH, CONJ_ASSOC, CONTRAPOS_THM, ETA_AX, EXISTS_PAIR_THM, FINITE_INSERT,
@@ -3085,7 +3073,7 @@ def setupKYI [HolBase] (D : CauchyDeps) (BKYC : KYC) (BKYD : KYD) (BKYE : KYE) (
     REPEAT STRIP_TAC THEN
     FIRST_X_ASSUM (MP_TAC o SPECL [← q r"x:real^N", ← q r"y:real^N"]) THEN
     ASM_REWRITE_TAC [VECTOR_SUB_REFL, NORM_0] THEN
-    ASM_MESON_TAC [NORM_POS_LE, REAL_LE_TRANS, NORM_SUB])
+    ASM_SMT_TAC [NORM_POS_LE, REAL_LE_TRANS, NORM_SUB])
 
   let HOLOMORPHIC_POINT_SMALL_TRIANGLE ← prove
    r"!f s x e.
@@ -3326,7 +3314,7 @@ def setupKYI [HolBase] (D : CauchyDeps) (BKYC : KYC) (BKYD : KYD) (BKYE : KYE) (
         MATCH_MP_TAC (← SET_RULE
          (← q r"s SUBSET t /\ t SUBSET u ==> s SUBSET u /\ s SUBSET t")) THEN
         ASM_REWRITE_TAC [] THEN MATCH_MP_TAC CONVEX_HULL_SUBSET THEN
-        ASM SET_TAC [],
+        ASM_SMT_TAC [],
         ALL_TAC] THEN
       REWRITE_TAC [FORALL_AND_THM] THEN STRIP_TAC THEN
       SUBGOAL_THEN
@@ -3346,7 +3334,7 @@ def setupKYI [HolBase] (D : CauchyDeps) (BKYC : KYC) (BKYD : KYD) (BKYE : KYE) (
       ANTS_TAC THENL
        [ASM_SIMP_TAC [HOLOMORPHIC_ON_IMP_CONTINUOUS_ON, complex_differentiable] THEN
         ASM_SIMP_TAC [REAL_LT_DIV, REAL_OF_NUM_LT, ARITH] THEN
-        ASM_MESON_TAC [holomorphic_on, SUBSET],
+        ASM_SMT_TAC [holomorphic_on, SUBSET],
         ALL_TAC] THEN
       DISCH_THEN (X_CHOOSE_THEN (← q r"k:real") STRIP_ASSUME_TAC) THEN
       MP_TAC (← SPEC (← q r"K:real / k") REAL_ARCH_POW2) THEN
@@ -3356,7 +3344,7 @@ def setupKYI [HolBase] (D : CauchyDeps) (BKYC : KYC) (BKYD : KYD) (BKYE : KYE) (
       DISCH_THEN (X_CHOOSE_TAC (← q r"n:num")) THEN FIRST_X_ASSUM (MP_TAC o SPECL
        [← q r"(A:num->complex) n", ← q r"(B:num->complex) n", ← q r"(C:num->complex) n"]) THEN
       ASM_REWRITE_TAC [] THEN ANTS_TAC THENL
-       [ASM_MESON_TAC [REAL_LE_TRANS, REAL_LT_IMP_LE], ALL_TAC] THEN
+       [ASM_SMT_TAC [REAL_LE_TRANS, REAL_LT_IMP_LE], ALL_TAC] THEN
       ONCE_REWRITE_TAC [← GSYM CONTRAPOS_THM] THEN DISCH_THEN (K ALL_TAC) THEN
       REWRITE_TAC [REAL_NOT_LE] THEN
       MATCH_MP_TAC REAL_LTE_TRANS THEN
@@ -3667,7 +3655,7 @@ def setupKYJ [HolBase] (D : CauchyDeps) (BKYC : KYC) (BKYD : KYD) (BKYE : KYE) (
        ASM_REWRITE_TAC [SEGMENT_CONVEX_HULL] THEN
        MATCH_MP_TAC HULL_MINIMAL THEN
        REWRITE_TAC [CONVEX_CONVEX_HULL, SUBSET, IN_INSERT, NOT_IN_EMPTY] THEN
-       ASM_MESON_TAC [SUBSET, INTERIOR_SUBSET],
+       ASM_SMT_TAC [SUBSET, INTERIOR_SUBSET],
        ALL_TAC] THEN
      REPEAT STRIP_TAC THEN
      ONCE_REWRITE_TAC [← ExceptT.mk (COMPLEX_RING
@@ -3691,7 +3679,7 @@ def setupKYJ [HolBase] (D : CauchyDeps) (BKYC : KYC) (BKYD : KYD) (BKYE : KYE) (
          REWRITE_TAC [← GSYM SUBSET, SEGMENT_CONVEX_HULL] THEN
          MATCH_MP_TAC HULL_MINIMAL THEN
          REWRITE_TAC [CONVEX_CONVEX_HULL, SUBSET, IN_INSERT, NOT_IN_EMPTY] THEN
-         ASM_MESON_TAC [SUBSET, INTERIOR_SUBSET],
+         ASM_SMT_TAC [SUBSET, INTERIOR_SUBSET],
          ALL_TAC] THEN
        EXPAND_TAC "shrink" THEN
        REWRITE_TAC [← VECTOR_ARITH (← q r"(b - e % (b - d)) - (a - e % (a - d)) -
@@ -3712,7 +3700,7 @@ def setupKYJ [HolBase] (D : CauchyDeps) (BKYC : KYC) (BKYD : KYD) (BKYE : KYE) (
      MATCH_MP_TAC REAL_LT_IMP_LE THEN FIRST_X_ASSUM MATCH_MP_TAC THEN
      CONJ_TAC THENL
       [W (MP_TAC o PART_MATCH (lhand o rand) LINEPATH_IN_PATH o lhand o snd) THEN
-       ASM_MESON_TAC [SUBSET],
+       ASM_SMT_TAC [SUBSET],
        ALL_TAC] THEN
      CONJ_TAC THENL
       [W (MP_TAC o PART_MATCH (lhand o rand) LINEPATH_IN_PATH o lhand o snd) THEN
@@ -3722,7 +3710,7 @@ def setupKYJ [HolBase] (D : CauchyDeps) (BKYC : KYC) (BKYD : KYD) (BKYE : KYE) (
        REWRITE_TAC [← GSYM SUBSET, SEGMENT_CONVEX_HULL] THEN
        MATCH_MP_TAC HULL_MINIMAL THEN
        REWRITE_TAC [CONVEX_CONVEX_HULL, SUBSET, IN_INSERT, NOT_IN_EMPTY] THEN
-       ASM_MESON_TAC [SUBSET, INTERIOR_SUBSET],
+       ASM_SMT_TAC [SUBSET, INTERIOR_SUBSET],
        ALL_TAC] THEN
      REWRITE_TAC [linepath] THEN REWRITE_TAC [← VECTOR_ARITH
        (← q r"((&1 - x) % a' + x % b') - ((&1 - x) % a + x % b) =
@@ -4025,7 +4013,7 @@ def setupKYK [HolBase] (D : CauchyDeps) (BKYC : KYC) (BKYD : KYD) (BKYE : KYE) (
       ASM_SIMP_TAC [← REAL_ARITH (← q r"&0 < e ==> &0 <= e / &2")] THEN
       X_GEN_TAC (← q r"w:complex") THEN STRIP_TAC THEN MATCH_MP_TAC REAL_LT_IMP_LE THEN
       FIRST_X_ASSUM MATCH_MP_TAC THEN
-      ASM_MESON_TAC [REAL_LET_TRANS, SEGMENT_BOUND]])
+      ASM_SMT_TAC [REAL_LET_TRANS, SEGMENT_BOUND]])
 
   let HOLOMORPHIC_STARLIKE_PRIMITIVE ← prove
    r"!f s k. open s /\ starlike s /\ FINITE k /\ f continuous_on s /\
@@ -4135,7 +4123,7 @@ def setupKYL [HolBase] (D : CauchyDeps) (BKYA : KYA) (BKYB : KYB) (BKYC : KYC) (
              valid_path g /\ (path_image g) SUBSET s /\
              pathfinish g = pathstart g
              ==> (f has_path_integral Cx(&0)) (g)"
-   (MESON_TAC [HOLOMORPHIC_STARLIKE_PRIMITIVE, CAUCHY_THEOREM_PRIMITIVE,
+   (SMT_TAC [HOLOMORPHIC_STARLIKE_PRIMITIVE, CAUCHY_THEOREM_PRIMITIVE,
               HAS_COMPLEX_DERIVATIVE_AT_WITHIN])
 
   let CAUCHY_THEOREM_STARLIKE_SIMPLE ← prove
@@ -4264,7 +4252,7 @@ def setupKYL [HolBase] (D : CauchyDeps) (BKYA : KYA) (BKYB : KYB) (BKYC : KYC) (
              valid_path g /\ (path_image g) SUBSET s /\
              pathfinish g = pathstart g
              ==> (f has_path_integral Cx(&0)) (g)"
-   (MESON_TAC [HOLOMORPHIC_CONVEX_PRIMITIVE, CAUCHY_THEOREM_PRIMITIVE])
+   (SMT_TAC [HOLOMORPHIC_CONVEX_PRIMITIVE, CAUCHY_THEOREM_PRIMITIVE])
 
   let CAUCHY_THEOREM_CONVEX_SIMPLE ← prove
    r"!f s g. convex s /\ f holomorphic_on s /\
@@ -4289,9 +4277,7 @@ def setupKYL [HolBase] (D : CauchyDeps) (BKYA : KYA) (BKYB : KYB) (BKYC : KYC) (
         valid_path g /\ (path_image g) SUBSET cball(a,e) /\
         pathfinish g = pathstart g
         ==> (f has_path_integral Cx(&0)) (g)"
-   (REPEAT STRIP_TAC THEN MATCH_MP_TAC CAUCHY_THEOREM_CONVEX THEN
-    MAP_EVERY EXISTS_TAC [← q r"cball(a:complex,e)", ← q r"k:complex->bool"] THEN
-    ASM_REWRITE_TAC [INTERIOR_CBALL, CONVEX_CBALL])
+   (SMT_TAC [CAUCHY_THEOREM_CONVEX, CONVEX_CBALL, INTERIOR_CBALL])
 
   let CAUCHY_THEOREM_DISC_SIMPLE ← prove
    r"!f g a e.
@@ -4349,7 +4335,7 @@ def setupKYL [HolBase] (D : CauchyDeps) (BKYA : KYA) (BKYB : KYB) (BKYC : KYC) (
       EXISTS_TAC (← q r"s:complex->bool") THEN
       CONJ_TAC THENL [FIRST_X_ASSUM MATCH_MP_TAC, ASM SET_TAC []] THEN
       REWRITE_TAC [← GSYM dist] THEN FIRST_X_ASSUM MATCH_MP_TAC THEN
-      ASM_MESON_TAC [SUBSET, IN_BALL, DIST_SYM],
+      ASM_SMT_TAC [SUBSET, IN_BALL, DIST_SYM],
       ASM_MESON_TAC [PIECEWISE_DIFFERENTIABLE_ON_SUBSET],
       ASM SET_TAC []])
 
@@ -4562,7 +4548,7 @@ def setupKYM [HolBase] (D : CauchyDeps) (BKYA : KYA) (BKYB : KYB) (BKYC : KYC) (
       SUBGOAL_THEN
         (← q r"!i:real^1. i IN k ==> &0 < ee((p i):complex)")
       ASSUME_TAC THENL
-       [ASM_MESON_TAC [SUBSET, path_image, IN_IMAGE], ALL_TAC] THEN
+       [ASM_SMT_TAC [SUBSET, path_image, IN_IMAGE], ALL_TAC] THEN
       ABBREV_TAC (← q r"e = inf(IMAGE ((ee:complex->real) o (p:real^1->complex)) k)") THEN
       MP_TAC (← ISPEC (← q r"IMAGE ((ee:complex->real) o (p:real^1->complex)) k")
         INF_FINITE) THEN
@@ -4595,9 +4581,9 @@ def setupKYM [HolBase] (D : CauchyDeps) (BKYA : KYA) (BKYB : KYB) (BKYC : KYC) (
         ASM_SIMP_TAC [path_image, FUN_IN_IMAGE, IN_BALL] THEN
         DISCH_THEN (X_CHOOSE_THEN (← q r"u:real^1") STRIP_ASSUME_TAC) THENL
          [SUBGOAL_THEN (← q r"(g:real^1->complex) t IN ball(p(u:real^1),ee(p u))")
-          MP_TAC THENL [ALL_TAC, ASM_MESON_TAC [path_image, IN_IMAGE, SUBSET]],
+          MP_TAC THENL [ALL_TAC, ASM_SMT_TAC [path_image, IN_IMAGE, SUBSET]],
           SUBGOAL_THEN (← q r"(h:real^1->complex) t IN ball(p(u:real^1),ee(p u))")
-          MP_TAC THENL [ALL_TAC, ASM_MESON_TAC [path_image, IN_IMAGE, SUBSET]]] THEN
+          MP_TAC THENL [ALL_TAC, ASM_SMT_TAC [path_image, IN_IMAGE, SUBSET]]] THEN
         REWRITE_TAC [IN_BALL] THEN FIRST_X_ASSUM (MATCH_MP_TAC o MATCH_MP
          (← NORM_ARITH (← q r"dist(gu,gt) < eu / &3
                       ==> norm(ht - gt) < e / &3 /\ e <= eu
@@ -4671,7 +4657,7 @@ def setupKYM [HolBase] (D : CauchyDeps) (BKYA : KYA) (BKYB : KYB) (BKYC : KYC) (
       ONCE_REWRITE_TAC [IMP_CONJ] THEN ANTS_TAC THENL
        [X_GEN_TAC (← q r"z:complex") THEN DISCH_TAC THEN
         REMOVE_THEN "*" (MP_TAC o SPEC (← q r"(p:real^1->complex) t")) THEN ANTS_TAC THENL
-         [ASM_MESON_TAC [path_image, IN_IMAGE, SUBSET],
+         [ASM_SMT_TAC [path_image, IN_IMAGE, SUBSET],
           ASM_SIMP_TAC [HAS_COMPLEX_DERIVATIVE_AT_WITHIN, CENTRE_IN_BALL]],
         ALL_TAC] THEN
       MATCH_MP_TAC (← TAUT (← q r"p /\ q /\ (p ==> r ==> s) ==> (p /\ q ==> r) ==> s")) THEN
@@ -4767,7 +4753,7 @@ def setupKYM [HolBase] (D : CauchyDeps) (BKYA : KYA) (BKYB : KYB) (BKYC : KYC) (
         ASM_SIMP_TAC [← ARITH_RULE (← q r"SUC n <= N ==> n <= N")] THEN
         TRY (MATCH_MP_TAC PATH_INTEGRABLE_HOLOMORPHIC_SIMPLE THEN
             EXISTS_TAC (← q r"s:complex->bool") THEN ASM_REWRITE_TAC [] THEN HolCore.Tactics.NO_TAC) THEN
-        ASM_MESON_TAC [PATH_INTEGRABLE_REVERSEPATH, VALID_PATH_LINEPATH,
+        ASM_SMT_TAC [PATH_INTEGRABLE_REVERSEPATH, VALID_PATH_LINEPATH,
                       REVERSEPATH_LINEPATH]]))
 
   /- Hence we can treat even non-rectifiable paths as having a "length"
@@ -4832,7 +4818,7 @@ def setupKYM [HolBase] (D : CauchyDeps) (BKYA : KYA) (BKYB : KYB) (BKYC : KYC) (
       MATCH_MP_TAC REAL_LE_MUL2 THEN REWRITE_TAC [NORM_POS_LE] THEN
       CONJ_TAC THENL
        [FIRST_X_ASSUM MATCH_MP_TAC THEN
-        ASM_MESON_TAC [path_image, SUBSET, IN_IMAGE],
+        ASM_SMT_TAC [path_image, SUBSET, IN_IMAGE],
         ASM_MESON_TAC [VECTOR_DERIVATIVE_AT]],
       REWRITE_TAC [INTEGRAL_CONST, CONTENT_UNIT_1, VECTOR_MUL_LID] THEN
       REWRITE_TAC [LIFT_DROP, REAL_LE_REFL]])
@@ -5653,7 +5639,7 @@ def setupKYP [HolBase] (D : CauchyDeps) (BKYA : KYA) (BKYB : KYB) (BKYC : KYC) (
       EXISTS_TAC (← q r"vector_derivative g (at t within interval[a,b]):complex") THEN
       REPEAT CONJ_TAC THENL
        [REWRITE_TAC [← GSYM VECTOR_DERIVATIVE_WORKS] THEN
-        ASM_MESON_TAC [DIFFERENTIABLE_AT_WITHIN],
+        ASM_SMT_TAC [DIFFERENTIABLE_AT_WITHIN],
         ALL_TAC,
         ASM_MESON_TAC []] THEN
       REWRITE_TAC [has_vector_derivative] THEN
@@ -5681,7 +5667,7 @@ def setupKYP [HolBase] (D : CauchyDeps) (BKYA : KYA) (BKYB : KYB) (BKYC : KYC) (
         MATCH_MP_TAC DIFF_CHAIN_WITHIN THEN
         REWRITE_TAC [← GSYM has_complex_derivative, ← GSYM has_vector_derivative] THEN
         REWRITE_TAC [← GSYM VECTOR_DERIVATIVE_WORKS] THEN
-        CONJ_TAC THENL [ASM_MESON_TAC [DIFFERENTIABLE_AT_WITHIN], ALL_TAC] THEN
+        CONJ_TAC THENL [ASM_SMT_TAC [DIFFERENTIABLE_AT_WITHIN], ALL_TAC] THEN
         MATCH_MP_TAC HAS_COMPLEX_DERIVATIVE_AT_WITHIN THEN
         FIRST_X_ASSUM MATCH_MP_TAC THEN
         REWRITE_TAC [COMPLEX_SUB_REFL, COMPLEX_NORM_0, COMPLEX_NORM_NZ] THEN
@@ -5693,7 +5679,7 @@ def setupKYP [HolBase] (D : CauchyDeps) (BKYA : KYA) (BKYB : KYB) (BKYC : KYC) (
       MP_TAC THENL
        [SUBGOAL_THEN (← q r"(g:real^1->complex) continuous (at t within interval[a,b])")
         MP_TAC THENL
-         [ASM_MESON_TAC [PIECEWISE_DIFFERENTIABLE_ON_IMP_CONTINUOUS_ON,
+         [ASM_SMT_TAC [PIECEWISE_DIFFERENTIABLE_ON_IMP_CONTINUOUS_ON,
                         CONTINUOUS_ON_EQ_CONTINUOUS_WITHIN],
           ALL_TAC] THEN
         REWRITE_TAC [continuous_within] THEN
@@ -5703,7 +5689,7 @@ def setupKYP [HolBase] (D : CauchyDeps) (BKYA : KYA) (BKYB : KYB) (BKYC : KYC) (
         FIRST_X_ASSUM (X_CHOOSE_THEN (← q r"d2:real") STRIP_ASSUME_TAC o
           SPEC (← q r"t:real^1") o MATCH_MP FINITE_SET_AVOID) THEN
         EXISTS_TAC (← q r"min d1 d2") THEN ASM_SIMP_TAC [REAL_LT_MIN] THEN
-        ASM_MESON_TAC [DIST_SYM, REAL_NOT_LE],
+        ASM_SMT_TAC [DIST_SYM, REAL_NOT_LE],
         ALL_TAC] THEN
       REWRITE_TAC [← TAUT (← q r"a ==> b /\ c <=> (a ==> b) /\ (a ==> c)")] THEN
       REWRITE_TAC [FORALL_AND_THM] THEN
@@ -5720,7 +5706,7 @@ def setupKYP [HolBase] (D : CauchyDeps) (BKYA : KYA) (BKYB : KYB) (BKYC : KYC) (
             (\x. vector_derivative g (at x within interval [a,b]) / (g x - z))")
         SUBST1_TAC THENL
          [CONV_TAC SYM_CONV THEN MATCH_MP_TAC INTEGRAL_COMBINE THEN
-          ASM_MESON_TAC [IN_INTERVAL_1],
+          ASM_SMT_TAC [IN_INTERVAL_1],
           ALL_TAC] THEN
         SIMP_TAC [← ExceptT.mk (COMPLEX_RING (← q r"a + x = a + y <=> y:complex = x"))],
         SUBGOAL_THEN
@@ -5732,7 +5718,7 @@ def setupKYP [HolBase] (D : CauchyDeps) (BKYA : KYA) (BKYB : KYB) (BKYC : KYC) (
             (\x. vector_derivative g (at x within interval [a,b]) / (g x - z))")
         SUBST1_TAC THENL
          [CONV_TAC SYM_CONV THEN MATCH_MP_TAC INTEGRAL_COMBINE THEN
-          ASM_MESON_TAC [IN_INTERVAL_1],
+          ASM_SMT_TAC [IN_INTERVAL_1],
           ALL_TAC] THEN
         SIMP_TAC [← ExceptT.mk (COMPLEX_RING
           (← q r"(a + x) + (w - z) = a <=> x:complex = z - w"))]] THEN
@@ -5860,7 +5846,7 @@ def setupKYQ [HolBase] (D : CauchyDeps) (BKYA : KYA) (BKYB : KYB) (BKYC : KYC) (
   let { INDEFINITE_INTEGRAL_CONTINUOUS_RIGHT, .. } := D.mt.ra.ts.cn.ms.qintegration2
   let { integral, INTEGRAL_REFL, .. } := D.mt.ra.ts.cn.ms.qintegration3
   let { REAL_LT_INTEGERS, .. } := D.mt.ra.ts.cn.ms.qfloor
-  let { ASM_MESON_TAC, MESON_TAC, new_definition, REAL_ARITH, REAL_ARITH_TAC, REAL_FIELD,
+  let { MESON_TAC, new_definition, REAL_ARITH, REAL_ARITH_TAC, REAL_FIELD,
         SET_TAC, .. } := D.mt.ra.ts.cn.cx.cvx
   let { INTEGER_CLOSED, .. } := D.mt.ra.ts.cn.ms.ig.qfloor
   let { CLOSED_PATH_IMAGE, .. } := D.mt.ra.ts.cn.ms.ig.qpaths
@@ -5869,9 +5855,9 @@ def setupKYQ [HolBase] (D : CauchyDeps) (BKYA : KYA) (BKYB : KYB) (BKYC : KYC) (
   let { IN_IMAGE, IN_UNIV, .. } := D.mt.ra.ts.cn.cx.cvx.core3
   let { REAL_ENTIRE, REAL_INV_DIV, REAL_INV_EQ_0, REAL_LE_RDIV_EQ, REAL_LE_TRANS,
         REAL_LT_DIV, REAL_LT_IMP_LE, REAL_LT_IMP_NZ, .. } := D.mt.ra.ts.cn.cx.cvx.core4
-  let { REAL_MUL_RNEG, REAL_NEG_EQ_0, REAL_NEG_NEG, REAL_NOT_LE, REAL_OF_NUM_EQ, REAL_POS,
+  let { REAL_MUL_RNEG, REAL_NEG_EQ_0, REAL_NEG_NEG, REAL_OF_NUM_EQ, REAL_POS,
         SUBSET, .. } := D.mt.ra.ts.cn.cx.cvx.core5
-  let { real_abs, real_div, real_ge, .. } := D.mt.ra.ts.cn.cx.cvx.core6
+  let { real_abs, real_div, .. } := D.mt.ra.ts.cn.cx.cvx.core6
   let { DROP_VEC, .. } := D.mt.ra.ts.cn.cx.cvx.vec2
   let { VEC_COMPONENT, .. } := D.mt.ra.ts.cn.cx.cvx.vec4
   let { IN_BALL, IN_INTERVAL_1, OPEN_CONTAINS_BALL, .. } := D.mt.ra.ts.cn.cx.cvx.top4
@@ -6063,9 +6049,7 @@ def setupKYQ [HolBase] (D : CauchyDeps) (BKYA : KYA) (BKYB : KYB) (BKYC : KYC) (
    r"!g w z. valid_path g /\ ~(z IN path_image g) /\ ~(w = z) /\
            (!a. &0 < a ==> ~(z + (Cx a * (w - z)) IN path_image g))
            ==> Re(winding_number(g,z)) < &1"
-   (REPEAT STRIP_TAC THEN
-    REWRITE_TAC [← GSYM REAL_NOT_LE, ← GSYM real_ge] THEN
-    ASM_MESON_TAC [WINDING_NUMBER_POS_MEETS])
+   (SMT_TAC [WINDING_NUMBER_POS_MEETS])
 
   /- One way of proving that WN=1 for a loop. -/
 
@@ -6121,7 +6105,7 @@ def setupKYR [HolBase] (D : CauchyDeps) (BKYB : KYB) (BKYG : KYG) (BKYM : KYM) (
   let { COMPLEX_FIELD, .. } := D.mt.ra.ts.cn.cxe
   let { COMPLEX_NORM_DIV, COMPLEX_NORM_INV, COMPLEX_NORM_MUL, .. } := D.mt.ra.ts.cn.cxf
   let { REAL_ABS_INTEGER_LEMMA, .. } := D.mt.ra.ts.cn.ms.qfloor
-  let { ASM_MESON_TAC, ASM_REAL_ARITH_TAC, MESON_TAC, NORM_ARITH, REAL_ARITH,
+  let { ASM_MESON_TAC, ASM_REAL_ARITH_TAC, NORM_ARITH, REAL_ARITH,
         REAL_ARITH_TAC, REAL_FIELD, SET_TAC, .. } := D.mt.ra.ts.cn.cx.cvx
   let { INTEGER_CLOSED, .. } := D.mt.ra.ts.cn.ms.ig.qfloor
   let { CLOSED_PATH_IMAGE, .. } := D.mt.ra.ts.cn.ms.ig.qpaths
@@ -6334,7 +6318,7 @@ def setupKYR [HolBase] (D : CauchyDeps) (BKYB : KYB) (BKYG : KYG) (BKYM : KYM) (
         path g /\ pathfinish g = pathstart g /\
         w IN s /\ z IN s /\ connected s /\ s INTER path_image g = {}
         ==> winding_number(g,w) = winding_number(g,z)"
-   (MESON_TAC [WINDING_NUMBER_CONSTANT])
+   (SMT_TAC [WINDING_NUMBER_CONSTANT])
 
   let OPEN_WINDING_NUMBER_LEVELSETS ← prove
    r"!g k. path g /\ pathfinish g = pathstart g
@@ -6351,7 +6335,7 @@ def setupKYR [HolBase] (D : CauchyDeps) (BKYB : KYB) (BKYG : KYG) (BKYM : KYM) (
     MP_TAC (← ISPECL [← q r"ball(z:complex,e)", ← q r"g:real^1->complex"]
           WINDING_NUMBER_CONSTANT) THEN
     ASM_SIMP_TAC [CONNECTED_BALL, EXTENSION, IN_INTER, NOT_IN_EMPTY, IN_BALL] THEN
-    ASM_MESON_TAC [DIST_REFL, DIST_SYM])
+    ASM_SMT_TAC [DIST_REFL, DIST_SYM])
 
   pure { CONTINUOUS_AT_WINDING_NUMBER, CONTINUOUS_ON_WINDING_NUMBER,
          WINDING_NUMBER_CONSTANT, WINDING_NUMBER_EQ, OPEN_WINDING_NUMBER_LEVELSETS }
@@ -7254,7 +7238,7 @@ def setupKYW [HolBase] (D : CauchyDeps) (BKYM : KYM) : ExceptT String IO KYW := 
       MAP_EVERY X_GEN_TAC [← q r"g1:real^1->complex", ← q r"g2:real^1->complex"] THEN
       STRIP_TAC THEN FIRST_X_ASSUM
        (MP_TAC o SPECL [← q r"g1:real^1->complex", ← q r"g2:real^1->complex"]) THEN
-      ASM_REWRITE_TAC [] THEN ANTS_TAC THENL [ALL_TAC, ASM_MESON_TAC []] THEN
+      ASM_REWRITE_TAC [] THEN ANTS_TAC THENL [ALL_TAC, ASM_SMT_TAC []] THEN
       X_GEN_TAC (← q r"u:real^1") THEN STRIP_TAC THEN
       ASM_MESON_TAC [← NORM_ARITH
        (← q r"norm(g1 - k1) < e / &4 /\ norm(g2 - k2) < e / &4 /\
@@ -7286,7 +7270,7 @@ def setupKYW [HolBase] (D : CauchyDeps) (BKYM : KYM) : ExceptT String IO KYW := 
       REWRITE_TAC [INTERVAL_EQ_EMPTY_1, DROP_VEC] THEN REAL_ARITH_TAC,
       DISCH_THEN (LABEL_TAC "+")] THEN
     SUBGOAL_THEN (← q r"!i:real^1. i IN k ==> &0 < ee(i)")
-    ASSUME_TAC THENL [ASM_MESON_TAC [SUBSET], ALL_TAC] THEN
+    ASSUME_TAC THENL [ASM_SMT_TAC [SUBSET], ALL_TAC] THEN
     ABBREV_TAC (← q r"e = inf(IMAGE (ee:real^1->real) k)") THEN
     MP_TAC (← ISPEC (← q r"IMAGE (ee:real^1->real) k") INF_FINITE) THEN
     MP_TAC (← ISPECL [← q r"IMAGE (ee:real^1->real) k", ← q r"&0"]
@@ -7342,7 +7326,7 @@ def setupKYW [HolBase] (D : CauchyDeps) (BKYM : KYM) : ExceptT String IO KYW := 
     DISCH_THEN (X_CHOOSE_THEN (← q r"d1:real")
       (CONJUNCTS_THEN2 ASSUME_TAC (LABEL_TAC "1"))) THEN
     REMOVE_THEN "*" (MP_TAC o SPEC (← q r"t:real^1")) THEN
-    ANTS_TAC THENL [ASM SET_TAC [], ALL_TAC] THEN
+    ANTS_TAC THENL [ASM_SMT_TAC [], ALL_TAC] THEN
     DISCH_THEN (CONJUNCTS_THEN2 ASSUME_TAC MP_TAC) THEN
     DISCH_THEN (MP_TAC o SPECL [← q r"lift(&n / &N)", ← q r"lift(&(SUC n) / &N)"]) THEN
     ASM_REWRITE_TAC [] THEN ANTS_TAC THENL
@@ -7517,7 +7501,7 @@ def setupKYX [HolBase] (D : CauchyDeps) (BKYB : KYB) (BKYC : KYC) (BKYE : KYE) (
       MAP_EVERY X_GEN_TAC [← q r"g1:real^1->complex", ← q r"g2:real^1->complex"] THEN
       STRIP_TAC THEN FIRST_X_ASSUM
        (MP_TAC o SPECL [← q r"g1:real^1->complex", ← q r"g2:real^1->complex"]) THEN
-      ASM_REWRITE_TAC [] THEN ANTS_TAC THENL [ALL_TAC, ASM_MESON_TAC []] THEN
+      ASM_REWRITE_TAC [] THEN ANTS_TAC THENL [ALL_TAC, ASM_SMT_TAC []] THEN
       X_GEN_TAC (← q r"u:real^1") THEN STRIP_TAC THEN
       ASM_MESON_TAC [← NORM_ARITH
        (← q r"norm(g1 - k1) < e / &4 /\ norm(g2 - k2) < e / &4 /\
@@ -7549,7 +7533,7 @@ def setupKYX [HolBase] (D : CauchyDeps) (BKYB : KYB) (BKYC : KYC) (BKYE : KYE) (
       REWRITE_TAC [INTERVAL_EQ_EMPTY_1, DROP_VEC] THEN REAL_ARITH_TAC,
       DISCH_THEN (LABEL_TAC "+")] THEN
     SUBGOAL_THEN (← q r"!i:real^1. i IN k ==> &0 < ee(i)")
-    ASSUME_TAC THENL [ASM_MESON_TAC [SUBSET], ALL_TAC] THEN
+    ASSUME_TAC THENL [ASM_SMT_TAC [SUBSET], ALL_TAC] THEN
     ABBREV_TAC (← q r"e = inf(IMAGE (ee:real^1->real) k)") THEN
     MP_TAC (← ISPEC (← q r"IMAGE (ee:real^1->real) k") INF_FINITE) THEN
     MP_TAC (← ISPECL [← q r"IMAGE (ee:real^1->real) k", ← q r"&0"]
@@ -7604,7 +7588,7 @@ def setupKYX [HolBase] (D : CauchyDeps) (BKYB : KYB) (BKYC : KYC) (BKYE : KYE) (
     DISCH_THEN (X_CHOOSE_THEN (← q r"d1:real")
       (CONJUNCTS_THEN2 ASSUME_TAC (LABEL_TAC "1"))) THEN
     REMOVE_THEN "*" (MP_TAC o SPEC (← q r"t:real^1")) THEN
-    ANTS_TAC THENL [ASM SET_TAC [], ALL_TAC] THEN
+    ANTS_TAC THENL [ASM_SMT_TAC [], ALL_TAC] THEN
     DISCH_THEN (CONJUNCTS_THEN2 ASSUME_TAC MP_TAC) THEN
     DISCH_THEN (MP_TAC o SPECL [← q r"lift(&n / &N)", ← q r"lift(&(SUC n) / &N)"]) THEN
     ASM_REWRITE_TAC [] THEN ANTS_TAC THENL
@@ -7789,11 +7773,11 @@ def setupKYY [HolBase] (D : CauchyDeps) (BKYB : KYB) (BKYM : KYM) (BKYN : KYN) (
       EXISTS_TAC (← q r"g:real^1->complex") THEN CONJ_TAC THENL
        [ONCE_REWRITE_TAC [HOMOTOPIC_PATHS_SYM] THEN
         FIRST_X_ASSUM MATCH_MP_TAC THEN
-        ASM_MESON_TAC [NORM_SUB, VALID_PATH_IMP_PATH],
+        ASM_SMT_TAC [NORM_SUB, VALID_PATH_IMP_PATH],
         MATCH_MP_TAC HOMOTOPIC_PATHS_TRANS THEN
         EXISTS_TAC (← q r"h:real^1->complex") THEN ASM_REWRITE_TAC [] THEN
         FIRST_X_ASSUM MATCH_MP_TAC THEN
-        ASM_MESON_TAC [NORM_SUB, VALID_PATH_IMP_PATH]],
+        ASM_SMT_TAC [NORM_SUB, VALID_PATH_IMP_PATH]],
       ASM_REWRITE_TAC [] THEN MP_TAC CX_2PII_NZ THEN CONV_TAC COMPLEX_RING])
 
   let WINDING_NUMBER_HOMOTOPIC_LOOPS ← prove
@@ -7836,11 +7820,11 @@ def setupKYY [HolBase] (D : CauchyDeps) (BKYB : KYB) (BKYM : KYM) (BKYN : KYN) (
       EXISTS_TAC (← q r"g:real^1->complex") THEN CONJ_TAC THENL
        [ONCE_REWRITE_TAC [HOMOTOPIC_LOOPS_SYM] THEN
         FIRST_X_ASSUM MATCH_MP_TAC THEN
-        ASM_MESON_TAC [NORM_SUB, VALID_PATH_IMP_PATH],
+        ASM_SMT_TAC [NORM_SUB, VALID_PATH_IMP_PATH],
         MATCH_MP_TAC HOMOTOPIC_LOOPS_TRANS THEN
         EXISTS_TAC (← q r"h:real^1->complex") THEN ASM_REWRITE_TAC [] THEN
         FIRST_X_ASSUM MATCH_MP_TAC THEN
-        ASM_MESON_TAC [NORM_SUB, VALID_PATH_IMP_PATH]],
+        ASM_SMT_TAC [NORM_SUB, VALID_PATH_IMP_PATH]],
       ASM_REWRITE_TAC [] THEN MP_TAC CX_2PII_NZ THEN CONV_TAC COMPLEX_RING])
 
   let WINDING_NUMBER_PATHS_LINEAR_EQ ← prove
@@ -8197,7 +8181,7 @@ def setupKYZ [HolBase] (D : CauchyDeps) (BKYN : KYN) (BKYQ : KYQ) (BKYR : KYR) (
           ALL_TAC]) THEN
         REWRITE_TAC [PATH_IMAGE_LINEPATH] THEN
         MATCH_MP_TAC (← SET_RULE (← q r"s = t ==> s SUBSET t")) THEN
-        MATCH_MP_TAC INTER_SEGMENT THEN ASM_MESON_TAC [INSERT_AC],
+        MATCH_MP_TAC INTER_SEGMENT THEN ASM_SMT_TAC [INSERT_AC],
         REWRITE_TAC [SEGMENT_CLOSED_OPEN] THEN
         FIRST_X_ASSUM (MATCH_MP_TAC o MATCH_MP (← SET_RULE
          (← q r"b INTER p = {}
@@ -8223,7 +8207,7 @@ def setupKYZ [HolBase] (D : CauchyDeps) (BKYN : KYN) (BKYQ : KYQ) (BKYR : KYR) (
          [GEN_REWRITE_TAC (LAND_CONV o LAND_CONV) [SEGMENT_SYM],
           GEN_REWRITE_TAC (LAND_CONV o RAND_CONV) [SEGMENT_SYM]] THEN
         MATCH_MP_TAC INTER_SEGMENT THEN DISJ2_TAC THEN
-        ASM_MESON_TAC [INSERT_AC],
+        ASM_SMT_TAC [INSERT_AC],
         MATCH_MP_TAC (← SET_RULE
          (← q r"s INTER t1 = {a} /\ s INTER t2 = {b}
           ==> s INTER (t1 UNION t2) = {a,b}")) THEN
@@ -8542,7 +8526,7 @@ def setupKYZ [HolBase] (D : CauchyDeps) (BKYN : KYN) (BKYQ : KYQ) (BKYR : KYR) (
          (← q r"a IN p /\ b IN p /\ p INTER s = {}
           ==> p INTER (s UNION {a,b}) = {a,b}")) THEN
         CONJ_TAC THENL [ASM_MESON_TAC [PATHSTART_IN_PATH_IMAGE], ALL_TAC] THEN
-        CONJ_TAC THENL [ASM_MESON_TAC [path_image, IN_IMAGE], ALL_TAC] THEN
+        CONJ_TAC THENL [ASM_SMT_TAC [path_image, IN_IMAGE], ALL_TAC] THEN
         ASM_SIMP_TAC [PATH_IMAGE_SUBPATH_SUBSET, SIMPLE_PATH_IMP_PATH,
                      ENDS_IN_UNIT_INTERVAL] THEN
         REWRITE_TAC [← SET_RULE (← q r"s INTER t = {} <=> !x. x IN t ==> ~(x IN s)")] THEN
@@ -8621,7 +8605,7 @@ def setupKYZ [HolBase] (D : CauchyDeps) (BKYN : KYN) (BKYQ : KYQ) (BKYR : KYR) (
        [RULE_ASSUM_TAC (REWRITE_RULE [pathstart, pathfinish]) THEN
         REPLICATE_TAC 2 (ASM_REWRITE_TAC [] THEN CONJ_TAC THENL
          [MATCH_MP_TAC SIMPLE_PATH_SUBPATH THEN
-          ASM_REWRITE_TAC [ENDS_IN_UNIT_INTERVAL] THEN ASM_MESON_TAC [],
+          ASM_REWRITE_TAC [ENDS_IN_UNIT_INTERVAL] THEN ASM_SMT_TAC [],
           ALL_TAC]) THEN
         ASM_REWRITE_TAC [SIMPLE_PATH_LINEPATH_EQ, PATH_IMAGE_LINEPATH] THEN
         REPEAT CONJ_TAC THENL
@@ -8658,7 +8642,7 @@ def setupKYZ [HolBase] (D : CauchyDeps) (BKYN : KYN) (BKYQ : KYQ) (BKYR : KYR) (
           DISCH_THEN (REPEAT_TCL DISJ_CASES_THEN
             (REPEAT_TCL CONJUNCTS_THEN SUBST_ALL_TAC)) THEN
           ASM_REWRITE_TAC [] THEN SUBGOAL_THEN (← q r"drop u = drop t") MP_TAC THENL
-           [ASM_REAL_ARITH_TAC, ASM_MESON_TAC [DROP_EQ]],
+           [ASM_REAL_ARITH_TAC, ASM_SMT_TAC [DROP_EQ]],
           FIRST_X_ASSUM (MATCH_MP_TAC o MATCH_MP (← SET_RULE
            (← q r"p INTER s = {a,b}
             ==> a IN q /\ b IN q /\ q SUBSET p ==> q INTER s = {a,b}"))) THEN
@@ -8735,7 +8719,7 @@ def setupKYZ [HolBase] (D : CauchyDeps) (BKYN : KYN) (BKYQ : KYQ) (BKYR : KYR) (
       SUBGOAL_THEN
        (← q r"winding_number(subpath (vec 0) t q ++ subpath t (vec 1) q,z) =
         winding_number(subpath (vec 0) (vec 1) q,z)")
-       (fun th => ASM_MESON_TAC [th, SUBPATH_TRIVIAL]) THEN
+       (fun th => ASM_SMT_TAC [th, SUBPATH_TRIVIAL]) THEN
       MATCH_MP_TAC EQ_TRANS THEN
       EXISTS_TAC (← q r"winding_number(subpath (vec 0) t q,z) +
                   winding_number(subpath t (vec 1) q,z)") THEN
@@ -8816,11 +8800,11 @@ def setupKYAA [HolBase] (D : CauchyDeps) (BKYN : KYN) (BKYQ : KYQ) (BKYS : KYS) 
   let { RE_CX, RE_NEG, .. } := D.mt.ra.ts.cn.cxc
   let { real, .. } := D.mt.ra.ts.cn.cxi
   let { REAL_NORM, .. } := D.mt.ra.ts.cn.cxj
-  let { ASM_MESON_TAC, REAL_ARITH_TAC, SET_TAC, .. } := D.mt.ra.ts.cn.cx.cvx
+  let { ASM_MESON_TAC, SET_TAC, .. } := D.mt.ra.ts.cn.cx.cvx
   let { CONTRAPOS_THM, EMPTY_SUBSET, EQ_TRANS, EXTENSION, .. } := D.mt.ra.ts.cn.cx.cvx.core1
   let { IMP_CONJ_ALT, IN_DIFF, INSERT_SUBSET, .. } := D.mt.ra.ts.cn.cx.cvx.core2
   let { IN_ELIM_THM, IN_INSERT, IN_INTER, IN_UNION, IN_UNIV, NOT_EXISTS_THM, NOT_IN_EMPTY,
-        REAL_ABS_NEG, REAL_ABS_NUM, .. } := D.mt.ra.ts.cn.cx.cvx.core3
+        .. } := D.mt.ra.ts.cn.cx.cvx.core3
   let { BOUNDED_SUBSET, .. } := D.mt.ra.ts.cn.cx.cvx.top1
   let { SEGMENT_REFL, .. } := D.mt.ra.ts.cn.cx.cvx.top5
   let { PATH_IMAGE_LINEPATH, PATH_LINEPATH, PATHFINISH_LINEPATH, PATHSTART_IN_PATH_IMAGE,
@@ -8831,9 +8815,7 @@ def setupKYAA [HolBase] (D : CauchyDeps) (BKYN : KYN) (BKYQ : KYQ) (BKYS : KYS) 
   let SIMPLE_CLOSED_PATH_ABS_WINDING_NUMBER_INSIDE ← prove
    r"!g z. simple_path g /\ z IN inside(path_image g)
          ==> abs(Re(winding_number(g,z))) = &1"
-   (REPEAT STRIP_TAC THEN FIRST_ASSUM (DISJ_CASES_TAC o MATCH_MP
-      SIMPLE_CLOSED_PATH_WINDING_NUMBER_INSIDE) THEN
-    ASM_SIMP_TAC [RE_NEG, RE_CX, REAL_ABS_NUM, REAL_ABS_NEG])
+   (SMT_TAC [RE_CX, RE_NEG, SIMPLE_CLOSED_PATH_WINDING_NUMBER_INSIDE])
 
   let SIMPLE_CLOSED_PATH_NORM_WINDING_NUMBER_INSIDE ← prove
    r"!g z. simple_path g /\ z IN inside(path_image g)
@@ -8864,12 +8846,7 @@ def setupKYAA [HolBase] (D : CauchyDeps) (BKYN : KYN) (BKYQ : KYQ) (BKYS : KYS) 
    r"!g z. simple_path g /\ pathfinish g = pathstart g /\ ~(z IN path_image g) /\
          &0 < Re(winding_number(g,z))
          ==> winding_number(g,z) = Cx(&1)"
-   (REPEAT STRIP_TAC THEN
-    MP_TAC (← ISPECL [← q r"g:real^1->complex", ← q r"z:complex"]
-        SIMPLE_CLOSED_PATH_WINDING_NUMBER_CASES) THEN
-    ASM_REWRITE_TAC [IN_INSERT, NOT_IN_EMPTY] THEN
-    STRIP_TAC THEN UNDISCH_TAC (← q r"&0 < Re(winding_number(g,z))") THEN
-    ASM_REWRITE_TAC [RE_NEG, RE_CX] THEN REAL_ARITH_TAC)
+   (SMT_TAC [RE_CX, RE_NEG, SIMPLE_CLOSED_PATH_WINDING_NUMBER_CASES])
 
   let SIMPLY_CONNECTED_IMP_WINDING_NUMBER_ZERO ← prove
    r"!s g z. simply_connected s /\
@@ -9185,7 +9162,7 @@ def setupKYAC [HolBase] (D : CauchyDeps) (BKYA : KYA) (BKYB : KYB) (BKYC : KYC) 
   let { COMPLEX_NORM_0, COMPLEX_NORM_MUL, .. } := D.mt.ra.ts.cn.cxf
   let { HAS_INTEGRAL_SPIKE, INTEGRABLE_CONTINUOUS, .. } := D.mt.ra.ts.cn.ms.qintegration2
   let { integrable_on, NEGLIGIBLE_FINITE, .. } := D.mt.ra.ts.cn.ms.qintegration3
-  let { ASM_MESON_TAC, ASM_REAL_ARITH_TAC, NORM_ARITH_TAC, REAL_ARITH, REAL_ARITH_TAC,
+  let { ASM_REAL_ARITH_TAC, NORM_ARITH_TAC, REAL_ARITH, REAL_ARITH_TAC,
         SET_RULE, SET_TAC, VECTOR_ARITH, .. } := D.mt.ra.ts.cn.cx.cvx
   let { linepath, .. } := D.mt.ra.ts.cn.ms.ig.qpaths
   let { ETA_AX, FINITE_IMAGE, FINITE_RULES, FINITE_SUBSET,
@@ -9263,7 +9240,7 @@ def setupKYAC [HolBase] (D : CauchyDeps) (BKYA : KYA) (BKYB : KYB) (BKYC : KYC) 
                     else f(partcirclepath(z,r,s,t) x) *
                          vector_derivative (partcirclepath(z,r,s,t)) (at x)") THEN
       ASM_SIMP_TAC [] THEN CONJ_TAC THENL
-       [ASM_MESON_TAC [REAL_LE_MUL, REAL_POS, REAL_LT_IMP_LE, REAL_SUB_LE],
+       [ASM_SMT_TAC [REAL_LE_MUL, REAL_POS, REAL_LT_IMP_LE, REAL_SUB_LE],
         ALL_TAC] THEN
       CONJ_TAC THENL
        [MATCH_MP_TAC HAS_INTEGRAL_SPIKE THEN
@@ -9959,7 +9936,7 @@ def setupKYAF [HolBase] (D : CauchyDeps) (BKYV : KYV) (BKYAE : KYAE) : ExceptT S
       REWRITE_TAC [simple_path] THEN
       CONV_TAC REAL_RAT_REDUCE_CONV THEN
       REWRITE_TAC [path_image, EXTENSION, IN_IMAGE] THEN
-      REPEAT STRIP_TAC THEN FIRST_X_ASSUM MATCH_MP_TAC THEN ASM_MESON_TAC [],
+      REPEAT STRIP_TAC THEN FIRST_X_ASSUM MATCH_MP_TAC THEN ASM_SMT_TAC [],
       MATCH_MP_TAC HAS_BOUNDED_VARIATION_LIPSCHITZ_COMPOSE THEN
       SIMP_TAC [← GSYM path_image, PATH_IMAGE_CIRCLEPATH, REAL_POS] THEN
       ASM_REWRITE_TAC [RIGHT_EXISTS_AND_THM] THEN
@@ -10316,7 +10293,7 @@ def setupKYAH [HolBase] (D : CauchyDeps) (BKYB : KYB) (BKYC : KYC) (BKYG : KYG) 
       EXISTS_TAC (← q r"d:real") THEN ASM_REWRITE_TAC [] THEN X_GEN_TAC (← q r"u:complex") THEN
       REWRITE_TAC [dist] THEN STRIP_TAC THEN
       SUBGOAL_THEN (← q r"~(u:complex = w)") ASSUME_TAC THENL
-       [ASM_MESON_TAC [COMPLEX_SUB_0, COMPLEX_NORM_0, REAL_LT_REFL], ALL_TAC] THEN
+       [ASM_SMT_TAC [COMPLEX_SUB_0, COMPLEX_NORM_0, REAL_LT_REFL], ALL_TAC] THEN
       ASM_SIMP_TAC [CX_INJ, REAL_OF_NUM_EQ, ← ExceptT.mk (COMPLEX_FIELD
        (← q r"~(y = Cx(&0)) ==> (y * x = z <=> x = z / y)"))] THEN
       ASM_SIMP_TAC [COMPLEX_SUB_0, CX_INJ, REAL_OF_NUM_EQ, COMPLEX_SUB_LDISTRIB,
@@ -10442,16 +10419,16 @@ def setupKYAH [HolBase] (D : CauchyDeps) (BKYB : KYB) (BKYC : KYC) (BKYG : KYG) 
     ASM_REWRITE_TAC [CENTRE_IN_BALL, REAL_HALF,
                     ← ExceptT.mk (NUMSEG_CONV (← q r"0..1"))] THEN
     ASM_SIMP_TAC [IN_BALL, dist, VSUM_CLAUSES, FINITE_RULES] THEN
-    ANTS_TAC THENL [ASM_MESON_TAC [NORM_SUB], ALL_TAC] THEN
+    ANTS_TAC THENL [ASM_SMT_TAC [NORM_SUB], ALL_TAC] THEN
     REWRITE_TAC [IN_INSERT, NOT_IN_EMPTY, ARITH] THEN
     REWRITE_TAC [complex_pow, VECTOR_ADD_RID, ARITH, FACT] THEN
     CONV_TAC NUM_REDUCE_CONV THEN
     REWRITE_TAC [COMPLEX_DIV_1, COMPLEX_MUL_RID, COMPLEX_POW_1] THEN
     SUBGOAL_THEN (← q r"~(u:complex = w)") ASSUME_TAC THENL
-     [ASM_MESON_TAC [COMPLEX_SUB_REFL, COMPLEX_NORM_0, REAL_LT_REFL],
+     [ASM_SMT_TAC [COMPLEX_SUB_REFL, COMPLEX_NORM_0, REAL_LT_REFL],
       ALL_TAC] THEN
     SUBGOAL_THEN (← q r"~(x:complex = w)") ASSUME_TAC THENL
-     [ASM_MESON_TAC [], ALL_TAC] THEN
+     [ASM_SMT_TAC [], ALL_TAC] THEN
     ASM_SIMP_TAC [COMPLEX_SUB_0, COMPLEX_POW_EQ_0, CX_INJ, REAL_OF_NUM_EQ,
        ← ExceptT.mk (COMPLEX_FIELD
           (← q r"~(d = Cx(&0)) /\ ~(c = Cx(&0)) /\ ~(e = Cx(&0))
@@ -10645,11 +10622,7 @@ def setupKYAI [HolBase] (D : CauchyDeps) (BKYC : KYC) (BKYG : KYG) (BKYK : KYK) 
 
   let ANALYTIC_COMPLEX_DERIVATIVE ← prove
    r"!f s. f analytic_on s ==> (complex_derivative f) analytic_on s"
-   (REPEAT GEN_TAC THEN REWRITE_TAC [analytic_on] THEN DISCH_TAC THEN
-    X_GEN_TAC (← q r"z:complex") THEN DISCH_TAC THEN
-    FIRST_X_ASSUM (MP_TAC o SPEC (← q r"z:complex")) THEN
-    ASM_REWRITE_TAC [] THEN MATCH_MP_TAC MONO_EXISTS THEN
-    SIMP_TAC [HOLOMORPHIC_COMPLEX_DERIVATIVE, OPEN_BALL])
+   (SMT_TAC [HOLOMORPHIC_COMPLEX_DERIVATIVE, OPEN_BALL, analytic_on])
 
   let HOLOMORPHIC_HIGHER_COMPLEX_DERIVATIVE ← prove
    r"!f s n. open s /\ f holomorphic_on s
@@ -10660,11 +10633,7 @@ def setupKYAI [HolBase] (D : CauchyDeps) (BKYC : KYC) (BKYG : KYG) (BKYK : KYK) 
 
   let ANALYTIC_HIGHER_COMPLEX_DERIVATIVE ← prove
    r"!f s n. f analytic_on s ==> (higher_complex_derivative n f) analytic_on s"
-   (REPEAT GEN_TAC THEN REWRITE_TAC [analytic_on] THEN DISCH_TAC THEN
-    X_GEN_TAC (← q r"z:complex") THEN DISCH_TAC THEN
-    FIRST_X_ASSUM (MP_TAC o SPEC (← q r"z:complex")) THEN
-    ASM_REWRITE_TAC [] THEN MATCH_MP_TAC MONO_EXISTS THEN
-    ASM_SIMP_TAC [HOLOMORPHIC_HIGHER_COMPLEX_DERIVATIVE, OPEN_BALL])
+   (SMT_TAC [HOLOMORPHIC_HIGHER_COMPLEX_DERIVATIVE, OPEN_BALL, analytic_on])
 
   let HAS_COMPLEX_DERIVATIVE_HIGHER_COMPLEX_DERIVATIVE ← prove
    r"!f s x n. open s /\ f holomorphic_on s /\ x IN s
@@ -10739,9 +10708,7 @@ def setupKYAI [HolBase] (D : CauchyDeps) (BKYC : KYC) (BKYG : KYG) (BKYK : KYK) 
                       path_integral (linepath(b,c)) f +
                       path_integral (linepath(c,a)) f = Cx(&0))
          ==> f analytic_on s"
-   (REPEAT STRIP_TAC THEN MATCH_MP_TAC MORERA_LOCAL_TRIANGLE THEN
-    X_GEN_TAC (← q r"z:complex") THEN DISCH_TAC THEN EXISTS_TAC (← q r"s:complex->bool") THEN
-    ASM_REWRITE_TAC [])
+   (SMT_TAC [MORERA_LOCAL_TRIANGLE])
 
   pure { HOLOMORPHIC_DERIVATIVE, HOLOMORPHIC_COMPLEX_DERIVATIVE,
          ANALYTIC_COMPLEX_DERIVATIVE, HOLOMORPHIC_HIGHER_COMPLEX_DERIVATIVE,
@@ -10970,7 +10937,7 @@ def setupKYAJ [HolBase] (D : CauchyDeps) (BKYAI : KYAI) : ExceptT String IO KYAJ
      MATCH_MP_TAC HAS_COMPLEX_DERIVATIVE_LMUL_AT THEN
      MATCH_MP_TAC HAS_COMPLEX_DERIVATIVE_MUL_AT THEN
      ASM_SIMP_TAC [ETA_AX, ← ARITH_RULE (← q r"i <= n ==> SUC n - i = SUC (n-i)")] THEN
-     ASM_MESON_TAC [HAS_COMPLEX_DERIVATIVE_HIGHER_COMPLEX_DERIVATIVE]])
+     ASM_SMT_TAC [HAS_COMPLEX_DERIVATIVE_HIGHER_COMPLEX_DERIVATIVE]])
 
   let HIGHER_COMPLEX_DERIVATIVE_TRANSFORM_WITHIN_OPEN ← prove
    r"!f g s i z.
@@ -11708,7 +11675,7 @@ def setupKYAN [HolBase] (D : CauchyDeps) (BKYC : KYC) (BKYG : KYG) (BKYN : KYN) 
   let { COMPLEX_POW_1, COMPLEX_POW_EQ_0, .. } := D.mt.ra.ts.cn.cxc
   let { COMPLEX_FIELD, .. } := D.mt.ra.ts.cn.cxe
   let { COMPLEX_NORM_DIV, COMPLEX_NORM_NZ, COMPLEX_NORM_POW, .. } := D.mt.ra.ts.cn.cxf
-  let { ASM_MESON_TAC, MESON_TAC, NORM_ARITH, REAL_ARITH, .. } := D.mt.ra.ts.cn.cx.cvx
+  let { MESON_TAC, NORM_ARITH, REAL_ARITH, .. } := D.mt.ra.ts.cn.cx.cvx
   let { CONTINUOUS_UNIFORM_LIMIT, .. } := D.mt.ra.ts.cn.ms.ig.qtopology
   let { ARITH, CONTRAPOS_THM, EQ_IMP, ETA_AX, .. } := D.mt.ra.ts.cn.cx.cvx.core1
   let { IMP_CONJ, .. } := D.mt.ra.ts.cn.cx.cvx.core2
@@ -11763,7 +11730,7 @@ def setupKYAN [HolBase] (D : CauchyDeps) (BKYC : KYC) (BKYG : KYG) (BKYN : KYN) 
       ← q r"g:complex->complex", ← q r"z:complex", ← q r"r:real", ← q r"1"]
        CAUCHY_NEXT_DERIVATIVE_CIRCLEPATH) THEN
     SIMP_TAC [HOLOMORPHIC_ON_OPEN, OPEN_BALL] THEN
-    ANTS_TAC THENL [ALL_TAC, ASM_MESON_TAC []] THEN
+    ANTS_TAC THENL [ALL_TAC, ASM_SMT_TAC []] THEN
     REWRITE_TAC [ARITH] THEN CONJ_TAC THENL
      [MATCH_MP_TAC CONTINUOUS_ON_COMPLEX_MUL THEN
       REWRITE_TAC [CONTINUOUS_ON_CONST] THEN
@@ -11800,14 +11767,14 @@ def setupKYAN [HolBase] (D : CauchyDeps) (BKYC : KYC) (BKYG : KYG) (BKYN : KYN) 
         REWRITE_TAC [COMPLEX_POW_EQ_0, ARITH, IN_ELIM_THM] THEN
         GEN_TAC THEN ONCE_REWRITE_TAC [← GSYM CONTRAPOS_THM] THEN
         SIMP_TAC [COMPLEX_SUB_0] THEN DISCH_THEN SUBST_ALL_TAC THEN
-        ASM_MESON_TAC [IN_BALL, dist, REAL_LT_REFL, DIST_SYM],
+        ASM_SMT_TAC [IN_BALL, dist, REAL_LT_REFL, DIST_SYM],
         ALL_TAC] THEN
       X_GEN_TAC (← q r"e:real") THEN DISCH_TAC THEN
       FIRST_X_ASSUM (MP_TAC o SPEC (← q r"e * abs(r - norm(w - z:complex))")) THEN
       SUBGOAL_THEN (← q r"&0 < e * abs(r - norm(w - z:complex))") ASSUME_TAC THENL
        [MATCH_MP_TAC REAL_LT_MUL THEN ASM_REWRITE_TAC [← GSYM REAL_ABS_NZ] THEN
         SIMP_TAC [REAL_SUB_0] THEN
-        ASM_MESON_TAC [IN_BALL, dist, REAL_LT_REFL, DIST_SYM],
+        ASM_SMT_TAC [IN_BALL, dist, REAL_LT_REFL, DIST_SYM],
         ALL_TAC] THEN
       ASM_REWRITE_TAC [] THEN
       MATCH_MP_TAC (← REWRITE_RULE [IMP_CONJ] EVENTUALLY_MONO) THEN
@@ -11821,7 +11788,7 @@ def setupKYAN [HolBase] (D : CauchyDeps) (BKYC : KYC) (BKYG : KYG) (BKYN : KYN) 
       ASM_REWRITE_TAC [dist, REAL_LE_REFL] THEN
       SUBGOAL_THEN (← q r"~(x:complex = w)") ASSUME_TAC THENL
        [DISCH_THEN SUBST_ALL_TAC THEN
-        ASM_MESON_TAC [IN_BALL, dist, NORM_SUB, REAL_LT_REFL],
+        ASM_SMT_TAC [IN_BALL, dist, NORM_SUB, REAL_LT_REFL],
         ALL_TAC] THEN
       ASM_SIMP_TAC [← ExceptT.mk (COMPLEX_FIELD
        (← q r"~(x = w) ==> a / (x - w) - b / (x - w) =
@@ -11831,7 +11798,7 @@ def setupKYAN [HolBase] (D : CauchyDeps) (BKYC : KYC) (BKYG : KYG) (BKYN : KYN) 
       MATCH_MP_TAC (← REAL_ARITH (← q r"a <= b ==> x < a ==> x < b")) THEN
       ASM_SIMP_TAC [REAL_LE_LMUL_EQ, REAL_LT_IMP_LE, COMPLEX_NORM_POW] THEN
       MATCH_MP_TAC (← REAL_ARITH (← q r"w < r /\ r <= x + w ==> abs(r - w) <= x")) THEN
-      CONJ_TAC THENL [ASM_MESON_TAC [IN_BALL, dist, NORM_SUB], ALL_TAC] THEN
+      CONJ_TAC THENL [ASM_SMT_TAC [IN_BALL, dist, NORM_SUB], ALL_TAC] THEN
       FIRST_X_ASSUM (SUBST1_TAC o SYM) THEN
       REWRITE_TAC [← GSYM dist] THEN MESON_TAC [DIST_TRIANGLE],
       ALL_TAC] THEN
@@ -11847,7 +11814,7 @@ def setupKYAN [HolBase] (D : CauchyDeps) (BKYC : KYC) (BKYG : KYG) (BKYN : KYN) 
       REWRITE_TAC [tendsto, dist] THEN X_GEN_TAC (← q r"e:real") THEN STRIP_TAC THEN
       FIRST_X_ASSUM (MP_TAC o SPEC (← q r"e:real")) THEN ASM_REWRITE_TAC [] THEN
       MATCH_MP_TAC (← REWRITE_RULE [IMP_CONJ] EVENTUALLY_MONO) THEN
-      REWRITE_TAC [] THEN ASM_MESON_TAC [SUBSET, BALL_SUBSET_CBALL]] THEN
+      REWRITE_TAC [] THEN ASM_SMT_TAC [SUBSET, BALL_SUBSET_CBALL]] THEN
     SUBGOAL_THEN
      (← q r"((\n:A. Cx(&2) * Cx pi * ii * f n w)
        --> path_integral (circlepath (z,r)) (\u. g u / (u - w))) net")
@@ -11895,7 +11862,7 @@ def setupKYAO [HolBase] (D : CauchyDeps) (BKYAE : KYAE) (BKYAG : KYAG) (BKYAH : 
   let { COMPLEX_POW_EQ_0, COMPLEX_VEC_0, .. } := D.mt.ra.ts.cn.cxc
   let { COMPLEX_FIELD, .. } := D.mt.ra.ts.cn.cxe
   let { COMPLEX_NORM_DIV, COMPLEX_NORM_NZ, COMPLEX_NORM_POW, .. } := D.mt.ra.ts.cn.cxf
-  let { ASM_MESON_TAC, MESON_TAC, NORM_ARITH, REAL_ARITH, .. } := D.mt.ra.ts.cn.cx.cvx
+  let { MESON_TAC, NORM_ARITH, REAL_ARITH, .. } := D.mt.ra.ts.cn.cx.cvx
   let { ARITH, CONTRAPOS_THM, ETA_AX, .. } := D.mt.ra.ts.cn.cx.cvx.core1
   let { IMP_CONJ, .. } := D.mt.ra.ts.cn.cx.cvx.core2
   let { IN_ELIM_THM, MONO_EXISTS, MONO_FORALL, REAL_ABS_POS,
@@ -11964,7 +11931,7 @@ def setupKYAO [HolBase] (D : CauchyDeps) (BKYAE : KYAE) (BKYAG : KYAG) (BKYAH : 
       W (MP_TAC o PART_MATCH (rand o rand)
         CAUCHY_DERIVATIVE_INTEGRAL_CIRCLEPATH o snd) THEN
       ASM_SIMP_TAC [HOLOMORPHIC_ON_OPEN, OPEN_BALL] THEN
-      ANTS_TAC THEN SIMP_TAC [] THEN ASM_MESON_TAC [],
+      ANTS_TAC THEN SIMP_TAC [] THEN ASM_SMT_TAC [],
       ALL_TAC] THEN
     REWRITE_TAC [COMPLEX_VEC_0] THEN
     SUBST1_TAC (← SYM (← SPEC (← q r"Cx(&1) / (Cx(&2) * Cx pi * ii)") COMPLEX_MUL_RZERO)) THEN
@@ -11989,7 +11956,7 @@ def setupKYAO [HolBase] (D : CauchyDeps) (BKYAE : KYAE) (BKYAG : KYAG) (BKYAH : 
       REWRITE_TAC [COMPLEX_POW_EQ_0, ARITH, IN_ELIM_THM] THEN
       GEN_TAC THEN ONCE_REWRITE_TAC [← GSYM CONTRAPOS_THM] THEN
       SIMP_TAC [COMPLEX_SUB_0] THEN DISCH_THEN SUBST_ALL_TAC THEN
-      ASM_MESON_TAC [IN_BALL, dist, REAL_LT_REFL, DIST_SYM],
+      ASM_SMT_TAC [IN_BALL, dist, REAL_LT_REFL, DIST_SYM],
       ALL_TAC] THEN
     X_GEN_TAC (← q r"e:real") THEN DISCH_TAC THEN
     FIRST_X_ASSUM (MP_TAC o SPEC (← q r"e * abs(r - norm(w - z:complex)) pow 2")) THEN
@@ -11997,7 +11964,7 @@ def setupKYAO [HolBase] (D : CauchyDeps) (BKYAE : KYAE) (BKYAG : KYAG) (BKYAH : 
      [MATCH_MP_TAC REAL_LT_MUL THEN ASM_REWRITE_TAC [] THEN
       MATCH_MP_TAC REAL_POW_LT THEN REWRITE_TAC [← GSYM REAL_ABS_NZ] THEN
       SIMP_TAC [REAL_SUB_0] THEN
-      ASM_MESON_TAC [IN_BALL, dist, REAL_LT_REFL, DIST_SYM],
+      ASM_SMT_TAC [IN_BALL, dist, REAL_LT_REFL, DIST_SYM],
       ALL_TAC] THEN
     ASM_REWRITE_TAC [] THEN
     MATCH_MP_TAC (← REWRITE_RULE [IMP_CONJ] EVENTUALLY_MONO) THEN
@@ -12011,7 +11978,7 @@ def setupKYAO [HolBase] (D : CauchyDeps) (BKYAE : KYAE) (BKYAG : KYAG) (BKYAH : 
     ASM_REWRITE_TAC [dist, REAL_LE_REFL] THEN
     SUBGOAL_THEN (← q r"~(x:complex = w)") ASSUME_TAC THENL
      [DISCH_THEN SUBST_ALL_TAC THEN
-      ASM_MESON_TAC [IN_BALL, dist, NORM_SUB, REAL_LT_REFL],
+      ASM_SMT_TAC [IN_BALL, dist, NORM_SUB, REAL_LT_REFL],
       ALL_TAC] THEN
     ASM_SIMP_TAC [← ExceptT.mk (COMPLEX_FIELD
      (← q r"~(x = w) ==> a / (x - w) pow 2 - b / (x - w) pow 2 =
@@ -12022,7 +11989,7 @@ def setupKYAO [HolBase] (D : CauchyDeps) (BKYAE : KYAE) (BKYAG : KYAG) (BKYAH : 
     ASM_SIMP_TAC [REAL_LE_LMUL_EQ, REAL_LT_IMP_LE, COMPLEX_NORM_POW] THEN
     MATCH_MP_TAC REAL_POW_LE2 THEN REWRITE_TAC [REAL_ABS_POS] THEN
     MATCH_MP_TAC (← REAL_ARITH (← q r"w < r /\ r <= x + w ==> abs(r - w) <= x")) THEN
-    CONJ_TAC THENL [ASM_MESON_TAC [IN_BALL, dist, NORM_SUB], ALL_TAC] THEN
+    CONJ_TAC THENL [ASM_SMT_TAC [IN_BALL, dist, NORM_SUB], ALL_TAC] THEN
     FIRST_X_ASSUM (SUBST1_TAC o SYM) THEN
     REWRITE_TAC [← GSYM dist] THEN MESON_TAC [DIST_TRIANGLE])
 
@@ -12129,7 +12096,7 @@ def setupKYAP [HolBase] (D : CauchyDeps) (BKYAN : KYAN) (BKYAO : KYAO) : ExceptT
                    ← q r"g:complex->complex", ← q r"z:complex", ← q r"r:real"]
                   HAS_COMPLEX_DERIVATIVE_UNIFORM_LIMIT) THEN
     ASM_REWRITE_TAC [TRIVIAL_LIMIT_SEQUENTIALLY] THEN ANTS_TAC THENL
-     [ALL_TAC, ASM_MESON_TAC [CENTRE_IN_BALL]] THEN
+     [ALL_TAC, ASM_SMT_TAC [CENTRE_IN_BALL]] THEN
     MATCH_MP_TAC ALWAYS_EVENTUALLY THEN X_GEN_TAC (← q r"n:num") THEN
     REWRITE_TAC [] THEN CONJ_TAC THENL
      [MATCH_MP_TAC CONTINUOUS_AT_IMP_CONTINUOUS_ON THEN
@@ -12202,7 +12169,7 @@ def setupKYAP [HolBase] (D : CauchyDeps) (BKYAN : KYAN) (BKYAO : KYAO) : ExceptT
     DISCH_THEN (MP_TAC o SPEC (← q r"z:complex")) THEN
     MATCH_MP_TAC MONO_EXISTS THEN ASM_SIMP_TAC [CENTRE_IN_BALL] THEN
     X_GEN_TAC (← q r"g':complex") THEN REPEAT STRIP_TAC THENL
-     [ASM_MESON_TAC [SUMS_INFSUM, CENTRE_IN_BALL, summable], ALL_TAC] THEN
+     [ASM_SMT_TAC [SUMS_INFSUM, CENTRE_IN_BALL, summable], ALL_TAC] THEN
     MATCH_MP_TAC HAS_COMPLEX_DERIVATIVE_TRANSFORM_AT THEN
     EXISTS_TAC (← q r"g:complex->complex") THEN
     MP_TAC (← ISPEC (← q r"ball(z:complex,d) INTER s") OPEN_CONTAINS_BALL) THEN
@@ -12210,7 +12177,7 @@ def setupKYAP [HolBase] (D : CauchyDeps) (BKYAN : KYAN) (BKYAO : KYAO) : ExceptT
     DISCH_THEN (MP_TAC o SPEC (← q r"z:complex")) THEN
     ASM_REWRITE_TAC [IN_INTER, CENTRE_IN_BALL] THEN MATCH_MP_TAC MONO_EXISTS THEN
     REWRITE_TAC [SUBSET, IN_BALL, IN_INTER] THEN
-    ASM_MESON_TAC [INFSUM_UNIQUE, SUBSET, IN_BALL, DIST_SYM])
+    ASM_SMT_TAC [INFSUM_UNIQUE, SUBSET, IN_BALL, DIST_SYM])
 
   /- Sometimes convenient to compare with a complex series of +ve reals. -/
 
@@ -12435,19 +12402,12 @@ def setupKYAQ [HolBase] (D : CauchyDeps) (BKYAL : KYAL) (BKYAP : KYAP) : ExceptT
                        (w - z) pow n) sums
                       f w)
                      (from 0)"
-   (REPEAT GEN_TAC THEN EQ_TAC THEN REPEAT STRIP_TAC THENL
-     [ASM_MESON_TAC [HOLOMORPHIC_POWER_SERIES], ALL_TAC] THEN
-    MATCH_MP_TAC POWER_SERIES_HOLOMORPHIC THEN
-    MAP_EVERY EXISTS_TAC
-     [← q r"\n. higher_complex_derivative n f z / Cx(&(FACT n))",
-      ← q r"from 0"] THEN
-    ASM_REWRITE_TAC [])
+   (SMT_TAC [HOLOMORPHIC_POWER_SERIES, POWER_SERIES_HOLOMORPHIC])
 
   let POWER_SERIES_ANALYTIC ← prove
    r"!a k f z r. (!w. w IN ball(z,r) ==> ((\n. a(n) * (w - z) pow n) sums f w) k)
                ==> f analytic_on ball(z,r)"
-   (SIMP_TAC [ANALYTIC_ON_OPEN, OPEN_BALL] THEN
-    REWRITE_TAC [POWER_SERIES_HOLOMORPHIC])
+   (SMT_TAC [ANALYTIC_ON_OPEN, OPEN_BALL, POWER_SERIES_HOLOMORPHIC])
 
   let ANALYTIC_IFF_POWER_SERIES ← prove
    r"!f z r. f analytic_on ball(z,r) <=>
@@ -12880,7 +12840,7 @@ def setupKYAS [HolBase] (D : CauchyDeps) (BKYAR : KYAR) : ExceptT String IO KYAS
   let { ADD1, ARITH_EQ, EQ_IMP, .. } := D.mt.ra.ts.cn.cx.cvx.core1
   let { FUN_EQ_THM, IMP_CONJ, IMP_CONJ_ALT, IMP_IMP, .. } := D.mt.ra.ts.cn.cx.cvx.core2
   let { LEFT_IMP_EXISTS_THM, MULT_CLAUSES, REAL_ABS_NUM, .. } := D.mt.ra.ts.cn.cx.cvx.core3
-  let { REAL_INV_MUL, REAL_LE_INV2, REAL_LE_RMUL, REAL_LT_IMP_LE,
+  let { REAL_INV_MUL, REAL_LE_INV2, REAL_LE_RMUL,
         .. } := D.mt.ra.ts.cn.cx.cvx.core4
   let { REAL_MUL_LID, REAL_OF_NUM_ADD, REAL_OF_NUM_LE, REAL_OF_NUM_LT, REAL_OF_NUM_MUL,
         REAL_POS, REAL_POW2_ABS, REAL_POW_EQ_0, REAL_POW_LE, REAL_POW_ONE,
@@ -12951,10 +12911,7 @@ def setupKYAS [HolBase] (D : CauchyDeps) (BKYAR : KYAR) : ExceptT String IO KYAS
    r"!z. norm(z) < &1
        ==> ((\n. --(Cx(&1)) pow n / Cx(&(2 * n + 1)) * z pow (2 * n + 1))
             sums catn(z)) (from 0)"
-   (REPEAT STRIP_TAC THEN MATCH_MP_TAC CATN_CONVERGES_STRONG THEN
-    ASM_SIMP_TAC [REAL_LT_IMP_LE] THEN
-    CONJ_TAC THEN DISCH_THEN SUBST_ALL_TAC THEN POP_ASSUM MP_TAC THEN
-    REWRITE_TAC [NORM_NEG, COMPLEX_NORM_II] THEN REAL_ARITH_TAC)
+   (SMT_TAC [CATN_CONVERGES_STRONG, COMPLEX_NORM_II, NORM_NEG])
 
   let TAYLOR_CATN ← prove
    r"!n z. norm(z) < &1
@@ -13667,7 +13624,7 @@ def setupKYAV [HolBase] (D : CauchyDeps) (BKYAK : KYAK) : ExceptT String IO KYAV
         ==> (\z. if z = a then complex_derivative g a
                  else f(z) - g(a) / (z - a)) analytic_on s"
    (REPEAT STRIP_TAC THEN MATCH_MP_TAC POLE_THEOREM_ANALYTIC THEN
-    ASM_MESON_TAC [OPEN_CONTAINS_BALL, SUBSET])
+    ASM_SMT_TAC [OPEN_CONTAINS_BALL, SUBSET])
 
   let POLE_THEOREM_ANALYTIC_OPEN_SUPERSET_0 ← prove
    r"!f g s a t.
@@ -13680,7 +13637,7 @@ def setupKYAV [HolBase] (D : CauchyDeps) (BKYAK : KYAK) : ExceptT String IO KYAV
      (← q r"(\z. if z = a then complex_derivative g a
            else f(z) - g(a) / (z - a)) analytic_on s")
     MP_TAC THENL
-     [MATCH_MP_TAC POLE_THEOREM_ANALYTIC_OPEN_SUPERSET THEN ASM_MESON_TAC [],
+     [MATCH_MP_TAC POLE_THEOREM_ANALYTIC_OPEN_SUPERSET THEN ASM_SMT_TAC [],
       ALL_TAC] THEN
     MATCH_MP_TAC EQ_IMP THEN AP_THM_TAC THEN AP_TERM_TAC THEN
     REWRITE_TAC [FUN_EQ_THM] THEN GEN_TAC THEN COND_CASES_TAC THEN
@@ -14502,7 +14459,7 @@ def setupKYAZ [HolBase] (D : CauchyDeps) (BKYB : KYB) (BKYC : KYC) (BKYD : KYD) 
           CONJ_TAC THENL [CONV_TAC COMPLEX_RING, ALL_TAC] THEN
           REWRITE_TAC [← GSYM HAS_COMPLEX_DERIVATIVE_AT] THEN
           REWRITE_TAC [HAS_COMPLEX_DERIVATIVE_DIFFERENTIABLE] THEN
-          ASM_MESON_TAC [HOLOMORPHIC_ON_IMP_DIFFERENTIABLE_AT],
+          ASM_SMT_TAC [HOLOMORPHIC_ON_IMP_DIFFERENTIABLE_AT],
           MATCH_MP_TAC COMPLEX_DIFFERENTIABLE_IMP_CONTINUOUS_AT],
         ASM_SIMP_TAC [HOLOMORPHIC_ON_OPEN, OPEN_DELETE, IN_DELETE,
           ← SET_RULE (← q r"s DIFF {x} = s DELETE x"), ← GSYM complex_differentiable] THEN
@@ -14516,7 +14473,7 @@ def setupKYAZ [HolBase] (D : CauchyDeps) (BKYB : KYB) (BKYC : KYC) (BKYD : KYD) 
        MATCH_MP_TAC COMPLEX_DIFFERENTIABLE_SUB THEN
        ASM_SIMP_TAC [ETA_AX, COMPLEX_DIFFERENTIABLE_CONST,
                     COMPLEX_DIFFERENTIABLE_ID] THEN
-       ASM_MESON_TAC [HOLOMORPHIC_ON_IMP_DIFFERENTIABLE_AT],
+       ASM_SMT_TAC [HOLOMORPHIC_ON_IMP_DIFFERENTIABLE_AT],
        ALL_TAC] THEN
     SUBGOAL_THEN
      (← q r"!y. ~(y IN path_image g)
@@ -14525,7 +14482,7 @@ def setupKYAZ [HolBase] (D : CauchyDeps) (BKYB : KYB) (BKYC : KYC) (BKYD : KYD) 
      [X_GEN_TAC (← q r"y:complex") THEN DISCH_TAC THEN
       MATCH_MP_TAC PATH_INTEGRABLE_HOLOMORPHIC_SIMPLE THEN
       EXISTS_TAC (← q r"u DELETE (y:complex)") THEN ASM_SIMP_TAC [OPEN_DELETE] THEN
-      CONJ_TAC THENL [ALL_TAC, ASM SET_TAC []] THEN
+      CONJ_TAC THENL [ALL_TAC, ASM_SMT_TAC []] THEN
       MATCH_MP_TAC HOLOMORPHIC_ON_DIV THEN
       SIMP_TAC [IN_DELETE, COMPLEX_SUB_0] THEN
       CONJ_TAC THEN MATCH_MP_TAC HOLOMORPHIC_ON_SUB THEN
@@ -14539,10 +14496,10 @@ def setupKYAZ [HolBase] (D : CauchyDeps) (BKYB : KYB) (BKYC : KYC) (BKYD : KYD) 
      [X_GEN_TAC (← q r"y:complex") THEN
       ASM_CASES_TAC (← q r"(y:complex) IN path_image g") THENL
        [MATCH_MP_TAC PATH_INTEGRABLE_HOLOMORPHIC_SIMPLE THEN
-        EXISTS_TAC (← q r"u:complex->bool") THEN ASM_SIMP_TAC [] THEN ASM SET_TAC [],
+        EXISTS_TAC (← q r"u:complex->bool") THEN ASM_SIMP_TAC [] THEN ASM_SMT_TAC [],
         MATCH_MP_TAC PATH_INTEGRABLE_EQ THEN
         EXISTS_TAC (← q r"\x:complex. (f x - f y) / (x - y)") THEN
-        ASM_SIMP_TAC [] THEN EXPAND_TAC "d" THEN ASM_MESON_TAC []],
+        ASM_SIMP_TAC [] THEN EXPAND_TAC "d" THEN ASM_SMT_TAC []],
       ALL_TAC] THEN
     SUBGOAL_THEN
      (← q r"?h. (!z. z IN u ==> ((d z) has_path_integral h(z)) g) /\
@@ -14552,7 +14509,7 @@ def setupKYAZ [HolBase] (D : CauchyDeps) (BKYB : KYB) (BKYC : KYC) (BKYD : KYD) 
      [EXISTS_TAC (← q r"\z. if z IN u then path_integral g (d z)
                       else path_integral g (\w. f(w) / (w - z))") THEN
       SIMP_TAC [] THEN CONJ_TAC THEN X_GEN_TAC (← q r"w:complex") THEN DISCH_TAC THENL
-       [ASM_MESON_TAC [HAS_PATH_INTEGRAL_INTEGRAL], ALL_TAC] THEN
+       [ASM_SMT_TAC [HAS_PATH_INTEGRAL_INTEGRAL], ALL_TAC] THEN
       ASM_CASES_TAC (← q r"(w:complex) IN u") THEN ASM_REWRITE_TAC [] THENL
        [ALL_TAC,
         MATCH_MP_TAC HAS_PATH_INTEGRAL_INTEGRAL THEN
@@ -14561,7 +14518,7 @@ def setupKYAZ [HolBase] (D : CauchyDeps) (BKYB : KYB) (BKYC : KYC) (BKYD : KYD) 
          [MATCH_MP_TAC HOLOMORPHIC_ON_DIV THEN
           ASM_SIMP_TAC [COMPLEX_SUB_0, HOLOMORPHIC_ON_SUB, HOLOMORPHIC_ON_CONST,
                        HOLOMORPHIC_ON_ID] THEN
-          ASM_MESON_TAC [],
+          ASM_SMT_TAC [],
           ASM SET_TAC []]] THEN
       MATCH_MP_TAC HAS_PATH_INTEGRAL_EQ THEN
       EXISTS_TAC (← q r"\x:complex. (f x - f w) / (x - w) + f(w) / (x - w)") THEN
@@ -14573,12 +14530,12 @@ def setupKYAZ [HolBase] (D : CauchyDeps) (BKYB : KYB) (BKYC : KYC) (BKYD : KYD) 
       MATCH_MP_TAC HAS_PATH_INTEGRAL_ADD THEN
       UNDISCH_TAC (← q r"(w:complex) IN v") THEN EXPAND_TAC "v" THEN
       REWRITE_TAC [IN_ELIM_THM] THEN REPEAT STRIP_TAC THENL
-       [MATCH_MP_TAC (← MESON [PATH_INTEGRAL_UNIQUE, HAS_PATH_INTEGRAL_INTEGRAL,
+       [MATCH_MP_TAC (← SMT [PATH_INTEGRAL_UNIQUE, HAS_PATH_INTEGRAL_INTEGRAL,
                      path_integrable_on, PATH_INTEGRAL_EQ, PATH_INTEGRABLE_EQ]
          (← q r"g path_integrable_on p /\
           (!x. x IN path_image p ==> f x = g x)
           ==> (f has_path_integral path_integral p g) p")) THEN
-        ASM_REWRITE_TAC [] THEN EXPAND_TAC "d" THEN ASM_MESON_TAC [],
+        ASM_REWRITE_TAC [] THEN EXPAND_TAC "d" THEN ASM_SMT_TAC [],
         SUBGOAL_THEN
          (← q r"Cx(&0) = (f w) * Cx(&2) * Cx pi * ii * winding_number(g,w)")
         SUBST1_TAC THENL [ASM_REWRITE_TAC [COMPLEX_MUL_RZERO], ALL_TAC] THEN
@@ -14593,10 +14550,10 @@ def setupKYAZ [HolBase] (D : CauchyDeps) (BKYB : KYB) (BKYC : KYC) (BKYD : KYD) 
       EXPAND_TAC "d" THEN REWRITE_TAC [] THEN
       DISCH_THEN (MP_TAC o SPEC (← q r"\w. (f w - f z) / (w - z)") o
        MATCH_MP (← REWRITE_RULE [IMP_CONJ_ALT] HAS_PATH_INTEGRAL_EQ)) THEN
-      REWRITE_TAC [] THEN ANTS_TAC THENL [ASM SET_TAC [], ALL_TAC] THEN
+      REWRITE_TAC [] THEN ANTS_TAC THENL [ASM_SMT_TAC [], ALL_TAC] THEN
       MP_TAC (← SPECL [← q r"g:real^1->complex", ← q r"z:complex"]
         HAS_PATH_INTEGRAL_WINDING_NUMBER) THEN ASM_REWRITE_TAC [] THEN
-      ANTS_TAC THENL [ASM SET_TAC [], ALL_TAC] THEN
+      ANTS_TAC THENL [ASM_SMT_TAC [], ALL_TAC] THEN
       DISCH_THEN (MP_TAC o MATCH_MP HAS_PATH_INTEGRAL_COMPLEX_RMUL) THEN
       DISCH_THEN (MP_TAC o SPEC (← q r"(f:complex->complex) z")) THEN
       REWRITE_TAC [IMP_IMP] THEN
@@ -14625,7 +14582,7 @@ def setupKYAZ [HolBase] (D : CauchyDeps) (BKYB : KYB) (BKYC : KYC) (BKYD : KYD) 
           MP_TAC (← ISPECL [← q r"path_image g:complex->bool", ← q r"(:complex) DIFF u"]
             SEPARATE_COMPACT_CLOSED) THEN
           ASM_SIMP_TAC [COMPACT_PATH_IMAGE, ← GSYM OPEN_CLOSED] THEN
-          ANTS_TAC THENL [ASM SET_TAC [], ALL_TAC] THEN
+          ANTS_TAC THENL [ASM_SMT_TAC [], ALL_TAC] THEN
           DISCH_THEN (X_CHOOSE_THEN (← q r"dd:real") STRIP_ASSUME_TAC) THEN
           EXISTS_TAC (← q r"dd / &2") THEN ASM_REWRITE_TAC [REAL_HALF] THEN
           REWRITE_TAC [SUBSET, FORALL_IN_GSPEC] THEN
@@ -14659,7 +14616,7 @@ def setupKYAZ [HolBase] (D : CauchyDeps) (BKYB : KYB) (BKYC : KYC) (BKYD : KYD) 
       SUBGOAL_THEN (← q r"bounded(IMAGE (f:complex->complex) t)") MP_TAC THENL
        [MATCH_MP_TAC COMPACT_IMP_BOUNDED THEN
         MATCH_MP_TAC COMPACT_CONTINUOUS_IMAGE THEN
-        ASM_MESON_TAC [HOLOMORPHIC_ON_IMP_CONTINUOUS_ON, CONTINUOUS_ON_SUBSET],
+        ASM_SMT_TAC [HOLOMORPHIC_ON_IMP_CONTINUOUS_ON, CONTINUOUS_ON_SUBSET],
         REWRITE_TAC [BOUNDED_POS, FORALL_IN_IMAGE] THEN
         DISCH_THEN (X_CHOOSE_THEN (← q r"D:real") STRIP_ASSUME_TAC)] THEN
       FIRST_ASSUM (MP_TAC o MATCH_MP COMPACT_IMP_BOUNDED) THEN
@@ -14677,12 +14634,12 @@ def setupKYAZ [HolBase] (D : CauchyDeps) (BKYB : KYB) (BKYC : KYC) (BKYD : KYD) 
           UNDISCH_TAC (← q r"(D * L) / (e / &2) + C <= norm(y:complex)") THEN
           MATCH_MP_TAC (← REAL_ARITH (← q r"&0 < d /\ x <= c ==> d + c <= x ==> F")) THEN
           ASM_SIMP_TAC [REAL_LT_MUL, REAL_LT_DIV, REAL_HALF] THEN
-          ASM_MESON_TAC [INTERIOR_SUBSET, SUBSET],
+          ASM_SMT_TAC [INTERIOR_SUBSET, SUBSET],
           MATCH_MP_TAC WINDING_NUMBER_ZERO_OUTSIDE THEN
           EXISTS_TAC (← q r"cball(Cx(&0),C)") THEN
           ASM_REWRITE_TAC [CONVEX_CBALL, SUBSET, IN_CBALL, dist,
                           COMPLEX_SUB_LZERO, NORM_NEG] THEN
-          CONJ_TAC THENL [ALL_TAC, ASM_MESON_TAC [INTERIOR_SUBSET, SUBSET]] THEN
+          CONJ_TAC THENL [ALL_TAC, ASM_SMT_TAC [INTERIOR_SUBSET, SUBSET]] THEN
           UNDISCH_TAC (← q r"(D * L) / (e / &2) + C <= norm(y:complex)") THEN
           MATCH_MP_TAC (← REAL_ARITH (← q r"&0 < d ==> d + c <= x ==> ~(x <= c)")) THEN
           ASM_SIMP_TAC [REAL_LT_MUL, REAL_LT_DIV, REAL_HALF]],
@@ -14694,29 +14651,29 @@ def setupKYAZ [HolBase] (D : CauchyDeps) (BKYB : KYB) (BKYC : KYC) (BKYD : KYD) 
         ASM_REAL_ARITH_TAC] THEN
       FIRST_X_ASSUM MATCH_MP_TAC THEN REWRITE_TAC [] THEN CONJ_TAC THENL
        [MATCH_MP_TAC HOLOMORPHIC_ON_DIV THEN CONJ_TAC THENL
-         [ASM_MESON_TAC [HOLOMORPHIC_ON_SUBSET, SUBSET_TRANS, INTERIOR_SUBSET],
+         [ASM_SMT_TAC [HOLOMORPHIC_ON_SUBSET, SUBSET_TRANS, INTERIOR_SUBSET],
           SIMP_TAC [HOLOMORPHIC_ON_SUB, HOLOMORPHIC_ON_ID,
                    HOLOMORPHIC_ON_CONST, COMPLEX_SUB_0]] THEN
         X_GEN_TAC (← q r"w:complex") THEN DISCH_TAC THEN
         FIRST_X_ASSUM (MATCH_MP_TAC o MATCH_MP (← NORM_ARITH
          (← q r"d + c <= norm y ==> &0 < d /\ norm w <= c ==> ~(w = y)"))) THEN
         ASM_SIMP_TAC [REAL_LT_MUL, REAL_LT_DIV, REAL_HALF] THEN
-        ASM_MESON_TAC [SUBSET, INTERIOR_SUBSET],
+        ASM_SMT_TAC [SUBSET, INTERIOR_SUBSET],
         ALL_TAC] THEN
       X_GEN_TAC (← q r"w:complex") THEN DISCH_TAC THEN SIMP_TAC [COMPLEX_NORM_DIV] THEN
       SUBGOAL_THEN (← q r"&0 < norm(w - y)") ASSUME_TAC THENL
        [FIRST_X_ASSUM (MATCH_MP_TAC o MATCH_MP (← NORM_ARITH
          (← q r"d + c <= norm y ==> &0 < d /\ norm w <= c ==> &0 < norm(w - y)"))) THEN
         ASM_SIMP_TAC [REAL_LT_MUL, REAL_LT_DIV, REAL_HALF] THEN
-        ASM_MESON_TAC [SUBSET, INTERIOR_SUBSET],
+        ASM_SMT_TAC [SUBSET, INTERIOR_SUBSET],
         ASM_SIMP_TAC [REAL_LE_LDIV_EQ]] THEN
       MATCH_MP_TAC REAL_LE_TRANS THEN EXISTS_TAC (← q r"D:real") THEN CONJ_TAC THENL
-       [ASM_MESON_TAC [SUBSET, INTERIOR_SUBSET], ALL_TAC] THEN
+       [ASM_SMT_TAC [SUBSET, INTERIOR_SUBSET], ALL_TAC] THEN
       REWRITE_TAC [← REAL_ARITH (← q r"e / &2 / L * x = (x * (e / &2)) / L")] THEN
       ASM_SIMP_TAC [REAL_LE_RDIV_EQ, ← GSYM REAL_LE_LDIV_EQ, REAL_HALF] THEN
       FIRST_X_ASSUM (MATCH_MP_TAC o MATCH_MP (← NORM_ARITH
          (← q r"d + c <= norm y ==> norm w <= c ==> d <= norm(w - y)"))) THEN
-      ASM_MESON_TAC [SUBSET, INTERIOR_SUBSET],
+      ASM_SMT_TAC [SUBSET, INTERIOR_SUBSET],
       DISCH_TAC] THEN
     SUBGOAL_THEN
      (← q r"(\y. (d:complex->complex->complex) (fstcart y) (sndcart y)) continuous_on
@@ -14742,7 +14699,7 @@ def setupKYAZ [HolBase] (D : CauchyDeps) (BKYB : KYB) (BKYC : KYC) (BKYD : KYD) 
           MATCH_MP_TAC CONTINUOUS_AT_COMPOSE THEN
           SIMP_TAC [LINEAR_CONTINUOUS_AT, LINEAR_FSTCART, LINEAR_SNDCART] THEN
           REWRITE_TAC [FSTCART_PASTECART, SNDCART_PASTECART] THEN
-          ASM_MESON_TAC [HOLOMORPHIC_ON_IMP_CONTINUOUS_ON,
+          ASM_SMT_TAC [HOLOMORPHIC_ON_IMP_CONTINUOUS_ON,
                         CONTINUOUS_ON_EQ_CONTINUOUS_AT],
           ALL_TAC] THEN
         REWRITE_TAC [continuous_at, dist, FORALL_PASTECART] THEN
@@ -14786,7 +14743,7 @@ def setupKYAZ [HolBase] (D : CauchyDeps) (BKYB : KYB) (BKYC : KYC) (BKYD : KYD) 
       MAP_EVERY X_GEN_TAC [← q r"x':complex", ← q r"z':complex"] THEN STRIP_TAC THEN
       MATCH_MP_TAC (← REAL_ARITH (← q r"&0 < e /\ x <= e / &2 ==> x < e")) THEN
       COND_CASES_TAC THEN ASM_REWRITE_TAC [] THENL
-       [ASM_MESON_TAC [NORM_LE_PASTECART, REAL_LET_TRANS, REAL_LT_IMP_LE],
+       [ASM_SMT_TAC [NORM_LE_PASTECART, REAL_LET_TRANS, REAL_LT_IMP_LE],
         ALL_TAC] THEN
       SUBGOAL_THEN (← q r"e / &2 = e / &2 / norm(z' - x') * norm(z' - x':complex)")
       SUBST1_TAC THENL
@@ -14807,7 +14764,7 @@ def setupKYAZ [HolBase] (D : CauchyDeps) (BKYB : KYB) (BKYC : KYC) (BKYD : KYD) 
         REWRITE_TAC [ETA_AX, PATHSTART_LINEPATH, PATHFINISH_LINEPATH] THEN
         DISCH_THEN MATCH_MP_TAC THEN
         REWRITE_TAC [VALID_PATH_LINEPATH] THEN CONJ_TAC THENL
-         [ASM_MESON_TAC [HAS_COMPLEX_DERIVATIVE_DIFFERENTIABLE,
+         [ASM_SMT_TAC [HAS_COMPLEX_DERIVATIVE_DIFFERENTIABLE,
                         ← GSYM HOLOMORPHIC_ON_DIFFERENTIABLE,
                         HAS_COMPLEX_DERIVATIVE_AT_WITHIN, HOLOMORPHIC_ON_OPEN,
                         complex_differentiable],
@@ -14826,7 +14783,7 @@ def setupKYAZ [HolBase] (D : CauchyDeps) (BKYB : KYB) (BKYC : KYC) (BKYD : KYD) 
       MATCH_MP_TAC HULL_MINIMAL THEN REWRITE_TAC [CONVEX_BALL] THEN
       REWRITE_TAC [INSERT_SUBSET, EMPTY_SUBSET, IN_BALL, dist] THEN
       ONCE_REWRITE_TAC [NORM_SUB] THEN
-      ASM_MESON_TAC [NORM_LE_PASTECART, REAL_LET_TRANS],
+      ASM_SMT_TAC [NORM_LE_PASTECART, REAL_LET_TRANS],
       ALL_TAC] THEN
     SIMP_TAC [HOLOMORPHIC_ON_OPEN, OPEN_UNIV, IN_UNIV,
              ← GSYM complex_differentiable] THEN
@@ -14837,10 +14794,10 @@ def setupKYAZ [HolBase] (D : CauchyDeps) (BKYB : KYB) (BKYC : KYC) (BKYD : KYD) 
           CAUCHY_NEXT_DERIVATIVE) THEN
       ASM_SIMP_TAC [IN_DIFF, ARITH_EQ, COMPLEX_POW_1] THEN ANTS_TAC THENL
        [CONJ_TAC THENL
-         [ASM_MESON_TAC [VECTOR_DERIVATIVE_AT], ALL_TAC] THEN
+         [ASM_SMT_TAC [VECTOR_DERIVATIVE_AT], ALL_TAC] THEN
         MATCH_MP_TAC HOLOMORPHIC_ON_IMP_CONTINUOUS_ON THEN
         MATCH_MP_TAC HOLOMORPHIC_ON_SUBSET THEN
-        EXISTS_TAC (← q r"u:complex->bool") THEN ASM SET_TAC [],
+        EXISTS_TAC (← q r"u:complex->bool") THEN ASM_SMT_TAC [],
         DISCH_THEN (MP_TAC o SPEC (← q r"z0:complex")) THEN
         UNDISCH_TAC (← q r"(z0:complex) IN v") THEN EXPAND_TAC "v" THEN
         SIMP_TAC [IN_ELIM_THM, complex_differentiable] THEN MESON_TAC []],
@@ -14870,7 +14827,7 @@ def setupKYAZ [HolBase] (D : CauchyDeps) (BKYB : KYB) (BKYC : KYC) (BKYD : KYD) 
         MATCH_MP_TAC PATH_INTEGRAL_UNIQUE THEN
         FIRST_X_ASSUM MATCH_MP_TAC THEN ASM_REWRITE_TAC []] THEN
       CONJ_TAC THENL
-       [ASM_MESON_TAC [VECTOR_DERIVATIVE_AT], ALL_TAC] THEN
+       [ASM_SMT_TAC [VECTOR_DERIVATIVE_AT], ALL_TAC] THEN
       X_GEN_TAC (← q r"ee:real") THEN DISCH_TAC THEN
       MP_TAC (← ISPEC (← q r"u:complex->bool") OPEN_CONTAINS_CBALL) THEN
       ASM_REWRITE_TAC [] THEN DISCH_THEN (MP_TAC o SPEC (← q r"x:complex")) THEN
@@ -14887,7 +14844,7 @@ def setupKYAZ [HolBase] (D : CauchyDeps) (BKYB : KYB) (BKYC : KYC) (BKYD : KYD) 
         FIRST_X_ASSUM (MATCH_MP_TAC o MATCH_MP (← REWRITE_RULE [IMP_CONJ]
           CONTINUOUS_ON_SUBSET)) THEN
         REWRITE_TAC [SUBSET, FORALL_IN_GSPEC, IN_ELIM_PASTECART_THM] THEN
-        ASM SET_TAC [],
+        ASM_SMT_TAC [],
         ALL_TAC] THEN
       REWRITE_TAC [uniformly_continuous_on] THEN
       DISCH_THEN (MP_TAC o SPEC (← q r"ee:real")) THEN ASM_REWRITE_TAC [] THEN
@@ -14910,7 +14867,7 @@ def setupKYAZ [HolBase] (D : CauchyDeps) (BKYB : KYB) (BKYC : KYC) (BKYD : KYD) 
       ASM_SIMP_TAC [← ONCE_REWRITE_RULE [DIST_SYM] IN_CBALL, ← GSYM dist,
                    REAL_LT_IMP_LE],
       ALL_TAC] THEN
-    CONJ_TAC THENL [ASM_MESON_TAC [CONTINUOUS_ON_SUBSET], ALL_TAC] THEN
+    CONJ_TAC THENL [ASM_SMT_TAC [CONTINUOUS_ON_SUBSET], ALL_TAC] THEN
     SUBGOAL_THEN
      (← q r"!w. w IN u ==> (\z. d z w) holomorphic_on u")
     ASSUME_TAC THENL
@@ -14948,7 +14905,7 @@ def setupKYAZ [HolBase] (D : CauchyDeps) (BKYB : KYB) (BKYC : KYC) (BKYD : KYD) 
         MATCH_MP_TAC COMPLEX_DIFFERENTIABLE_SUB THEN
         ASM_SIMP_TAC [ETA_AX, COMPLEX_DIFFERENTIABLE_CONST,
                      COMPLEX_DIFFERENTIABLE_ID] THEN
-        ASM_MESON_TAC [HOLOMORPHIC_ON_IMP_DIFFERENTIABLE_AT]],
+        ASM_SMT_TAC [HOLOMORPHIC_ON_IMP_DIFFERENTIABLE_AT]],
       ALL_TAC] THEN
     SUBGOAL_THEN
      (← q r"!w a b:complex. w IN u /\ segment[a,b] SUBSET u
@@ -14956,7 +14913,7 @@ def setupKYAZ [HolBase] (D : CauchyDeps) (BKYB : KYB) (BKYC : KYC) (BKYD : KYD) 
     ASSUME_TAC THENL
      [REPEAT STRIP_TAC THEN
       MATCH_MP_TAC PATH_INTEGRABLE_CONTINUOUS_LINEPATH THEN
-      ASM_MESON_TAC [CONTINUOUS_ON_SUBSET, HOLOMORPHIC_ON_IMP_CONTINUOUS_ON],
+      ASM_SMT_TAC [CONTINUOUS_ON_SUBSET, HOLOMORPHIC_ON_IMP_CONTINUOUS_ON],
       ALL_TAC] THEN
     SUBGOAL_THEN
      (← q r"!a b:complex.
@@ -14984,7 +14941,7 @@ def setupKYAZ [HolBase] (D : CauchyDeps) (BKYB : KYB) (BKYC : KYC) (BKYD : KYD) 
         FIRST_X_ASSUM (MATCH_MP_TAC o MATCH_MP (← REWRITE_RULE [IMP_CONJ]
           CONTINUOUS_ON_SUBSET)) THEN
         REWRITE_TAC [SUBSET, FORALL_IN_GSPEC, IN_ELIM_PASTECART_THM] THEN
-        ASM SET_TAC [],
+        ASM_SMT_TAC [],
         ALL_TAC] THEN
       REWRITE_TAC [uniformly_continuous_on] THEN
       DISCH_THEN (MP_TAC o SPEC (← q r"ee / &2 / norm(b - a:complex)")) THEN
@@ -15016,7 +14973,7 @@ def setupKYAZ [HolBase] (D : CauchyDeps) (BKYB : KYB) (BKYC : KYC) (BKYD : KYD) 
         REPEAT STRIP_TAC THEN GEN_REWRITE_TAC LAND_CONV [NORM_SUB] THEN
         MATCH_MP_TAC REAL_LT_IMP_LE THEN FIRST_X_ASSUM MATCH_MP_TAC THEN
         ASM_REWRITE_TAC [IN_CBALL, dist] THEN
-        ASM_MESON_TAC [NORM_SUB, REAL_LT_IMP_LE]],
+        ASM_SMT_TAC [NORM_SUB, REAL_LT_IMP_LE]],
       ALL_TAC] THEN
     SUBGOAL_THEN
      (← q r"!a b. segment[a,b] SUBSET u
@@ -15052,20 +15009,20 @@ def setupKYAZ [HolBase] (D : CauchyDeps) (BKYB : KYB) (BKYC : KYC) (BKYD : KYD) 
        (← q r"segment[a:complex,b] SUBSET u /\
         segment[b,c] SUBSET u /\ segment[c,a] SUBSET u")
       STRIP_ASSUME_TAC THENL
-       [ASM_MESON_TAC [SEGMENTS_SUBSET_CONVEX_HULL, SUBSET_TRANS], ALL_TAC] THEN
+       [ASM_SMT_TAC [SEGMENTS_SUBSET_CONVEX_HULL, SUBSET_TRANS], ALL_TAC] THEN
       ASM_SIMP_TAC [] THEN
       ASM_SIMP_TAC [← GSYM PATH_INTEGRAL_ADD, PATH_INTEGRABLE_ADD] THEN
       MATCH_MP_TAC PATH_INTEGRAL_EQ_0 THEN
       X_GEN_TAC (← q r"w:complex") THEN REWRITE_TAC [] THEN DISCH_TAC THEN
       SUBGOAL_THEN (← q r"(w:complex) IN u") ASSUME_TAC THENL
-       [ASM SET_TAC [], ALL_TAC] THEN
+       [ASM_SMT_TAC [], ALL_TAC] THEN
       ASM_SIMP_TAC [← GSYM PATH_INTEGRAL_JOIN, VALID_PATH_LINEPATH,
        VALID_PATH_JOIN, PATHSTART_JOIN,
        PATH_INTEGRABLE_JOIN, PATHSTART_LINEPATH, PATHFINISH_LINEPATH] THEN
       MATCH_MP_TAC PATH_INTEGRAL_UNIQUE THEN
       MATCH_MP_TAC CAUCHY_THEOREM_TRIANGLE THEN
       MATCH_MP_TAC HOLOMORPHIC_ON_SUBSET THEN EXISTS_TAC (← q r"u:complex->bool") THEN
-      ASM_SIMP_TAC [] THEN ASM SET_TAC []] THEN
+      ASM_SIMP_TAC [] THEN ASM_SMT_TAC []] THEN
     MAP_EVERY X_GEN_TAC [← q r"a:complex", ← q r"b:complex"] THEN DISCH_TAC THEN
     MATCH_MP_TAC EQ_TRANS THEN
     EXISTS_TAC (← q r"path_integral (linepath(a,b)) (\z. path_integral g (d z))") THEN
@@ -15074,7 +15031,7 @@ def setupKYAZ [HolBase] (D : CauchyDeps) (BKYB : KYB) (BKYC : KYC) (BKYD : KYD) 
       REWRITE_TAC [PATH_IMAGE_LINEPATH] THEN
       REPEAT STRIP_TAC THEN CONV_TAC SYM_CONV THEN
       MATCH_MP_TAC PATH_INTEGRAL_UNIQUE THEN
-      FIRST_X_ASSUM MATCH_MP_TAC THEN ASM_MESON_TAC [SUBSET],
+      FIRST_X_ASSUM MATCH_MP_TAC THEN ASM_SMT_TAC [SUBSET],
       MATCH_MP_TAC (← REWRITE_RULE [PCROSS] PATH_INTEGRAL_SWAP) THEN
       REWRITE_TAC [VALID_PATH_LINEPATH, VECTOR_DERIVATIVE_LINEPATH_AT,
                   CONTINUOUS_ON_CONST] THEN
@@ -15085,7 +15042,7 @@ def setupKYAZ [HolBase] (D : CauchyDeps) (BKYB : KYB) (BKYC : KYC) (BKYD : KYD) 
       FIRST_X_ASSUM (MATCH_MP_TAC o MATCH_MP (← REWRITE_RULE [IMP_CONJ]
           CONTINUOUS_ON_SUBSET)) THEN
       REWRITE_TAC [SUBSET, FORALL_IN_GSPEC, IN_ELIM_PASTECART_THM] THEN
-      REWRITE_TAC [PATH_IMAGE_LINEPATH] THEN ASM SET_TAC []])
+      REWRITE_TAC [PATH_IMAGE_LINEPATH] THEN ASM_SMT_TAC []])
   pure { CAUCHY_INTEGRAL_FORMULA_GLOBAL }
 
 /- ------------------------------------------------------------------------- -/
@@ -15142,7 +15099,7 @@ def setupKYBA [HolBase] (D : CauchyDeps) (BKYB : KYB) (BKYF : KYF) (BKYG : KYG) 
   let { COMPLEX_FIELD, COMPLEX_POW_INV, .. } := D.mt.ra.ts.cn.cxe
   let { COMPLEX_DIV_POW, COMPLEX_INV_EQ_0, .. } := D.mt.ra.ts.cn.cxf
   let { IN_NUMSEG_0, LE_SUC_LT, .. } := D.mt.ra.ts.cn.ms.qsession
-  let { ARITH_RULE, ARITH_TAC, ASM_MESON_TAC, INDUCT_TAC, MESON, MESON_TAC, REAL_ARITH,
+  let { ARITH_RULE, ARITH_TAC, ASM_MESON_TAC, INDUCT_TAC, MESON, REAL_ARITH,
         SET_RULE, SET_TAC, .. } := D.mt.ra.ts.cn.cx.cvx
   let { LE_0, SUB_REFL, .. } := D.mt.ra.ts.cn.cx.cpx
   let { ARITH_EQ, DE_MORGAN_THM, EMPTY_SUBSET, EQ_TRANS, ETA_AX, FINITE_RULES,
@@ -15299,7 +15256,7 @@ def setupKYBA [HolBase] (D : CauchyDeps) (BKYB : KYB) (BKYF : KYF) (BKYG : KYG) 
         ==> !i g. g holomorphic_on t /\ i <= n
             ==> higher_complex_derivative i (g o f) z =
                 higher_complex_derivative i g (f z)")
-      (fun th => MESON_TAC [th])  THEN
+      (fun th => SMT_TAC [th])  THEN
     STRIP_TAC  THEN
     INDUCT_TAC THEN
     REWRITE_TAC [LE_SUC_LT, higher_complex_derivative_alt, o_THM]  THEN
@@ -15441,9 +15398,9 @@ def setupKYBA [HolBase] (D : CauchyDeps) (BKYB : KYB) (BKYF : KYF) (BKYG : KYG) 
       ASM_REWRITE_TAC [],
       ALL_TAC] THEN
     ASSERT_TAC (← q r"!w. w IN s ==> f complex_differentiable at w")  THENL
-     [ASM_MESON_TAC [HOLOMORPHIC_ON_IMP_DIFFERENTIABLE_AT], ALL_TAC] THEN
+     [ASM_SMT_TAC [HOLOMORPHIC_ON_IMP_DIFFERENTIABLE_AT], ALL_TAC] THEN
     ASSERT_TAC (← q r"!m w. w IN s ==> ITER m f complex_differentiable at w")  THENL
-     [ASM_MESON_TAC [HOLOMORPHIC_ON_IMP_DIFFERENTIABLE_AT], ALL_TAC] THEN
+     [ASM_SMT_TAC [HOLOMORPHIC_ON_IMP_DIFFERENTIABLE_AT], ALL_TAC] THEN
     ASSERT_TAC (← q r"!m. complex_derivative (ITER m f) z = Cx(&1)")  THENL
      [INDUCT_TAC THEN ASM_REWRITE_TAC [ITER_POINTLESS]  THENL
        [REWRITE_TAC [I_DEF, COMPLEX_DERIVATIVE_ID], ALL_TAC] THEN
@@ -15489,9 +15446,9 @@ def setupKYBA [HolBase] (D : CauchyDeps) (BKYB : KYB) (BKYF : KYF) (BKYG : KYG) 
         MATCH_MP_TAC COMPLEX_DERIVATIVE_CHAIN  THEN
         CONJ_TAC  THENL
          [MATCH_MP_TAC HOLOMORPHIC_ON_IMP_DIFFERENTIABLE_AT  THEN
-          ASM_MESON_TAC [],
+          ASM_SMT_TAC [],
           MATCH_MP_TAC HOLOMORPHIC_ON_IMP_DIFFERENTIABLE_AT  THEN
-          ASM_MESON_TAC []]],
+          ASM_SMT_TAC []]],
       ALL_TAC] THEN
     EQ_TRANS_TAC
      (← q r"vsum (0..n)
@@ -15552,7 +15509,7 @@ def setupKYBA [HolBase] (D : CauchyDeps) (BKYB : KYB) (BKYF : KYF) (BKYG : KYG) 
       RULE_ASSUM_TAC (REWRITE_RULE [higher_complex_derivative])  THEN
       ASM_REWRITE_TAC [COMPLEX_MUL_RID, COMPLEX_MUL_LID,
                        COMPLEX_VEC_0, COMPLEX_ADD_RID]  THEN
-      ASM_MESON_TAC [← ARITH_RULE (← q r"~(1 <= 0)")],
+      ASM_SMT_TAC [← ARITH_RULE (← q r"~(1 <= 0)")],
       ALL_TAC] THEN
     ASM_REWRITE_TAC [COMPLEX_MUL_LID, COMPLEX_VEC_0, COMPLEX_ADD_RID]  THEN
     ASM_REWRITE_TAC [COMPLEX_MUL_RID]  THEN
@@ -15751,7 +15708,7 @@ def setupKYBB [HolBase] (D : CauchyDeps) (BKYAE : KYAE) (BKYAI : KYAI) (BKYAK : 
           (← q r"!w:complex. f w IN ball(y,B0) ==> norm (f w - y) <= B0")
           MATCH_MP_TAC  THENL
            [REWRITE_TAC [← GSYM dist, IN_BALL, DIST_SYM, REAL_LT_IMP_LE],
-            ASM_MESON_TAC [dist, DIST_SYM, IN_BALL, CENTRE_IN_BALL]],
+            ASM_SMT_TAC [dist, DIST_SYM, IN_BALL, CENTRE_IN_BALL]],
           ASM_REWRITE_TAC [cball, IN_ELIM_THM, dist, DIST_SYM]  THEN
           ASM_SIMP_TAC [REAL_EQ_IMP_LE]]],
         ALL_TAC] THEN
@@ -16565,14 +16522,14 @@ def setupKYBC [HolBase] (D : CauchyDeps) (BKYAE : KYAE) (BKYAK : KYAK) (BKYAL : 
                   (w' - z) pow k * (g:complex->complex) w'") SUBST1_TAC
      THENL [FIRST_ASSUM MATCH_MP_TAC THEN
     MP_TAC (← ASSUME (← q r"w':complex IN ball (z,min r s)")) THEN REWRITE_TAC [real_min]
-    THEN COND_CASES_TAC THENL [ASM_MESON_TAC [IN_BALL, REAL_LTE_TRANS],
+    THEN COND_CASES_TAC THENL [ASM_SMT_TAC [IN_BALL, REAL_LTE_TRANS],
     REWRITE_TAC []], SIMP_TAC [COMPLEX_ENTIRE, DE_MORGAN_THM] THEN
     CONJ_TAC THENL  [REWRITE_TAC [COMPLEX_POW_EQ_0, DE_MORGAN_THM]
     THEN DISJ1_TAC THEN ASM_REWRITE_TAC [COMPLEX_SUB_0],
     FIRST_X_ASSUM MATCH_MP_TAC THEN MP_TAC (← ASSUME (← q r"w':complex IN
     ball (z,min r s)")) THEN REWRITE_TAC [real_min] THEN COND_CASES_TAC
     THENL [REWRITE_TAC [IN_BALL],
-    ASM_MESON_TAC [REAL_NOT_LE, IN_BALL, REAL_LT_TRANS]]]]]]])
+    ASM_SMT_TAC [REAL_NOT_LE, IN_BALL, REAL_LT_TRANS]]]]]]])
 
   /- Analytic continuation. -/
 
@@ -16615,7 +16572,7 @@ def setupKYBC [HolBase] (D : CauchyDeps) (BKYAE : KYAE) (BKYAK : KYAK) (BKYAL : 
     MP_TAC (← ISPECL [← q r"z:complex", ← q r"u:complex->bool"] LIMPT_APPROACHABLE) THEN
     ASM_REWRITE_TAC [] THEN DISCH_TAC THEN POP_ASSUM (MP_TAC o SPEC (← q r"r:real"))
     THEN ASM_REWRITE_TAC [] THEN STRIP_TAC THEN EXISTS_TAC (← q r"x':complex")
-    THEN ASM_MESON_TAC [IN_BALL, DIST_SYM]])
+    THEN ASM_SMT_TAC [IN_BALL, DIST_SYM]])
 
   let HOLOMORPHIC_FUNCTION_ENTIRE ← prove
    r"!f g s.
@@ -16771,7 +16728,7 @@ def setupKYBD [HolBase] (D : CauchyDeps) (BKYBC : KYBC) : ExceptT String IO KYBD
      (← q r"(g:complex->complex) continuous_on cball(z,r) /\ g holomorphic_on ball(z,r)")
       THENL [CONJ_TAC THENL [EXPAND_TAC "g" THEN
       REWRITE_TAC [CONTINUOUS_ON_EQ_CONTINUOUS_WITHIN] THEN GEN_TAC THEN DISCH_TAC
-     THEN MATCH_MP_TAC CONTINUOUS_COMPLEX_INV_WITHIN THEN ASM_MESON_TAC
+     THEN MATCH_MP_TAC CONTINUOUS_COMPLEX_INV_WITHIN THEN ASM_SMT_TAC
      [CONTINUOUS_ON_EQ_CONTINUOUS_WITHIN], EXPAND_TAC "g" THEN MATCH_MP_TAC
      HOLOMORPHIC_ON_INV THEN ASM_REWRITE_TAC []], ALL_TAC] THEN
      SUBGOAL_THEN (← q r"?w:complex. w IN frontier(cball(z,r)) /\
@@ -16903,7 +16860,7 @@ def setupKYBD [HolBase] (D : CauchyDeps) (BKYBC : KYBC) : ExceptT String IO KYBD
     ← ASSUME (← q r"cball (x':complex,r) SUBSET ball (x',s)"), SUBSET]], ALL_TAC]
     THEN SUBGOAL_THEN (← q r"frontier (cball (x':complex,r)) SUBSET u'") ASSUME_TAC
     THENL [MATCH_MP_TAC SUBSET_TRANS THEN EXISTS_TAC (← q r"cball(x':complex,r)")
-    THEN ASM_MESON_TAC [CLOSED_CBALL, FRONTIER_SUBSET_CLOSED], ALL_TAC] THEN
+    THEN ASM_SMT_TAC [CLOSED_CBALL, FRONTIER_SUBSET_CLOSED], ALL_TAC] THEN
     ASSERT_TAC (← q r"?w. w IN frontier(cball(x':complex,r)) /\
           (!z. z IN frontier(cball(x',r)) ==>
           norm ((f':complex->complex)w - f' x') <= norm(f' z - f' x'))")
@@ -16918,7 +16875,7 @@ def setupKYBD [HolBase] (D : CauchyDeps) (BKYBC : KYBC) : ExceptT String IO KYBD
     SUBGOAL_THEN (← q r"lift o (\z. norm ((f':complex->complex) z - f' x')) =
           (lift o norm) o (\z. f' z - f' x') ") SUBST1_TAC THENL [
     REWRITE_TAC [o_DEF], MATCH_MP_TAC CONTINUOUS_ON_COMPOSE THEN
-    ASM_MESON_TAC [CONTINUOUS_ON_LIFT_NORM, HOLOMORPHIC_ON_SUBSET,
+    ASM_SMT_TAC [CONTINUOUS_ON_LIFT_NORM, HOLOMORPHIC_ON_SUBSET,
     HOLOMORPHIC_ON_IMP_CONTINUOUS_ON]]], ALL_TAC] THEN
     ABBREV_TAC (← q r"e = (norm ((f':complex->complex) w - f' x'))*(&1/ &3)")
     THEN SUBGOAL_THEN (← q r"&0<e") ASSUME_TAC THENL [
@@ -17282,7 +17239,7 @@ def setupKYBE [HolBase] (D : CauchyDeps) (BKYBD : KYBD) : ExceptT String IO KYBE
      [DISCH_THEN (fun th => tactic_of do pure (EXISTS_TAC (← q r"Cx(&0)") THEN MP_TAC th)) THEN
       ASM_REWRITE_TAC [← GSYM COMPLEX_NORM_ZERO] THEN
       REWRITE_TAC [← NORM_ARITH (← q r"norm(x) = &0 <=> norm(x) <= &0")] THEN
-      ASM_MESON_TAC [MAXIMUM_MODULUS_FRONTIER, INTERIOR_OPEN],
+      ASM_SMT_TAC [MAXIMUM_MODULUS_FRONTIER, INTERIOR_OPEN],
       STRIP_TAC] THEN
     MATCH_MP_TAC HOLOMORPHIC_CONSTANT_NORM THEN
     ASM_REWRITE_TAC [] THEN EXISTS_TAC (← q r"c:real") THEN
@@ -17304,7 +17261,7 @@ def setupKYBE [HolBase] (D : CauchyDeps) (BKYBD : KYBD) : ExceptT String IO KYBE
     MATCH_MP_TAC CONTINUOUS_ON_COMPLEX_INV THEN ASM_REWRITE_TAC [] THEN
     X_GEN_TAC (← q r"w:complex") THEN ASM_CASES_TAC (← q r"(w:complex) IN frontier s") THENL
      [ASM_MESON_TAC [COMPLEX_NORM_ZERO],
-      ASM_MESON_TAC [frontier, IN_DIFF, INTERIOR_SUBSET, SUBSET]])
+      ASM_SMT_TAC [frontier, IN_DIFF, INTERIOR_SUBSET, SUBSET]])
 
   let MAXIMUM_MODULUS_LIMIT_ATINFINITY ← (do
     let lemma ← prove
@@ -18067,7 +18024,7 @@ def setupKYBG [HolBase] (D : CauchyDeps) (BKYBC : KYBC) (BKYBF : KYBF) : ExceptT
           REWRITE_TAC [← GSYM COMPLEX_VEC_0] THEN
           REWRITE_TAC [← NORM_ARITH (← q r"z = vec 0 <=> norm z <= &0")] THEN
           (DISCH_THEN (DISJ_CASES_THEN SUBST_ALL_TAC) THENL
-            [DISJ1_TAC, ASM_MESON_TAC []]) THEN
+            [DISJ1_TAC, ASM_SMT_TAC []]) THEN
           FIRST_X_ASSUM MATCH_MP_TAC THEN
           ASM_REWRITE_TAC [RE_SUB, RE_CX] THEN REAL_ARITH_TAC,
           REWRITE_TAC [EXTENSION, IN_ELIM_THM, IN_UNIV] THEN
@@ -18289,7 +18246,7 @@ def setupKYBH [HolBase] (D : CauchyDeps) (BKYBG : KYBG) : ExceptT String IO KYBH
             real_interval[a,b]"
    (MAP_EVERY X_GEN_TAC [← q r"f:complex->complex", ← q r"c:real", ← q r"d:real"] THEN
     REPEAT STRIP_TAC THEN ASM_CASES_TAC (← q r"d < c") THENL
-     [ASM_MESON_TAC [REAL_LOG_CONVEX_ON_EMPTY, REAL_INTERVAL_EQ_EMPTY],
+     [ASM_SMT_TAC [REAL_LOG_CONVEX_ON_EMPTY, REAL_INTERVAL_EQ_EMPTY],
       ALL_TAC] THEN
     SUBGOAL_THEN
      (← q r"!z x. c <= x /\ x <= d /\ Re z = x
@@ -18298,10 +18255,10 @@ def setupKYBH [HolBase] (D : CauchyDeps) (BKYBG : KYBG) : ExceptT String IO KYBH
      [REPEAT STRIP_TAC THEN
       MP_TAC (← SPEC (← q r"{norm(f w:complex) | Re w = x}") BOUNDED_HAS_SUP) THEN
       REWRITE_TAC [FORALL_IN_GSPEC] THEN
-      ANTS_TAC THENL [ALL_TAC, ASM_MESON_TAC []] THEN CONJ_TAC THENL
+      ANTS_TAC THENL [ALL_TAC, ASM_SMT_TAC []] THEN CONJ_TAC THENL
        [FIRST_X_ASSUM (MP_TAC o GEN_REWRITE_RULE id [bounded]) THEN
         REWRITE_TAC [bounded, FORALL_IN_IMAGE, FORALL_IN_GSPEC] THEN
-        REWRITE_TAC [NORM_LIFT, REAL_ABS_NORM] THEN ASM_MESON_TAC [],
+        REWRITE_TAC [NORM_LIFT, REAL_ABS_NORM] THEN ASM_SMT_TAC [],
         REWRITE_TAC [← GSYM MEMBER_NOT_EMPTY] THEN
         EXISTS_TAC (← q r"norm(f(Cx x):complex)") THEN REWRITE_TAC [IN_ELIM_THM] THEN
         EXISTS_TAC (← q r"Cx x") THEN ASM_REWRITE_TAC [RE_CX]],
@@ -18330,7 +18287,7 @@ def setupKYBH [HolBase] (D : CauchyDeps) (BKYBG : KYBG) : ExceptT String IO KYBH
         FIRST_X_ASSUM MATCH_MP_TAC THEN ASM_REAL_ARITH_TAC],
       REPEAT GEN_TAC THEN GEN_REWRITE_TAC
        (RAND_CONV o ONCE_DEPTH_CONV) [REAL_ADD_SYM, REAL_MUL_SYM] THEN
-      MESON_TAC [],
+      SMT_TAC [],
       MAP_EVERY X_GEN_TAC [← q r"a:real", ← q r"b:real"] THEN DISCH_TAC] THEN
     MAP_EVERY X_GEN_TAC [← q r"u:real", ← q r"v:real"] THEN REPEAT STRIP_TAC THENL
      [FIRST_X_ASSUM MATCH_MP_TAC THEN MATCH_MP_TAC (← REAL_ARITH
@@ -18462,7 +18419,7 @@ def setupKYBH [HolBase] (D : CauchyDeps) (BKYBG : KYBG) : ExceptT String IO KYBH
     MATCH_MP_TAC REAL_WLOG_LE THEN CONJ_TAC THENL
      [REPEAT GEN_TAC THEN MATCH_MP_TAC (← MESON []
        (← q r"(!x y. P x y <=> Q y x) ==> ((!x y. P x y) <=> (!x y. Q x y))")) THEN
-      REWRITE_TAC [REAL_ADD_SYM, REAL_MUL_SYM] THEN MESON_TAC [],
+      REWRITE_TAC [REAL_ADD_SYM, REAL_MUL_SYM] THEN SMT_TAC [],
       ALL_TAC] THEN
     MAP_EVERY X_GEN_TAC [← q r"c:real", ← q r"d:real"] THEN STRIP_TAC THEN
     MAP_EVERY X_GEN_TAC [← q r"u:real", ← q r"v:real"] THEN
@@ -18475,7 +18432,7 @@ def setupKYBH [HolBase] (D : CauchyDeps) (BKYBG : KYBG) : ExceptT String IO KYBH
       MP_TAC (← SPEC (← q r"{norm((f:complex->complex) w) | norm w = exp x}")
         BOUNDED_HAS_SUP) THEN
       REWRITE_TAC [FORALL_IN_GSPEC] THEN
-      ANTS_TAC THENL [ALL_TAC, ASM_MESON_TAC []] THEN CONJ_TAC THENL
+      ANTS_TAC THENL [ALL_TAC, ASM_SMT_TAC []] THEN CONJ_TAC THENL
        [REWRITE_TAC [← SET_RULE
          (← q r"IMAGE lift {norm(f x) | P x} =
           IMAGE (\x. lift(norm(f x))) {x | P x}")] THEN
@@ -18527,13 +18484,13 @@ def setupKYBH [HolBase] (D : CauchyDeps) (BKYBG : KYBG) : ExceptT String IO KYBH
       REWRITE_TAC [SUBSET, IN_ELIM_THM] THEN GEN_TAC THEN
       MATCH_MP_TAC (← REAL_ARITH
        (← q r"c <= a /\ b <= d ==> a < x /\ x < b ==> c < x /\ x < d")) THEN
-      REWRITE_TAC [REAL_EXP_MONO_LE] THEN ASM_MESON_TAC [IN_REAL_INTERVAL],
+      REWRITE_TAC [REAL_EXP_MONO_LE] THEN ASM_SMT_TAC [IN_REAL_INTERVAL],
       FIRST_X_ASSUM (MATCH_MP_TAC o MATCH_MP (← REWRITE_RULE [IMP_CONJ]
             CONTINUOUS_ON_SUBSET)) THEN
       REWRITE_TAC [SUBSET, IN_ELIM_THM] THEN GEN_TAC THEN
       MATCH_MP_TAC (← REAL_ARITH
        (← q r"c <= a /\ b <= d ==> a <= x /\ x <= b ==> c <= x /\ x <= d")) THEN
-      REWRITE_TAC [REAL_EXP_MONO_LE] THEN ASM_MESON_TAC [IN_REAL_INTERVAL],
+      REWRITE_TAC [REAL_EXP_MONO_LE] THEN ASM_SMT_TAC [IN_REAL_INTERVAL],
       REWRITE_TAC [rpow, REAL_EXP_POS_LT, LOG_EXP, REAL_EXP_ADD]])
 
   pure { HADAMARD_THREE_LINE_RE, HADAMARD_THREE_LINE_IM, HADAMARD_THREE_CIRCLE_EXPLICIT,
@@ -19280,7 +19237,7 @@ def setupKYBK [HolBase] (D : CauchyDeps) (BKYBD : KYBD) (BKYBJ : KYBJ) : ExceptT
     REWRITE_TAC [IN_DIFF, IN_SING] THEN REPEAT CONJ_TAC THENL
      [MATCH_MP_TAC CONTINUOUS_ON_COMPLEX_POW THEN REWRITE_TAC [CONTINUOUS_ON_ID],
       REWRITE_TAC [EXTENSION, IN_IMAGE, IN_DIFF, IN_UNIV, IN_SING] THEN
-      ASM_MESON_TAC [COMPLEX_POW_EQ_0, EXISTS_COMPLEX_ROOT, LE_1],
+      ASM_SMT_TAC [COMPLEX_POW_EQ_0, EXISTS_COMPLEX_ROOT, LE_1],
       X_GEN_TAC (← q r"k:complex->bool") THEN STRIP_TAC THEN
       MP_TAC (← ISPECL [← q r"(:complex)", ← q r"k:complex->bool",
                      ← q r"\i:num. if i = n then Cx(&1) else Cx(&0)", ← q r"n:num"]
@@ -19692,7 +19649,7 @@ def setupKYBL [HolBase] (D : CauchyDeps) (BKYAI : KYAI) (BKYAU : KYAU) (BKYBI : 
           HOLOMORPHIC_ON_INVERSE) THEN
     ANTS_TAC THENL
      [CONJ_TAC THENL [ASM_MESON_TAC [HOLOMORPHIC_ON_SUBSET], ALL_TAC] THEN
-      RULE_ASSUM_TAC (REWRITE_RULE [homeomorphism]) THEN ASM SET_TAC [],
+      RULE_ASSUM_TAC (REWRITE_RULE [homeomorphism]) THEN ASM_SMT_TAC [],
       DISCH_THEN (CONJUNCTS_THEN2 ASSUME_TAC MP_TAC) THEN
       DISCH_THEN (X_CHOOSE_THEN (← q r"p':complex->complex") STRIP_ASSUME_TAC)] THEN
     MATCH_MP_TAC COMPLEX_DIFFERENTIABLE_TRANSFORM_WITHIN THEN
@@ -19702,13 +19659,13 @@ def setupKYBL [HolBase] (D : CauchyDeps) (BKYAI : KYAI) (BKYAU : KYAU) (BKYBI : 
       ← q r"v:complex->bool"] CONTINUOUS_OPEN_IN_PREIMAGE_GEN) THEN
     ASM_SIMP_TAC [OPEN_IN_OPEN_EQ] THEN REWRITE_TAC [open_in] THEN
     DISCH_THEN (MP_TAC o SPEC (← q r"z:complex") o CONJUNCT2) THEN
-    ANTS_TAC THENL [ASM SET_TAC [], REWRITE_TAC [o_THM, IN_ELIM_THM]] THEN
+    ANTS_TAC THENL [ASM_SMT_TAC [], REWRITE_TAC [o_THM, IN_ELIM_THM]] THEN
     MATCH_MP_TAC MONO_EXISTS THEN X_GEN_TAC (← q r"e:real") THEN
     STRIP_TAC THEN ASM_REWRITE_TAC [] THEN
-    CONJ_TAC THENL [ASM SET_TAC [], ALL_TAC] THEN
+    CONJ_TAC THENL [ASM_SMT_TAC [], ALL_TAC] THEN
     MATCH_MP_TAC COMPLEX_DIFFERENTIABLE_COMPOSE_WITHIN THEN CONJ_TAC THENL
      [MATCH_MP_TAC HOLOMORPHIC_ON_IMP_DIFFERENTIABLE_WITHIN THEN
-      ASM_MESON_TAC [HOLOMORPHIC_ON_SUBSET],
+      ASM_SMT_TAC [HOLOMORPHIC_ON_SUBSET],
       MATCH_MP_TAC COMPLEX_DIFFERENTIABLE_AT_WITHIN THEN
       MATCH_MP_TAC HOLOMORPHIC_ON_IMP_DIFFERENTIABLE_AT THEN
       EXISTS_TAC (← q r"IMAGE (p:complex->complex) v") THEN
@@ -20203,14 +20160,14 @@ def setupKYBN [HolBase] (D : CauchyDeps) (BKYC : KYC) (BKYD : KYD) (BKYE : KYE) 
        [CONJ_TAC THENL
          [MATCH_MP_TAC CONTINUOUS_ON_SUBSET THEN
           EXISTS_TAC (← q r"s:complex->bool") THEN
-          ASM_REWRITE_TAC [] THEN MATCH_MP_TAC HULL_MINIMAL THEN ASM SET_TAC [],
+          ASM_REWRITE_TAC [] THEN MATCH_MP_TAC HULL_MINIMAL THEN ASM_SMT_TAC [],
           MATCH_MP_TAC HOLOMORPHIC_ON_SUBSET THEN
           EXISTS_TAC (← q r"{z:complex | z IN s /\ d dot z < k}") THEN
           ASM_REWRITE_TAC [] THEN MATCH_MP_TAC SUBSET_TRANS THEN
           EXISTS_TAC (← q r"interior(s INTER {x:complex | d dot x <= k})") THEN
           CONJ_TAC THENL
            [MATCH_MP_TAC SUBSET_INTERIOR THEN MATCH_MP_TAC HULL_MINIMAL THEN
-            ASM_SIMP_TAC [CONVEX_INTER, CONVEX_HALFSPACE_LE] THEN ASM SET_TAC [],
+            ASM_SIMP_TAC [CONVEX_INTER, CONVEX_HALFSPACE_LE] THEN ASM_SMT_TAC [],
             ASM_SIMP_TAC [INTERIOR_INTER, INTERIOR_HALFSPACE_LE,
                          INTERIOR_OPEN] THEN
             SET_TAC []]],
@@ -20245,14 +20202,14 @@ def setupKYBN [HolBase] (D : CauchyDeps) (BKYC : KYC) (BKYD : KYD) (BKYE : KYE) 
        [← q r"f:complex->complex", ← q r"b:complex", ← q r"c:complex", ← q r"b':complex"]
             PATH_INTEGRAL_SPLIT_LINEPATH) THEN
       ASM_REWRITE_TAC [] THEN REPEAT (ANTS_TAC THENL
-       [ASM_MESON_TAC [CONVEX_CONTAINS_SEGMENT, SEGMENT_SYM,
+       [ASM_SMT_TAC [CONVEX_CONTAINS_SEGMENT, SEGMENT_SYM,
                       CONTINUOUS_ON_SUBSET],
         ONCE_REWRITE_TAC [← TAUT (← q r"p ==> q ==> r <=> q ==> p ==> r")]]) THEN
       MP_TAC (← ISPECL [← q r"f:complex->complex", ← q r"linepath(a':complex,b')"]
             PATH_INTEGRAL_REVERSEPATH) THEN
       REWRITE_TAC [REVERSEPATH_LINEPATH, VALID_PATH_LINEPATH] THEN ANTS_TAC THENL
        [MATCH_MP_TAC PATH_INTEGRABLE_CONTINUOUS_LINEPATH THEN
-        ASM_MESON_TAC [CONVEX_CONTAINS_SEGMENT, CONTINUOUS_ON_SUBSET],
+        ASM_SMT_TAC [CONVEX_CONTAINS_SEGMENT, CONTINUOUS_ON_SUBSET],
         ALL_TAC] THEN
       MP_TAC (← ISPECL [← q r"f:complex->complex", ← q r"s INTER {x:complex | d dot x <= k}",
                      ← q r"{}:complex->bool",
@@ -20289,7 +20246,7 @@ def setupKYBN [HolBase] (D : CauchyDeps) (BKYC : KYC) (BKYD : KYD) (BKYE : KYE) 
       RULE_ASSUM_TAC (REWRITE_RULE [← SET_RULE
        (← q r"{x | x IN s /\ P x} = s INTER {x | P x}")]) THEN
       ASM_REWRITE_TAC [real_gt] THEN
-      ASM_MESON_TAC [INTER_SUBSET, CONTINUOUS_ON_SUBSET])
+      ASM_SMT_TAC [INTER_SUBSET, CONTINUOUS_ON_SUBSET])
     let lemma3 ← prove
      r"!f s d k a b c.
             convex s /\ open s /\ a IN s /\ b IN s /\ c IN s /\ ~(d = vec 0) /\
@@ -20355,7 +20312,7 @@ def setupKYBN [HolBase] (D : CauchyDeps) (BKYC : KYC) (BKYD : KYD) (BKYE : KYE) 
       EXISTS_TAC (← q r"{z:complex | z IN s /\ k < a dot z}"),
       MATCH_MP_TAC CONTINUOUS_ON_SUBSET THEN
       EXISTS_TAC (← q r"s:complex->bool")] THEN
-    ASM_REWRITE_TAC [] THEN ASM SET_TAC []))
+    ASM_REWRITE_TAC [] THEN ASM_SMT_TAC []))
 
   let SCHWARZ_REFLECTION ← prove
    r"!f s. open s /\ (!z. z IN s ==> cnj z IN s) /\
@@ -20451,7 +20408,7 @@ def setupKYBN [HolBase] (D : CauchyDeps) (BKYC : KYC) (BKYD : KYD) (BKYE : KYE) 
       REPEAT_TCL DISJ_CASES_THEN ASSUME_TAC
        (← REAL_ARITH (← q r"Im z = &0 \/ &0 < Im z \/ Im z < &0"))
       THENL
-       [ASM_MESON_TAC [REAL_CNJ, real],
+       [ASM_SMT_TAC [REAL_CNJ, real],
         REMOVE_THEN "*" (MP_TAC o SPEC (← q r"cnj z")) THEN
         ASM_SIMP_TAC [IM_CNJ, ← REAL_ARITH (← q r"&0 <= --z <=> ~(&0 < z)"), CNJ_CNJ] THEN
         CONV_TAC COMPLEX_RING,
@@ -21288,7 +21245,7 @@ def setupKYBQ [HolBase] (D : CauchyDeps) (BKYE : KYE) (BKYF : KYF) (BKYG : KYG) 
       MP_TAC PI_APPROX_32 THEN REAL_ARITH_TAC)
     let lemma1 ← prove
      r"!n. 0 < n ==> &0 < &n + sqrt(&n pow 2 - &1)"
-     (MESON_TAC [REAL_LTE_ADD, REAL_OF_NUM_LT, SQRT_POS_LE, REAL_POW_LE_1,
+     (SMT_TAC [REAL_LTE_ADD, REAL_OF_NUM_LT, SQRT_POS_LE, REAL_POW_LE_1,
                 REAL_SUB_LE, REAL_OF_NUM_LE, LE_1])
     let lemma2 ← prove
      r"!x. &0 <= x
@@ -21891,7 +21848,7 @@ def setupKYBR [HolBase] (D : CauchyDeps) (BKYAI : KYAI) (BKYBC : KYBC) (BKYBD : 
          [X_GEN_TAC (← q r"z:complex") THEN
           SUBST1_TAC (← ExceptT.mk (COMPLEX_RING (← q r"Cx(&0) = k - k * Cx(&1)"))) THEN
           MATCH_MP_TAC HAS_COMPLEX_DERIVATIVE_SUB THEN CONJ_TAC THENL
-           [ASM_MESON_TAC [HAS_COMPLEX_DERIVATIVE_DIFFERENTIABLE,
+           [ASM_SMT_TAC [HAS_COMPLEX_DERIVATIVE_DIFFERENTIABLE,
                           HOLOMORPHIC_ON_OPEN, OPEN_UNIV, IN_UNIV,
                           complex_differentiable],
             COMPLEX_DIFF_TAC THEN CONV_TAC COMPLEX_RING],
@@ -21939,7 +21896,7 @@ def setupKYBS [HolBase] (D : CauchyDeps) (BKYG : KYG) (BKYV : KYV) (BKYAE : KYAE
   let { COMPLEX_NORM_CX, COMPLEX_NORM_II, .. } := D.mt.ra.ts.cn.cxc
   let { COMPLEX_FIELD, .. } := D.mt.ra.ts.cn.cxe
   let { COMPLEX_NORM_DIV, COMPLEX_NORM_MUL, .. } := D.mt.ra.ts.cn.cxf
-  let { ARITH_RULE, ASM_MESON_TAC, ASM_REAL_ARITH_TAC, MESON_TAC, NORM_ARITH, REAL_ARITH,
+  let { ARITH_RULE, ASM_MESON_TAC, ASM_REAL_ARITH_TAC, NORM_ARITH, REAL_ARITH,
         REAL_FIELD, SET_TAC, .. } := D.mt.ra.ts.cn.cx.cvx
   let { ARZELA_ASCOLI, .. } := D.mt.ra.ts.cn.ms.ig.qtopology
   let { ARITH, .. } := D.mt.ra.ts.cn.cx.cvx.core1
@@ -22001,7 +21958,7 @@ def setupKYBS [HolBase] (D : CauchyDeps) (BKYG : KYG) (BKYV : KYV) (BKYAE : KYAE
      [REPEAT STRIP_TAC THEN REWRITE_TAC [o_THM] THEN
       MP_TAC (← ISPECL [← q r"f:num->complex->complex", ← q r"(k:num->complex->bool) i",
                      ← q r"(B:num->real) i"] ARZELA_ASCOLI) THEN
-      ANTS_TAC THENL [ASM_SIMP_TAC [], MESON_TAC []] THEN
+      ANTS_TAC THENL [ASM_SIMP_TAC [], SMT_TAC []] THEN
       MAP_EVERY X_GEN_TAC [← q r"z:complex", ← q r"e:real"] THEN STRIP_TAC THEN
       FIRST_ASSUM (MP_TAC o GEN_REWRITE_RULE id [OPEN_CONTAINS_CBALL]) THEN
       DISCH_THEN (MP_TAC o SPEC (← q r"z:complex")) THEN
@@ -22111,7 +22068,7 @@ def setupKYBS [HolBase] (D : CauchyDeps) (BKYG : KYG) (BKYV : KYV) (BKYAE : KYAE
       DISCH_THEN (X_CHOOSE_TAC (← q r"M:num")) THEN
       EXISTS_TAC (← q r"MAX M N") THEN
       REWRITE_TAC [← ARITH_RULE (← q r"MAX m n <= x <=> m <= x /\ n <= x")] THEN
-      ASM_MESON_TAC [LE_TRANS],
+      ASM_SMT_TAC [LE_TRANS],
       ALL_TAC] THEN
     DISCH_THEN (MP_TAC o SPEC (← q r"I:num->num")) THEN
     REWRITE_TAC [I_O_ID, RIGHT_AND_EXISTS_THM] THEN
@@ -22153,7 +22110,7 @@ def setupKYBS [HolBase] (D : CauchyDeps) (BKYG : KYG) (BKYV : KYV) (BKYAE : KYAE
         SPEC (← q r"N:num")) THEN
       SUBGOAL_THEN
        (← q r"!w. w IN t ==> g w = (h:complex->complex) w")
-       (fun th => ASM_MESON_TAC [GE_REFL, SUBSET, th]) THEN
+       (fun th => ASM_SMT_TAC [GE_REFL, SUBSET, th]) THEN
       X_GEN_TAC (← q r"w:complex") THEN DISCH_TAC THEN
       MATCH_MP_TAC (← ISPEC (← q r"sequentially") LIM_UNIQUE) THEN
       EXISTS_TAC (← q r"\n:num. (f:num->complex->complex)(r n) w") THEN
@@ -22618,7 +22575,7 @@ def setupKYBU [HolBase] (D : CauchyDeps) (BKYC : KYC) (BKYG : KYG) (BKYL : KYL) 
         REWRITE_TAC [OPEN_BALL],
         REWRITE_TAC [ETA_AX],
         ASM_MESON_TAC [SUBSET]] THEN
-      ASM_MESON_TAC [HOLOMORPHIC_ON_SUBSET],
+      ASM_SMT_TAC [HOLOMORPHIC_ON_SUBSET],
       ALL_TAC] THEN
     REPEAT CONJ_TAC THENL
      [MATCH_MP_TAC ALWAYS_EVENTUALLY THEN
@@ -22789,7 +22746,7 @@ def setupKYBU [HolBase] (D : CauchyDeps) (BKYC : KYC) (BKYG : KYG) (BKYL : KYL) 
           MATCH_MP_TAC HAS_COMPLEX_DERIVATIVE_MUL_AT THEN CONJ_TAC THENL
            [COMPLEX_DIFF_TAC THEN CONV_TAC COMPLEX_RING,
             REWRITE_TAC [HAS_COMPLEX_DERIVATIVE_DIFFERENTIABLE] THEN
-            ASM_MESON_TAC [HOLOMORPHIC_ON_IMP_DIFFERENTIABLE_AT, OPEN_BALL]]],
+            ASM_SMT_TAC [HOLOMORPHIC_ON_IMP_DIFFERENTIABLE_AT, OPEN_BALL]]],
         GEN_REWRITE_TAC RAND_CONV [← GSYM COMPLEX_ADD_RID] THEN
         MATCH_MP_TAC PATH_INTEGRAL_UNIQUE THEN
         MATCH_MP_TAC HAS_PATH_INTEGRAL_ADD THEN CONJ_TAC THENL
@@ -22872,7 +22829,7 @@ def setupKYBU [HolBase] (D : CauchyDeps) (BKYC : KYC) (BKYG : KYG) (BKYL : KYL) 
        (fun th => tactic_of do pure (MAP_EVERY
           (fun (t : term) => tactic_of do pure (MP_TAC (← SPEC t th)))
           [← q r"z0:complex", ← q r"z1:complex", ← q r"z2:complex"]))) THEN
-      ASM_MESON_TAC [],
+      ASM_SMT_TAC [],
       REWRITE_TAC [IN_DELETE] THEN ASM_MESON_TAC [],
       REWRITE_TAC [IN_DELETE] THEN ASM_MESON_TAC []])
 
@@ -23078,7 +23035,7 @@ def setupKYBV [HolBase] (D : CauchyDeps) (BKYAW : KYAW) (BKYBE : KYBE) (BKYBQ : 
           STRIP_TAC THEN ASM_REWRITE_TAC [] THEN EXPAND_TAC "u" THEN
           ONCE_REWRITE_TAC [SUBSET] THEN REWRITE_TAC [IN_ELIM_THM] THEN
           X_GEN_TAC (← q r"v:complex") THEN DISCH_TAC THEN
-          CONJ_TAC THENL [ASM SET_TAC [], ALL_TAC] THEN
+          CONJ_TAC THENL [ASM_SMT_TAC [], ALL_TAC] THEN
           MAP_EVERY EXISTS_TAC [← q r"B:real", ← q r"n:complex->bool"] THEN
           ASM_REWRITE_TAC [],
           ALL_TAC] THEN
@@ -23098,7 +23055,7 @@ def setupKYBV [HolBase] (D : CauchyDeps) (BKYAW : KYAW) (BKYBE : KYBE) (BKYBQ : 
         ABBREV_TAC (← q r"g:num->complex->complex = \n z. inv(f n z)") THEN
         SUBGOAL_THEN (← q r"!n:num. (g n) holomorphic_on s") ASSUME_TAC THENL
          [GEN_TAC THEN EXPAND_TAC "g" THEN MATCH_MP_TAC HOLOMORPHIC_ON_INV THEN
-          REWRITE_TAC [ETA_AX] THEN ASM SET_TAC [],
+          REWRITE_TAC [ETA_AX] THEN ASM_SMT_TAC [],
           ALL_TAC] THEN
         SUBGOAL_THEN
          (← q r"!n:num z:complex. z IN s ==> ~(g n z = Cx(&0)) /\ ~(g n z = Cx(&1))")
@@ -23122,7 +23079,7 @@ def setupKYBV [HolBase] (D : CauchyDeps) (BKYAW : KYAW) (BKYBE : KYBE) (BKYBQ : 
           ASM_REWRITE_TAC [IN_ELIM_THM, IN_UNIV, REAL_LT_01] THEN
           X_GEN_TAC (← q r"n:num") THEN EXPAND_TAC "g" THEN
           REWRITE_TAC [COMPLEX_NORM_INV] THEN MATCH_MP_TAC REAL_INV_LE_1 THEN
-          ASM_MESON_TAC [← REAL_ARITH (← q r"&n + &1 < f ==> &1 <= f")],
+          ASM_SMT_TAC [← REAL_ARITH (← q r"&n + &1 < f ==> &1 <= f")],
           REWRITE_TAC [IMP_CONJ, RIGHT_FORALL_IMP_THM, FORALL_IN_GSPEC] THEN
           REWRITE_TAC [IN_UNIV] THEN STRIP_TAC] THEN
         UNDISCH_TAC (← q r"open(n:complex->bool)") THEN
@@ -23155,7 +23112,7 @@ def setupKYBV [HolBase] (D : CauchyDeps) (BKYAW : KYAW) (BKYBE : KYBE) (BKYBQ : 
           CONJ_TAC THENL [REAL_ARITH_TAC, ALL_TAC] THEN
           TRANS_TAC REAL_LE_TRANS (← q r"&((j:num->num) i) + &1") THEN
           ASM_SIMP_TAC [REAL_LT_IMP_LE, REAL_LE_RADD, REAL_OF_NUM_LE] THEN
-          ASM_MESON_TAC [MONOTONE_BIGGER],
+          ASM_SMT_TAC [MONOTONE_BIGGER],
           ALL_TAC] THEN
         MP_TAC (← ISPECL
          [← q r"(g:num->complex->complex) o (j:num->num)",
@@ -23163,10 +23120,10 @@ def setupKYBV [HolBase] (D : CauchyDeps) (BKYAW : KYAW) (BKYBE : KYBE) (BKYBQ : 
             HURWITZ_NO_ZEROS) THEN
         ASM_REWRITE_TAC [OPEN_BALL, CONNECTED_BALL] THEN
         ASM_REWRITE_TAC [NOT_IMP, o_THM] THEN REPEAT CONJ_TAC THENL
-         [ASM_MESON_TAC [HOLOMORPHIC_ON_SUBSET, SUBSET_TRANS],
+         [ASM_SMT_TAC [HOLOMORPHIC_ON_SUBSET, SUBSET_TRANS],
           ASM_MESON_TAC [],
           ALL_TAC,
-          ASM SET_TAC [],
+          ASM_SMT_TAC [],
           DISCH_THEN (MP_TAC o SPEC (← q r"v:complex")) THEN
           ASM_REWRITE_TAC [CENTRE_IN_BALL]] THEN
         DISCH_THEN (X_CHOOSE_THEN (← q r"c:complex") (fun th => tactic_of do pure (
@@ -23177,7 +23134,7 @@ def setupKYBV [HolBase] (D : CauchyDeps) (BKYAW : KYAW) (BKYBE : KYBE) (BKYBQ : 
         DISCH_THEN (MP_TAC o SPEC (← q r"e:real")) THEN ASM_REWRITE_TAC [] THEN
         DISCH_THEN (X_CHOOSE_THEN (← q r"y:complex") STRIP_ASSUME_TAC) THEN
         SUBGOAL_THEN (← q r"y IN ball(v:complex,e)") ASSUME_TAC THENL
-         [REWRITE_TAC [IN_BALL] THEN ASM_MESON_TAC [DIST_SYM], ALL_TAC] THEN
+         [REWRITE_TAC [IN_BALL] THEN ASM_SMT_TAC [DIST_SYM], ALL_TAC] THEN
         UNDISCH_TAC (← q r"(y:complex) IN u") THEN EXPAND_TAC "u" THEN
         REWRITE_TAC [IN_ELIM_THM] THEN
         DISCH_THEN (CONJUNCTS_THEN2 ASSUME_TAC
@@ -23199,7 +23156,7 @@ def setupKYBV [HolBase] (D : CauchyDeps) (BKYAW : KYAW) (BKYBE : KYBE) (BKYBQ : 
         X_GEN_TAC (← q r"k:complex->bool") THEN STRIP_TAC THEN
         SUBGOAL_THEN
          (← q r"!x:complex. x IN k ==> x IN u") MP_TAC
-        THENL [ASM SET_TAC [], ALL_TAC] THEN
+        THENL [ASM_SMT_TAC [], ALL_TAC] THEN
         EXPAND_TAC "u" THEN REWRITE_TAC [IN_ELIM_THM] THEN
         DISCH_THEN (MP_TAC o MATCH_MP (← MESON []
         (← q r"(!x. P x ==> Q x /\ ?y z. R x y z) ==> !x. ?y z. P x ==> R x y z"))) THEN
@@ -23209,7 +23166,7 @@ def setupKYBV [HolBase] (D : CauchyDeps) (BKYAW : KYAW) (BKYBE : KYBE) (BKYBQ : 
           MATCH_MP COMPACT_IMP_HEINE_BOREL) THEN
         DISCH_THEN (MP_TAC o SPEC (← q r"IMAGE (n:complex->complex->bool) k")) THEN
         ASM_SIMP_TAC [FORALL_IN_IMAGE, UNIONS_IMAGE] THEN
-        ANTS_TAC THENL [ASM SET_TAC [], ALL_TAC] THEN
+        ANTS_TAC THENL [ASM_SMT_TAC [], ALL_TAC] THEN
         ONCE_REWRITE_TAC [← TAUT (← q r"p /\ q /\ r <=> q /\ p /\ r")] THEN
         REWRITE_TAC [EXISTS_FINITE_SUBSET_IMAGE] THEN
         DISCH_THEN (X_CHOOSE_THEN (← q r"j:complex->bool") MP_TAC) THEN
@@ -23376,7 +23333,7 @@ def setupKYBV [HolBase] (D : CauchyDeps) (BKYAW : KYAW) (BKYBE : KYBE) (BKYBQ : 
          ASM_SIMP_TAC [REAL_OF_NUM_LT, LE_1, REAL_OF_NUM_ADD] THEN
          REWRITE_TAC [REAL_OF_NUM_MUL, REAL_OF_NUM_LE] THEN
          MATCH_MP_TAC (← ARITH_RULE (← q r"m <= n ==> m <= 2 * (n + 1)")) THEN
-         ASM_MESON_TAC [MONOTONE_BIGGER],
+         ASM_SMT_TAC [MONOTONE_BIGGER],
          ALL_TAC] THEN
        X_GEN_TAC (← q r"z:complex") THEN REWRITE_TAC [COMPLEX_IN_SPHERE_0] THEN
        DISCH_TAC THEN FIRST_X_ASSUM (MP_TAC o SPECL
@@ -23507,7 +23464,7 @@ def setupKYBV [HolBase] (D : CauchyDeps) (BKYAW : KYAW) (BKYBE : KYBE) (BKYBQ : 
         MATCH_MP_TAC MONO_EXISTS THEN X_GEN_TAC (← q r"g:complex->complex") THEN
         DISCH_THEN (X_CHOOSE_THEN (← q r"k:num->num") STRIP_ASSUME_TAC) THEN
         EXISTS_TAC (← q r"(r:num->num) o (k:num->num)") THEN
-        ASM_REWRITE_TAC [o_THM] THEN ASM_MESON_TAC [],
+        ASM_REWRITE_TAC [o_THM] THEN ASM_SMT_TAC [],
         MP_TAC (← ISPECL
          [← q r"\n:num. inv o (f:num->complex->complex) (r n)",
           ← q r"{inv o (f:num->complex->complex) (r n) | n IN (:num)}",
@@ -23534,7 +23491,7 @@ def setupKYBV [HolBase] (D : CauchyDeps) (BKYAW : KYAW) (BKYBE : KYBE) (BKYBQ : 
         MAP_EVERY X_GEN_TAC [← q r"g:complex->complex", ← q r"k:num->num"] THEN
         REWRITE_TAC [o_DEF] THEN STRIP_TAC THEN
         EXISTS_TAC (← q r"(r:num->num) o (k:num->num)") THEN ASM_REWRITE_TAC [o_THM] THEN
-        CONJ_TAC THENL [ASM_MESON_TAC [], ALL_TAC] THEN
+        CONJ_TAC THENL [ASM_SMT_TAC [], ALL_TAC] THEN
         ASM_CASES_TAC (← q r"!w:complex. w IN s ==> ~(g w = Cx(&0))") THENL
          [DISJ2_TAC THEN EXISTS_TAC (← q r"inv o (g:complex->complex)") THEN
           ASM_SIMP_TAC [HOLOMORPHIC_ON_INV, o_DEF] THEN CONJ_TAC THENL
@@ -23555,7 +23512,7 @@ def setupKYBV [HolBase] (D : CauchyDeps) (BKYAW : KYAW) (BKYBE : KYBE) (BKYBQ : 
              [ALL_TAC, ASM SET_TAC []] THEN
             MATCH_MP_TAC COMPACT_IMP_CLOSED THEN
             MATCH_MP_TAC COMPACT_CONTINUOUS_IMAGE THEN ASM_REWRITE_TAC [] THEN
-            ASM_MESON_TAC [HOLOMORPHIC_ON_IMP_CONTINUOUS_ON, CONTINUOUS_ON_SUBSET],
+            ASM_SMT_TAC [HOLOMORPHIC_ON_IMP_CONTINUOUS_ON, CONTINUOUS_ON_SUBSET],
             MP_TAC (← ISPECL
              [← q r"sequentially", ← q r"\x:complex. x IN k",
               ← q r"\x n:num. inv((f:num->complex->complex) (r (k n:num)) x)",
@@ -23572,9 +23529,9 @@ def setupKYBV [HolBase] (D : CauchyDeps) (BKYAW : KYAW) (BKYBE : KYBE) (BKYBQ : 
              HURWITZ_NO_ZEROS) THEN
             ASM_SIMP_TAC [COMPLEX_INV_EQ_0] THEN
             MATCH_MP_TAC (← TAUT (← q r"(r ==> s) /\ p ==> ~(p /\ ~r) ==> s")) THEN
-            CONJ_TAC THENL [ASM_MESON_TAC [], GEN_TAC] THEN
+            CONJ_TAC THENL [ASM_SMT_TAC [], GEN_TAC] THEN
             MATCH_MP_TAC HOLOMORPHIC_ON_INV THEN ASM_SIMP_TAC [ETA_AX],
-            CONJ_TAC THENL [ASM_MESON_TAC [COMPLEX_SUB_RZERO], ALL_TAC] THEN
+            CONJ_TAC THENL [ASM_SMT_TAC [COMPLEX_SUB_RZERO], ALL_TAC] THEN
             MAP_EVERY X_GEN_TAC [← q r"k:complex->bool", ← q r"e:real"] THEN STRIP_TAC THEN
             FIRST_X_ASSUM (MP_TAC o SPECL [← q r"k:complex->bool", ← q r"e:real"]) THEN
             ASM_REWRITE_TAC [] THEN MATCH_MP_TAC MONO_EXISTS THEN
@@ -23633,7 +23590,7 @@ def setupKYBV [HolBase] (D : CauchyDeps) (BKYAW : KYAW) (BKYBE : KYBE) (BKYBQ : 
             MAP_EVERY EXISTS_TAC [← q r"g:complex->complex", ← q r"ball(z:complex,r)"] THEN
             ASM_SIMP_TAC [OPEN_BALL, CENTRE_IN_BALL, IN_DELETE] THEN
             ASM_SIMP_TAC [← GSYM CONTINUOUS_AT] THEN
-            ASM_MESON_TAC [HOLOMORPHIC_ON_IMP_CONTINUOUS_ON, OPEN_BALL,
+            ASM_SMT_TAC [HOLOMORPHIC_ON_IMP_CONTINUOUS_ON, OPEN_BALL,
                           CONTINUOUS_ON_EQ_CONTINUOUS_AT, CENTRE_IN_BALL]],
           MP_TAC (← ISPECL [← q r"\z. inv((f:complex->complex) z - a)",
                          ← q r"z:complex", ← q r"ball(z:complex,r)"]
@@ -23658,7 +23615,7 @@ def setupKYBV [HolBase] (D : CauchyDeps) (BKYAW : KYAW) (BKYBE : KYBE) (BKYBQ : 
             DISCH_THEN (X_CHOOSE_THEN (← q r"g:complex->complex") STRIP_ASSUME_TAC)] THEN
           SUBGOAL_THEN (← q r"((g:complex->complex) --> g z) (at z)") ASSUME_TAC THENL
            [ASM_SIMP_TAC [← GSYM CONTINUOUS_AT] THEN
-            ASM_MESON_TAC [HOLOMORPHIC_ON_IMP_CONTINUOUS_ON, OPEN_BALL,
+            ASM_SMT_TAC [HOLOMORPHIC_ON_IMP_CONTINUOUS_ON, OPEN_BALL,
                           CONTINUOUS_ON_EQ_CONTINUOUS_AT, CENTRE_IN_BALL],
             ALL_TAC] THEN
           ASM_CASES_TAC (← q r"(g:complex->complex) z = Cx(&0)") THENL
@@ -23840,7 +23797,7 @@ def setupKYBW [HolBase] (D : CauchyDeps) (BKYBV : KYBV) : ExceptT String IO KYBW
     MP_TAC (← GENL [← q r"a:complex", ← q r"b:complex"]
      (← ISPECL [← q r"f:complex->complex", ← q r"n:complex->bool", ← q r"a:complex", ← q r"b:complex",
               ← q r"z:complex"] GREAT_PICARD)) THEN
-    ASM_REWRITE_TAC [IN_DELETE, SUBSET, IN_UNIV, IN_IMAGE] THEN MESON_TAC [])
+    ASM_REWRITE_TAC [IN_DELETE, SUBSET, IN_UNIV, IN_IMAGE] THEN SMT_TAC [])
 
   let GREAT_PICARD_INFINITE ← prove
    r"!f n z.
@@ -23880,10 +23837,10 @@ def setupKYBW [HolBase] (D : CauchyDeps) (BKYBV : KYBV) : ExceptT String IO KYBW
       MP_TAC (← ISPECL [← q r"f:complex->complex", ← q r"ball(z:complex,r)",
                      ← q r"a:complex", ← q r"b:complex", ← q r"z:complex"] GREAT_PICARD) THEN
       ASM_REWRITE_TAC [OPEN_BALL, CENTRE_IN_BALL] THEN
-      CONJ_TAC THENL [ALL_TAC, ASM SET_TAC []] THEN
+      CONJ_TAC THENL [ALL_TAC, ASM_SMT_TAC []] THEN
       FIRST_X_ASSUM (MATCH_MP_TAC o MATCH_MP (← REWRITE_RULE [IMP_CONJ]
         HOLOMORPHIC_ON_SUBSET)) THEN
-      ASM SET_TAC []])
+      ASM_SMT_TAC []])
 
   let CASORATI_WEIERSTRASS ← prove
    r"!f n z.
@@ -24149,7 +24106,7 @@ def setupKYBX [HolBase] (D : CauchyDeps) (BKYB : KYB) (BKYC : KYC) (BKYD : KYD) 
           MATCH_MP_TAC HULL_MINIMAL THEN REWRITE_TAC [CONVEX_CBALL] THEN
           REWRITE_TAC [INSERT_SUBSET, EMPTY_SUBSET] THEN
           ASM_SIMP_TAC [IN_CBALL, DIST_REFL] THEN
-          ASM_MESON_TAC [REAL_LT_IMP_LE, DIST_SYM],
+          ASM_SMT_TAC [REAL_LT_IMP_LE, DIST_SYM],
           ALL_TAC] THEN
         SUBGOAL_THEN
          (← q r"f path_integrable_on g1 /\ f path_integrable_on g2 /\
@@ -24221,7 +24178,7 @@ def setupKYBX [HolBase] (D : CauchyDeps) (BKYB : KYB) (BKYC : KYC) (BKYD : KYD) 
         ASM_SIMP_TAC [← REAL_ARITH (← q r"&0 < e ==> &0 <= e / &2")] THEN
         X_GEN_TAC (← q r"w:complex") THEN STRIP_TAC THEN
         MATCH_MP_TAC REAL_LT_IMP_LE THEN FIRST_X_ASSUM MATCH_MP_TAC THEN
-        ASM_MESON_TAC [REAL_LET_TRANS, SEGMENT_BOUND]],
+        ASM_SMT_TAC [REAL_LET_TRANS, SEGMENT_BOUND]],
 
       STRIP_TAC THEN ASM_REWRITE_TAC [] THEN X_GEN_TAC (← q r"f:complex->complex") THEN
       ASM_CASES_TAC (← q r"s:complex->bool = {}") THENL
@@ -24298,7 +24255,7 @@ def setupKYBX [HolBase] (D : CauchyDeps) (BKYB : KYB) (BKYC : KYC) (BKYD : KYD) 
         ASM_CASES_TAC (← q r"s:complex->bool = {}") THEN ASM_REWRITE_TAC [] THEN
         ASM_CASES_TAC (← q r"s = (:complex)") THEN ASM_REWRITE_TAC [] THEN
         SUBGOAL_THEN (← q r"?a b:complex. a IN s /\ ~(b IN s)") STRIP_ASSUME_TAC THENL
-         [ASM SET_TAC [], ALL_TAC] THEN
+         [ASM_SMT_TAC [], ALL_TAC] THEN
         SUBGOAL_THEN
          (← q r"?f. f holomorphic_on s /\
               f(a) = Cx(&0) /\
@@ -24320,7 +24277,7 @@ def setupKYBX [HolBase] (D : CauchyDeps) (BKYB : KYB) (BKYC : KYC) (BKYD : KYD) 
           DISCH_THEN (X_CHOOSE_THEN (← q r"d:real") STRIP_ASSUME_TAC) THEN ANTS_TAC THENL
            [SUBGOAL_THEN (← q r"a IN ball(a,d) /\ (a + Cx(d / &2)) IN ball(a,d) /\
                           ~(a + Cx(d / &2) = a)")
-            MP_TAC THENL [ALL_TAC, ASM_MESON_TAC []] THEN
+            MP_TAC THENL [ALL_TAC, ASM_SMT_TAC []] THEN
             ASM_REWRITE_TAC [CENTRE_IN_BALL,
                             COMPLEX_EQ_ADD_LCANCEL_0, CX_INJ] THEN
             REWRITE_TAC [IN_BALL, ← NORM_ARITH (← q r"dist(a,a + d) = norm d")] THEN
@@ -24341,12 +24298,12 @@ def setupKYBX [HolBase] (D : CauchyDeps) (BKYB : KYB) (BKYC : KYC) (BKYD : KYD) 
             REWRITE_TAC [IN_IMAGE, NOT_EXISTS_THM] THEN X_GEN_TAC (← q r"w:complex") THEN
             ASM_CASES_TAC (← q r"w:complex = z") THENL
              [ASM_REWRITE_TAC [← ExceptT.mk (COMPLEX_RING (← q r"--z = z <=> z = Cx(&0)"))] THEN
-              ASM_MESON_TAC [← ExceptT.mk (COMPLEX_RING (← q r"Cx(&0) pow 2 + b = b"))],
-              ASM_MESON_TAC [← ExceptT.mk (COMPLEX_RING (← q r"(--z:complex) pow 2 = z pow 2"))]],
+              ASM_SMT_TAC [← ExceptT.mk (COMPLEX_RING (← q r"Cx(&0) pow 2 + b = b"))],
+              ASM_SMT_TAC [← ExceptT.mk (COMPLEX_RING (← q r"(--z:complex) pow 2 = z pow 2"))]],
             REWRITE_TAC [IN_BALL, ← NORM_ARITH (← q r"dist(--a,b) = norm(b + a)")] THEN
             ASM_CASES_TAC (← q r"!z:complex. z IN s ==> ~(g z + g a = Cx(&0))") THENL
              [REWRITE_TAC [REAL_NOT_LT] THEN DISCH_TAC,
-              ASM_MESON_TAC [COMPLEX_NORM_0]] THEN
+              ASM_SMT_TAC [COMPLEX_NORM_0]] THEN
             EXISTS_TAC (← q r"\z:complex.
               Cx(r / &3) / (g z + g a) - Cx(r / &3) / (g a + g a)") THEN
             REWRITE_TAC [COMPLEX_SUB_REFL] THEN CONJ_TAC THENL
@@ -24359,7 +24316,7 @@ def setupKYBX [HolBase] (D : CauchyDeps) (BKYB : KYB) (BKYC : KYC) (BKYD : KYD) 
                ← ExceptT.mk (COMPLEX_FIELD
                (← q r"~(a = Cx(&0)) /\ ~(x + k = Cx(&0)) /\ ~(y + k = Cx(&0))
                 ==> (a / (x + k) - c = a / (y + k) - c <=> x = y)"))] THEN
-              CONJ_TAC THENL [REWRITE_TAC [dist], ASM_MESON_TAC []] THEN
+              CONJ_TAC THENL [REWRITE_TAC [dist], ASM_SMT_TAC []] THEN
               REWRITE_TAC [FORALL_IN_IMAGE, COMPLEX_SUB_LZERO, NORM_NEG] THEN
               X_GEN_TAC (← q r"z:complex") THEN DISCH_TAC THEN
               MATCH_MP_TAC (← NORM_ARITH
@@ -24377,7 +24334,7 @@ def setupKYBX [HolBase] (D : CauchyDeps) (BKYB : KYB) (BKYC : KYC) (BKYD : KYD) 
           DISCH_THEN (X_CHOOSE_THEN (← q r"h:complex->complex") STRIP_ASSUME_TAC) THEN
           MP_TAC (← ISPECL [← q r"h:complex->complex", ← q r"s:complex->bool"]
               HOLOMORPHIC_ON_INVERSE) THEN
-          ANTS_TAC THENL [ASM_MESON_TAC [], ALL_TAC] THEN
+          ANTS_TAC THENL [ASM_SMT_TAC [], ALL_TAC] THEN
           DISCH_THEN (CONJUNCTS_THEN2 ASSUME_TAC
            (X_CHOOSE_THEN (← q r"k:complex->complex") STRIP_ASSUME_TAC)) THEN
           FIRST_X_ASSUM (MP_TAC o SPEC (← q r"IMAGE (h:complex->complex) s")) THEN
@@ -24564,7 +24521,7 @@ def setupKYBX [HolBase] (D : CauchyDeps) (BKYB : KYB) (BKYC : KYC) (BKYD : KYD) 
             DISCH_THEN (MP_TAC o ISPEC (← q r"\z:complex. Cx(norm z)") o MATCH_MP
              (← REWRITE_RULE [IMP_CONJ_ALT] LIM_CONTINUOUS_FUNCTION)) THEN
             REWRITE_TAC [CONTINUOUS_AT_CX_NORM] THEN DISCH_TAC THEN DISCH_TAC THEN
-            CONJ_TAC THENL [ASM_MESON_TAC [complex_differentiable], ALL_TAC] THEN
+            CONJ_TAC THENL [ASM_SMT_TAC [complex_differentiable], ALL_TAC] THEN
             GEN_REWRITE_TAC id [← GSYM CX_INJ] THEN
             FIRST_ASSUM (SUBST1_TAC o
               MATCH_MP HAS_COMPLEX_DERIVATIVE_DERIVATIVE) THEN
@@ -24584,7 +24541,7 @@ def setupKYBX [HolBase] (D : CauchyDeps) (BKYB : KYB) (BKYC : KYC) (BKYD : KYD) 
             MATCH_MP_TAC HAS_COMPLEX_DERIVATIVE_TRANSFORM_WITHIN_OPEN THEN
             MAP_EVERY EXISTS_TAC
              [← q r"(\z. c):complex->complex", ← q r"s:complex->bool"] THEN
-            ASM_REWRITE_TAC [HAS_COMPLEX_DERIVATIVE_CONST] THEN ASM_MESON_TAC [],
+            ASM_REWRITE_TAC [HAS_COMPLEX_DERIVATIVE_CONST] THEN ASM_SMT_TAC [],
             DISCH_THEN (MP_TAC o AP_TERM (← q r"norm:complex->real")) THEN
             ASM_REWRITE_TAC [COMPLEX_NORM_CX, REAL_ABS_NUM] THEN
             DISCH_THEN SUBST_ALL_TAC THEN
@@ -24638,7 +24595,7 @@ def setupKYBX [HolBase] (D : CauchyDeps) (BKYB : KYB) (BKYC : KYC) (BKYD : KYD) 
             HOLOMORPHIC_ON_INVERSE) THEN
       ANTS_TAC THENL
        [UNDISCH_TAC (← q r"(f:complex->complex) IN ff") THEN EXPAND_TAC "ff" THEN
-        REWRITE_TAC [IN_ELIM_THM] THEN ASM_MESON_TAC [],
+        REWRITE_TAC [IN_ELIM_THM] THEN ASM_SMT_TAC [],
         DISCH_THEN (MP_TAC o CONJUNCT2)] THEN
       MATCH_MP_TAC MONO_EXISTS THEN X_GEN_TAC (← q r"g:complex->complex") THEN
       ASM_CASES_TAC (← q r"IMAGE (f:complex->complex) s = ball(Cx(&0),&1)") THENL
@@ -24648,7 +24605,7 @@ def setupKYBX [HolBase] (D : CauchyDeps) (BKYB : KYB) (BKYC : KYC) (BKYD : KYD) 
       MATCH_MP_TAC (← TAUT (← q r"p ==> ~p ==> q")) THEN
       MATCH_MP_TAC SUBSET_ANTISYM THEN CONJ_TAC THENL
        [UNDISCH_TAC (← q r"(f:complex->complex) IN ff") THEN EXPAND_TAC "ff" THEN
-        REWRITE_TAC [IN_ELIM_THM] THEN ASM_MESON_TAC [],
+        REWRITE_TAC [IN_ELIM_THM] THEN ASM_SMT_TAC [],
         ALL_TAC] THEN
       REWRITE_TAC [SUBSET, COMPLEX_IN_BALL_0] THEN
       X_GEN_TAC (← q r"a:complex") THEN DISCH_TAC THEN
@@ -24684,19 +24641,19 @@ def setupKYBX [HolBase] (D : CauchyDeps) (BKYB : KYB) (BKYC : KYC) (BKYD : KYD) 
             FIRST_X_ASSUM (MATCH_MP_TAC o MATCH_MP
              (← REWRITE_RULE [IMP_CONJ] HOLOMORPHIC_ON_SUBSET)) THEN
             UNDISCH_TAC (← q r"(f:complex->complex) IN ff") THEN EXPAND_TAC "ff" THEN
-            REWRITE_TAC [IN_ELIM_THM] THEN ASM_MESON_TAC [],
+            REWRITE_TAC [IN_ELIM_THM] THEN ASM_SMT_TAC [],
             UNDISCH_TAC (← q r"(f:complex->complex) IN ff") THEN EXPAND_TAC "ff" THEN
             REWRITE_TAC [IN_ELIM_THM, SUBSET, FORALL_IN_IMAGE] THEN
             RULE_ASSUM_TAC (REWRITE_RULE [SUBSET, COMPLEX_IN_BALL_0]) THEN
             REWRITE_TAC [COMPLEX_IN_BALL_0] THEN STRIP_TAC THEN
             GEN_TAC THEN DISCH_TAC THEN
             DISCH_THEN (MP_TAC o AP_TERM (← q r"t':complex->complex")) THEN
-            ASM_SIMP_TAC [] THEN ASM_MESON_TAC [],
+            ASM_SIMP_TAC [] THEN ASM_SMT_TAC [],
             UNDISCH_TAC (← q r"(f:complex->complex) IN ff") THEN EXPAND_TAC "ff" THEN
             REWRITE_TAC [IN_ELIM_THM] THEN
             REWRITE_TAC [SUBSET, FORALL_IN_IMAGE, COMPLEX_IN_BALL_0] THEN
             REPEAT (DISCH_THEN (CONJUNCTS_THEN2 ASSUME_TAC MP_TAC)) THEN
-            REPEAT (MATCH_MP_TAC MONO_FORALL THEN GEN_TAC) THEN ASM_MESON_TAC []],
+            REPEAT (MATCH_MP_TAC MONO_FORALL THEN GEN_TAC) THEN ASM_SMT_TAC []],
           DISCH_THEN (X_CHOOSE_THEN (← q r"q:complex->complex") STRIP_ASSUME_TAC) THEN
           EXISTS_TAC (← q r"(q:complex->complex) o (g:complex->complex) o
                       (t':complex->complex)") THEN
@@ -24707,15 +24664,15 @@ def setupKYBX [HolBase] (D : CauchyDeps) (BKYB : KYB) (BKYC : KYC) (BKYD : KYD) 
             FIRST_X_ASSUM (MATCH_MP_TAC o MATCH_MP
              (← REWRITE_RULE [IMP_CONJ] HOLOMORPHIC_ON_SUBSET)) THEN
             REWRITE_TAC [SUBSET, FORALL_IN_IMAGE, COMPLEX_IN_BALL_0, o_THM] THENL
-             [ASM_MESON_TAC [], ASM SET_TAC [], ASM_MESON_TAC []],
+             [ASM_SMT_TAC [], ASM SET_TAC [], ASM_SMT_TAC []],
             X_GEN_TAC (← q r"z:complex") THEN DISCH_TAC THEN
             MATCH_MP_TAC EQ_TRANS THEN
             EXISTS_TAC (← q r"(q:complex->complex) z pow 2") THEN
-            CONJ_TAC THENL [ALL_TAC, ASM_MESON_TAC []] THEN
+            CONJ_TAC THENL [ALL_TAC, ASM_SMT_TAC []] THEN
             AP_THM_TAC THEN AP_TERM_TAC THEN AP_TERM_TAC THEN
             UNDISCH_TAC (← q r"(f:complex->complex) IN ff") THEN EXPAND_TAC "ff" THEN
             REWRITE_TAC [IN_ELIM_THM, SUBSET, FORALL_IN_IMAGE] THEN
-            REWRITE_TAC [COMPLEX_IN_BALL_0] THEN ASM_MESON_TAC []]],
+            REWRITE_TAC [COMPLEX_IN_BALL_0] THEN ASM_SMT_TAC []]],
         ALL_TAC] THEN
       SUBGOAL_THEN
        (← q r"!z. z IN s
@@ -24761,7 +24718,7 @@ def setupKYBX [HolBase] (D : CauchyDeps) (BKYB : KYB) (BKYC : KYC) (BKYD : KYD) 
         DISCH_THEN (MP_TAC o AP_TERM (← q r"\z:complex. z pow 2")) THEN
         ASM_SIMP_TAC [] THEN
         DISCH_THEN (MP_TAC o AP_TERM (← q r"t':complex->complex")) THEN
-        ASM_SIMP_TAC [] THEN ASM_MESON_TAC [],
+        ASM_SIMP_TAC [] THEN ASM_SMT_TAC [],
         STRIP_TAC] THEN
       MP_TAC (← ISPEC
        (← q r"(t':complex->complex) o (\z. z pow 2) o (r':complex->complex)")
@@ -24952,12 +24909,7 @@ def setupKYBY [HolBase] (D : CauchyDeps) (BKYS : KYS) (BKYBX : KYBX) : ExceptT S
 
   let CONTRACTIBLE_EQ_SIMPLY_CONNECTED_2D ← prove
    r"!s:real^2->bool. open s ==> (contractible s <=> simply_connected s)"
-   (REPEAT STRIP_TAC THEN EQ_TAC THEN
-    REWRITE_TAC [CONTRACTIBLE_IMP_SIMPLY_CONNECTED] THEN
-    ASM_SIMP_TAC [SIMPLY_CONNECTED_EQ_HOMEOMORPHIC_TO_DISC] THEN
-    STRIP_TAC THEN ASM_REWRITE_TAC [CONTRACTIBLE_EMPTY] THEN
-    ASM_MESON_TAC [HOMEOMORPHIC_CONTRACTIBLE_EQ, CONVEX_IMP_CONTRACTIBLE,
-                  CONVEX_BALL])
+   (REPEAT STRIP_TAC THEN EQ_TAC THEN REWRITE_TAC [CONTRACTIBLE_IMP_SIMPLY_CONNECTED] THEN ASM_SIMP_TAC [SIMPLY_CONNECTED_EQ_HOMEOMORPHIC_TO_DISC] THEN STRIP_TAC THEN ASM_REWRITE_TAC [CONTRACTIBLE_EMPTY] THEN ASM_MESON_TAC [HOMEOMORPHIC_CONTRACTIBLE_EQ, CONVEX_IMP_CONTRACTIBLE, CONVEX_BALL])
 
   let [SIMPLY_CONNECTED_EQ_FRONTIER_PROPERTIES,
        SIMPLY_CONNECTED_EQ_UNBOUNDED_COMPLEMENT_COMPONENTS,
@@ -25842,7 +25794,7 @@ def setupKYCA [HolBase] (D : CauchyDeps) (BKYN : KYN) (BKYP : KYP) (BKYY : KYY) 
            (← q r"x = y /\ ~(z = vec 0) ==> norm(x - y) < norm z")) THEN
           REWRITE_TAC [COMPLEX_VEC_0, CEXP_NZ] THEN
           FIRST_X_ASSUM MATCH_MP_TAC THEN
-          ASM_MESON_TAC [SUBSET, path_image, IN_IMAGE]],
+          ASM_SMT_TAC [SUBSET, path_image, IN_IMAGE]],
         MATCH_MP_TAC WINDING_NUMBER_COMPOSE_CEXP THEN
         ASM_REWRITE_TAC [PATHSTART_COMPOSE, PATHFINISH_COMPOSE] THEN
         MATCH_MP_TAC PATH_CONTINUOUS_IMAGE THEN
@@ -25909,7 +25861,7 @@ def setupKYCA [HolBase] (D : CauchyDeps) (BKYN : KYN) (BKYP : KYP) (BKYY : KYY) 
           ASM_REWRITE_TAC [PATHSTART_COMPOSE, PATHFINISH_COMPOSE] THEN
           REWRITE_TAC [COMPLEX_SUB_RZERO] THEN DISCH_THEN SUBST1_TAC THEN
           AP_TERM_TAC THEN CONV_TAC SYM_CONV THEN MATCH_MP_TAC CEXP_CLOG THEN
-          ASM SET_TAC []]] THEN
+          ASM_SMT_TAC []]] THEN
       MATCH_MP_TAC CONTINUOUS_ON_COMPONENTS_OPEN THEN
       ASM_REWRITE_TAC [] THEN X_GEN_TAC (← q r"c:complex->bool") THEN DISCH_TAC THEN
       ABBREV_TAC (← q r"z0:complex = (@) c") THEN
@@ -25925,20 +25877,20 @@ def setupKYCA [HolBase] (D : CauchyDeps) (BKYN : KYN) (BKYP : KYP) (BKYY : KYY) 
         SUBGOAL_THEN (← q r"connected_component s (z:complex) = c")
          (fun th => REWRITE_TAC [th]) THEN
         FIRST_X_ASSUM (MP_TAC o GEN_REWRITE_RULE id [IN_COMPONENTS]) THEN
-        ASM_MESON_TAC [CONNECTED_COMPONENT_EQ],
+        ASM_SMT_TAC [CONNECTED_COMPONENT_EQ],
         ALL_TAC] THEN
       SUBGOAL_THEN (← q r"(z0:complex) IN c") ASSUME_TAC THENL
        [EXPAND_TAC "z0" THEN REWRITE_TAC [IN] THEN MATCH_MP_TAC SELECT_AX THEN
         FIRST_ASSUM (MP_TAC o MATCH_MP IN_COMPONENTS_NONEMPTY) THEN SET_TAC [],
         ALL_TAC] THEN
       SUBGOAL_THEN (← q r"(c:complex->bool) SUBSET s") ASSUME_TAC THENL
-       [ASM_MESON_TAC [IN_COMPONENTS_SUBSET], ALL_TAC] THEN
+       [ASM_SMT_TAC [IN_COMPONENTS_SUBSET], ALL_TAC] THEN
       SUBGOAL_THEN (← q r"connected(c:complex->bool)") ASSUME_TAC THENL
-       [ASM_MESON_TAC [IN_COMPONENTS_CONNECTED], ALL_TAC] THEN
+       [ASM_SMT_TAC [IN_COMPONENTS_CONNECTED], ALL_TAC] THEN
       SUBGOAL_THEN (← q r"open(c:complex->bool)") ASSUME_TAC THENL
-       [ASM_MESON_TAC [OPEN_COMPONENTS], ALL_TAC] THEN
+       [ASM_SMT_TAC [OPEN_COMPONENTS], ALL_TAC] THEN
       SUBGOAL_THEN (← q r"path_connected(c:complex->bool)") ASSUME_TAC THENL
-       [ASM_MESON_TAC [CONNECTED_OPEN_PATH_CONNECTED], ALL_TAC] THEN
+       [ASM_SMT_TAC [CONNECTED_OPEN_PATH_CONNECTED], ALL_TAC] THEN
       SUBGOAL_THEN
        (← q r"!x. x IN c
             ==> ?p. path (p:real^1->complex) /\ path_image p SUBSET c /\
@@ -25966,7 +25918,7 @@ def setupKYCA [HolBase] (D : CauchyDeps) (BKYN : KYN) (BKYP : KYP) (BKYY : KYY) 
       SIMP_TAC [OPEN_BALL, CONVEX_BALL, CONVEX_IMP_SIMPLY_CONNECTED] THEN
       DISCH_THEN (MP_TAC o SPEC (← q r"f:complex->complex") o CONJUNCT2) THEN
       ANTS_TAC THENL
-       [ASM_MESON_TAC [CONTINUOUS_ON_SUBSET, SUBSET],
+       [ASM_SMT_TAC [CONTINUOUS_ON_SUBSET, SUBSET],
         DISCH_THEN (X_CHOOSE_THEN (← q r"l:complex->complex") STRIP_ASSUME_TAC)] THEN
       REWRITE_TAC [CONTINUOUS_AT] THEN ONCE_REWRITE_TAC [LIM_NULL] THEN
       MATCH_MP_TAC LIM_TRANSFORM_AT THEN
@@ -25979,7 +25931,7 @@ def setupKYCA [HolBase] (D : CauchyDeps) (BKYN : KYN) (BKYP : KYP) (BKYY : KYY) 
                     MP_TAC (← SPEC (← q r"z:complex") th))) THEN
         ASM_REWRITE_TAC [LEFT_IMP_EXISTS_THM] THEN
         X_GEN_TAC (← q r"p:real^1->complex") THEN STRIP_TAC THEN
-        ANTS_TAC THENL [ASM_MESON_TAC [SUBSET, IN_BALL, DIST_SYM], ALL_TAC] THEN
+        ANTS_TAC THENL [ASM_SMT_TAC [SUBSET, IN_BALL, DIST_SYM], ALL_TAC] THEN
         DISCH_THEN (X_CHOOSE_THEN (← q r"q:real^1->complex") STRIP_ASSUME_TAC) THEN
         ASM_REWRITE_TAC [] THEN MATCH_MP_TAC (← ExceptT.mk (COMPLEX_RING
          (← q r"(z + x) - y = Cx(&0)
@@ -26052,7 +26004,7 @@ def setupKYCA [HolBase] (D : CauchyDeps) (BKYN : KYN) (BKYP : KYP) (BKYY : KYY) 
           REWRITE_TAC [← VECTOR_ARITH (← q r"x - y = vec 0 <=> y = x")] THEN
           REPLICATE_TAC 3 AP_TERM_TAC THEN MATCH_MP_TAC lemma THEN
           EXISTS_TAC (← q r"ball(z:complex,e)") THEN ASM_REWRITE_TAC [PATH_LINEPATH] THEN
-          CONJ_TAC THENL [ASM_MESON_TAC [CONTINUOUS_ON_SUBSET, SUBSET], ALL_TAC] THEN
+          CONJ_TAC THENL [ASM_SMT_TAC [CONTINUOUS_ON_SUBSET, SUBSET], ALL_TAC] THEN
           REWRITE_TAC [PATH_IMAGE_LINEPATH, SEGMENT_CONVEX_HULL] THEN
           MATCH_MP_TAC HULL_MINIMAL THEN REWRITE_TAC [CONVEX_BALL] THEN
           ASM_REWRITE_TAC [INSERT_SUBSET, CENTRE_IN_BALL, EMPTY_SUBSET] THEN
@@ -26062,7 +26014,7 @@ def setupKYCA [HolBase] (D : CauchyDeps) (BKYN : KYN) (BKYP : KYP) (BKYY : KYY) 
           REWRITE_TAC [PATHSTART_COMPOSE, PATHSTART_LINEPATH,
                       PATHFINISH_COMPOSE, PATHFINISH_LINEPATH] THEN
           REWRITE_TAC [← GSYM COMPLEX_VEC_0, ← GSYM LIM_NULL, ← GSYM CONTINUOUS_AT] THEN
-          ASM_MESON_TAC [CONTINUOUS_ON_EQ_CONTINUOUS_AT, OPEN_BALL,
+          ASM_SMT_TAC [CONTINUOUS_ON_EQ_CONTINUOUS_AT, OPEN_BALL,
                         CENTRE_IN_BALL]]]))
 
   let WINDING_NUMBER_AS_CONTINUOUS_LOGARITHM ← prove
@@ -26083,7 +26035,7 @@ def setupKYCA [HolBase] (D : CauchyDeps) (BKYN : KYN) (BKYP : KYP) (BKYY : KYY) 
       REWRITE_TAC [CONTINUOUS_ON_EQ_CONTINUOUS_WITHIN] THEN
       X_GEN_TAC (← q r"t:real^1") THEN DISCH_TAC THEN
       SUBGOAL_THEN (← q r"~((p:real^1->complex) t = z)") ASSUME_TAC THENL
-       [ASM_MESON_TAC [path_image, IN_IMAGE], ALL_TAC] THEN
+       [ASM_SMT_TAC [path_image, IN_IMAGE], ALL_TAC] THEN
       MP_TAC (← SPEC (← q r"ball((p:real^1->complex) t,norm(p t - z))")
         SIMPLY_CONNECTED_EQ_CONTINUOUS_LOG) THEN
       SIMP_TAC [OPEN_BALL, CONVEX_BALL, CONVEX_IMP_SIMPLY_CONNECTED] THEN
@@ -26151,7 +26103,7 @@ def setupKYCA [HolBase] (D : CauchyDeps) (BKYN : KYN) (BKYP : KYP) (BKYY : KYY) 
         REWRITE_TAC [← GSYM CONTINUOUS_WITHIN] THEN
         GEN_REWRITE_TAC LAND_CONV [← GSYM o_DEF] THEN
         MATCH_MP_TAC CONTINUOUS_WITHIN_COMPOSE THEN CONJ_TAC THENL
-         [ASM_MESON_TAC [CONTINUOUS_ON_EQ_CONTINUOUS_WITHIN, path],
+         [ASM_SMT_TAC [CONTINUOUS_ON_EQ_CONTINUOUS_WITHIN, path],
           MATCH_MP_TAC CONTINUOUS_AT_WITHIN THEN
           UNDISCH_TAC (← q r"(l:complex->complex) continuous_on
                        ball(p(t:real^1),norm(p t - z))") THEN
@@ -26377,7 +26329,7 @@ def setupKYCB [HolBase] (D : CauchyDeps) (BKYC : KYC) (BKYCA : KYCA) : ExceptT S
         ALL_TAC] THEN
       SUBGOAL_THEN (← q r"(ef:real^1->complex) continuous_on interval[vec 0, vec 1]")
         ASSUME_TAC THENL
-       [ASM_MESON_TAC [ABSOLUTELY_CONTINUOUS_ON_IMP_CONTINUOUS,
+       [ASM_SMT_TAC [ABSOLUTELY_CONTINUOUS_ON_IMP_CONTINUOUS,
                        IS_INTERVAL_INTERVAL], ALL_TAC] THEN
       SUBGOAL_THEN
         (← q r"?B. !t. t IN interval[vec 0:real^1, vec 1]
@@ -26446,7 +26398,7 @@ def setupKYCB [HolBase] (D : CauchyDeps) (BKYC : KYC) (BKYCA : KYCA) : ExceptT S
        [GEN_TAC THEN DISCH_TAC THEN
         REWRITE_TAC [COMPLEX_SUB_0] THEN DISCH_TAC THEN
         UNDISCH_TAC (← q r"~(z IN path_image(g:real^1->complex))") THEN
-        REWRITE_TAC [path_image, IN_IMAGE] THEN ASM_MESON_TAC [],
+        REWRITE_TAC [path_image, IN_IMAGE] THEN ASM_SMT_TAC [],
         ALL_TAC] THEN
       SUBGOAL_THEN
         (← q r"!t. t IN interval[vec 0:real^1, vec 1] DIFF (s1 UNION k1)
@@ -26532,7 +26484,7 @@ def setupKYCB [HolBase] (D : CauchyDeps) (BKYC : KYC) (BKYCA : KYCA) : ExceptT S
         ASSUME_TAC THENL
        [X_GEN_TAC (← q r"t':real^1") THEN DISCH_TAC THEN
         SUBGOAL_THEN (← q r"(g:real^1->complex) t' = z + cexp((q:real^1->complex) t')")
-          MP_TAC THENL [ASM_MESON_TAC [], SIMPLE_COMPLEX_ARITH_TAC],
+          MP_TAC THENL [ASM_SMT_TAC [], SIMPLE_COMPLEX_ARITH_TAC],
         ALL_TAC] THEN
       SUBGOAL_THEN
         (← q r"!t. t IN interval[vec 0:real^1, vec 1]
@@ -26548,15 +26500,15 @@ def setupKYCB [HolBase] (D : CauchyDeps) (BKYC : KYC) (BKYCA : KYCA) : ExceptT S
           SIMPLE_COMPLEX_ARITH_TAC, ALL_TAC] THEN
         SUBGOAL_THEN
           (← q r"(g:real^1->complex) t' - z = cexp((q:real^1->complex) t')")
-          (SUBST1_TAC o SYM) THENL [ASM_MESON_TAC [], ALL_TAC] THEN
+          (SUBST1_TAC o SYM) THENL [ASM_SMT_TAC [], ALL_TAC] THEN
         SUBGOAL_THEN
           (← q r"cexp(--(ef:real^1->complex) t') * ((g:real^1->complex) t' - z) =
            cexp(--ef(vec 0)) * (g(vec 0) - z)")
-          SUBST1_TAC THENL [ASM_MESON_TAC [], ALL_TAC] THEN
+          SUBST1_TAC THENL [ASM_SMT_TAC [], ALL_TAC] THEN
         SUBGOAL_THEN
           (← q r"(g:real^1->complex)(vec 0) - z = cexp((q:real^1->complex)(vec 0))")
           SUBST1_TAC THENL
-         [ASM_MESON_TAC [ENDS_IN_UNIT_INTERVAL], ALL_TAC] THEN
+         [ASM_SMT_TAC [ENDS_IN_UNIT_INTERVAL], ALL_TAC] THEN
         SUBGOAL_THEN (← q r"--((ef:real^1->complex)(vec 0)) = Cx(&0)") SUBST1_TAC THENL
          [ASM_REWRITE_TAC [] THEN SIMPLE_COMPLEX_ARITH_TAC, ALL_TAC] THEN
         REWRITE_TAC [CEXP_0, COMPLEX_MUL_LID],
@@ -26618,15 +26570,15 @@ def setupKYCB [HolBase] (D : CauchyDeps) (BKYC : KYC) (BKYCA : KYCA) : ExceptT S
         SUBGOAL_THEN
           (← q r"(q:real^1->complex) t' - (ef:real^1->complex) t' = a:complex")
           ASSUME_TAC THENL
-         [ASM_MESON_TAC [], ALL_TAC] THEN
+         [ASM_SMT_TAC [], ALL_TAC] THEN
         SUBGOAL_THEN (← q r"a:complex = (q:real^1->complex)(vec 0)") ASSUME_TAC THENL
          [SUBGOAL_THEN
             (← q r"(q:real^1->complex)(vec 0) - (ef:real^1->complex)(vec 0) = a")
             MP_TAC THENL
-           [ASM_MESON_TAC [ENDS_IN_UNIT_INTERVAL], ALL_TAC] THEN
+           [ASM_SMT_TAC [ENDS_IN_UNIT_INTERVAL], ALL_TAC] THEN
           ASM_REWRITE_TAC [] THEN SIMPLE_COMPLEX_ARITH_TAC,
           ALL_TAC] THEN
-        ASM_MESON_TAC [],
+        ASM_SMT_TAC [],
         ALL_TAC] THEN
       SUBGOAL_THEN
         (← q r"(ef:real^1->complex)(vec 1) =
@@ -26635,7 +26587,7 @@ def setupKYCB [HolBase] (D : CauchyDeps) (BKYC : KYC) (BKYCA : KYCA) : ExceptT S
        [SUBGOAL_THEN
           (← q r"(q:real^1->complex)(vec 1) - (ef:real^1->complex)(vec 1) = q(vec 0)")
           MP_TAC THENL
-         [ASM_MESON_TAC [ENDS_IN_UNIT_INTERVAL], ALL_TAC] THEN
+         [ASM_SMT_TAC [ENDS_IN_UNIT_INTERVAL], ALL_TAC] THEN
         SUBGOAL_THEN
           (← q r"(q:real^1->complex)(vec 1) - q(vec 0) =
            Cx(&2) * Cx(pi) * ii * winding_number(g:real^1->complex,z)")
@@ -26773,7 +26725,7 @@ def setupKYCC [HolBase] (D : CauchyDeps) (BKYN : KYN) (BKYQ : KYQ) (BKYY : KYY) 
         .. } := D.mt.ra.ts.cn.cx.cvx.core1
   let { FORALL_IN_IMAGE, FORALL_UNWIND_THM2, IMP_CONJ, IMP_CONJ_ALT, IN_DELETE,
         .. } := D.mt.ra.ts.cn.cx.cvx.core2
-  let { IN_INTER, IN_UNION, IN_UNIV, LE_REFL, LEFT_IMP_EXISTS_THM, NOT_FORALL_THM, NOT_IMP,
+  let { IN_UNION, IN_UNIV, LE_REFL, LEFT_IMP_EXISTS_THM, NOT_FORALL_THM, NOT_IMP,
         REAL_ADD_LID, .. } := D.mt.ra.ts.cn.cx.cvx.core3
   let { REAL_LT_01, REAL_LT_IMP_NZ, .. } := D.mt.ra.ts.cn.cx.cvx.core4
   let { REAL_OF_NUM_SUC, RIGHT_FORALL_IMP_THM, SING_SUBSET, SUBSET,
@@ -26993,9 +26945,7 @@ def setupKYCC [HolBase] (D : CauchyDeps) (BKYN : KYN) (BKYQ : KYQ) (BKYY : KYY) 
         open s /\ open t /\ simply_connected s /\ simply_connected t /\
         connected (s INTER t)
         ==> simply_connected (s INTER t)"
-   (REPEAT GEN_TAC THEN REWRITE_TAC [IMP_CONJ] THEN
-    SIMP_TAC [SIMPLY_CONNECTED_EQ_WINDING_NUMBER_ZERO, OPEN_INTER] THEN
-    REWRITE_TAC [SUBSET, IN_INTER] THEN MESON_TAC [])
+   (SMT_TAC [OPEN_INTER, SIMPLY_CONNECTED_EQ_WINDING_NUMBER_ZERO])
 
   let FINITE_ORDER_FUNDAMENTAL_GROUP_IMP_BORSUKIAN ← (do
     let lemma ← prove
@@ -27518,7 +27468,7 @@ def setupKYCD [HolBase] (D : CauchyDeps) (BKYE : KYE) (BKYAB : KYAB) (BKYAD : KY
             [MATCH_MP_TAC (← SET_RULE
               (← q r"a IN segment[a,b] /\ ~(a IN s) /\ ~(a = b)
                ==> ~(segment[a,b] DELETE b DIFF s = {})")) THEN
-             REWRITE_TAC [ENDS_IN_SEGMENT] THEN ASM SET_TAC [],
+             REWRITE_TAC [ENDS_IN_SEGMENT] THEN ASM_SMT_TAC [],
              ALL_TAC]) THEN
           MP_TAC (← ISPEC (← q r"segment[a:complex,b] INTER frontier s")
              CLOSEST_POINT_EXISTS) THEN
@@ -27608,7 +27558,7 @@ def setupKYCD [HolBase] (D : CauchyDeps) (BKYE : KYE) (BKYAB : KYAB) (BKYAD : KY
             ==> !e. &0 < e ==> ?d. &0 < d /\ d < e /\ d < e / &2 /\ P d"))) THEN
       ANTS_TAC THENL
        [REPEAT STRIP_TAC THEN FIRST_X_ASSUM MATCH_MP_TAC THEN
-        ASM_MESON_TAC [REAL_LE_TRANS, REAL_LT_IMP_LE],
+        ASM_SMT_TAC [REAL_LE_TRANS, REAL_LT_IMP_LE],
         ALL_TAC] THEN
       DISCH_THEN (MP_TAC o SPEC (← q r"e:real")) THEN ASM_REWRITE_TAC [] THEN
       DISCH_THEN (X_CHOOSE_THEN (← q r"d:real") STRIP_ASSUME_TAC) THEN
@@ -27639,8 +27589,8 @@ def setupKYCD [HolBase] (D : CauchyDeps) (BKYE : KYE) (BKYAB : KYAB) (BKYAD : KY
          [ASM_SIMP_TAC [MEASURABLE_OPEN],
           SIMP_TAC [HAS_COMPLEX_DERIVATIVE_WITHIN_OPEN, OPEN_BALL] THEN
           REWRITE_TAC [HAS_COMPLEX_DERIVATIVE_DIFFERENTIABLE] THEN
-          ASM_MESON_TAC [HOLOMORPHIC_ON_IMP_DIFFERENTIABLE_AT, OPEN_BALL],
-          ASM_MESON_TAC [],
+          ASM_SMT_TAC [HOLOMORPHIC_ON_IMP_DIFFERENTIABLE_AT, OPEN_BALL],
+          ASM_SMT_TAC [],
           REWRITE_TAC [← GSYM LIFT_EQ, LIFT_DROP] THEN
           REWRITE_TAC [HAS_INTEGRAL_INTEGRABLE_INTEGRAL]] THEN
         MATCH_MP_TAC MONO_AND THEN CONJ_TAC THENL
@@ -27983,12 +27933,12 @@ def setupKYCD [HolBase] (D : CauchyDeps) (BKYE : KYE) (BKYAB : KYAB) (BKYAD : KY
           MATCH_MP_TAC (← REAL_FIELD
            (← q r"~(q = &0) /\ ~(y = &0)
             ==> &1 - q = (((&1 - q) * y) * inv q * inv y) * q")) THEN
-          ASM_REWRITE_TAC [COMPLEX_NORM_ZERO] THEN ASM_MESON_TAC [COMPLEX_MUL_RZERO],
+          ASM_REWRITE_TAC [COMPLEX_NORM_ZERO] THEN ASM_SMT_TAC [COMPLEX_MUL_RZERO],
           ALL_TAC] THEN
         SUBGOAL_THEN (← q r"~(w IN ball(Cx(&0),&1))") ASSUME_TAC THENL
          [REWRITE_TAC [COMPLEX_IN_BALL_0] THEN
           RULE_ASSUM_TAC (REWRITE_RULE [SUBSET, COMPLEX_IN_BALL_0]) THEN
-          ASM_MESON_TAC [REAL_LT_TRANS],
+          ASM_SMT_TAC [REAL_LT_TRANS],
           ALL_TAC] THEN
         SUBGOAL_THEN (← q r"w IN path_image(circlepath(z,r))") MP_TAC THENL
          [ASM_SIMP_TAC [PATH_IMAGE_CIRCLEPATH, REAL_LT_IMP_LE],
@@ -27999,7 +27949,7 @@ def setupKYCD [HolBase] (D : CauchyDeps) (BKYE : KYE) (BKYAB : KYAB) (BKYAD : KY
         SUBGOAL_THEN (← q r"pathstart g:complex = w /\ pathfinish g = w")
         STRIP_ASSUME_TAC THENL
          [MAP_EVERY EXPAND_TAC ["g", "w"] THEN
-          ASM_MESON_TAC [PATHSTART_SHIFTPATH, PATHFINISH_SHIFTPATH,
+          ASM_SMT_TAC [PATHSTART_SHIFTPATH, PATHFINISH_SHIFTPATH,
                         PATHSTART_CIRCLEPATH, PATHFINISH_CIRCLEPATH,
                         IN_INTERVAL_1, DROP_VEC],
           ALL_TAC] THEN
@@ -28023,7 +27973,7 @@ def setupKYCD [HolBase] (D : CauchyDeps) (BKYE : KYE) (BKYAB : KYAB) (BKYAD : KY
          [ASM_CASES_TAC (← q r"sphere(z,r) SUBSET cball(Cx(&0),&1)") THENL
            [SUBGOAL_THEN (← q r"w IN sphere(Cx(&0),&1)") ASSUME_TAC THENL
              [ASM_REWRITE_TAC [← GSYM CBALL_DIFF_BALL, IN_DIFF] THEN
-              ASM SET_TAC [],
+              ASM_SMT_TAC [],
               ALL_TAC] THEN
             MAP_EVERY EXISTS_TAC [← q r"vec 0:real^1", ← q r"vec 1:real^1"] THEN
             REWRITE_TAC [DROP_VEC, REAL_LT_01, ENDS_IN_UNIT_INTERVAL] THEN
@@ -28034,25 +27984,25 @@ def setupKYCD [HolBase] (D : CauchyDeps) (BKYE : KYE) (BKYAB : KYAB) (BKYAD : KY
                   ==> g a IN u /\ g b IN u /\
                       IMAGE g i = c /\ IMAGE g (i DIFF {a,b}) = d")) THEN
             EXISTS_TAC (← q r"w:complex") THEN ASM_REWRITE_TAC [] THEN
-            CONJ_TAC THENL [ASM_MESON_TAC [pathstart], ALL_TAC] THEN
-            CONJ_TAC THENL [ASM_MESON_TAC [pathfinish], ALL_TAC] THEN
+            CONJ_TAC THENL [ASM_SMT_TAC [pathstart], ALL_TAC] THEN
+            CONJ_TAC THENL [ASM_SMT_TAC [pathfinish], ALL_TAC] THEN
             REPEAT CONJ_TAC THENL
              [FIRST_X_ASSUM (MP_TAC o CONJUNCT2 o
                 GEN_REWRITE_RULE id [simple_path]) THEN
               REWRITE_TAC [IN_DIFF, IN_INSERT, NOT_IN_EMPTY] THEN
               MESON_TAC [ENDS_IN_UNIT_INTERVAL],
-              ASM_REWRITE_TAC [← GSYM path_image] THEN ASM SET_TAC [],
+              ASM_REWRITE_TAC [← GSYM path_image] THEN ASM_SMT_TAC [],
               REWRITE_TAC [← GSYM BALL_UNION_SPHERE] THEN MATCH_MP_TAC (← SET_RULE
                (← q r"~(w IN b) /\ w IN r /\ w IN s /\
                 (!z. z IN r /\ ~(z = w) ==> ~(z IN s))
                 ==> (r INTER (b UNION s)) DELETE w = r INTER b")) THEN
               ASM_REWRITE_TAC [] THEN REWRITE_TAC [COMPLEX_IN_SPHERE_0] THEN
-              ASM_MESON_TAC [COMPLEX_IN_SPHERE_0, REAL_LT_REFL]],
+              ASM_SMT_TAC [COMPLEX_IN_SPHERE_0, REAL_LT_REFL]],
             ALL_TAC] THEN
           SUBGOAL_THEN (← q r"~(w IN cball(Cx(&0),&1))") ASSUME_TAC THENL
            [REWRITE_TAC [COMPLEX_IN_CBALL_0] THEN
             RULE_ASSUM_TAC (REWRITE_RULE [SUBSET, COMPLEX_IN_CBALL_0]) THEN
-            ASM_MESON_TAC [REAL_LT_IMP_LE, REAL_LE_TRANS],
+            ASM_SMT_TAC [REAL_LT_IMP_LE, REAL_LE_TRANS],
             ALL_TAC] THEN
           SUBGOAL_THEN (← q r"(sphere(z,r) INTER sphere(Cx(&0),&1))  HAS_SIZE 2")
           MP_TAC THENL
@@ -28083,7 +28033,7 @@ def setupKYCD [HolBase] (D : CauchyDeps) (BKYE : KYE) (BKYAB : KYAB) (BKYAD : KY
           REWRITE_TAC [RIGHT_AND_EXISTS_THM, LEFT_IMP_EXISTS_THM] THEN
           REWRITE_TAC [FORALL_LIFT] THEN MATCH_MP_TAC REAL_WLOG_LT THEN
           REWRITE_TAC [] THEN CONJ_TAC THENL
-           [REPEAT GEN_TAC THEN AP_THM_TAC THEN AP_TERM_TAC THEN SET_TAC [],
+           [REPEAT GEN_TAC THEN AP_THM_TAC THEN AP_TERM_TAC THEN SMT_TAC [],
             REWRITE_TAC [FORALL_DROP, LIFT_DROP]] THEN
           MAP_EVERY X_GEN_TAC [← q r"a:real^1", ← q r"b:real^1"] THEN REPEAT STRIP_TAC THEN
           MAP_EVERY EXISTS_TAC [← q r"a:real^1", ← q r"b:real^1"] THEN
@@ -28125,7 +28075,7 @@ def setupKYCD [HolBase] (D : CauchyDeps) (BKYE : KYE) (BKYAB : KYAB) (BKYAD : KY
             REWRITE_TAC [CONJ_ASSOC, ← GSYM MEMBER_NOT_EMPTY] THEN CONJ_TAC THENL
              [CONJ_TAC THEN MATCH_MP_TAC CONNECTED_CONTINUOUS_IMAGE THEN
               REWRITE_TAC [← GSYM IS_INTERVAL_CONNECTED_1, IS_INTERVAL_1_CASES] THEN
-              (CONJ_TAC THENL [ALL_TAC, SET_TAC []]) THEN
+              (CONJ_TAC THENL [ALL_TAC, SMT_TAC []]) THEN
               MATCH_MP_TAC CONTINUOUS_ON_SUBSET THEN
               EXISTS_TAC (← q r"interval[vec 0:real^1,vec 1]") THEN
               ASM_SIMP_TAC [← GSYM path, SIMPLE_PATH_IMP_PATH] THEN
@@ -28146,7 +28096,7 @@ def setupKYCD [HolBase] (D : CauchyDeps) (BKYE : KYE) (BKYAB : KYAB) (BKYAD : KY
             ASM_SIMP_TAC [INTERVAL_NE_EMPTY_1, REAL_LT_IMP_LE] THEN
             FIRST_X_ASSUM (MP_TAC o CONJUNCT2 o
               GEN_REWRITE_RULE id [simple_path]) THEN
-            ASM SET_TAC [],
+            ASM_SMT_TAC [],
             REWRITE_TAC [← GSYM MEMBER_NOT_EMPTY, IN_DIFF] THEN
             EXISTS_TAC (← q r"w:complex") THEN ASM_REWRITE_TAC [IN_IMAGE] THEN
             EXISTS_TAC (← q r"vec 0:real^1") THEN
@@ -28179,7 +28129,7 @@ def setupKYCD [HolBase] (D : CauchyDeps) (BKYE : KYE) (BKYAB : KYAB) (BKYAD : KY
             ASM_SIMP_TAC [REAL_LT_IMP_LE] THEN
             FIRST_X_ASSUM (MP_TAC o CONJUNCT2 o
                GEN_REWRITE_RULE id [simple_path]) THEN
-            ASM SET_TAC [],
+            ASM_SMT_TAC [],
             FIRST_X_ASSUM (MATCH_MP_TAC o MATCH_MP (← SET_RULE
              (← q r"IMAGE g (i DIFF a') INTER c = {}
               ==> b SUBSET c /\
@@ -28192,7 +28142,7 @@ def setupKYCD [HolBase] (D : CauchyDeps) (BKYE : KYE) (BKYAB : KYAB) (BKYAD : KY
             MP_TAC (← ISPECL [← q r"ball(Cx(&0),&1)", ← q r"cball(z:complex,r)"]
              CONNECTED_INTER_FRONTIER) THEN
             REWRITE_TAC [CONNECTED_BALL, FRONTIER_CBALL, NOT_IMP] THEN
-            CONJ_TAC THENL [ALL_TAC, ASM SET_TAC []] THEN
+            CONJ_TAC THENL [ALL_TAC, ASM_SMT_TAC []] THEN
             REWRITE_TAC [← SET_RULE (← q r"s DIFF t = {} <=> s SUBSET t")] THEN
             REWRITE_TAC [INTER_BALLS_EQ_EMPTY, SUBSET_BALLS] THEN
             REWRITE_TAC [← ONCE_REWRITE_RULE [DIST_SYM] dist] THEN
@@ -28209,7 +28159,7 @@ def setupKYCD [HolBase] (D : CauchyDeps) (BKYE : KYE) (BKYAB : KYAB) (BKYAD : KY
              (← q r"IMAGE g (i DIFF ab) INTER c = {}
               ==> d SUBSET c /\ {g a,g b} INTER d = {}
                   ==> IMAGE g (i DIFF (ab DIFF {a,b})) INTER d = {}"))) THEN
-            REWRITE_TAC [← GSYM CBALL_DIFF_SPHERE] THEN ASM SET_TAC []],
+            REWRITE_TAC [← GSYM CBALL_DIFF_SPHERE] THEN ASM_SMT_TAC []],
           ALL_TAC] THEN
         MAP_EVERY EXISTS_TAC
          [← q r"&2 * pi * (drop p + drop a)", ← q r"&2 * pi * (drop p + drop b)"] THEN
@@ -28249,7 +28199,7 @@ def setupKYCD [HolBase] (D : CauchyDeps) (BKYE : KYE) (BKYAB : KYAB) (BKYAD : KY
         MAP_EVERY EXPAND_TAC ["g", "q"] THEN REWRITE_TAC [SHIFTPATH_CIRCLEPATH] THEN
         MP_TAC (← ISPECL [← q r"a:real^1", ← q r"b:real^1"]
           (← CONJUNCT2 SEGMENT_IMAGE_INTERVAL)) THEN
-        ANTS_TAC THENL [ASM_MESON_TAC [REAL_LT_REFL], ALL_TAC] THEN
+        ANTS_TAC THENL [ASM_SMT_TAC [REAL_LT_REFL], ALL_TAC] THEN
         ASM_SIMP_TAC [SEGMENT_1, REAL_LT_IMP_LE] THEN
         DISCH_THEN SUBST1_TAC THEN REWRITE_TAC [← GSYM IMAGE_o] THEN
         EXPAND_TAC "q" THEN MATCH_MP_TAC IMAGE_EQ THEN
@@ -28356,7 +28306,7 @@ def setupKYCD [HolBase] (D : CauchyDeps) (BKYE : KYE) (BKYAB : KYAB) (BKYAD : KY
             REWRITE_TAC [FUN_EQ_THM, COMPLEX_CMUL, COMPLEX_MUL_AC]],
           ALL_TAC] THEN
         CONJ_TAC THENL
-         [REWRITE_TAC [VECTOR_DIFFERENTIABLE] THEN ASM_MESON_TAC [], ALL_TAC] THEN
+         [REWRITE_TAC [VECTOR_DIFFERENTIABLE] THEN ASM_SMT_TAC [], ALL_TAC] THEN
         SUBGOAL_THEN
          (← q r"(\t. ii * Cx r * Cx (v - u) *
                cexp (ii * (Cx u + Cx (v - u) * Cx (drop t))) *
@@ -28394,7 +28344,7 @@ def setupKYCD [HolBase] (D : CauchyDeps) (BKYE : KYE) (BKYAB : KYAB) (BKYAD : KY
             MATCH_MP_TAC CONTINUOUS_ON_COMPOSE THEN CONJ_TAC THENL
              [MATCH_MP_TAC CONTINUOUS_ON_SUBSET THEN
               EXISTS_TAC (← q r"interval[vec 0:real^1,vec 1]") THEN CONJ_TAC THENL
-               [ASM_MESON_TAC [path, PATH_PARTCIRCLEPATH], ALL_TAC],
+               [ASM_SMT_TAC [path, PATH_PARTCIRCLEPATH], ALL_TAC],
               MATCH_MP_TAC HOLOMORPHIC_ON_IMP_CONTINUOUS_ON THEN
               MATCH_MP_TAC HOLOMORPHIC_ON_SUBSET THEN
               EXISTS_TAC (← q r"ball(Cx(&0),&1)") THEN
@@ -28659,7 +28609,7 @@ def setupKYCD [HolBase] (D : CauchyDeps) (BKYE : KYE) (BKYAB : KYAB) (BKYAD : KY
            [ASM_REWRITE_TAC [← SET_RULE (← q r"s = c INTER s <=> s SUBSET c")] THEN
             TRANS_TAC SUBSET_TRANS (← q r"ball(Cx(&0),&1)") THEN
             REWRITE_TAC [BALL_SUBSET_CBALL] THEN
-            REWRITE_TAC [← GSYM CBALL_DIFF_BALL] THEN ASM SET_TAC [],
+            REWRITE_TAC [← GSYM CBALL_DIFF_BALL] THEN ASM_SMT_TAC [],
             REWRITE_TAC [path_image, FORALL_IN_IMAGE_2]] THEN
           MP_TAC (← ISPECL
            [← q r"(f:complex->complex) o (g:real^1->complex)",
@@ -28678,7 +28628,7 @@ def setupKYCD [HolBase] (D : CauchyDeps) (BKYE : KYE) (BKYAB : KYAB) (BKYAD : KY
             MATCH_MP_TAC HOLOMORPHIC_ON_IMP_CONTINUOUS_ON THEN
             FIRST_X_ASSUM (MATCH_MP_TAC o MATCH_MP (← REWRITE_RULE [IMP_CONJ]
               HOLOMORPHIC_ON_SUBSET)) THEN
-            REWRITE_TAC [← GSYM CBALL_DIFF_BALL] THEN ASM SET_TAC [],
+            REWRITE_TAC [← GSYM CBALL_DIFF_BALL] THEN ASM_SMT_TAC [],
             X_GEN_TAC (← q r"a:real^1") THEN DISCH_TAC] THEN
           MP_TAC (← ISPECL
            [← q r"(f:complex->complex) o (g:real^1->complex)",
@@ -28693,7 +28643,7 @@ def setupKYCD [HolBase] (D : CauchyDeps) (BKYE : KYE) (BKYAB : KYAB) (BKYAD : KY
             MATCH_MP_TAC HOLOMORPHIC_ON_IMP_CONTINUOUS_ON THEN
             FIRST_X_ASSUM (MATCH_MP_TAC o MATCH_MP (← REWRITE_RULE [IMP_CONJ]
               HOLOMORPHIC_ON_SUBSET)) THEN
-            REWRITE_TAC [← GSYM CBALL_DIFF_BALL] THEN ASM SET_TAC [],
+            REWRITE_TAC [← GSYM CBALL_DIFF_BALL] THEN ASM_SMT_TAC [],
             X_GEN_TAC (← q r"b:real^1") THEN DISCH_TAC] THEN
           MP_TAC (← ISPECL [← q r"(f:complex->complex) o (g:real^1->complex)",
                          ← q r"interval(vec 0:real^1,vec 1)",
@@ -28709,7 +28659,7 @@ def setupKYCD [HolBase] (D : CauchyDeps) (BKYE : KYE) (BKYAB : KYAB) (BKYAD : KY
            [MATCH_MP_TAC BOUNDED_SUBSET THEN
             EXISTS_TAC (← q r"IMAGE (f:complex->complex) (ball(Cx(&0),&1))") THEN
             CONJ_TAC THENL [ASM_REWRITE_TAC [], MATCH_MP_TAC IMAGE_SUBSET] THEN
-            ASM_MESON_TAC [SUBSET_TRANS, BALL_SUBSET_CBALL],
+            ASM_SMT_TAC [SUBSET_TRANS, BALL_SUBSET_CBALL],
             DISCH_THEN SUBST1_TAC] THEN
           REWRITE_TAC [REAL_NOT_LT] THEN
           TRANS_TAC REAL_LE_TRANS (← q r"dist((f:complex->complex) z',f z)") THEN
@@ -28764,9 +28714,9 @@ def setupKYCD [HolBase] (D : CauchyDeps) (BKYE : KYE) (BKYAB : KYAB) (BKYAD : KY
        [MATCH_MP_TAC CONTINUOUS_BV_IMP_UNIFORMLY_CONTINUOUS THEN
         ASM_REWRITE_TAC [IS_INTERVAL_INTERVAL] THEN
         MATCH_MP_TAC CONTINUOUS_ON_COMPOSE THEN CONJ_TAC THENL
-         [ASM_MESON_TAC [path, CONTINUOUS_ON_SUBSET, INTERVAL_OPEN_SUBSET_CLOSED],
+         [ASM_SMT_TAC [path, CONTINUOUS_ON_SUBSET, INTERVAL_OPEN_SUBSET_CLOSED],
           MATCH_MP_TAC HOLOMORPHIC_ON_IMP_CONTINUOUS_ON THEN
-          ASM_MESON_TAC [HOLOMORPHIC_ON_SUBSET]],
+          ASM_SMT_TAC [HOLOMORPHIC_ON_SUBSET]],
         DISCH_THEN (X_CHOOSE_THEN (← q r"fg:real^1->complex") MP_TAC) THEN
         REWRITE_TAC [CLOSURE_INTERVAL, UNIT_INTERVAL_NONEMPTY, o_THM] THEN
         DISCH_THEN (CONJUNCTS_THEN2 ASSUME_TAC MP_TAC) THEN
@@ -28814,7 +28764,7 @@ def setupKYCD [HolBase] (D : CauchyDeps) (BKYE : KYE) (BKYAB : KYAB) (BKYAD : KY
         (CONJ_TAC THENL
          [MATCH_MP_TAC (← SET_RULE (← q r"!t. a IN t /\ t SUBSET s ==> a IN s")) THEN
           EXISTS_TAC (← q r"path_image(fg:real^1->complex)") THEN CONJ_TAC THENL
-           [ASM_MESON_TAC [PATHSTART_IN_PATH_IMAGE, PATHFINISH_IN_PATH_IMAGE],
+           [ASM_SMT_TAC [PATHSTART_IN_PATH_IMAGE, PATHFINISH_IN_PATH_IMAGE],
             REWRITE_TAC [path_image]] THEN
           MP_TAC (← ISPECL [← q r"vec 0:real^1", ← q r"vec 1:real^1"]
            (← CONJUNCT2 CLOSURE_INTERVAL)) THEN
@@ -28841,7 +28791,7 @@ def setupKYCD [HolBase] (D : CauchyDeps) (BKYE : KYE) (BKYAB : KYAB) (BKYAD : KY
         SUBST1_TAC (← SYM (← ISPEC (← q r"fg:real^1->complex") pathfinish)) THEN
         ASM_REWRITE_TAC [NOT_IMP] THEN
         (CONJ_TAC THENL
-          [ASM_MESON_TAC [CONTINUOUS_ON_EQ_CONTINUOUS_AT,
+          [ASM_SMT_TAC [CONTINUOUS_ON_EQ_CONTINUOUS_AT,
                          HOLOMORPHIC_ON_IMP_CONTINUOUS_ON],
            ALL_TAC]) THEN
         MP_TAC (← ISPECL [← q r"g:real^1->complex", ← q r"interval[vec 0:real^1,vec 1]"]
@@ -28880,7 +28830,7 @@ def setupKYCD [HolBase] (D : CauchyDeps) (BKYE : KYE) (BKYAB : KYAB) (BKYAD : KY
         ALL_TAC] THEN
       SUBGOAL_THEN (← q r"~((a:complex) IN s) /\ ~(b IN s)") STRIP_ASSUME_TAC THENL
        [RULE_ASSUM_TAC (REWRITE_RULE [frontier, IN_DIFF]) THEN
-        ASM_MESON_TAC [INTERIOR_OPEN],
+        ASM_SMT_TAC [INTERIOR_OPEN],
         ALL_TAC] THEN
       FIRST_X_ASSUM (fun th => tactic_of do pure (
         MP_TAC (← SPECL [← q r"a:complex", ← q r"b:complex"] th) THEN
@@ -28892,7 +28842,7 @@ def setupKYCD [HolBase] (D : CauchyDeps) (BKYE : KYE) (BKYAB : KYAB) (BKYAD : KY
         ASM_SIMP_TAC [CONNECTED_PATH_IMAGE, CONNECTED_CLOSURE] THEN
         REWRITE_TAC [← GSYM MEMBER_NOT_EMPTY, IN_INTER] THEN
         EXISTS_TAC (← q r"a:complex") THEN ASM_SIMP_TAC [CLOSURE_INC] THEN
-        ASM_MESON_TAC [PATHSTART_IN_PATH_IMAGE],
+        ASM_SMT_TAC [PATHSTART_IN_PATH_IMAGE],
         ALL_TAC] THEN
       SUBGOAL_THEN (← q r"compact(B:complex->bool)") ASSUME_TAC THENL
        [EXPAND_TAC "B" THEN MATCH_MP_TAC COMPACT_UNION THEN
@@ -28904,7 +28854,7 @@ def setupKYCD [HolBase] (D : CauchyDeps) (BKYE : KYE) (BKYAB : KYAB) (BKYAD : KY
          [REPEAT STRIP_TAC THEN REWRITE_TAC [IN_BALL] THEN
           TRANS_TAC REAL_LET_TRANS (← q r"d:real") THEN
           ASM_REWRITE_TAC [dist] THEN FIRST_X_ASSUM MATCH_MP_TAC THEN
-          ASM_MESON_TAC [PATHSTART_IN_PATH_IMAGE],
+          ASM_SMT_TAC [PATHSTART_IN_PATH_IMAGE],
           ALL_TAC] THEN
         SUBGOAL_THEN
          (← q r"!x. x IN closure E ==> x IN cball(a:complex,e / &4)")
@@ -28949,7 +28899,7 @@ def setupKYCD [HolBase] (D : CauchyDeps) (BKYE : KYE) (BKYAB : KYAB) (BKYAD : KY
         EXISTS_TAC (← q r"(:complex) DIFF ball(a,e / &2)") THEN
         SIMP_TAC [CONNECTED_COMPLEMENT_BOUNDED_CONVEX, DIMINDEX_2, ARITH,
                  BOUNDED_BALL, CONVEX_BALL] THEN
-        CONJ_TAC THENL [ASM SET_TAC [], ASM_REWRITE_TAC [IN_DIFF, IN_UNIV]] THEN
+        CONJ_TAC THENL [ASM_SMT_TAC [], ASM_REWRITE_TAC [IN_DIFF, IN_UNIV]] THEN
         REWRITE_TAC [IN_BALL, REAL_NOT_LT] THEN ONCE_REWRITE_TAC [DIST_SYM] THEN
         TRANS_TAC REAL_LE_TRANS (← q r"setdist({f(Cx(&0)):complex},frontier s)") THEN
         ASM_SIMP_TAC [REAL_LT_IMP_LE] THEN MATCH_MP_TAC SETDIST_LE_DIST THEN
@@ -28997,8 +28947,8 @@ def setupKYCD [HolBase] (D : CauchyDeps) (BKYE : KYE) (BKYAB : KYAB) (BKYAD : KY
            (← q r"~(g a IN s) /\ ~(g b IN s) /\ s SUBSET IMAGE g i
             ==> s SUBSET IMAGE g (i DIFF {a,b})")) THEN
           ASM_REWRITE_TAC [← GSYM path_image, IN_INTER] THEN
-          CONJ_TAC THENL [ASM_MESON_TAC [pathstart], ALL_TAC] THEN
-          CONJ_TAC THENL [ASM_MESON_TAC [pathfinish], ALL_TAC] THEN
+          CONJ_TAC THENL [ASM_SMT_TAC [pathstart], ALL_TAC] THEN
+          CONJ_TAC THENL [ASM_SMT_TAC [pathfinish], ALL_TAC] THEN
           MP_TAC (← ISPECL [← q r"Cx(&0)", ← q r"&1"] BALL_SUBSET_CBALL) THEN SET_TAC [],
           FIRST_X_ASSUM (MATCH_MP_TAC o MATCH_MP (← SET_RULE
            (← q r"(!x. x IN i ==> f(g x) = fg x)
@@ -29015,7 +28965,7 @@ def setupKYCD [HolBase] (D : CauchyDeps) (BKYE : KYE) (BKYAB : KYAB) (BKYAD : KY
         MATCH_MP_TAC HOLOMORPHIC_ON_IMP_CONTINUOUS_ON THEN
         FIRST_X_ASSUM (MATCH_MP_TAC o MATCH_MP (← REWRITE_RULE [IMP_CONJ]
           HOLOMORPHIC_ON_SUBSET)) THEN
-        ASM SET_TAC [],
+        ASM_SMT_TAC [],
         REWRITE_TAC [path_image, ← GSYM MEMBER_NOT_EMPTY] THEN
         REWRITE_TAC [EXISTS_IN_IMAGE, IN_INTER] THEN
         EXISTS_TAC (← q r"vec 1:real^1") THEN REWRITE_TAC [ENDS_IN_UNIT_INTERVAL] THEN
@@ -29274,7 +29224,7 @@ def setupKYCE [HolBase] (D : CauchyDeps) (BKYAE : KYAE) (BKYBF : KYBF) (BKYBL : 
     ASM_REWRITE_TAC [AFF_DIM_2, INSERT_SUBSET, EMPTY_SUBSET] THEN
     ASM_SIMP_TAC [AFFINE_HYPERPLANE, AFF_DIM_HYPERPLANE, HULL_P] THEN
     REWRITE_TAC [DIMINDEX_2] THEN CONV_TAC INT_REDUCE_CONV THEN ANTS_TAC THENL
-     [ASM_MESON_TAC [SUBSET, ENDS_IN_SEGMENT], DISCH_THEN SUBST1_TAC] THEN
+     [ASM_SMT_TAC [SUBSET, ENDS_IN_SEGMENT], DISCH_THEN SUBST1_TAC] THEN
     DISCH_TAC THEN
     MAP_EVERY ABBREV_TAC
      [← q r"C = {x | x IN cball(Cx(&0),&1) /\ ~(f x:complex = a)} INTER
@@ -29340,7 +29290,7 @@ def setupKYCE [HolBase] (D : CauchyDeps) (BKYAE : KYAE) (BKYBF : KYBF) (BKYBL : 
        MATCH_MP_TAC CONNECTED_CONTINUOUS_IMAGE THEN ASM_REWRITE_TAC [] THEN
        FIRST_X_ASSUM (MATCH_MP_TAC o MATCH_MP (← REWRITE_RULE [IMP_CONJ]
              CONTINUOUS_ON_SUBSET)) THEN
-       ASM SET_TAC []),
+       ASM_SMT_TAC []),
        ALL_TAC] THEN
     SUBGOAL_THEN
      (← q r"~(IMAGE (f:complex->complex) (C UNION D) INTER A = {}) /\
@@ -29382,7 +29332,7 @@ def setupKYCE [HolBase] (D : CauchyDeps) (BKYAE : KYAE) (BKYBF : KYBF) (BKYBL : 
         ==> b DIFF ({x | x IN b UNION s /\ ~(f x = a)} INTER h1 UNION
                     {x | x IN b UNION s /\ ~(f x = a)} INTER h2) SUBSET t")) THEN
       ASM_REWRITE_TAC [IN_ELIM_THM, ← REAL_ARITH (← q r"~(x < q \/ x > q) <=> x = q")] THEN
-      REWRITE_TAC [← GSYM CBALL_DIFF_SPHERE] THEN ASM SET_TAC [],
+      REWRITE_TAC [← GSYM CBALL_DIFF_SPHERE] THEN ASM_SMT_TAC [],
       ALL_TAC] THEN
     REWRITE_TAC [IMP_IMP] THEN DISCH_THEN (MP_TAC o MATCH_MP (← SET_RULE
      (← q r"(~(IMAGE f (C UNION D) INTER A = {}) /\
@@ -29723,7 +29673,7 @@ def setupKYCF [HolBase] (D : CauchyDeps) (BKYBL : KYBL) (BKYBT : KYBT) (BKYBX : 
          [CONJ_TAC THEN MATCH_MP_TAC HOLOMORPHIC_ON_COMPOSE THEN CONJ_TAC THEN
           FIRST_X_ASSUM (MATCH_MP_TAC o MATCH_MP (← REWRITE_RULE [IMP_CONJ]
             HOLOMORPHIC_ON_SUBSET)) THEN ASM SET_TAC [],
-          REWRITE_TAC [o_THM] THEN ASM SET_TAC []],
+          REWRITE_TAC [o_THM] THEN ASM_SMT_TAC []],
         MP_TAC (← ISPECL [← q r"f:complex->complex", ← q r"inside s:complex->bool",
                        ← q r"p:real^1->complex"]
               carat_cball) THEN
@@ -29759,7 +29709,7 @@ def setupKYCF [HolBase] (D : CauchyDeps) (BKYBL : KYBL) (BKYBT : KYBT) (BKYBX : 
       ASM_REWRITE_TAC [] THEN DISCH_TAC THEN EXPAND_TAC "r" THEN
       REWRITE_TAC [] THEN ASM_REWRITE_TAC [VECTOR_MUL_LCANCEL] THEN
       ASM_CASES_TAC (← q r"x:complex = vec 0") THEN ASM_REWRITE_TAC [NORM_EQ_0] THENL
-       [ASM_MESON_TAC [NORM_EQ_0], ALL_TAC] THEN
+       [ASM_SMT_TAC [NORM_EQ_0], ALL_TAC] THEN
       REPEAT (FIRST_X_ASSUM (STRIP_ASSUME_TAC o
        GEN_REWRITE_RULE id [HOMEOMORPHISM])) THEN
       EXPAND_TAC "kg" THEN REWRITE_TAC [o_THM] THEN
@@ -29774,7 +29724,7 @@ def setupKYCF [HolBase] (D : CauchyDeps) (BKYBL : KYBL) (BKYBT : KYBT) (BKYBX : 
         FIRST_X_ASSUM MATCH_MP_TAC THEN
         REWRITE_TAC [COMPLEX_IN_SPHERE_0, NORM_MUL,
                     REAL_ABS_NORM, REAL_ABS_INV] THEN
-        ASM_MESON_TAC [REAL_MUL_LINV, NORM_EQ_0],
+        ASM_SMT_TAC [REAL_MUL_LINV, NORM_EQ_0],
         ALL_TAC] THEN
       FIRST_X_ASSUM (MATCH_MP_TAC o MATCH_MP (← SET_RULE
        (← q r"(!x. x IN s ==> f(k x) = x)
@@ -29783,7 +29733,7 @@ def setupKYCF [HolBase] (D : CauchyDeps) (BKYBL : KYBL) (BKYBT : KYBT) (BKYBX : 
       CONJ_TAC THENL
        [REWRITE_TAC [COMPLEX_IN_SPHERE_0, NORM_MUL,
                     REAL_ABS_NORM, REAL_ABS_INV] THEN
-        ASM_MESON_TAC [REAL_MUL_LINV, NORM_EQ_0],
+        ASM_SMT_TAC [REAL_MUL_LINV, NORM_EQ_0],
         ASM_REWRITE_TAC [VECTOR_MUL_LCANCEL, REAL_INV_EQ_0, NORM_EQ_0]],
       ALL_TAC] THEN
     SUBGOAL_THEN (← q r"r(Cx(&0)) = Cx(&0)") ASSUME_TAC THENL
@@ -29889,7 +29839,7 @@ def setupKYCF [HolBase] (D : CauchyDeps) (BKYBL : KYBL) (BKYBT : KYBT) (BKYBX : 
         IMAGE f s DIFF IMAGE f t = b
         ==> IMAGE f (s DIFF t) = b")) THEN
       ASM_REWRITE_TAC [SPHERE_SUBSET_CBALL] THEN
-      CONJ_TAC THENL [ASM SET_TAC [], ALL_TAC] THEN
+      CONJ_TAC THENL [ASM_SMT_TAC [], ALL_TAC] THEN
       ASM_REWRITE_TAC [← GSYM FRONTIER_UNION_INTERIOR] THEN
       ASM_SIMP_TAC [OPEN_INSIDE, INTERIOR_OPEN] THEN
       MP_TAC (← ISPEC (← q r"s:complex->bool") INSIDE_NO_OVERLAP) THEN SET_TAC [],
@@ -29900,7 +29850,7 @@ def setupKYCF [HolBase] (D : CauchyDeps) (BKYBL : KYBL) (BKYBT : KYBT) (BKYBX : 
        [MATCH_MP_TAC SURJECTIVE_IMAGE_EQ THEN
         ASM_REWRITE_TAC [COMPLEX_IN_CBALL_0] THEN
         X_GEN_TAC (← q r"y:complex") THEN DISCH_TAC THEN
-        ASM_CASES_TAC (← q r"y = Cx(&0)") THENL [ASM_MESON_TAC [], ALL_TAC] THEN
+        ASM_CASES_TAC (← q r"y = Cx(&0)") THENL [ASM_SMT_TAC [], ALL_TAC] THEN
         EXISTS_TAC (← q r"norm y % (h:complex->complex)((f:complex->complex)
                                   (inv(norm y) % y))") THEN
         ABBREV_TAC (← q r"y':complex = inv(norm y) % y") THEN
@@ -29928,7 +29878,7 @@ def setupKYCF [HolBase] (D : CauchyDeps) (BKYBL : KYBL) (BKYBT : KYBT) (BKYBX : 
         RULE_ASSUM_TAC (REWRITE_RULE [homeomorphism]) THEN
         ASM_REWRITE_TAC [] THEN CONJ_TAC THENL
          [MATCH_MP_TAC CONTINUOUS_ON_COMPOSE THEN
-          ASM_MESON_TAC [CONTINUOUS_ON_SUBSET, SUBSET_UNIV],
+          ASM_SMT_TAC [CONTINUOUS_ON_SUBSET, SUBSET_UNIV],
           MAP_EVERY X_GEN_TAC [← q r"x:complex", ← q r"y:complex"] THEN
           REPEAT (DISCH_THEN (CONJUNCTS_THEN2 ASSUME_TAC MP_TAC)) THEN
           FIRST_X_ASSUM (fun th => tactic_of do pure (GEN_REWRITE_TAC RAND_CONV [← GSYM th])) THEN
@@ -30319,7 +30269,7 @@ def setupKYCF [HolBase] (D : CauchyDeps) (BKYBL : KYBL) (BKYBT : KYBT) (BKYBX : 
         ==> IMAGE f (b DELETE z) = i DELETE z")) THEN
       ASM_REWRITE_TAC [CENTRE_IN_BALL, REAL_LT_01] THEN
       MP_TAC (← ISPECL [← q r"Cx(&0)", ← q r"&1"] BALL_SUBSET_CBALL) THEN
-      RULE_ASSUM_TAC (REWRITE_RULE [HOMEOMORPHISM]) THEN ASM SET_TAC []])
+      RULE_ASSUM_TAC (REWRITE_RULE [HOMEOMORPHISM]) THEN ASM_SMT_TAC []])
 
   let js_noball ← prove
    r"!g:real^2->real^2 h s.
@@ -30452,7 +30402,7 @@ def setupKYCF [HolBase] (D : CauchyDeps) (BKYBL : KYBL) (BKYBT : KYBT) (BKYBX : 
          [← q r"inside(frontier s):real^2->bool",
           ← q r"outside(frontier s):real^2->bool"] THEN
         ASM_REWRITE_TAC [] THEN ASM SET_TAC [],
-        ASM_SIMP_TAC [frontier, INTERIOR_OPEN] THEN ASM SET_TAC []],
+        ASM_SIMP_TAC [frontier, INTERIOR_OPEN] THEN ASM_SMT_TAC []],
       UNDISCH_THEN (← q r"frontier s:real^2->bool = frontier s") (K ALL_TAC : thm → tactic)] THEN
     MP_TAC (← ISPECL
      [← q r"g1:real^2->real^2", ← q r"h1:real^2->real^2", ← q r"frontier s:real^2->bool"]
@@ -30478,7 +30428,7 @@ def setupKYCF [HolBase] (D : CauchyDeps) (BKYBL : KYBL) (BKYBT : KYBT) (BKYBX : 
         REWRITE_TAC [SUBSET_UNION, CLOSED_CBALL,
                     OPEN_BALL, ← GSYM OPEN_CLOSED] THEN
         REWRITE_TAC [CLOSED_CLOSURE],
-        REWRITE_TAC [← GSYM SPHERE_UNION_BALL] THEN ASM SET_TAC [],
+        REWRITE_TAC [← GSYM SPHERE_UNION_BALL] THEN ASM_SMT_TAC [],
         GEN_TAC THEN GEN_REWRITE_TAC (LAND_CONV o RAND_CONV o LAND_CONV)
          [← GSYM CLOSURE_CLOSURE] THEN
         ASM_REWRITE_TAC [← GSYM FRONTIER_CLOSURES]],
@@ -30577,8 +30527,8 @@ def setupKYCF [HolBase] (D : CauchyDeps) (BKYBL : KYBL) (BKYBT : KYBT) (BKYBX : 
         REWRITE_TAC [SUBSET_UNION, CLOSED_CBALL,
                     OPEN_BALL, ← GSYM OPEN_CLOSED] THEN
         REWRITE_TAC [CLOSED_CLOSURE],
-        REWRITE_TAC [← GSYM SPHERE_UNION_BALL] THEN ASM SET_TAC [],
-        ASM_SIMP_TAC [CLOSURE_UNION_FRONTIER] THEN ASM SET_TAC []],
+        REWRITE_TAC [← GSYM SPHERE_UNION_BALL] THEN ASM_SMT_TAC [],
+        ASM_SIMP_TAC [CLOSURE_UNION_FRONTIER] THEN ASM_SMT_TAC []],
       MATCH_MP_TAC MONO_EXISTS THEN X_GEN_TAC (← q r"f:real^2->real^2") THEN
       MATCH_MP_TAC MONO_EXISTS THEN X_GEN_TAC (← q r"k:real^2->real^2") THEN
       ASM_REWRITE_TAC [CLOSURE_UNION_FRONTIER, ← GSYM BALL_UNION_SPHERE] THEN
@@ -30595,7 +30545,7 @@ def setupKYCF [HolBase] (D : CauchyDeps) (BKYBL : KYBL) (BKYBT : KYBT) (BKYBX : 
        (← q r"UNIV DIFF b DIFF (b UNION s) = UNIV DIFF (b UNION s)")] THEN
       REWRITE_TAC [← GSYM CBALL_DIFF_BALL,
         ← SET_RULE (← q r"c DIFF b DIFF b = c DIFF b")] THEN
-      SIMP_TAC [CBALL_DIFF_BALL] THEN ASM SET_TAC []])
+      SIMP_TAC [CBALL_DIFF_BALL] THEN ASM_SMT_TAC []])
 
   pure { CARATHEODORY_CONFORMAL_EXTENSION_THEOREM, JORDAN_SCHOENFLIES_CIRCLE }
 /- ------------------------------------------------------------------------- -/
@@ -30906,8 +30856,8 @@ def setupKYCG [HolBase] (D : CauchyDeps) (BKYCF : KYCF) : ExceptT String IO KYCG
           (CONJ_TAC THENL
             [FIRST_X_ASSUM (MATCH_MP_TAC o MATCH_MP (← REWRITE_RULE [IMP_CONJ]
                CONTINUOUS_ON_SUBSET)) THEN
-             ASM SET_TAC [],
-             REWRITE_TAC [INJECTIVE_ON_LEFT_INVERSE] THEN ASM SET_TAC []]),
+             ASM_SMT_TAC [],
+             REWRITE_TAC [INJECTIVE_ON_LEFT_INVERSE] THEN ASM_SMT_TAC []]),
           REWRITE_TAC [PATH_IMAGE_COMPOSE] THEN
           GEN_REWRITE_TAC (RAND_CONV o RAND_CONV) [o_ASSOC] THEN
           MATCH_MP_TAC HOMEOMORPHISM_COMPOSE THEN
@@ -30931,7 +30881,7 @@ def setupKYCG [HolBase] (D : CauchyDeps) (BKYCF : KYCF) : ExceptT String IO KYCG
       ASM_REWRITE_TAC [COMPACT_SPHERE] THEN ANTS_TAC THENL
        [GEN_REWRITE_TAC (RAND_CONV o RAND_CONV) [o_ASSOC] THEN
         MATCH_MP_TAC HOMEOMORPHISM_COMPOSE THEN EXISTS_TAC (← q r"(:real^2)") THEN
-        CONJ_TAC THENL [ALL_TAC, ASM_MESON_TAC [HOMEOMORPHISM_SYM]] THEN
+        CONJ_TAC THENL [ALL_TAC, ASM_SMT_TAC [HOMEOMORPHISM_SYM]] THEN
         MATCH_MP_TAC HOMEOMORPHISM_COMPOSE THEN EXISTS_TAC (← q r"(:real^2)") THEN
         ASM_REWRITE_TAC [],
         ALL_TAC] THEN
@@ -30943,7 +30893,7 @@ def setupKYCG [HolBase] (D : CauchyDeps) (BKYCF : KYCF) : ExceptT String IO KYCG
       MATCH_MP_TAC MONO_FORALL THEN X_GEN_TAC (← q r"x:real^3") THEN
       DISCH_THEN (fun th => DISCH_TAC THEN MP_TAC th) THEN
       ASM_REWRITE_TAC [] THEN
-      (ANTS_TAC THENL [ASM SET_TAC [], DISCH_THEN SUBST1_TAC]) THEN
+      (ANTS_TAC THENL [ASM_SMT_TAC [], DISCH_THEN SUBST1_TAC]) THEN
       RULE_ASSUM_TAC (REWRITE_RULE [FORALL_IN_IMAGE, o_THM]) THEN
       ASM_SIMP_TAC [o_THM] THEN
       MATCH_MP_TAC (← MESON []

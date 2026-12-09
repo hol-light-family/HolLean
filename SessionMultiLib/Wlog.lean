@@ -30,7 +30,7 @@ def deps : HolMultiLib.Wlog.WlogDeps where
   prioritize_real := Session.prioritize_real
   cvx := SessionMultiLib.Convex.deps
   EXPAND_QUANTS_CONV := SessionMultiLib.Vectors.EXPAND_QUANTS_CONV
-  EXISTS_GENVAR_RULE := SessionMultiLib.Determinants.EXISTS_GENVAR_RULE
+  EXISTS_GENVARS_RULE := SessionMultiLib.Determinants.EXISTS_GENVARS_RULE
   TRANSLATION_INVARIANTS := SessionMultiLib.Determinants.TRANSLATION_INVARIANTS
   LINEAR_INVARIANTS := SessionMultiLib.Determinants.LINEAR_INVARIANTS
   thms := thms

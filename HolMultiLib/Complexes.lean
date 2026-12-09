@@ -163,7 +163,7 @@ def setupCXM [HolBase] (D : ComplexAlgebraDeps) (BCXA : CXA) (BCXC : CXC) (BCXI 
     ExceptT String IO CXM := do
   -- @@SCOPE BEGIN
   let { convex, .. } := D.cpx
-  let { ASM_MESON_TAC, ASM_REAL_ARITH_TAC, REAL_ARITH, REAL_ARITH_TAC, REAL_FIELD,
+  let { ASM_REAL_ARITH_TAC, REAL_ARITH, REAL_ARITH_TAC, REAL_FIELD,
         .. } := D.cvx
   let { ARITH, DIMINDEX_2, .. } := D.cvx.core1
   let { IN, .. } := D.cvx.core2
@@ -224,11 +224,7 @@ def setupCXM [HolBase] (D : ComplexAlgebraDeps) (BCXA : CXA) (BCXC : CXC) (BCXI 
    r"!a b x.
           x IN segment[Cx a,Cx b] <=>
           Im(x) = &0 /\ (a <= Re x /\ Re x <= b \/ b <= Re x /\ Re x <= a)"
-   (REPEAT STRIP_TAC THEN REWRITE_TAC [← GSYM real] THEN
-    ASM_CASES_TAC (← q r"real x") THENL
-     [FIRST_X_ASSUM (SUBST1_TAC o SYM o REWRITE_RULE [REAL]) THEN
-      REWRITE_TAC [IN_SEGMENT_CX, REAL_CX, RE_CX] THEN REAL_ARITH_TAC,
-      ASM_MESON_TAC [REAL_SEGMENT, REAL_CX]])
+   (SMT_TAC [IN_SEGMENT_CX, REAL, REAL_SEGMENT, RE_CX, real])
 
   let RE_POS_SEGMENT ← prove
    r"!a b x. x IN segment[a,b] /\ &0 < Re a /\ &0 < Re b ==> &0 < Re x"
@@ -266,7 +262,7 @@ def setupCXN [HolBase] (D : ComplexAlgebraDeps) (BCXB : CXB) (BCXF : CXF) (BCXJ 
   -- @@SCOPE BEGIN
   let { EVENTUALLY_AT_INFINITY, num_WF, NUMSEG_RREC, REAL_POW_1, REAL_POW_MONO, SUB_ADD,
         .. } := D.cpx
-  let { ARITH_RULE, ASM_ARITH_TAC, ASM_MESON_TAC, NORM_ARITH, REAL_ARITH, .. } := D.cvx
+  let { ARITH_RULE, ASM_ARITH_TAC, NORM_ARITH, REAL_ARITH, .. } := D.cvx
   let { ARITH, COND_ID, FINITE_NUMSEG, .. } := D.cvx.core1
   let { IN_INSERT, IN_NUMSEG, LE_1, NOT_IN_EMPTY, NUMSEG_CLAUSES, .. } := D.cvx.core3
   let { REAL_LE_LDIV_EQ, REAL_LE_TRANS, REAL_LT_DIV, REAL_MAX_LE, .. } := D.cvx.core4
@@ -292,7 +288,7 @@ def setupCXN [HolBase] (D : ComplexAlgebraDeps) (BCXB : CXB) (BCXF : CXF) (BCXJ 
       ASM_SIMP_TAC [← GSYM NUMSEG_RREC, LE_1] THEN
       SIMP_TAC [IN_INSERT, VSUM_CLAUSES, FINITE_NUMSEG, IN_NUMSEG] THEN
       ASM_REWRITE_TAC [COMPLEX_MUL_LZERO, COMPLEX_ADD_LID, COND_ID] THEN
-      ASM_MESON_TAC [],
+      ASM_SMT_TAC [],
       DISJ2_TAC THEN MP_TAC (← ISPECL
         [← q r"c:num->complex", ← q r"n - 1", ← q r"norm(c(n:num):complex) / &2"]
         COMPLEX_POLYFUN_EXTREMAL_LEMMA) THEN ASM_SIMP_TAC [SUB_ADD, LE_1] THEN

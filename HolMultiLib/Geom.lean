@@ -193,12 +193,12 @@ def setupGEA [HolBase] (D : GeomDeps) : ExceptT String IO GEA := do
         .. } := D.ra.tse
   let { ASN_SIN, .. } := D.ra.tsv
   let { ACS_1, ACS_BOUNDS, ACS_COS, ACS_NEG, COS_ACS, .. } := D.ra.tsw
-  let { add_linear_invariants, ASM_MESON_TAC, ASM_REAL_ARITH_TAC, MESON_TAC,
+  let { add_linear_invariants, ASM_REAL_ARITH_TAC, MESON_TAC,
         new_definition, NORM_ARITH_TAC, REAL_ARITH, REAL_ARITH_TAC, REAL_FIELD,
         REAL_RAT_REDUCE_CONV, REAL_RING, VECTOR_ARITH, VECTOR_ARITH_TAC,
         .. } := D.ra.ts.cn.cx.cvx
   let { REAL_ABS_BOUNDS, .. } := D.ra.ts.cn.ms.ig.qsession
-  let { DE_MORGAN_THM, DISJ_SYM, EQ_TRANS, .. } := D.ra.ts.cn.cx.cvx.core1
+  let { DISJ_SYM, EQ_TRANS, .. } := D.ra.ts.cn.cx.cvx.core1
   let { REAL_DIV_REFL, .. } := D.ra.ts.cn.cx.cvx.core3
   let { REAL_ENTIRE, REAL_EQ_LDIV_EQ, REAL_INV_MUL, REAL_INV_NEG, REAL_LT_LE, REAL_LT_MUL,
         .. } := D.ra.ts.cn.cx.cvx.core4
@@ -235,7 +235,7 @@ def setupGEA [HolBase] (D : GeomDeps) : ExceptT String IO GEA := do
    r"!f x y. linear f /\ (!x. norm(f x) = norm x)
            ==> (vector_angle (f x) (f y) = vector_angle x y)"
    (REPEAT STRIP_TAC THEN ASM_SIMP_TAC [vector_angle, ← GSYM NORM_EQ_0] THEN
-    ASM_MESON_TAC [PRESERVES_NORM_PRESERVES_DOT])
+    ASM_SMT_TAC [PRESERVES_NORM_PRESERVES_DOT])
 
   add_linear_invariants [VECTOR_ANGLE_LINEAR_IMAGE_EQ]
 
@@ -302,10 +302,7 @@ def setupGEA [HolBase] (D : GeomDeps) : ExceptT String IO GEA := do
    r"!a x y:real^N.
         sin(vector_angle (a % x) y) =
         if a = &0 then &1 else sin(vector_angle x y)"
-   (REPEAT GEN_TAC THEN REWRITE_TAC [VECTOR_ANGLE_LMUL] THEN
-    ASM_CASES_TAC (← q r"a = &0") THEN ASM_REWRITE_TAC [SIN_PI2] THEN
-    COND_CASES_TAC THEN ASM_REWRITE_TAC [SIN_SUB, SIN_PI, COS_PI] THEN
-    REAL_ARITH_TAC)
+   (SMT_TAC [COS_PI, SIN_PI, SIN_PI2, SIN_SUB, VECTOR_ANGLE_LMUL])
 
   let SIN_VECTOR_ANGLE_RMUL ← prove
    r"!a x y:real^N.
@@ -328,10 +325,7 @@ def setupGEA [HolBase] (D : GeomDeps) : ExceptT String IO GEA := do
 
   let VECTOR_ANGLE_RANGE ← prove
    r"!x y:real^N. &0 <= vector_angle x y /\ vector_angle x y <= pi"
-   (REPEAT GEN_TAC THEN REWRITE_TAC [vector_angle] THEN COND_CASES_TAC THENL
-     [MP_TAC PI_POS THEN REAL_ARITH_TAC, ALL_TAC] THEN
-    RULE_ASSUM_TAC (REWRITE_RULE [DE_MORGAN_THM]) THEN MATCH_MP_TAC ACS_BOUNDS THEN
-    ASM_REWRITE_TAC [REAL_BOUNDS_LE, NORM_CAUCHY_SCHWARZ_DIV])
+   (SMT_TAC [ACS_BOUNDS, NORM_CAUCHY_SCHWARZ_DIV, vector_angle])
 
   let ORTHOGONAL_VECTOR_ANGLE ← prove
    r"!x y:real^N. orthogonal x y <=> vector_angle x y = pi / &2"
@@ -388,7 +382,7 @@ def setupGEA [HolBase] (D : GeomDeps) : ExceptT String IO GEA := do
   let SIN_VECTOR_ANGLE_EQ_0 ← prove
    r"!x y. sin(vector_angle x y) = &0 <=>
            vector_angle x y = &0 \/ vector_angle x y = pi"
-   (MESON_TAC [SIN_POS_PI, VECTOR_ANGLE_RANGE, REAL_LT_LE, SIN_0, SIN_PI])
+   (SMT_TAC [SIN_POS_PI, VECTOR_ANGLE_RANGE, REAL_LT_LE, SIN_0, SIN_PI])
 
   let ASN_SIN_VECTOR_ANGLE ← prove
    r"!x y:real^N.
@@ -411,11 +405,7 @@ def setupGEA [HolBase] (D : GeomDeps) : ExceptT String IO GEA := do
         sin(vector_angle x y) = sin(vector_angle w z) <=>
             vector_angle x y = vector_angle w z \/
             vector_angle x y = pi - vector_angle w z"
-   (REPEAT GEN_TAC THEN EQ_TAC THEN
-    STRIP_TAC THEN ASM_REWRITE_TAC [SIN_SUB, SIN_PI, COS_PI] THENL
-     [ALL_TAC, REAL_ARITH_TAC] THEN
-    FIRST_X_ASSUM (MP_TAC o AP_TERM (← q r"asn")) THEN
-    REWRITE_TAC [ASN_SIN_VECTOR_ANGLE] THEN REAL_ARITH_TAC)
+   (SMT_TAC [ASN_SIN_VECTOR_ANGLE, COS_PI, SIN_PI, SIN_SUB])
 
   pure { PYTHAGORAS, vector_angle, VECTOR_ANGLE_LINEAR_IMAGE_EQ,
          VECTOR_ANGLE_ORTHOGONAL_TRANSFORMATION, VECTOR_ANGLE_REFL, VECTOR_ANGLE_SYM,
@@ -490,7 +480,7 @@ def setupGEB [HolBase] (D : GeomDeps) (BGEA : GEA) : ExceptT String IO GEB := do
   let { real, REAL_CX, .. } := D.ra.ts.cn.cxi
   let { CONTINUOUS_TRIVIAL_LIMIT, .. } := D.ra.ts.cn.qtopology
   let { ASM_MESON_TAC, ASM_REAL_ARITH_TAC, MESON_TAC, NORM_ARITH, REAL_ARITH,
-        REAL_ARITH_TAC, REAL_FIELD, REAL_RAT_REDUCE_CONV, REAL_RING, VECTOR_ARITH_TAC,
+        REAL_ARITH_TAC, REAL_FIELD, REAL_RING, VECTOR_ARITH_TAC,
         .. } := D.ra.ts.cn.cx.cvx
   let { REAL_EQ_RDIV_EQ, .. } := D.ra.ts.cn.ms.ig.qsession
   let { NETLIMIT_AT, .. } := D.ra.ts.cn.ms.ig.qtopology
@@ -649,7 +639,7 @@ def setupGEB [HolBase] (D : GeomDeps) (BGEA : GEA) : ExceptT String IO GEB := do
   let COLLINEAR_SIN_VECTOR_ANGLE_IMP ← prove
    r"!x y. sin(vector_angle x y) = &0
          ==> ~(x = vec 0) /\ ~(y = vec 0) /\ collinear {vec 0,x,y}"
-   (MESON_TAC [COLLINEAR_SIN_VECTOR_ANGLE, SIN_VECTOR_ANGLE_EQ_0,
+   (SMT_TAC [COLLINEAR_SIN_VECTOR_ANGLE, SIN_VECTOR_ANGLE_EQ_0,
                VECTOR_ANGLE_EQ_0_DIST, VECTOR_ANGLE_EQ_PI_DIST])
 
   let VECTOR_ANGLE_EQ_0_RIGHT ← prove
@@ -679,7 +669,7 @@ def setupGEB [HolBase] (D : GeomDeps) (BGEA : GEA) : ExceptT String IO GEB := do
   let VECTOR_ANGLE_EQ_PI_LEFT ← prove
    r"!x y z:real^N. vector_angle x y = pi
                   ==> (vector_angle z x = pi - vector_angle z y)"
-   (MESON_TAC [VECTOR_ANGLE_EQ_PI_RIGHT, VECTOR_ANGLE_SYM])
+   (SMT_TAC [VECTOR_ANGLE_EQ_PI_RIGHT, VECTOR_ANGLE_SYM])
 
   let COS_VECTOR_ANGLE ← prove
    r"!x y:real^N.
@@ -698,9 +688,7 @@ def setupGEB [HolBase] (D : GeomDeps) (BGEA : GEA) : ExceptT String IO GEB := do
         sin(vector_angle x y) =
             if x = vec 0 \/ y = vec 0 then &1
             else sqrt(&1 - ((x dot y) / (norm x * norm y)) pow 2)"
-   (SIMP_TAC [SIN_COS_SQRT, SIN_VECTOR_ANGLE_POS, COS_VECTOR_ANGLE] THEN
-    REPEAT GEN_TAC THEN COND_CASES_TAC THEN ASM_REWRITE_TAC [] THEN
-    CONV_TAC REAL_RAT_REDUCE_CONV THEN REWRITE_TAC [SQRT_1])
+   (SMT_TAC [COS_VECTOR_ANGLE, SIN_COS_SQRT, SIN_VECTOR_ANGLE_POS, SQRT_1])
 
   let SIN_SQUARED_VECTOR_ANGLE ← prove
    r"!x y:real^N.
@@ -993,10 +981,7 @@ def setupGEC [HolBase] (D : GeomDeps) (BGEA : GEA) (BGEB : GEB) : ExceptT String
   let COLLINEAR_SIN_ANGLE_IMP ← prove
    r"!A B C. sin(angle(A,B,C)) = &0
            ==> ~(A = B) /\ ~(B = C) /\ collinear {A,B,C}"
-   (REPEAT GEN_TAC THEN
-    ONCE_REWRITE_TAC [COLLINEAR_3] THEN REWRITE_TAC [angle] THEN
-    DISCH_THEN (MP_TAC o MATCH_MP COLLINEAR_SIN_VECTOR_ANGLE_IMP) THEN
-    SIMP_TAC [VECTOR_SUB_EQ])
+   (SMT_TAC [COLLINEAR_3, COLLINEAR_SIN_VECTOR_ANGLE_IMP, VECTOR_SUB_EQ, angle])
 
   let ANGLE_EQ_0_RIGHT ← prove
    r"!A B C. angle(A,B,C) = &0 ==> angle(A,B,D) = angle(C,B,D)"
@@ -1012,7 +997,7 @@ def setupGEC [HolBase] (D : GeomDeps) (BGEA : GEA) (BGEB : GEB) : ExceptT String
 
   let ANGLE_EQ_PI_LEFT ← prove
    r"!A B C. angle(A,B,C) = pi ==> angle(A,B,D) = pi - angle(C,B,D)"
-   (MESON_TAC [ANGLE_EQ_PI_RIGHT, ANGLE_SYM])
+   (SMT_TAC [ANGLE_EQ_PI_RIGHT, ANGLE_SYM])
 
   let COS_ANGLE ← prove
    r"!a b c. cos(angle(a,b,c)) = if a = b \/ c = b then &0
@@ -1085,9 +1070,7 @@ def setupGEC [HolBase] (D : GeomDeps) (BGEA : GEA) (BGEB : GEB) : ExceptT String
    r"!A B C:real^N.
         orthogonal (A - B) (C - B) /\ ~(A = C)
         ==> sin(angle(B,A,C)) = dist(C,B) / dist(A,C)"
-   (SIMP_TAC [REAL_EQ_RDIV_EQ, DIST_POS_LT] THEN
-    ONCE_REWRITE_TAC [REAL_MUL_SYM] THEN
-    SIMP_TAC [SIN_OPPOSITE_HYPOTENUSE])
+   (SMT_TAC [DIST_POS_LT, REAL_EQ_RDIV_EQ, SIN_OPPOSITE_HYPOTENUSE])
 
   let TAN_OPPOSITE_ADJACENT ← prove
    r"!A B C:real^N.
@@ -1321,12 +1304,7 @@ def setupGED [HolBase] (D : GeomDeps) (BGEA : GEA) (BGEC : GEC) : ExceptT String
    r"!A B C:real^N. angle(A,B,C) = &0 <=>
                   ~(A = B) /\ ~(C = B) /\
                    dist(A,C) = abs(dist(A,B) - dist(C,B))"
-   (REPEAT GEN_TAC THEN REWRITE_TAC [ANGLE_EQ_0_DIST] THEN
-    AP_TERM_TAC THEN AP_TERM_TAC THEN
-    MP_TAC (← ISPECL [← q r"A:real^N", ← q r"C:real^N"] DIST_POS_LE) THEN
-    REWRITE_TAC [DIST_SYM] THEN REAL_ARITH_TAC)
-
-  -- Some rules for congruent triangles (not necessarily in the same real^N).
+   (SMT_TAC [ANGLE_EQ_0_DIST, DIST_POS_LE, DIST_SYM])
 
   let CONGRUENT_TRIANGLES_SSS ← prove
    r"!A B C:real^M A' B' C':real^N.
@@ -1352,12 +1330,7 @@ def setupGED [HolBase] (D : GeomDeps) (BGEA : GEA) (BGEC : GEC) : ExceptT String
         angle(A,B,C) = angle(A',B',C') /\
         dist(B,C) = dist(B',C')
         ==> dist(A,C) = dist(A',C')"
-   (REPEAT STRIP_TAC THEN REWRITE_TAC [DIST_EQ] THEN
-    MP_TAC (← ISPECL [← q r"B:real^M", ← q r"A:real^M", ← q r"C:real^M"] LAW_OF_COSINES) THEN
-    MP_TAC (← ISPECL [← q r"B':real^N", ← q r"A':real^N", ← q r"C':real^N"]
-      LAW_OF_COSINES) THEN
-    REPEAT (DISCH_THEN SUBST1_TAC) THEN
-    REPEAT BINOP_TAC THEN ASM_MESON_TAC [DIST_SYM])
+   (SMT_TAC [DIST_EQ, DIST_SYM, LAW_OF_COSINES])
 
   let CONGRUENT_TRIANGLES_AAS ← prove
    r"!A B C:real^M A' B' C':real^N.
@@ -1383,11 +1356,11 @@ def setupGED [HolBase] (D : GeomDeps) (BGEA : GEA) (BGEC : GEC) : ExceptT String
       MP_TAC (← ISPECL [← q r"C':real^N", ← q r"B':real^N", ← q r"A':real^N"]
         LAW_OF_SINES) THEN
       SUBGOAL_THEN (← q r"~(sin(angle(B':real^N,C',A')) = &0)") MP_TAC THENL
-       [ASM_MESON_TAC [COLLINEAR_SIN_ANGLE_IMP, INSERT_AC],
+       [ASM_SMT_TAC [COLLINEAR_SIN_ANGLE_IMP, INSERT_AC],
         ASM_REWRITE_TAC [] THEN ONCE_REWRITE_TAC [ANGLE_SYM, DIST_SYM] THEN
         ASM_REWRITE_TAC [] THEN REWRITE_TAC [ANGLE_SYM, DIST_SYM] THEN
         CONV_TAC REAL_FIELD],
-      ASM_MESON_TAC [CONGRUENT_TRIANGLES_SAS, DIST_SYM, ANGLE_SYM]])
+      ASM_SMT_TAC [CONGRUENT_TRIANGLES_SAS, DIST_SYM, ANGLE_SYM]])
 
   let CONGRUENT_TRIANGLES_ASA ← prove
    r"!A B C:real^M A' B' C':real^N.
@@ -1457,7 +1430,7 @@ def setupGEE [HolBase] (D : GeomDeps) (BGEA : GEA) (BGEB : GEB) (BGEC : GEC) (BG
   let { COS_MONO_LE_EQ, .. } := D.ra.tsl
   let { NORM_EQ_1, .. } := D.ra.ts.qvectors
   let { ARITH_RULE, ARITH_TAC, ASM_MESON_TAC, GEOM_BASIS_MULTIPLE_TAC,
-        GEOM_DROP_DIMENSION_RULE, GEOM_ORIGIN_TAC, MESON_TAC, REAL_ARITH, REAL_ARITH_TAC,
+        GEOM_DROP_DIMENSION_RULE, GEOM_ORIGIN_TAC, REAL_ARITH, REAL_ARITH_TAC,
         REAL_FIELD, REAL_RING, .. } := D.ra.ts.cn.cx.cvx
   let { REAL_LE_SQUARE, .. } := D.ra.ts.cn.cx.cpx
   let { ARITH_EQ, CARD_CLAUSES, DIMINDEX_3, DIMINDEX_GE_1, EMPTY_SUBSET, EQ_SYM_EQ,
@@ -1499,7 +1472,7 @@ def setupGEE [HolBase] (D : GeomDeps) (BGEA : GEA) (BGEB : GEB) (BGEC : GEC) (BG
             angle(A,B,C) = angle(A',B',C') /\
             angle(B,C,A) = angle(B',C',A') /\
             angle(C,A,B) = angle(C',A',B')"
-   (MESON_TAC [CONGRUENT_TRIANGLES_SSS, DIST_SYM, ANGLE_SYM])
+   (SMT_TAC [CONGRUENT_TRIANGLES_SSS])
 
   let CONGRUENT_TRIANGLES_SAS_FULL ← prove
    r"!A B C:real^M A' B' C':real^N.
@@ -1512,8 +1485,7 @@ def setupGEE [HolBase] (D : GeomDeps) (BGEA : GEA) (BGEB : GEB) (BGEC : GEC) (BG
             angle(A,B,C) = angle(A',B',C') /\
             angle(B,C,A) = angle(B',C',A') /\
             angle(C,A,B) = angle(C',A',B')"
-   (MESON_TAC [CONGRUENT_TRIANGLES_SSS, DIST_SYM, ANGLE_SYM,
-               CONGRUENT_TRIANGLES_SAS])
+   (SMT_TAC [CONGRUENT_TRIANGLES_SAS, CONGRUENT_TRIANGLES_SSS, DIST_SYM])
 
   let CONGRUENT_TRIANGLES_AAS_FULL ← prove
    r"!A B C:real^M A' B' C':real^N.
@@ -1527,7 +1499,7 @@ def setupGEE [HolBase] (D : GeomDeps) (BGEA : GEA) (BGEB : GEB) (BGEC : GEC) (BG
             angle(A,B,C) = angle(A',B',C') /\
             angle(B,C,A) = angle(B',C',A') /\
             angle(C,A,B) = angle(C',A',B')"
-   (MESON_TAC [CONGRUENT_TRIANGLES_SSS, DIST_SYM, ANGLE_SYM,
+   (SMT_TAC [CONGRUENT_TRIANGLES_SSS, DIST_SYM, ANGLE_SYM,
                CONGRUENT_TRIANGLES_AAS])
 
   let CONGRUENT_TRIANGLES_ASA_FULL ← prove
@@ -1542,7 +1514,7 @@ def setupGEE [HolBase] (D : GeomDeps) (BGEA : GEA) (BGEB : GEB) (BGEC : GEC) (BG
             angle(A,B,C) = angle(A',B',C') /\
             angle(B,C,A) = angle(B',C',A') /\
             angle(C,A,B) = angle(C',A',B')"
-   (MESON_TAC [CONGRUENT_TRIANGLES_ASA, CONGRUENT_TRIANGLES_SAS_FULL,
+   (SMT_TAC [CONGRUENT_TRIANGLES_ASA, CONGRUENT_TRIANGLES_SAS_FULL,
                DIST_SYM, ANGLE_SYM])
 
   -- Between-ness.
@@ -1554,8 +1526,7 @@ def setupGEE [HolBase] (D : GeomDeps) (BGEA : GEA) (BGEB : GEB) (BGEC : GEC) (BG
 
   let BETWEEN_ANGLE ← prove
    r"!a b x. between x (a,b) <=> x = a \/ x = b \/ angle(a,x,b) = pi"
-   (REPEAT GEN_TAC THEN REWRITE_TAC [ANGLE_BETWEEN] THEN
-    MESON_TAC [BETWEEN_REFL])
+   (SMT_TAC [ANGLE_BETWEEN, BETWEEN_REFL])
 
   let ANGLES_ALONG_LINE ← prove
    r"!A B C D:real^N.

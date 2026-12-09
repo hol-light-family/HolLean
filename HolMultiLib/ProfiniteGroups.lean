@@ -946,7 +946,7 @@ def setupPGD [HolBase] (D : ProfiniteGroupsDeps) (BPGA : PGA) (BPGC : PGC) : Exc
          [ASM_SIMP_TAC [group_div, ← GSYM GROUP_MUL_ASSOC, GROUP_INV,
                         GROUP_MUL_LINV, GROUP_MUL_RID],
           ALL_TAC] THEN
-        MATCH_MP_TAC IN_SUBGROUP_MUL THEN ASM SET_TAC [],
+        MATCH_MP_TAC IN_SUBGROUP_MUL THEN ASM_SMT_TAC [],
         DISCH_TAC THEN CONJ_TAC THENL
          [ASM SET_TAC [], EXISTS_TAC (← q r"x:A") THEN ASM_REWRITE_TAC []]],
       ONCE_REWRITE_TAC [ISOMORPHIC_GROUP_SYM] THEN
@@ -1482,7 +1482,7 @@ def setupPGG [HolBase] (D : ProfiniteGroupsDeps) (BPGA : PGA) (BPGB : PGB) (BPGE
          [DISCH_THEN (CONJUNCTS_THEN2 ASSUME_TAC
             (X_CHOOSE_THEN (← q r"y:A") STRIP_ASSUME_TAC)) THEN
           SUBGOAL_THEN (← q r"(y:A) IN group_carrier G") ASSUME_TAC THENL
-           [ASM SET_TAC [], ALL_TAC] THEN
+           [ASM_SMT_TAC [], ALL_TAC] THEN
           EXISTS_TAC (← q r"group_mul G (group_inv G y) x:A") THEN
           REPEAT CONJ_TAC THENL
            [ASM_SIMP_TAC [GROUP_MUL, GROUP_INV],
@@ -1493,7 +1493,7 @@ def setupPGG [HolBase] (D : ProfiniteGroupsDeps) (BPGA : PGA) (BPGB : PGB) (BPGE
           DISCH_THEN (X_CHOOSE_THEN (← q r"k:A") (CONJUNCTS_THEN2 STRIP_ASSUME_TAC
             (X_CHOOSE_THEN (← q r"y:A") STRIP_ASSUME_TAC))) THEN
           SUBGOAL_THEN (← q r"(y:A) IN group_carrier G") ASSUME_TAC THENL
-           [ASM SET_TAC [], ALL_TAC] THEN
+           [ASM_SMT_TAC [], ALL_TAC] THEN
           CONJ_TAC THENL
            [ASM_SIMP_TAC [GROUP_MUL],
             EXISTS_TAC (← q r"y:A") THEN ASM_SIMP_TAC [GROUP_MUL_RID]]],
@@ -1605,12 +1605,12 @@ def setupPGG [HolBase] (D : ProfiniteGroupsDeps) (BPGA : PGA) (BPGB : PGB) (BPGE
               pure (HolCore.Lib.can (HolCore.Basics.find_term (fun t => t == a)) (concl th))
             else pure false
           pure (MP_TAC (← SPEC ocq1 (← liftExcept (check (fun _ => ok) th))))) (← q r"x:A")) THEN
-        ANTS_TAC THENL [ASM SET_TAC [], ALL_TAC] THEN
+        ANTS_TAC THENL [ASM_SMT_TAC [], ALL_TAC] THEN
         DISCH_THEN (MATCH_MP_TAC o lastc) THEN
         ASM_SIMP_TAC []],
       ALL_TAC] THEN
     SUBGOAL_THEN (← q r"!y:A. y IN k ==> y IN group_carrier G") ASSUME_TAC THENL
-     [ASM SET_TAC [], ALL_TAC] THEN
+     [ASM_SMT_TAC [], ALL_TAC] THEN
     ABBREV_TAC
      (← q r"h = {g:A | g IN group_carrier G /\
                  !y. y IN k ==> group_mul G y g IN k /\
@@ -1649,7 +1649,7 @@ def setupPGG [HolBase] (D : ProfiniteGroupsDeps) (BPGA : PGA) (BPGB : PGB) (BPGE
         DISCH_THEN (CONJUNCTS_THEN2 ASSUME_TAC
           (X_CHOOSE_THEN (← q r"z:A") STRIP_ASSUME_TAC)) THEN
         SUBGOAL_THEN (← q r"(z:A) IN group_carrier G") ASSUME_TAC THENL
-         [ASM SET_TAC [], ALL_TAC] THEN
+         [ASM_SMT_TAC [], ALL_TAC] THEN
         ASM_SIMP_TAC [GROUP_INV, GROUP_INV_INV] THEN ASM SET_TAC []],
       EXPAND_TAC "h" THEN
       REWRITE_TAC [SUBSET, IN_ELIM_THM] THEN X_GEN_TAC (← q r"g:A") THEN STRIP_TAC THEN
@@ -2077,7 +2077,7 @@ def setupPGJ [HolBase] (D : ProfiniteGroupsDeps) (BPGA : PGA) (BPGD : PGD) (BPGE
       ASM_CASES_TAC (← q r"(u:I->A->bool) i = topspace((top:I->A topology) i)") THEN
       ASM_REWRITE_TAC [] THENL
        [EXISTS_TAC (← q r"group_carrier((G:I->A group) i)") THEN
-        ASM_MESON_TAC [CARRIER_NORMAL_SUBGROUP_OF, OPEN_IN_TOPSPACE,
+        ASM_SMT_TAC [CARRIER_NORMAL_SUBGROUP_OF, OPEN_IN_TOPSPACE,
                        topological_group, SUBSET_REFL],
         FIRST_X_ASSUM MATCH_MP_TAC THEN ASM_SIMP_TAC []],
       DISCH_THEN (X_CHOOSE_TAC (← q r"v:I->A->bool") o
@@ -2089,7 +2089,7 @@ def setupPGJ [HolBase] (D : ProfiniteGroupsDeps) (BPGA : PGA) (BPGD : PGD) (BPGE
       ASM_SIMP_TAC [] THEN
       FIRST_X_ASSUM (MATCH_MP_TAC o MATCH_MP (← REWRITE_RULE [IMP_CONJ]
         FINITE_SUBSET) o check (hasConst "FINITE")) THEN
-      REWRITE_TAC [SUBSET, IN_ELIM_THM] THEN ASM_MESON_TAC [topological_group,
+      REWRITE_TAC [SUBSET, IN_ELIM_THM] THEN ASM_SMT_TAC [topological_group,
         profinite_group],
       TRANS_TAC SUBSET_TRANS (← q r"cartesian_product k (u:I->A->bool)") THEN
       ASM_REWRITE_TAC [SUBSET_CARTESIAN_PRODUCT] THEN DISJ2_TAC THEN
@@ -2120,7 +2120,7 @@ def setupPGJ [HolBase] (D : ProfiniteGroupsDeps) (BPGA : PGA) (BPGD : PGD) (BPGE
       SUBGOAL_THEN
        (← q r"!i. i IN k ==> topspace((top:I->A topology) i) = group_carrier(G i)")
        (fun th => SIMP_TAC [th]) THEN
-      ASM_MESON_TAC [profinite_group, topological_group],
+      ASM_SMT_TAC [profinite_group, topological_group],
       ALL_TAC] THEN
     SUBGOAL_THEN
      (← q r"{x | x IN group_carrier(product_group k G) /\
@@ -2141,7 +2141,7 @@ def setupPGJ [HolBase] (D : ProfiniteGroupsDeps) (BPGA : PGA) (BPGD : PGD) (BPGE
       MATCH_MP_TAC CLOSED_IN_CONTINUOUS_MAPS_EQ THEN
       EXISTS_TAC (← q r"(top:I->A topology) i") THEN
       ASM_SIMP_TAC [CONTINUOUS_MAP_PRODUCT_PROJECTION] THEN CONJ_TAC THENL
-       [ASM_MESON_TAC [profinite_group], ALL_TAC] THEN
+       [ASM_SMT_TAC [profinite_group], ALL_TAC] THEN
       SUBGOAL_THEN
        (← q r"(\x. (f:I->I->A->A) i j (x j)) = f i j o (\x. x j)")
       SUBST1_TAC THENL [REWRITE_TAC [FUN_EQ_THM, o_THM], ALL_TAC] THEN
@@ -2311,7 +2311,7 @@ def setupPGK [HolBase] (D : ProfiniteGroupsDeps) (BPGA : PGA) (BPGC : PGC) (BPGE
     ASSUME_TAC THENL
      [EXPAND_TAC "k" THEN REWRITE_TAC [IN_ELIM_THM] THEN
       REWRITE_TAC [CARRIER_NORMAL_SUBGROUP_OF] THEN
-      ASM_MESON_TAC [OPEN_IN_TOPSPACE],
+      ASM_SMT_TAC [OPEN_IN_TOPSPACE],
       ALL_TAC] THEN
     SUBGOAL_THEN
      (← q r"!g:A. g IN group_carrier G
@@ -2325,7 +2325,7 @@ def setupPGK [HolBase] (D : ProfiniteGroupsDeps) (BPGA : PGA) (BPGC : PGC) (BPGE
          (← q r"!u. u IN k ==> (u:A->bool) normal_subgroup_of G /\ open_in top u") THEN
         DISCH_THEN (MP_TAC o SPEC (← q r"u:A->bool")) THEN
         ASM_REWRITE_TAC [] THEN STRIP_TAC THEN
-        ASM_SIMP_TAC [QUOTIENT_GROUP, IN_ELIM_THM] THEN ASM_MESON_TAC [],
+        ASM_SIMP_TAC [QUOTIENT_GROUP, IN_ELIM_THM] THEN ASM_SMT_TAC [],
         ASM_SIMP_TAC [RESTRICTION]],
       ALL_TAC] THEN
     SUBGOAL_THEN
@@ -2467,17 +2467,17 @@ def setupPGK [HolBase] (D : ProfiniteGroupsDeps) (BPGA : PGA) (BPGC : PGC) (BPGE
         SUBGOAL_THEN (← q r"(g:A) IN group_carrier G") ASSUME_TAC THENL
          [MP_TAC (← ISPECL [← q r"G:A group", ← q r"u:A->bool", ← q r"(a:(A->bool)->A) u"]
                           RIGHT_COSET) THEN
-          ASM_SIMP_TAC [SUBGROUP_OF_IMP_SUBSET] THEN ASM SET_TAC [],
+          ASM_SIMP_TAC [SUBGROUP_OF_IMP_SUBSET] THEN ASM_SMT_TAC [],
           ASM_SIMP_TAC [RIGHT_COSETS_EQ]] THEN
         REWRITE_TAC [DISJOINT, ← GSYM MEMBER_NOT_EMPTY, IN_INTER] THEN
         EXISTS_TAC (← q r"g:A") THEN ASM_SIMP_TAC [IN_RIGHT_COSET_SELF],
         ALL_TAC] THEN
-      EXISTS_TAC (← q r"g:A") THEN CONJ_TAC THENL [ASM_MESON_TAC [], ALL_TAC] THEN
+      EXISTS_TAC (← q r"g:A") THEN CONJ_TAC THENL [ASM_SMT_TAC [], ALL_TAC] THEN
       GEN_REWRITE_TAC I [FUN_EQ_THM] THEN X_GEN_TAC (← q r"u:A->bool") THEN
       REWRITE_TAC [RESTRICTION] THEN COND_CASES_TAC THENL
-       [ASM_MESON_TAC [],
+       [ASM_SMT_TAC [],
         UNDISCH_TAC (← q r"EXTENSIONAL k (y:(A->bool)->(A->bool))") THEN
-        REWRITE_TAC [EXTENSIONAL, IN_ELIM_THM] THEN ASM_MESON_TAC []],
+        REWRITE_TAC [EXTENSIONAL, IN_ELIM_THM] THEN ASM_SMT_TAC []],
       ALL_TAC] THEN
     SUBGOAL_THEN
      (← q r"group_carrier L SUBSET
@@ -2545,8 +2545,8 @@ def setupPGK [HolBase] (D : ProfiniteGroupsDeps) (BPGA : PGA) (BPGC : PGC) (BPGE
         MATCH_MP_TAC (← GSYM QUOTIENT_GROUP_MUL) THEN ASM_SIMP_TAC [],
         REWRITE_TAC [← GSYM SUBSET_ANTISYM_EQ, SUBSET, FORALL_IN_IMAGE] THEN
         CONJ_TAC THENL [ASM_REWRITE_TAC [], ALL_TAC] THEN
-        REWRITE_TAC [IN_IMAGE] THEN ASM_MESON_TAC [],
-        ASM_MESON_TAC []],
+        REWRITE_TAC [IN_IMAGE] THEN ASM_SMT_TAC [],
+        ASM_SMT_TAC []],
       ALL_TAC] THEN
     MATCH_MP_TAC CONTINUOUS_IMP_HOMEOMORPHIC_MAP THEN REPEAT CONJ_TAC THENL
      [ASM_REWRITE_TAC [],
@@ -2574,7 +2574,7 @@ def setupPGK [HolBase] (D : ProfiniteGroupsDeps) (BPGA : PGA) (BPGC : PGC) (BPGE
         topspace(product_topology k
          (\u. discrete_topology(group_carrier(quotient_group G (u:A->bool)))))")
       THEN ASM_REWRITE_TAC [SUBSET, FORALL_IN_IMAGE, IN_INTER, IN_IMAGE] THEN
-      ASM_MESON_TAC [],
+      ASM_SMT_TAC [],
       ASM_REWRITE_TAC [] THEN ASM_MESON_TAC []])
 
   pure { PROFINITE_GROUP_INVERSE_LIMIT_QUOTIENTS }
@@ -2765,7 +2765,7 @@ def setupPGL [HolBase] (D : ProfiniteGroupsDeps) (BPGA : PGA) : ExceptT String I
     ASM_REWRITE_TAC [] THEN REWRITE_TAC [SUBSET, IN_ELIM_THM, IN_INTER] THEN
     X_GEN_TAC (← q r"g:A->A") THEN STRIP_TAC THEN ASM_REWRITE_TAC [] THEN
     X_GEN_TAC (← q r"x:A") THEN DISCH_TAC THEN ASM_CASES_TAC (← q r"(x:A) IN X") THEN
-    ASM_SIMP_TAC [] THEN ASM_MESON_TAC [permutes])
+    ASM_SIMP_TAC [] THEN ASM_SMT_TAC [permutes])
 
   let OPEN_IN_POINTWISE_TOPOLOGY_SUBGROUP ← prove
    r"!X G h:(A->A)->bool.
@@ -2864,7 +2864,7 @@ def setupPGM [HolBase] (D : ProfiniteGroupsDeps) (BPGH : PGH) (BPGL : PGL) : Exc
      (← q r"!g:A->A. g IN G ==> (\x. if x IN X then RESTRICTION X g x else x) = g")
     ASSUME_TAC THENL
      [REPEAT STRIP_TAC THEN REWRITE_TAC [FUN_EQ_THM, RESTRICTION] THEN
-      ASM_MESON_TAC [permutes],
+      ASM_SMT_TAC [permutes],
       ALL_TAC] THEN
     ABBREV_TAC (← q r"P = product_topology X (\x:A. discrete_topology X)") THEN
     SUBGOAL_THEN
@@ -2959,10 +2959,10 @@ def setupPGM [HolBase] (D : ProfiniteGroupsDeps) (BPGH : PGH) (BPGL : PGL) : Exc
             (concl th))) THEN
       REWRITE_TAC [FINITE_INSERT, FINITE_EMPTY, FORALL_IN_INSERT] THEN
       REWRITE_TAC [NOT_IN_EMPTY] THEN
-      ASM_MESON_TAC [PERMUTES_INJECTIVE],
+      ASM_SMT_TAC [PERMUTES_INJECTIVE],
       ALL_TAC] THEN
     SUBGOAL_THEN (← q r"!x:A. ~(x IN X) ==> (f:A->A) x = x") ASSUME_TAC THENL
-     [ASM_MESON_TAC [permutes], ALL_TAC] THEN
+     [ASM_SMT_TAC [permutes], ALL_TAC] THEN
     REWRITE_TAC [permutes] THEN ASM_REWRITE_TAC [] THEN
     X_GEN_TAC (← q r"y:A") THEN REWRITE_TAC [EXISTS_UNIQUE_THM] THEN
     CONJ_TAC THENL [ALL_TAC, ASM_MESON_TAC []] THEN
@@ -3019,7 +3019,7 @@ def setupPGM [HolBase] (D : ProfiniteGroupsDeps) (BPGH : PGH) (BPGL : PGL) : Exc
         X_GEN_TAC (← q r"x:A") THEN ASM_CASES_TAC (← q r"(x:A) IN X") THEN ASM_SIMP_TAC [] THEN
         MATCH_MP_TAC FINITE_SUBSET THEN EXISTS_TAC (← q r"{x:A}") THEN
         REWRITE_TAC [FINITE_SING, SUBSET, FORALL_IN_GSPEC, IN_SING] THEN
-        ASM_MESON_TAC [permutes],
+        ASM_SMT_TAC [permutes],
         REWRITE_TAC [SUBSET, IN_CARTESIAN_PRODUCT, EXTENSIONAL_UNIV, IN_UNIV] THEN
         REWRITE_TAC [IN_ELIM_THM] THEN MESON_TAC []],
       ALL_TAC] THEN

@@ -536,14 +536,11 @@ def try_user_parser : Ctx → List lexcode → IO (Except PErr (preterm × List 
     which needs the stateful `pgenvar` counter. -/
 abbrev ParserM (α : Type) := Ctx → List lexcode → IO (Except PErr (α × List lexcode))
 
-initialize theParseGenCounter : IO.Ref Nat ← IO.mkRef 0
-
-/- A fresh pattern-variable preterm `GEN%PVAR%<n>`. -/
-/-- Generate a fresh pattern-variable preterm `GEN%PVAR%<n>`. -/
-def pgenvar : IO preterm := do
-  let n ← theParseGenCounter.get
-  theParseGenCounter.set (n + 1)
-  return .Varp ("GEN%PVAR%" ++ toString n) dpty
+/-- The pattern-variable preterm `GEN%PVAR%<n>` (parser.ml 315).  While
+    parsing, n comes from the position of the construct in the input (the
+    number of tokens left), which makes it unique; `canonicalize` renames
+    them afterwards by nesting depth. -/
+def pgenvar (n : Nat) : preterm := .Varp ("GEN%PVAR%" ++ toString n) dpty
 
 /- Lift a pure parser into the IO layer. -/
 /-- Lift a pure `ParserT lexcode` parser into the IO layer. -/
@@ -724,23 +721,23 @@ private def pmk_let (c : Ctx) (letbindings : List preterm) (body : preterm) :
     return .ok (rev_itlist (fun x f => preterm.Combp f x) tms labs)
 
 /- genvar-using helpers (IO). -/
-private def pmk_setcompr (_c : Ctx) (fabs : preterm) (bvs : List preterm) (babs : preterm) :
+private def pmk_setcompr (_c : Ctx) (n : Nat) (fabs : preterm) (bvs : List preterm) (babs : preterm) :
     IO preterm := do
-  let v ← pgenvar
+  let v := pgenvar (3 * n)
   let bod := itlist (fun bv t => pmk_exists bv t) bvs
               (.Combp (.Combp (.Combp (.Varp "SETSPEC" dpty) v) babs) fabs)
   return .Combp (.Varp "GSPEC" dpty) (.Absp v bod)
 
-private def pmk_setabs (c : Ctx) (fabs babs : preterm) : IO preterm := do
+private def pmk_setabs (c : Ctx) (n : Nat) (fabs babs : preterm) : IO preterm := do
   let fvs := pfrees c fabs
   let bvs := pfrees c babs
   let evs := if fvs.length <= 1 || bvs.isEmpty then fvs else intersect fvs bvs
-  pmk_setcompr c fabs evs babs
+  pmk_setcompr c n fabs evs babs
 
-private def pmk_pattern (c : Ctx) (pat : preterm) (guards : List preterm) (res : preterm) :
+private def pmk_pattern (c : Ctx) (n : Nat) (pat : preterm) (guards : List preterm) (res : preterm) :
     IO preterm := do
-  let x ← pgenvar
-  let y ← pgenvar
+  let x := pgenvar (3 * n + 1)
+  let y := pgenvar (3 * n + 2)
   let vs := pfrees c pat
   let bod : preterm :=
     match guards with
@@ -1014,12 +1011,12 @@ mutual
                       (fun (l, _) => pmk_set_enum l),
                 pmapMIOc (pseqM (pseqM (pseqM pretermP (paM (.Resword "|"))) pretermP)
                           (paM (.Resword "}")))
-                   (fun c' r => let (((l, _), rr), _) := r; pmk_setabs c' l rr),
+                   (fun c' r => let (((l, _), rr), _) := r; pmk_setabs c' inp.length l rr),
                 pmapMIOc (pseqM (pseqM (pseqM (pseqM (pseqM pretermP (paM (.Resword "|")))
                           pretermP) (paM (.Resword "|"))) pretermP) (paM (.Resword "}")))
                    (fun c' r =>
                       let (((((f, _), vs), _), b), _) := r
-                      pmk_setcompr c' f (pfrees c' vs) b) ]))
+                      pmk_setcompr c' inp.length f (pfrees c' vs) b) ]))
             Prod.snd,
       -- {   → error
       pmapME (paM (.Resword "{")) (fun _ => failwith "malformed set {}"),
@@ -1051,7 +1048,7 @@ mutual
 
   partial def clauseP : ParserM preterm := fun c inp =>
     pmapMIOc (pseqM patternP (pmapM (pseqM (paM (.Resword "->")) pretermP) Prod.snd))
-       (fun c' ((pat, guards), res) => pmk_pattern c' pat guards res) c inp
+       (fun c' ((pat, guards), res) => pmk_pattern c' inp.length pat guards res) c inp
 
   partial def clausesP : ParserM preterm := fun c inp =>
     pmapM
@@ -1064,15 +1061,44 @@ mutual
       c inp
 end
 
+/-- `canonicalize` (parser.ml 529-545): each variable GEN%PVAR%n is bound by
+    one abstraction made by the parser; renaming it GEN%PVAR%d, where d
+    counts the binders of such variables around that abstraction, keeps the
+    names of nested ones distinct and gives alpha-equivalent constructs the
+    same names wherever they were parsed. -/
+partial def canonicalize (ptm : preterm) : preterm :=
+  let isPvar (s : String) : Bool := s.length > 9 && s.startsWith "GEN%PVAR%"
+  let rec canon (env : List (String × String)) (d : Nat) : preterm → preterm
+    | p@(.Varp s ty) =>
+        if env.isEmpty then p
+        else match assoc s env with
+          | .ok s' => .Varp s' ty
+          | .error _ => p
+    | p@(.Constp _ _) => p
+    | .Combp l r => .Combp (canon env d l) (canon env d r)
+    | .Absp (.Varp s ty) bod =>
+        if isPvar s then
+          let s' := "GEN%PVAR%" ++ toString d
+          .Absp (.Varp s' ty) (canon ((s, s') :: env) (d + 1) bod)
+        else .Absp (canon env d (.Varp s ty)) (canon env d bod)
+    | .Absp v bod => .Absp (canon env d v) (canon env d bod)
+    | .Typing p ty => .Typing (canon env d p) ty
+  canon [] 0 ptm
+
 /- Top-level preterm parser: a lone non-string identifier is a plain var. -/
 /-- Top-level preterm parser: a lone non-string identifier is a plain
     variable; otherwise defer to the preterm grammar. -/
-def parse_preterm : ParserM preterm := fun c inp =>
+def parse_preterm : ParserM preterm := fun c inp => do
+  -- parser.ml 553: `let ptm,rst = preterm inp in canonicalize ptm,rst`
+  let canonP : IO (Except PErr (preterm × List lexcode)) := do
+    match ← pretermP c inp with
+    | .ok (ptm, rst) => return .ok (canonicalize ptm, rst)
+    | .error e => return .error e
   match inp with
   | [.Ident s] =>
       let isStr := s.length >= 2 && s.toList.head? == some '"' && s.toList.getLast? == some '"'
-      if !isStr then return .ok (.Varp s dpty, []) else pretermP c inp
-  | _ => pretermP c inp
+      if !isStr then return .ok (.Varp s dpty, []) else canonP
+  | _ => canonP
 
 /- ---------------------------------------------------------------------- -/
 /- Type and term parsers.                                                 -/

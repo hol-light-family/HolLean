@@ -856,7 +856,7 @@ def setupArith4 [HolBase] (N : HolMath.Nums.NumsThms)
    r"!P. (!x y z. P x y z ==> P y x z /\ P x z y) /\
        (!x y z. x <= y /\ y <= z ==> P x y z)
        ==> !x y z. P x y z"
-   (MESON_TAC [LE_CASES])
+   (SMT_TAC [LE_CASES])
 
   /- Existence of least and greatest elements of (finite) set. -/
 
@@ -1159,9 +1159,7 @@ def setupArith5 [HolBase] (N : HolMath.Nums.NumsThms)
 
   let SUB_ADD ← prove
    r"!m n. n <= m ==> ((m - n) + n = m)"
-   (REWRITE_TAC [LE_EXISTS] THEN REPEAT STRIP_TAC THEN
-    ASM_REWRITE_TAC [← ONCE_REWRITE_RULE [ADD_SYM] ADD_SUB] THEN
-    MATCH_ACCEPT_TAC ADD_SYM)
+   (SMT_TAC [ADD_SUB, ADD_SYM, LE_EXISTS])
 
   let SUB_ADD_LCANCEL ← prove
    r"!m n p. (m + n) - (m + p) = n - p"
@@ -1192,11 +1190,7 @@ def setupArith5 [HolBase] (N : HolMath.Nums.NumsThms)
 
   let EVEN_SUB ← prove
    r"!m n. EVEN(m - n) <=> m <= n \/ (EVEN(m) <=> EVEN(n))"
-   (REPEAT GEN_TAC THEN ASM_CASES_TAC (← q r"m <= n:num") THENL
-     [ASM_MESON_TAC [SUB_EQ_0, EVEN], ALL_TAC] THEN
-    DISJ_CASES_TAC (← SPECL [← q r"m:num", ← q r"n:num"] LE_CASES) THEN ASM_SIMP_TAC [] THEN
-    FIRST_ASSUM (MP_TAC o AP_TERM (← q r"EVEN") o MATCH_MP SUB_ADD) THEN
-    ASM_MESON_TAC [EVEN_ADD])
+   (SMT_TAC [EVEN_ADD, LE_CASES, SUB_ADD, SUB_EQ_0])
 
   let ODD_SUB ← prove
    r"!m n. ODD(m - n) <=> n < m /\ ~(ODD m <=> ODD n)"
@@ -1507,13 +1501,11 @@ def setupArith7 [HolBase] (N : HolMath.Nums.NumsThms)
   let DIVISION_SIMP ← prove
    r"(!m n. m DIV n * n + m MOD n = m) /\
    (!m n. n * m DIV n + m MOD n = m)"
-   (REPEAT STRIP_TAC THEN ASM_CASES_TAC (← q r"n = 0") THEN
-    ASM_SIMP_TAC [DIV_ZERO, MOD_ZERO, MULT_CLAUSES, ADD_CLAUSES] THEN
-    ASM_MESON_TAC [DIVISION, MULT_SYM])
+   (SMT_TAC [ADD_CLAUSES, DIVISION, MOD_ZERO, MULT_CLAUSES, MULT_SYM])
 
   let EQ_DIVMOD ← prove
    r"!p m n. m DIV p = n DIV p /\ m MOD p = n MOD p <=> m = n"
-   (MESON_TAC [DIVISION_SIMP])
+   (SMT_TAC [DIVISION_SIMP])
 
   let MOD_LT_EQ ← prove
    r"!m n. m MOD n < n <=> ~(n = 0)"
@@ -1863,7 +1855,7 @@ def setupArith8 [HolBase] (N : HolMath.Nums.NumsThms)
     (A5 : ArithThms5) (A6 : ArithThms6) (A7 : ArithThms7)
     (MESON_TAC : List thm → tactic) (ASM_MESON_TAC : List thm → tactic)
     (MESON' : List thm → term → IO (Except String thm))
-    (METIS_TAC : List thm → tactic) (ASM_METIS_TAC : List thm → tactic) :
+    (_METIS_TAC : List thm → tactic) (_ASM_METIS_TAC : List thm → tactic) :
     ExceptT String IO ArithThms8 := do
   let MESON (ths : List thm) (t : term) : ExceptT String IO thm := MESON' ths t
   let INDUCT_TAC := HolMath.Nums.INDUCT_TAC N.num_INDUCTION
@@ -2003,7 +1995,7 @@ def setupArith8 [HolBase] (N : HolMath.Nums.NumsThms)
   let DIV_ADD_EQ_EQ ← prove
    r"!n x y. (x + y) DIV n = x DIV n + y DIV n <=>
            n = 0 \/ x MOD n + y MOD n < n"
-   (METIS_TAC [DIV_ZERO, ADD_CLAUSES, DIV_ADD_MOD, MOD_ADD_EQ_EQ])
+   (SMT_TAC [DIV_ZERO, ADD_CLAUSES, DIV_ADD_MOD, MOD_ADD_EQ_EQ])
 
   let DIV_ADD_EQ ← prove
    r"!n x y. x MOD n + y MOD n < n ==> (x + y) DIV n = x DIV n + y DIV n"
@@ -2087,7 +2079,7 @@ def setupArith8 [HolBase] (N : HolMath.Nums.NumsThms)
      [MP_TAC (← SPECL [← q r"m DIV n", ← q r"p:num"] DIVISION) THEN ASM_REWRITE_TAC [],
       MP_TAC (← SPECL [← q r"m:num", ← q r"n * p:num"] DIVISION) THEN
       ASM_SIMP_TAC [LE_RDIV_EQ, MULT_EQ_0, DIV_DIV, LEFT_ADD_DISTRIB]] THEN
-    REWRITE_TAC [MULT_AC] THEN MESON_TAC [ADD_SYM, MULT_SYM, LE_ADD_RCANCEL])
+    REWRITE_TAC [MULT_AC] THEN SMT_TAC [ADD_SYM, MULT_SYM, LE_ADD_RCANCEL])
 
   let MOD_MULT_MOD ← prove
    r"!m n p. m MOD (n * p) = n * (m DIV n) MOD p + m MOD n"
@@ -2095,7 +2087,7 @@ def setupArith8 [HolBase] (N : HolMath.Nums.NumsThms)
     ASM_REWRITE_TAC [MULT_CLAUSES, MOD_ZERO, ADD_CLAUSES] THEN
     ASM_CASES_TAC (← q r"p = 0") THENL
      [ASM_REWRITE_TAC [MULT_CLAUSES, MOD_ZERO] THEN
-      ASM_METIS_TAC [DIVISION, MULT_SYM],
+      ASM_SMT_TAC [DIVISION, MULT_SYM],
       ALL_TAC] THEN
     MATCH_MP_TAC (← MESON [EQ_ADD_LCANCEL] (← q r"(?a. a + x = a + y) ==> x = y")) THEN
     EXISTS_TAC (← q r"m DIV n DIV p * n * p") THEN
@@ -2217,12 +2209,12 @@ def setupArith9 [HolBase] (N : HolMath.Nums.NumsThms)
   let { LEFT_IMP_EXISTS_THM, SWAP_FORALL_THM, LEFT_FORALL_IMP_THM, EXISTS_REFL,
         MONO_EXISTS, AND_FORALL_THM, .. } := HolBase.T
   let { SELECT_UNIQUE, .. } := HolBase.C
-  let { PRE, ADD_CLAUSES, EQ_ADD_LCANCEL, .. } := A1
+  let { PRE, ADD_CLAUSES, .. } := A1
   let { LE, LT, LE_SUC_LT, .. } := A2
-  let { LE_REFL, LE_TRANS, LT_CASES, LTE_CASES, NOT_LE, NOT_LT, LT_IMP_LE, .. } := A3
-  let { LE_EXISTS, LT_EXISTS, LE_ADD, num_WOP, .. } := A4
+  let { LE_REFL, LE_TRANS, LT_CASES, NOT_LE, NOT_LT, LT_IMP_LE, .. } := A3
+  let { LE_EXISTS, LT_EXISTS, num_WOP, .. } := A4
   let { ADD_SUB2, SUB_EQ_0, .. } := A5
-  let { DIVISION_0, DIVISION, DIVMOD_UNIQ, .. } := A7
+  let { DIVISION_0, DIVMOD_UNIQ, .. } := A7
 
   /- Theorems for eliminating cutoff subtraction, predecessor, DIV and MOD.
      We have versions that introduce universal or existential quantifiers. -/
@@ -2239,10 +2231,7 @@ def setupArith9 [HolBase] (N : HolMath.Nums.NumsThms)
 
   let SUB_ELIM_THM ← prove
    r"P(a - b) <=> !d. a = b + d \/ a < b /\ d = 0 ==> P d"
-   (DISJ_CASES_TAC (← SPECL [← q r"a:num", ← q r"b:num"] LTE_CASES) THENL
-     [ASM_MESON_TAC [NOT_LT, SUB_EQ_0, LT_IMP_LE, LE_ADD], ALL_TAC] THEN
-    FIRST_ASSUM (X_CHOOSE_THEN (← q r"e:num") SUBST1_TAC o REWRITE_RULE [LE_EXISTS]) THEN
-    SIMP_TAC [ADD_SUB2, ← GSYM NOT_LE, LE_ADD, EQ_ADD_LCANCEL] THEN MESON_TAC [])
+   (SMT_TAC [ADD_SUB2, LE_EXISTS, LT_IMP_LE, NOT_LT, SUB_EQ_0])
 
   let SUB_ELIM_THM' ← prove
    r"P(a - b) <=> ?d. (a = b + d \/ a < b /\ d = 0) /\ P d"
@@ -2252,9 +2241,7 @@ def setupArith9 [HolBase] (N : HolMath.Nums.NumsThms)
   let DIVMOD_ELIM_THM ← prove
    r"P (m DIV n) (m MOD n) <=>
         !q r. n = 0 /\ q = 0 /\ r = m \/ m = q * n + r /\ r < n ==> P q r"
-   (ASM_CASES_TAC (← q r"n = 0") THEN ASM_REWRITE_TAC [] THENL
-     [ASM_MESON_TAC [DIVISION_0, LT],
-      FIRST_ASSUM (MP_TAC o MATCH_MP DIVISION) THEN MESON_TAC [DIVMOD_UNIQ]])
+   (SMT_TAC [DIVISION_0, DIVMOD_UNIQ])
 
   let DIVMOD_ELIM_THM' ← prove
    r"P (m DIV n) (m MOD n) <=>
@@ -2323,9 +2310,7 @@ def setupArith9 [HolBase] (N : HolMath.Nums.NumsThms)
   let TRANSITIVE_STEPWISE_LT ← prove
    r"!R. (!x y z. R x y /\ R y z ==> R x z) /\ (!n. R n (SUC n))
        ==> !m n. m < n ==> R m n"
-   (REPEAT GEN_TAC THEN MATCH_MP_TAC (← TAUT
-     (← q r"(a ==> (c <=> b)) ==> a /\ b ==> c")) THEN
-    MATCH_ACCEPT_TAC TRANSITIVE_STEPWISE_LT_EQ)
+   (SMT_TAC [TRANSITIVE_STEPWISE_LT_EQ])
 
   let TRANSITIVE_STEPWISE_LE_EQ ← prove
    r"!R. (!x. R x x) /\ (!x y z. R x y /\ R y z ==> R x z)
@@ -2340,9 +2325,7 @@ def setupArith9 [HolBase] (N : HolMath.Nums.NumsThms)
    r"!R. (!x. R x x) /\ (!x y z. R x y /\ R y z ==> R x z) /\
        (!n. R n (SUC n))
        ==> !m n. m <= n ==> R m n"
-   (REPEAT GEN_TAC THEN MATCH_MP_TAC (← TAUT
-     (← q r"(a /\ a' ==> (c <=> b)) ==> a /\ a' /\ b ==> c")) THEN
-    MATCH_ACCEPT_TAC TRANSITIVE_STEPWISE_LE_EQ)
+   (SMT_TAC [TRANSITIVE_STEPWISE_LE_EQ])
 
   /- A couple of forms of Dependent Choice. -/
 
@@ -2357,13 +2340,13 @@ def setupArith9 [HolBase] (N : HolMath.Nums.NumsThms)
         (← q r"f 0 = (a:A) /\ (!n. f(SUC n) = @y. P (SUC n) y /\ R n (f n) y)")) THEN
       MATCH_MP_TAC MONO_EXISTS THEN GEN_TAC THEN STRIP_TAC THEN
       ASM_REWRITE_TAC [] THEN GEN_REWRITE_TAC LAND_CONV [(← MESON [num_CASES] (← q r"(!n. P n) <=> P 0 /\ !n. P(SUC n)"))] THEN
-      ASM_REWRITE_TAC [AND_FORALL_THM] THEN INDUCT_TAC THEN ASM_MESON_TAC []))
+      ASM_REWRITE_TAC [AND_FORALL_THM] THEN INDUCT_TAC THEN ASM_SMT_TAC []))
 
   let DEPENDENT_CHOICE ← prove
    r"!P R:num->A->A->bool.
         (?a. P 0 a) /\ (!n x. P n x ==> ?y. P (SUC n) y /\ R n x y)
         ==> ?f. (!n. P n (f n)) /\ (!n. R n (f n) (f(SUC n)))"
-   (MESON_TAC [DEPENDENT_CHOICE_FIXED])
+   (SMT_TAC [DEPENDENT_CHOICE_FIXED])
 
   return {
     PRE_ELIM_THM, PRE_ELIM_THM', SUB_ELIM_THM, SUB_ELIM_THM', DIVMOD_ELIM_THM,
@@ -2403,11 +2386,10 @@ partial def modDownDownConv (addmul_conv mod_conv : ioconv) : ioconv :=
     the rewrite conversions are built once, here; the result is the
     conversion. -/
 def MOD_DOWN_CONV [HolBase]
-    (METIS' : List thm → term → IO (Except String thm))
+    (_METIS' : List thm → term → IO (Except String thm))
     (ADD1 MOD_ADD_MOD MOD_MOD_REFL MOD_MULT_MOD2 MOD_EXP_MOD : thm) :
     ExceptT String IO ioconv := do
-  let METIS (ths : List thm) (t : term) : ExceptT String IO thm := METIS' ths t
-  let MOD_SUC_MOD ← METIS [ADD1, MOD_ADD_MOD, MOD_MOD_REFL]
+  let MOD_SUC_MOD ← SMT [ADD1, MOD_ADD_MOD, MOD_MOD_REFL]
    (← q r"(SUC(m MOD n)) MOD n = SUC m MOD n")
   let addmul_conv ← GEN_REWRITE_CONV_NET id
     [← GSYM MOD_SUC_MOD, ← GSYM MOD_ADD_MOD, ← GSYM MOD_MULT_MOD2, ← GSYM MOD_EXP_MOD]

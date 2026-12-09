@@ -207,7 +207,7 @@ private def folFormCheck (lbl : String)
   match ← fo_fol_of_term [] [] tm with
   | .error e => IO.println s!"round-trip fol_of_term ERR: {e}"
   | .ok ft =>
-    match ← fo_hol_of_term (type_of tm) ft with
+    match ← fo_hol_of_term (← fo_mk_hol_of_var []) (type_of tm) ft with
     | .error e => IO.println s!"round-trip hol_of_term ERR: {e}"
     | .ok back => do
         let s ← HolCore.Printer.string_of_term back

@@ -134,7 +134,7 @@ structure SemiringCtx where
   deriving Inhabited
 
 /-- The six conversions returned by `SEMIRING_NORMALIZERS_CONV`
-    (normalizer.ml 537-538). -/
+    (normalizer.ml 544-545). -/
 structure PolynomialConvs where
   POLYNOMIAL_NEG_CONV : ioconv
   POLYNOMIAL_ADD_CONV : ioconv
@@ -253,7 +253,7 @@ def SEMIRING_PTHS [HolBase] (ADD_CLAUSES MULT_CLAUSES : thm)
      [GEN_TAC THEN GEN_TAC THEN INDUCT_TAC THEN ASM_REWRITE_TAC [],
       ALL_TAC] THEN
     SUBGOAL_THEN (← q r"!x:A m:num n. pwr (pwr x m) n = pwr x (m * n)")
-     (fun th => ASM_MESON_TAC [th]) THEN
+     (fun th => ASM_SMT_TAC [th]) THEN
     GEN_TAC THEN GEN_TAC THEN INDUCT_TAC THEN ASM_REWRITE_TAC [MULT_CLAUSES])
 
 end
@@ -738,10 +738,21 @@ partial def POLYNOMIAL_ADD_CONV [HolBase] (K : SemiringCtx) : ioconv :=
   PADD
 
 /- ---------------------------------------------------------------------- -/
-/- Multiplication of two polynomials.                                     -/
+/- Multiplication of two polynomials. A multiple of the right-hand one is -/
+/- added up for each monomial of the left-hand one, which is quicker with -/
+/- the polynomial of fewer monomials on the left, so they are put that    -/
+/- way.                                                                   -/
 /- ---------------------------------------------------------------------- -/
 
-/-- `POLYNOMIAL_MUL_CONV` (normalizer.ml 446-468). -/
+/-- `longer l r` (normalizer.ml 463-464), local to `POLYNOMIAL_MUL_CONV`:
+    whether `l` has more monomials than `r`.  `rand` cannot fail on a sum. -/
+partial def polyLonger (K : SemiringCtx) (l r : term) : Bool :=
+  is_add K l && (!(is_add K r) ||
+    match rand l, rand r with
+    | .ok l', .ok r' => polyLonger K l' r'
+    | _, _ => false)
+
+/-- `POLYNOMIAL_MUL_CONV` (normalizer.ml 448-474). -/
 partial def POLYNOMIAL_MUL_CONV [HolBase] (K : SemiringCtx)
     (NUM_ADD_CONV NUM_SUC_CONV : ioconv) : ioconv :=
   let POLYNOMIAL_MONOMIAL_MUL_CONV := POLYNOMIAL_MONOMIAL_MUL_CONV K NUM_ADD_CONV NUM_SUC_CONV
@@ -766,13 +777,16 @@ partial def POLYNOMIAL_MUL_CONV [HolBase] (K : SemiringCtx)
     else if r == K.zero_tm then INST [(l, K.a_tm)] K.pthm12
     else if l == K.one_tm then INST [(r, K.a_tm)] K.pthm13
     else if r == K.one_tm then INST [(l, K.a_tm)] K.pthm14
+    else if polyLonger K l r then
+      let th1 ← INST [(l, K.a_tm), (r, K.b_tm)] K.pthm09
+      TRANS th1 (← ExceptT.mk (PMUL (← liftExcept (rand (concl th1)))))
     else ExceptT.mk (PMUL tm)
 
 /- ---------------------------------------------------------------------- -/
 /- Power of polynomial (optimized for the monomial and trivial cases).    -/
 /- ---------------------------------------------------------------------- -/
 
-/-- `POLYNOMIAL_POW_CONV` (normalizer.ml 474-487). -/
+/-- `POLYNOMIAL_POW_CONV` (normalizer.ml 481-494). -/
 partial def POLYNOMIAL_POW_CONV [HolBase] (K : SemiringCtx)
     (NUM_ADD_CONV NUM_SUC_CONV NUM_MULT_CONV : ioconv)
     (num_CONV : term → IO (Except String thm)) : ioconv :=
@@ -795,7 +809,7 @@ partial def POLYNOMIAL_POW_CONV [HolBase] (K : SemiringCtx)
 /- Negation.                                                              -/
 /- ---------------------------------------------------------------------- -/
 
-/-- `POLYNOMIAL_NEG_CONV` (normalizer.ml 493-498). -/
+/-- `POLYNOMIAL_NEG_CONV` (normalizer.ml 500-505). -/
 def POLYNOMIAL_NEG_CONV [HolBase] (K : SemiringCtx)
     (NUM_ADD_CONV NUM_SUC_CONV : ioconv) : ioconv := fun tm => ExceptT.run do
   let (l, r) ← liftExcept (dest_comb tm)
@@ -808,7 +822,7 @@ def POLYNOMIAL_NEG_CONV [HolBase] (K : SemiringCtx)
 /- Subtraction.                                                           -/
 /- ---------------------------------------------------------------------- -/
 
-/-- `POLYNOMIAL_SUB_CONV` (normalizer.ml 504-510). -/
+/-- `POLYNOMIAL_SUB_CONV` (normalizer.ml 511-517). -/
 def POLYNOMIAL_SUB_CONV [HolBase] (K : SemiringCtx)
     (NUM_ADD_CONV NUM_SUC_CONV : ioconv) : ioconv := fun tm => ExceptT.run do
   let (l, r) ← liftExcept (dest_sub K tm)
@@ -821,7 +835,7 @@ def POLYNOMIAL_SUB_CONV [HolBase] (K : SemiringCtx)
 /- Conversion from HOL term.                                              -/
 /- ---------------------------------------------------------------------- -/
 
-/-- `POLYNOMIAL_CONV` (normalizer.ml 516-536). -/
+/-- `POLYNOMIAL_CONV` (normalizer.ml 523-543). -/
 partial def POLYNOMIAL_CONV [HolBase] (K : SemiringCtx)
     (NUM_ADD_CONV NUM_SUC_CONV NUM_MULT_CONV : ioconv)
     (num_CONV : term → IO (Except String thm)) : ioconv := fun tm => ExceptT.run do
@@ -850,7 +864,7 @@ partial def POLYNOMIAL_CONV [HolBase] (K : SemiringCtx)
     else return REFL tm
 
 /-- `SEMIRING_NORMALIZERS_CONV` returns the six conversions in the OCaml
-    tuple order (normalizer.ml 537-538).  `NUM_ADD_CONV`, `NUM_SUC_CONV`,
+    tuple order (normalizer.ml 544-545).  `NUM_ADD_CONV`, `NUM_SUC_CONV`,
     `NUM_MULT_CONV` and `num_CONV` are calc_num's globals. -/
 def SEMIRING_NORMALIZERS_CONV [HolBase] (K : SemiringCtx)
     (NUM_ADD_CONV NUM_SUC_CONV NUM_MULT_CONV : ioconv)
@@ -862,7 +876,7 @@ def SEMIRING_NORMALIZERS_CONV [HolBase] (K : SemiringCtx)
     POLYNOMIAL_POW_CONV := POLYNOMIAL_POW_CONV K NUM_ADD_CONV NUM_SUC_CONV NUM_MULT_CONV num_CONV
     POLYNOMIAL_CONV     := POLYNOMIAL_CONV K NUM_ADD_CONV NUM_SUC_CONV NUM_MULT_CONV num_CONV }
 
-/-- The OCaml `variable_order = (<)` on terms (normalizer.ml 563): `term`
+/-- The OCaml `variable_order = (<)` on terms (normalizer.ml 570): `term`
     has the same constructor order as HOL Light's and derives `Ord`, so this
     is OCaml's polymorphic `<` on terms. -/
 def variable_order (x y : term) : Bool := compare x y == Ordering.lt
@@ -882,7 +896,7 @@ open HolCore.Tactics (tactic thm_tactic thm_tactical goal THEN)
 open HolCore.Parser (parse_term)
 open HolLight HolLight.Syntax
 
-/-- The natural-number `SemiringCtx` (normalizer.ml 541-565): `sth` is the
+/-- The natural-number `SemiringCtx` (normalizer.ml 548-572): `sth` is the
     semiring theorem for `num`, `rth = TRUTH`, `is_semiring_constant =
     is_numeral`, the conversions are `NUM_ADD_CONV`, `NUM_MULT_CONV`,
     `NUM_EXP_CONV`, and `variable_order = (<)`. -/

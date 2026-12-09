@@ -79,7 +79,7 @@ open HolCore.Parser HolCore.Bool HolCore.Kernel HolCore.Equal Session
     match ← fo_fol_of_term [] [] tm with
     | .error e => IO.println s!"fol_of_term ERR: {e}"
     | .ok fol =>
-      match ← fo_hol_of_term bool_ty fol with
+      match ← fo_hol_of_term (← fo_mk_hol_of_var []) bool_ty fol with
       | .error e => IO.println s!"hol_of_term ERR: {e}"
       | .ok tm' => IO.println s!"FO round-trip: {← HolCore.Printer.string_of_term tm'} (orig {← HolCore.Printer.string_of_term tm})")
 -- fol_of_form on a quantified formula (shape check via Repr).

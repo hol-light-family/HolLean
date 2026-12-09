@@ -59,7 +59,7 @@ def setupRealThms1 [HolBase]
     (R : HolMath.RealAx.RealThms)
     (L : HolMath.RealArith.RealArithLemmas)
     (MESON_TAC : List thm → tactic)
-    (ASM_MESON_TAC : List thm → tactic) :
+    (_ASM_MESON_TAC : List thm → tactic) :
     ExceptT String IO RealThms1 := do
   let C := HolBase.C
   let CONTRAPOS_CONV : ioconv := fun t => pure (HolCore.Classic.CONTRAPOS_CONV
@@ -113,9 +113,7 @@ def setupRealThms1 [HolBase]
 
   let REAL_OF_NUM_SUB_CASES ← prove
    r"!m n. &m - &n = if n <= m then &(m - n) else -- &(n - m)"
-   (REPEAT GEN_TAC THEN COND_CASES_TAC THEN ASM_SIMP_TAC [REAL_OF_NUM_SUB] THEN
-    GEN_REWRITE_TAC LAND_CONV [← GSYM REAL_NEG_SUB] THEN AP_TERM_TAC THEN
-    MATCH_MP_TAC REAL_OF_NUM_SUB THEN ASM_MESON_TAC [LE_CASES])
+   (SMT_TAC [LE_CASES, REAL_NEG_SUB, REAL_OF_NUM_SUB])
 
   let REAL_OF_NUM_CLAUSES ← prove
    r"(!m n. &m:real = &n <=> m = n) /\
@@ -158,10 +156,7 @@ def setupRealThms1 [HolBase]
 
   let REAL_LT_MUL ← prove
    r"!x y. &0 < x /\ &0 < y ==> &0 < x * y"
-   (REPEAT GEN_TAC THEN REWRITE_TAC [REAL_LT_LE] THEN
-    CONV_TAC (ONCE_DEPTH_CONV SYM_CONV) THEN
-    STRIP_TAC THEN ASM_REWRITE_TAC [REAL_ENTIRE] THEN
-    MATCH_MP_TAC REAL_LE_MUL THEN ASM_REWRITE_TAC [])
+   (SMT_TAC [REAL_ENTIRE, REAL_LE_MUL, REAL_LT_LE])
 
   return {
     REAL_OF_NUM_LT, REAL_OF_NUM_GE, REAL_OF_NUM_GT, REAL_OF_NUM_MAX,
@@ -1026,9 +1021,7 @@ def setupRealThms6 [HolBase]
 
   let REAL_EQ_MUL_RCANCEL ← prove
    r"!x y z. (x * z = y * z) <=> (x = y) \/ (z = &0)"
-   (ONCE_REWRITE_TAC [REAL_MUL_SYM] THEN
-    REWRITE_TAC [REAL_EQ_MUL_LCANCEL] THEN
-    MESON_TAC [])
+   (SMT_TAC [REAL_EQ_MUL_LCANCEL, REAL_MUL_SYM])
 
   let REAL_MUL_LINV_UNIQ ← prove
    r"!x y. (x * y = &1) ==> (inv(y) = x)"
@@ -1046,11 +1039,7 @@ def setupRealThms6 [HolBase]
 
   let REAL_INV_INV ← prove
    r"!x. inv(inv x) = x"
-   (GEN_TAC THEN ASM_CASES_TAC (← q r"x = &0") THEN
-    ASM_REWRITE_TAC [REAL_INV_0] THEN
-    MATCH_MP_TAC REAL_MUL_RINV_UNIQ THEN
-    MATCH_MP_TAC REAL_MUL_LINV THEN
-    ASM_REWRITE_TAC [])
+   (SMT_TAC [REAL_INV_0, REAL_MUL_LINV, REAL_MUL_RINV_UNIQ])
 
   let REAL_EQ_INV2 ← prove
    r"!x y. inv(x) = inv(y) <=> x = y"
@@ -1077,9 +1066,7 @@ def setupRealThms6 [HolBase]
 
   let REAL_LT_INV_EQ ← prove
    r"!x. &0 < inv x <=> &0 < x"
-   (GEN_TAC THEN EQ_TAC THEN REWRITE_TAC [REAL_LT_INV] THEN
-    GEN_REWRITE_TAC (funpow 2 RAND_CONV) [← GSYM REAL_INV_INV] THEN
-    REWRITE_TAC [REAL_LT_INV])
+   (SMT_TAC [REAL_INV_INV, REAL_LT_INV])
 
   let REAL_INV_NEG ← prove
    r"!x. inv(--x) = --(inv x)"
@@ -1296,7 +1283,6 @@ def setupRealThms7 [HolBase]
   let { REAL_LT_IMP_LE, REAL_LET_TRANS, REAL_LE_LT, REAL_LT_LE, REAL_LT_REFL,
         REAL_ENTIRE, REAL_LE_SQUARE, REAL_MUL_RID, .. } := L
   let { NOT_SUC, .. } := N
-  let { EQ_SYM_EQ, .. } := HolBase.T
 
   let REAL_LT_LCANCEL_IMP ← prove
    r"!x y z. &0 < x /\ x * y < x * z ==> y < z"
@@ -1441,9 +1427,7 @@ def setupRealThms7 [HolBase]
 
   let REAL_LT_SQUARE ← prove
    r"!x. (&0 < x * x) <=> ~(x = &0)"
-   (GEN_TAC THEN REWRITE_TAC [REAL_LT_LE, REAL_LE_SQUARE] THEN
-    GEN_REWRITE_TAC (LAND_CONV o RAND_CONV) [EQ_SYM_EQ] THEN
-    REWRITE_TAC [REAL_ENTIRE])
+   (SMT_TAC [REAL_ENTIRE, REAL_LE_SQUARE, REAL_LT_LE])
 
   let REAL_POW_1 ← prove
    r"!x. x pow 1 = x"
@@ -1476,31 +1460,19 @@ def setupRealThms7 [HolBase]
 
   let REAL_LT_LINV ← prove
    r"!x y. &0 < y /\ inv y < x ==> inv x < y"
-   (REPEAT STRIP_TAC THEN MP_TAC (← SPEC (← q r"y:real") REAL_LT_INV) THEN
-    ASM_REWRITE_TAC [] THEN DISCH_TAC THEN
-    MP_TAC (← SPECL [← q r"(inv y:real)", ← q r"x:real"] REAL_LT_INV2) THEN
-    ASM_REWRITE_TAC [REAL_INV_INV])
+   (SMT_TAC [REAL_INV_INV, REAL_LT_INV, REAL_LT_INV2])
 
   let REAL_LT_RINV ← prove
    r"!x y. &0 < x /\ x < inv y ==> y < inv x"
-   (REPEAT STRIP_TAC THEN MP_TAC (← SPEC (← q r"x:real") REAL_LT_INV) THEN
-    ASM_REWRITE_TAC [] THEN DISCH_TAC THEN
-    MP_TAC (← SPECL [← q r"x:real", ← q r"inv y:real"] REAL_LT_INV2) THEN
-    ASM_REWRITE_TAC [REAL_INV_INV])
+   (SMT_TAC [REAL_INV_INV, REAL_LT_INV2])
 
   let REAL_LE_LINV ← prove
    r"!x y. &0 < y /\ inv y <= x ==> inv x <= y"
-   (REPEAT STRIP_TAC THEN MP_TAC (← SPEC (← q r"y:real") REAL_LT_INV) THEN
-    ASM_REWRITE_TAC [] THEN DISCH_TAC THEN
-    MP_TAC (← SPECL [← q r"(inv y:real)", ← q r"x:real"] REAL_LE_INV2) THEN
-    ASM_REWRITE_TAC [REAL_INV_INV])
+   (SMT_TAC [REAL_INV_INV, REAL_LE_INV2, REAL_LT_INV])
 
   let REAL_LE_RINV ← prove
    r"!x y. &0 < x /\ x <= inv y ==> y <= inv x"
-   (REPEAT STRIP_TAC THEN MP_TAC (← SPEC (← q r"x:real") REAL_LT_INV) THEN
-    ASM_REWRITE_TAC [] THEN DISCH_TAC THEN
-    MP_TAC (← SPECL [← q r"x:real", ← q r"inv y:real"] REAL_LE_INV2) THEN
-    ASM_REWRITE_TAC [REAL_INV_INV])
+   (SMT_TAC [REAL_INV_INV, REAL_LE_INV2])
 
   let REAL_INV_LE_1 ← prove
    r"!x. &1 <= x ==> inv(x) <= &1"
@@ -1668,9 +1640,7 @@ def setupRealThms8 [HolBase]
 
   let REAL_POW_1_LE ← prove
    r"!n x. &0 <= x /\ x <= &1 ==> x pow n <= &1"
-   (REPEAT STRIP_TAC THEN
-    MP_TAC (← SPECL [← q r"n:num", ← q r"x:real", ← q r"&1"] REAL_POW_LE2) THEN
-    ASM_REWRITE_TAC [REAL_POW_ONE])
+   (SMT_TAC [REAL_POW_LE2, REAL_POW_ONE])
 
   let REAL_POW_MONO ← prove
    r"!m n x. &1 <= x /\ m <= n ==> x pow m <= x pow n"
@@ -1695,15 +1665,11 @@ def setupRealThms8 [HolBase]
 
   let REAL_POW_LT_1 ← prove
    r"!n x. ~(n = 0) /\ &1 < x ==> &1 < x pow n"
-   (REPEAT STRIP_TAC THEN
-    MP_TAC (← SPECL [← q r"n:num", ← q r"&1", ← q r"x:real"] REAL_POW_LT2) THEN
-    ASM_REWRITE_TAC [REAL_POW_ONE, REAL_POS])
+   (SMT_TAC [REAL_POS, REAL_POW_LT2, REAL_POW_ONE])
 
   let REAL_POW_1_LT ← prove
    r"!n x. ~(n = 0) /\ &0 <= x /\ x < &1 ==> x pow n < &1"
-   (REPEAT STRIP_TAC THEN
-    MP_TAC (← SPECL [← q r"n:num", ← q r"x:real", ← q r"&1"] REAL_POW_LT2) THEN
-    ASM_REWRITE_TAC [REAL_POW_ONE])
+   (SMT_TAC [REAL_POW_LT2, REAL_POW_ONE])
 
   let REAL_POW_MONO_LT ← prove
    r"!m n x. &1 < x /\ m < n ==> x pow m < x pow n"
@@ -1750,24 +1716,13 @@ def setupRealThms8 [HolBase]
    r"!x m n. ~(x = &0)
            ==> (x pow m / x pow n = if n <= m then x pow (m - n)
                                     else inv(x pow (n - m)))"
-   (REPEAT STRIP_TAC THEN COND_CASES_TAC THEN ASM_REWRITE_TAC [] THEN
-    ASM_SIMP_TAC [REAL_POW_SUB] THEN
-    GEN_REWRITE_TAC LAND_CONV [← GSYM REAL_INV_INV] THEN
-    AP_TERM_TAC THEN REWRITE_TAC [REAL_INV_DIV] THEN
-    UNDISCH_TAC (← q r"~(n:num <= m)") THEN REWRITE_TAC [NOT_LE] THEN
-    DISCH_THEN (MP_TAC o MATCH_MP LT_IMP_LE) THEN
-    ASM_SIMP_TAC [REAL_POW_SUB])
+   (SMT_TAC [LT_IMP_LE, NOT_LE, REAL_INV_DIV, REAL_POW_SUB])
 
   let REAL_DIV_POW2_ALT ← prove
    r"!x m n. ~(x = &0)
            ==> (x pow m / x pow n = if n < m then x pow (m - n)
                                     else inv(x pow (n - m)))"
-   (REPEAT STRIP_TAC THEN
-    GEN_REWRITE_TAC LAND_CONV [← GSYM REAL_INV_INV] THEN
-    ONCE_REWRITE_TAC [REAL_INV_DIV] THEN
-    ASM_SIMP_TAC [← GSYM NOT_LE, REAL_DIV_POW2] THEN
-    ASM_CASES_TAC (← q r"m <= n:num") THEN
-    ASM_REWRITE_TAC [REAL_INV_INV])
+   (SMT_TAC [NOT_LE, REAL_DIV_POW2, REAL_INV_DIV, REAL_INV_INV])
 
   let REAL_LT_POW2 ← prove
    r"!n. &0 < &2 pow n"
@@ -2017,9 +1972,7 @@ def setupRealThms9 [HolBase]
   let REAL_CONVEX_BOUND2_LE ← prove
    r"!x y a u v. x <= a /\ y <= b /\ &0 <= u /\ &0 <= v /\ u + v = &1
                ==> u * x + v * y <= u * a + v * b"
-   (REPEAT STRIP_TAC THEN MATCH_MP_TAC REAL_LE_ADD2 THEN
-    CONJ_TAC THEN MATCH_MP_TAC REAL_LE_LMUL THEN
-    REPEAT (POP_ASSUM MP_TAC) THEN REAL_ARITH_TAC)
+   (SMT_TAC [REAL_LE_ADD2, REAL_LE_LMUL])
 
   let REAL_CONVEX_BOUND_LT ← prove
    r"!x y a u v. x < a /\ y < a /\ &0 <= u /\ &0 <= v /\ (u + v = &1)
@@ -2332,7 +2285,7 @@ def setupRealThms10 [HolBase]
    r"!P. (!x y z. P x y z ==> P y x z /\ P x z y) /\
        (!x y z:real. x <= y /\ y <= z ==> P x y z)
        ==> !x y z. P x y z"
-   (MESON_TAC [REAL_LE_TOTAL])
+   (SMT_TAC [REAL_LE_TOTAL])
 
   return {
     real_sgn, REAL_SGN_0, REAL_SGN_NEG, REAL_SGN_ABS, REAL_SGN_ABS_ALT,
@@ -2698,7 +2651,7 @@ def setupRealThms11 [HolBase]
 
   let REAL_LE_RSQRT ← prove
    r"!x y. x pow 2 <= y ==> x <= sqrt(y)"
-   (MESON_TAC [REAL_LE_TOTAL, SQRT_MONO_LE, SQRT_POS_LE, REAL_POW_2,
+   (SMT_TAC [REAL_LE_TOTAL, SQRT_MONO_LE, SQRT_POS_LE, REAL_POW_2,
                REAL_LE_SQUARE, REAL_LE_TRANS, POW_2_SQRT])
 
   let REAL_LT_LSQRT ← prove

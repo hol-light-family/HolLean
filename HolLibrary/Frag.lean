@@ -236,14 +236,7 @@ def setupFrag [HolBase] (D : FragDeps) :
 
   let FRAG_OF_NONZERO ← prove
    r"!a:A. ~(frag_of a = frag_0)"
-   (← do
-    pure (GEN_TAC THEN DISCH_THEN (MP_TAC o SPEC (← q "a:A") o MATCH_MP (← MESON [] (← q r"c = d ==> !a:A. dest_frag c a = dest_frag d a"))) THEN
-      REWRITE_TAC [DEST_FRAG_OF, DEST_FRAG_0] THEN
-      CONV_TAC INT_REDUCE_CONV))
-
-  -- `let FRAG_MODULE = let tac = ... in fun tm -> prove(tm,tac)`: the tactic
-  -- `tac` is built once at setup time, so FRAG_MODULE is a rule closing over
-  -- it.
+   (SMT_TAC [DEST_FRAG_0, DEST_FRAG_OF])
   let FRAG_MODULE : term → ExceptT String IO thm ← do
     let m ← MESON [← CONJUNCT1 frag_tybij, FUN_EQ_THM]
       (← q r"!x y:A frag. x = y <=> !a. dest_frag x a = dest_frag y a")

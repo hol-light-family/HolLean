@@ -39,7 +39,7 @@ namespace HolEC.ComputeGroup
 
 /-- Theorems used from the core library and the parent Library files. -/
 structure CoreThms1 where
-  (BIT0 COND_CLAUSES GROUP_POW_2 GROUP_POW_POW IN IN_INTEGER_MOD_RING_CARRIER
+  (BIT0 COND_CLAUSES GROUP_MUL GROUP_POW_2 GROUP_POW_POW IN IN_INTEGER_MOD_RING_CARRIER
    MULT_2 NUMERAL group_pow : thm)
   deriving Inhabited
 
@@ -98,28 +98,36 @@ def wPart [HolBase] (g : term → Except String term) (f : term → Except Strin
 /-- tactics.ml's NO_TAC. -/
 def NO_TAC : tactic := HolCore.Tactics.NO_TAC
 
-/-- The local `conv` of computegroup.ml's ECGROUP_POW_CONV (lines 89-103):
+/-- The local `conv cth` of computegroup.ml's ECGROUP_POW_CONV (lines 91-106):
     `group_pow G x n` for a numeral `n`, by halving `n` when it is even and
-    peeling off one factor when it is odd. -/
+    peeling off one factor when it is odd.  `cth` is OCaml's lazy theorem
+    `x IN group_carrier G`: here the (unrun) computation of it.  OCaml forces
+    each lazy value at most once along the recursion (the odd case passes it
+    to one recursive call, the even case forces it and passes `lazy cth2`,
+    here `pure cth2`), so running the computation where OCaml forces the
+    value computes the same theorems in the same order. -/
 partial def ecgroupPowConv [HolBase] (num_CONV num_half_CONV conv_0 conv_1
-    ECGROUP_MUL_CONV ECGROUP_CARRIER_CONV : ioconv)
-    (conv_2 : term → ExceptT String IO thm) : ioconv := fun tm => ExceptT.run do
-  let conv := ecgroupPowConv num_CONV num_half_CONV conv_0 conv_1 ECGROUP_MUL_CONV
-    ECGROUP_CARRIER_CONV conv_2
+    ECGROUP_MUL_CONV : ioconv) (pth : thm)
+    (cth : ExceptT String IO thm) : ioconv := fun tm => ExceptT.run do
+  let conv := ecgroupPowConv num_CONV num_half_CONV conv_0 conv_1 ECGROUP_MUL_CONV pth
   match tm with
   | .Comb (.Comb (.Comb (.Const "group_pow" _) _) _) ntm =>
     let n ← liftExcept (dest_numeral ntm)
     if n = 0 then ExceptT.mk (conv_0 tm)
     else if n.num % 2 = 1 then
       ExceptT.mk ((RAND_CONV num_CONV THENC conv_1 THENC
-                   RAND_CONV conv THENC ECGROUP_MUL_CONV) tm)
+                   RAND_CONV (conv cth) THENC ECGROUP_MUL_CONV) tm)
     else
       let th1 ← ExceptT.mk (RAND_CONV num_half_CONV tm)
-      let th2 ← conv_2 (← liftExcept (rand (concl th1)))
-      let th3 ← MP th2
-       (← EQT_ELIM (← ExceptT.mk (ECGROUP_CARRIER_CONV (← liftExcept (lhand (concl th2))))))
-      let th4 ← TRANS th1 th3
-      CONV_RULE (RAND_CONV (LAND_CONV ECGROUP_MUL_CONV THENC conv)) th4
+      let (cth1, th2) ← CONJ_PAIR (← MATCH_MP pth (← cth))
+      let th3 ← ExceptT.mk (ECGROUP_MUL_CONV (← liftExcept (lhand (concl cth1))))
+      let K3 : ioconv := fun _ => pure (.ok th3)
+      -- `let cth2 = .. and th4 = .. in`, left to right
+      let cth2 ← CONV_RULE (LAND_CONV K3) cth1
+      let th4 ← CONV_RULE (RAND_CONV (LAND_CONV K3))
+                  (← SPEC (← liftExcept (do rand (← rand (← rand (concl th1)))))
+                      th2)
+      CONV_RULE (RAND_CONV (conv (pure cth2))) (← TRANS th1 th4)
   | _ => throw "ECGROUP_POW_CONV"
 
 
@@ -158,7 +166,7 @@ def setupComputeGroupConvs [HolBase] (D : ComputeGroupDeps) :
     ExceptT String IO ComputeGroupConvs := do
   -- @@SCOPE BEGIN
   let { INTEGER_MOD_RING_RED_CONV, INT_RED_CONV, let_CONV, num_CONV, .. } := D
-  let { BIT0, COND_CLAUSES, GROUP_POW_2, GROUP_POW_POW, IN,
+  let { BIT0, COND_CLAUSES, GROUP_MUL, GROUP_POW_2, GROUP_POW_POW, IN,
         IN_INTEGER_MOD_RING_CARRIER, MULT_2, NUMERAL, group_pow, .. } := D.core1
   -- @@SCOPE END
 
@@ -243,26 +251,31 @@ def setupComputeGroupConvs [HolBase] (D : ComputeGroupDeps) :
   -- `let pth = .. and dth = .. in`, left to right
   let ECGROUP_POW_CONV : ioconv ← do
     let pth ← prove
-     r"!G x m n.
+     r"!G x:A.
           x IN group_carrier G
-          ==> group_pow G x (2 * n) = group_pow G (group_mul G x x) n"
+          ==> group_mul G x x IN group_carrier G /\
+              !n. group_pow G x (2 * n) = group_pow G (group_mul G x x) n"
      (← do
-      pure (SIMP_TAC [← GSYM GROUP_POW_2, GROUP_POW_POW]))
+      pure (SIMP_TAC [GROUP_MUL, ← GSYM GROUP_POW_2, GROUP_POW_POW]))
     let dth ← prove
      r"NUMERAL(BIT0 n) = 2 * NUMERAL n"
      (← do
       pure (REWRITE_TAC [MULT_2] THEN REWRITE_TAC [BIT0] THEN
       REWRITE_TAC [NUMERAL]))
     let num_half_CONV := GEN_REWRITE_CONV I [dth]
-    -- `let conv_0 tm = .. and conv_1 = .. and conv_2 = .. in`
+    -- `let conv_0 tm = .. and conv_1 = .. in`
     let gp1 ← CONJUNCT1 group_pow
     let conv_0 : ioconv := fun tm =>
      (GEN_REWRITE_CONV I [gp1] THENC
       ECGROUP_ID_CONV) tm
     let conv_1 := GEN_REWRITE_CONV I [← CONJUNCT2 group_pow]
-    let conv_2 := PART_MATCH (fun t => do lhand (← rand t)) pth
-    pure (ecgroupPowConv num_CONV num_half_CONV conv_0 conv_1 ECGROUP_MUL_CONV
-      ECGROUP_CARRIER_CONV conv_2)
+    pure (fun tm => ExceptT.run do
+      match tm with
+      | .Comb (.Comb (.Comb (.Const "group_pow" _) g) x) _ =>
+        let ctm ← liftExcept (lhand (concl (← ISPECL [g, x] pth)))
+        ExceptT.mk (ecgroupPowConv num_CONV num_half_CONV conv_0 conv_1 ECGROUP_MUL_CONV pth
+          (do EQT_ELIM (← ExceptT.mk (ECGROUP_CARRIER_CONV ctm))) tm)
+      | _ => throw "ECGROUP_POW_CONV")
 
   -- @@RETURN BEGIN
   return { curve_clauses, curvezero_clauses, curveneg_clauses, curveadd_clauses,

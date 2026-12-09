@@ -413,7 +413,7 @@ structure Gcd where
 
 @[nospecialize]
 def setupGcd [HolBase] (D : PrimeDeps) (PDivides : Divides) : ExceptT String IO Gcd := do
-  let { ARITH_RULE, ARITH_TAC, ASM_MESON_TAC, INTEGER_RULE, INT_ARITH, MESON_TAC, 
+  let { ARITH_TAC, INTEGER_RULE, INT_ARITH, MESON_TAC,
         NUMBER_TAC, .. } := D
   let { ADD_CLAUSES, ADD_EQ_0, ADD_SYM, DE_MORGAN_THM, DIVIDES_ANTISYM, 
         DIVIDES_LE_IMP, EXISTS_INT_CASES, EXISTS_REFL, GCD, INT_CONG_NUM_EXISTS, 
@@ -574,7 +574,7 @@ def setupGcd [HolBase] (D : PrimeDeps) (PDivides : Divides) : ExceptT String IO 
                  (a * x = b * y + d \/ b * x = a * y + d)"
    (REPEAT GEN_TAC THEN ASM_CASES_TAC (← q r"a = 0 /\ b = 0") THEN
     ASM_REWRITE_TAC [MULT_CLAUSES, ADD_CLAUSES, DIVIDES_0, ← GSYM EXISTS_REFL] THEN
-    ASM_MESON_TAC [BEZOUT_ADD_STRONG, MULT_SYM, ADD_SYM])
+    ASM_SMT_TAC [BEZOUT_ADD_STRONG, MULT_SYM, ADD_SYM])
 
   let BEZOUT ← prove
    r"!a b. ?d x y. (d divides a /\ d divides b) /\
@@ -605,13 +605,7 @@ def setupGcd [HolBase] (D : PrimeDeps) (PDivides : Divides) : ExceptT String IO 
 
   let GCD_LE_MIN_EQ ← prove
    r"!m n. gcd(m,n) <= MIN m n <=> (m = 0 <=> n = 0)"
-   (REPEAT GEN_TAC THEN
-    ASM_CASES_TAC (← q r"n = 0") THEN
-    ASM_REWRITE_TAC [GCD_0, ← CONJUNCT1 LE, ← ARITH_RULE (← q r"MIN m 0 = 0")] THEN
-    ASM_CASES_TAC (← q r"m = 0") THEN
-    ASM_REWRITE_TAC [GCD_0, ← CONJUNCT1 LE, ← ARITH_RULE (← q r"MIN 0 n = 0")] THEN
-    REWRITE_TAC [← ARITH_RULE (← q r"p <= MIN m n <=> p <= m /\ p <= n")] THEN
-    CONJ_TAC THEN MATCH_MP_TAC DIVIDES_LE_IMP THEN ASM_REWRITE_TAC [GCD])
+   (SMT_TAC [DIVIDES_LE_IMP, GCD, GCD_0])
 
   let GCD_LE_MIN ← prove
    r"!m n. (m = 0 <=> n = 0) ==> gcd(m,n) <= MIN m n"
@@ -619,13 +613,7 @@ def setupGcd [HolBase] (D : PrimeDeps) (PDivides : Divides) : ExceptT String IO 
 
   let GCD_LE_MAX ← prove
    r"!m n. gcd(m,n) <= MAX m n"
-   (REPEAT GEN_TAC THEN
-    ASM_CASES_TAC (← q r"n = 0") THEN
-    ASM_REWRITE_TAC [GCD_0, ← ARITH_RULE (← q r"MAX m 0 = m"), LE_REFL] THEN
-    ASM_CASES_TAC (← q r"m = 0") THEN
-    ASM_REWRITE_TAC [GCD_0, ← ARITH_RULE (← q r"MAX 0 n = n"), LE_REFL] THEN
-    MATCH_MP_TAC (← ARITH_RULE (← q r"p <= MIN m n ==> p <= MAX m n")) THEN
-    ASM_REWRITE_TAC [GCD_LE_MIN_EQ])
+   (SMT_TAC [GCD_0, GCD_LE_MIN_EQ])
   return { DIVIDES_GCD, GCD_0, GCD_ZERO, GCD_REFL, GCD_1, GCD_MULTIPLE, GCD_ADD, 
            GCD_SUB, DIVIDES_GCD_LEFT, DIVIDES_GCD_RIGHT, GCD_COPRIME_LMUL, 
            GCD_COPRIME_RMUL, DIVIDES_LMUL_GCD, DIVIDES_RMUL_GCD, GCD_MUL_COPRIME, 
@@ -690,11 +678,7 @@ def setupCoprime [HolBase] (D : PrimeDeps) (PDivides : Divides) (PGcd : Gcd) : E
 
   let COPRIME ← prove
    r"!a b. coprime(a,b) <=> !d. d divides a /\ d divides b <=> d = 1"
-   (REPEAT GEN_TAC THEN REWRITE_TAC [coprime] THEN
-    REPEAT (EQ_TAC ORELSE STRIP_TAC) THEN ASM_REWRITE_TAC [DIVIDES_1] THENL
-     [FIRST_ASSUM MATCH_MP_TAC,
-      FIRST_ASSUM (CONV_TAC o REWR_CONV o GSYM) THEN CONJ_TAC] THEN
-    ASM_REWRITE_TAC [])
+   (SMT_TAC [DIVIDES_1, coprime])
 
   let COPRIME_GCD ← prove
    r"!a b. coprime(a,b) <=> gcd(a,b) = 1"
@@ -797,10 +781,7 @@ def setupCoprime [HolBase] (D : PrimeDeps) (PDivides : Divides) (PGcd : Gcd) : E
 
   let COPRIME_EXP_IMP ← prove
    r"!n a b. coprime(a,b) ==> coprime(a EXP n,b EXP n)"
-   (REPEAT GEN_TAC THEN DISCH_TAC THEN
-    MATCH_MP_TAC COPRIME_EXP THEN ONCE_REWRITE_TAC [COPRIME_SYM] THEN
-    MATCH_MP_TAC COPRIME_EXP THEN
-    ONCE_REWRITE_TAC [COPRIME_SYM] THEN ASM_REWRITE_TAC [])
+   (SMT_TAC [COPRIME_EXP, COPRIME_SYM])
 
   let COPRIME_REXP ← prove
    r"!m n k. coprime(m,n EXP k) <=> coprime(m,n) \/ k = 0"
@@ -980,16 +961,16 @@ structure Primes where
 def setupPrimes [HolBase] (D : PrimeDeps) (PDivides : Divides) (PGcd : Gcd) (PCoprime : Coprime) : ExceptT String IO Primes := do
   let { ARITH_RULE, ARITH_TAC, ASM_ARITH_TAC, ASM_MESON_TAC, INDUCT_TAC, 
         INTEGER_RULE, INTEGER_TAC, MESON_TAC, NUMBER_RULE, NUMBER_TAC, NUM_RING, 
-        CONTRAPOS_CONV, NUM_REDUCE_CONV, .. } := D
+        NUM_REDUCE_CONV, .. } := D
   let { ADD1, ARITH, ARITH_EQ, CONJ_ASSOC, CONTRAPOS_THM, COPRIME_RMOD, 
-        DE_MORGAN_THM, DISJ_SYM, DIVIDES_ANTISYM, DIVIDES_LE, DIVIDES_LE_STRONG, 
+        DE_MORGAN_THM, DIVIDES_ANTISYM, DIVIDES_LE, DIVIDES_LE_STRONG,
         DIVIDES_MOD, DIVIDES_ONE, EQ_MULT_LCANCEL, EVEN_EXISTS, EXP, EXP_1, 
         EXP_2, EXP_ADD, EXP_EQ_0, EXP_EQ_1, EXP_MONO_LE, EXP_ONE, EXP_ZERO, FACT, 
         FACT_LT, FORALL_AND_THM, FORALL_INT_CASES, FORALL_UNWIND_THM2, GT, 
         IMP_CONJ, INFINITE, INT_MUL_LNEG, INT_MUL_RNEG, INT_NEG_NEG, 
         INT_OF_NUM_CLAUSES, INT_OF_NUM_POW, INT_OF_NUM_SUB, INT_POW, IN_ELIM_THM, 
         LE, LEFT_AND_EXISTS_THM, LEFT_IMP_EXISTS_THM, LE_1, LE_ADD, LE_ANTISYM, 
-        LE_EXISTS, LE_EXP, LE_TRANS, LT_EXP, LT_IMP_LE, LT_LE, LT_MULT_RCANCEL, 
+        LE_EXISTS, LE_EXP, LE_TRANS, LT_EXP, LT_IMP_LE, LT_MULT_RCANCEL,
         LT_POW2_REFL, LT_REFL, .. } := D.core1
   let { MOD_LT_EQ, MONO_EXISTS, MULT_AC, MULT_ASSOC, MULT_CLAUSES, MULT_EQ_0, 
         MULT_EQ_1, MULT_EXP, MULT_SYM, NOT_EVEN, NOT_FORALL_THM, NOT_IMP, NOT_LE, 
@@ -1018,9 +999,7 @@ def setupPrimes [HolBase] (D : PrimeDeps) (PDivides : Divides) (PGcd : Gcd) (PCo
   let PRIME_ALT ← prove
    r"!p. prime p <=>
        ~(p = 0) /\ ~(p = 1) /\ !n. 1 < n /\ n < p ==> ~(n divides p)"
-   (GEN_TAC THEN ASM_CASES_TAC (← q r"p = 0") THEN ASM_REWRITE_TAC [PRIME_0] THEN
-    REWRITE_TAC [prime, LT_LE] THEN
-    ASM_MESON_TAC [DIVIDES_LE_STRONG, DIVIDES_0, LE_1])
+   (SMT_TAC [DIVIDES_LE_STRONG, PRIME_0, prime])
 
   let PRIME_2 ← prove
    r"prime(2)"
@@ -1059,8 +1038,7 @@ def setupPrimes [HolBase] (D : PrimeDeps) (PDivides : Divides) (PGcd : Gcd) (PCo
 
   let PRIME_GE_2 ← prove
    r"!p. prime(p) ==> 2 <= p"
-   (REWRITE_TAC [← ARITH_RULE (← q r"2 <= p <=> ~(p = 0) /\ ~(p = 1)")] THEN
-    MESON_TAC [PRIME_0, PRIME_1])
+   (SMT_TAC [PRIME_0, PRIME_1])
 
   let PRIME_FACTOR ← prove
    r"!n. ~(n = 1) ==> ?p. prime(p) /\ p divides n"
@@ -1089,14 +1067,7 @@ def setupPrimes [HolBase] (D : PrimeDeps) (PDivides : Divides) (PGcd : Gcd) (PCo
 
   let PRIME_PRIME_FACTOR ← prove
    r"!n. prime n <=> ~(n = 1) /\ !p. prime p /\ p divides n ==> p = n"
-   (GEN_TAC THEN GEN_REWRITE_TAC LAND_CONV [prime] THEN
-    ASM_CASES_TAC (← q r"n = 1") THEN ASM_REWRITE_TAC [] THEN EQ_TAC THENL
-     [MESON_TAC [PRIME_1], ALL_TAC] THEN
-    STRIP_TAC THEN X_GEN_TAC (← q r"d:num") THEN
-    ASM_CASES_TAC (← q r"d = 1") THEN ASM_REWRITE_TAC [] THEN DISCH_TAC THEN
-    FIRST_ASSUM (X_CHOOSE_THEN (← q r"p:num") STRIP_ASSUME_TAC o
-      MATCH_MP PRIME_FACTOR) THEN
-    ASM_MESON_TAC [DIVIDES_TRANS, DIVIDES_ANTISYM])
+   (SMT_TAC [PRIME_FACTOR, prime])
 
   let PRIME_FACTOR_LT ← prove
    r"!n m p. prime(p) /\ ~(n = 0) /\ n = p * m ==> m < n"
@@ -1107,24 +1078,12 @@ def setupPrimes [HolBase] (D : PrimeDeps) (PDivides : Divides) (PGcd : Gcd) (PCo
 
   let COPRIME_PRIME_EQ ← prove
    r"!a b. coprime(a,b) <=> !p. ~(prime(p) /\ p divides a /\ p divides b)"
-   (REPEAT GEN_TAC THEN EQ_TAC THENL
-     [DISCH_THEN (fun th => tactic_of do pure (REWRITE_TAC [← MATCH_MP COPRIME_PRIME th])),
-      CONV_TAC CONTRAPOS_CONV THEN REWRITE_TAC [coprime] THEN
-      ONCE_REWRITE_TAC [NOT_FORALL_THM] THEN REWRITE_TAC [NOT_IMP] THEN
-      DISCH_THEN (X_CHOOSE_THEN (← q r"d:num") STRIP_ASSUME_TAC) THEN
-      FIRST_ASSUM (X_CHOOSE_TAC (← q r"p:num") o MATCH_MP PRIME_FACTOR) THEN
-      EXISTS_TAC (← q r"p:num") THEN ASM_REWRITE_TAC [] THEN CONJ_TAC THEN
-      MATCH_MP_TAC DIVIDES_TRANS THEN EXISTS_TAC (← q r"d:num") THEN
-      ASM_REWRITE_TAC []])
+   (SMT_TAC [COPRIME_PRIME, DIVIDES_TRANS, PRIME_FACTOR, coprime])
 
   let GCD_PRIME_CASES ← prove
    r"(!p n. prime p ==> gcd(p,n) = if p divides n then p else 1) /\
    (!p n. prime p ==> gcd(n,p) = if p divides n then p else 1)"
-   (GEN_REWRITE_TAC (RAND_CONV o ONCE_DEPTH_CONV) [GCD_SYM] THEN
-    REWRITE_TAC [] THEN REPEAT GEN_TAC THEN
-    COND_CASES_TAC THEN ASM_REWRITE_TAC [← GSYM DIVIDES_GCD_LEFT] THEN
-    REWRITE_TAC [← GSYM COPRIME_GCD] THEN
-    ASM_MESON_TAC [PRIME_COPRIME_EQ])
+   (SMT_TAC [COPRIME_GCD, DIVIDES_GCD_LEFT, GCD_SYM, PRIME_COPRIME_EQ])
 
   let GCD_2_CASES ← prove
    r"(!n. gcd(2,n) = if EVEN n then 2 else 1) /\
@@ -1138,17 +1097,11 @@ def setupPrimes [HolBase] (D : PrimeDeps) (PDivides : Divides) (PGcd : Gcd) (PCo
 
   let COPRIME_BEZOUT_STRONG ← prove
    r"!a b. coprime(a,b) /\ ~(b = 1) ==> ?x y. a * x = b * y + 1"
-   (REPEAT GEN_TAC THEN STRIP_TAC THEN
-    FIRST_ASSUM (MP_TAC o GEN_REWRITE_RULE I [COPRIME_GCD]) THEN
-    DISCH_THEN (SUBST1_TAC o SYM) THEN MATCH_MP_TAC BEZOUT_GCD_STRONG THEN
-    ASM_MESON_TAC [COPRIME_0, COPRIME_SYM])
+   (SMT_TAC [BEZOUT_GCD_STRONG, COPRIME_0, COPRIME_GCD])
 
   let COPRIME_BEZOUT_ALT ← prove
    r"!a b. coprime(a,b) /\ ~(a = 0) ==> ?x y. a * x = b * y + 1"
-   (REPEAT GEN_TAC THEN STRIP_TAC THEN
-    FIRST_ASSUM (MP_TAC o GEN_REWRITE_RULE I [COPRIME_GCD]) THEN
-    DISCH_THEN (SUBST1_TAC o SYM) THEN MATCH_MP_TAC BEZOUT_GCD_STRONG THEN
-    ASM_MESON_TAC [COPRIME_0, COPRIME_SYM])
+   (SMT_TAC [BEZOUT_GCD_STRONG, COPRIME_GCD])
 
   let BEZOUT_PRIME ← prove
    r"!a p. prime p /\ ~(p divides a) ==> ?x y. a * x = p * y + 1"
@@ -1171,9 +1124,7 @@ def setupPrimes [HolBase] (D : PrimeDeps) (PDivides : Divides) (PGcd : Gcd) (PCo
 
   let PRIME_DIVEXP_EQ ← prove
    r"!n p x. prime p ==> (p divides x EXP n <=> p divides x /\ ~(n = 0))"
-   (REPEAT STRIP_TAC THEN ASM_CASES_TAC (← q r"n = 0") THEN
-    ASM_REWRITE_TAC [EXP, DIVIDES_ONE] THEN
-    ASM_MESON_TAC [PRIME_DIVEXP, DIVIDES_REXP, PRIME_1])
+   (SMT_TAC [DIVIDES_ONE, DIVIDES_REXP, EXP, PRIME_1, PRIME_DIVEXP])
 
   let COPRIME_SOS ← prove
    r"!x y. coprime(x,y) ==> coprime(x * y,(x EXP 2) + (y EXP 2))"
@@ -1185,12 +1136,12 @@ def setupPrimes [HolBase] (D : PrimeDeps) (PDivides : Divides) (PGcd : Gcd) (PCo
 
   let DISTINCT_PRIME_COPRIME ← prove
    r"!p q. prime p /\ prime q /\ ~(p = q) ==> coprime(p,q)"
-   (MESON_TAC [prime, coprime, PRIME_1])
+   (SMT_TAC [prime, coprime, PRIME_1])
 
   let PRIME_COPRIME_LT ← prove
    r"!x p. prime p /\ 0 < x /\ x < p ==> coprime(x,p)"
    (REWRITE_TAC [coprime, prime] THEN
-    MESON_TAC [LT_REFL, DIVIDES_LE, NOT_LT, PRIME_0])
+    SMT_TAC [LT_REFL, DIVIDES_LE, NOT_LT, PRIME_0])
 
   let DIVIDES_PRIME_PRIME ← prove
    r"!p q. prime p /\ prime q  ==> (p divides q <=> p = q)"
@@ -1208,7 +1159,7 @@ def setupPrimes [HolBase] (D : PrimeDeps) (PDivides : Divides) (PGcd : Gcd) (PCo
      [MESON_TAC [PRIME_1, ← ARITH_RULE (← q r"~(SUC m <= 0)")], ALL_TAC] THEN
     ASM_CASES_TAC (← q r"p:num = q") THEN
     ASM_SIMP_TAC [DIVIDES_EXP_LE, PRIME_GE_2, ← GSYM (← CONJUNCT2 EXP)] THEN
-    ASM_MESON_TAC [PRIME_DIVEXP, DIVIDES_PRIME_PRIME, EXP, DIVIDES_RMUL2])
+    ASM_SMT_TAC [PRIME_DIVEXP, DIVIDES_PRIME_PRIME, EXP, DIVIDES_RMUL2])
 
   let EQ_PRIME_EXP ← prove
    r"!p q m n. prime p /\ prime q
@@ -1271,9 +1222,7 @@ def setupPrimes [HolBase] (D : PrimeDeps) (PDivides : Divides) (PGcd : Gcd) (PCo
   let PRIME_IRREDUCIBLE ← prove
    r"!p. prime p <=>
        p > 1 /\ !a b. p divides (a * b) ==> p divides a \/ p divides b"
-   (GEN_TAC THEN REWRITE_TAC [← GSYM ZERO_ONE_OR_PRIME] THEN
-    REWRITE_TAC [← ARITH_RULE (← q r"p > 1 <=> ~(p = 0) /\ ~(p = 1)")] THEN
-    MESON_TAC [PRIME_0, PRIME_1])
+   (SMT_TAC [PRIME_0, PRIME_1, ZERO_ONE_OR_PRIME])
 
   let COPRIME_EXP_DIVPROD ← prove
    r"!d n a b.
@@ -1288,10 +1237,7 @@ def setupPrimes [HolBase] (D : PrimeDeps) (PDivides : Divides) (PGcd : Gcd) (PCo
    r"!n p a b.
         prime p /\ ~(p divides gcd(a,b)) /\ p EXP n divides a * b
         ==> p EXP n divides a \/ p EXP n divides b"
-   (REPEAT STRIP_TAC THEN ONCE_REWRITE_TAC [DISJ_SYM] THEN
-    FIRST_X_ASSUM (MP_TAC o GEN_REWRITE_RULE RAND_CONV [DIVIDES_GCD]) THEN
-    ASM_SIMP_TAC [DE_MORGAN_THM, ← GSYM PRIME_COPRIME_EQ] THEN
-    ASM_MESON_TAC [COPRIME_LEXP, COPRIME_DIVPROD, MULT_SYM])
+   (SMT_TAC [COPRIME_DIVPROD, COPRIME_LEXP, DIVIDES_GCD, PRIME_COPRIME_EQ])
 
   let PRIME_DIVPROD_POW_GEN_EQ ← prove
    r"!n p a b.
@@ -1389,7 +1335,7 @@ def setupPrimes [HolBase] (D : PrimeDeps) (PDivides : Divides) (PGcd : Gcd) (PCo
     ASM_SIMP_TAC [EXP, MULT_EQ_1] THEN MATCH_MP_TAC PRIME_FACTOR_INDUCT THEN
     REPEAT CONJ_TAC THENL
      [ASM_REWRITE_TAC [EXP_ZERO, MULT_EQ_0] THEN
-      ASM_MESON_TAC [COPRIME_0, EXP_ZERO, COPRIME_0, EXP_ONE],
+      ASM_SMT_TAC [COPRIME_0, EXP_ZERO, COPRIME_0, EXP_ONE],
       SIMP_TAC [EXP_ONE, MULT_EQ_1] THEN MESON_TAC [EXP_ONE],
       REWRITE_TAC [MULT_EXP] THEN REPEAT STRIP_TAC THEN
       SUBGOAL_THEN (← q r"p EXP n divides a \/ p EXP n divides b") MP_TAC THENL
@@ -1479,7 +1425,7 @@ def setupPrimes [HolBase] (D : PrimeDeps) (PDivides : Divides) (PGcd : Gcd) (PCo
    (REPEAT STRIP_TAC THEN FIRST_ASSUM (MP_TAC o MATCH_MP DIVISION_DECOMP) THEN
     REWRITE_TAC [← NUMBER_RULE
      (← q r"a = b * c <=> b divides a /\ c divides a /\ b * c = a")] THEN
-    ASM_MESON_TAC [EXP_ADD, EQ_PRIMEPOW, DIVIDES_PRIMEPOW])
+    ASM_SMT_TAC [EXP_ADD, EQ_PRIMEPOW, DIVIDES_PRIMEPOW])
 
   let EUCLID_BOUND ← prove
    r"!n. ?p. prime(p) /\ n < p /\ p <= SUC(FACT n)"
@@ -1785,11 +1731,7 @@ def setupIndex [HolBase] (D : PrimeDeps) (PDivides : Divides) (PGcd : Gcd) (PCop
 
   let LE_INDEX ← prove
    r"!n p k. k <= index p n <=> (n = 0 \/ p = 1 ==> k = 0) /\ p EXP k divides n"
-   (REPEAT GEN_TAC THEN REWRITE_TAC [PRIMEPOW_DIVIDES_INDEX] THEN
-    ASM_CASES_TAC (← q r"n = 0") THEN
-    ASM_REWRITE_TAC [INDEX_0, ← CONJUNCT1 LE] THEN
-    ASM_CASES_TAC (← q r"p = 1") THEN ASM_REWRITE_TAC [] THEN
-    REWRITE_TAC [index_def, ARITH, ← CONJUNCT1 LE])
+   (SMT_TAC [PRIMEPOW_DIVIDES_INDEX, index_def])
 
   let EXP_INDEX_DIVIDES ← prove
    r"!p n. p EXP (index p n) divides n"
@@ -1797,11 +1739,7 @@ def setupIndex [HolBase] (D : PrimeDeps) (PDivides : Divides) (PGcd : Gcd) (PCop
 
   let INDEX_LT ← prove
    r"!n p k. (~(n = 0) \/ ~(k = 0)) /\ n < p EXP k ==> index p n < k"
-   (REPEAT GEN_TAC THEN
-    REWRITE_TAC [← GSYM DE_MORGAN_THM, ← GSYM NOT_LE, LE_INDEX] THEN
-    REWRITE_TAC [CONTRAPOS_THM] THEN
-    DISCH_THEN (CONJUNCTS_THEN2 MP_TAC (MP_TAC o MATCH_MP DIVIDES_LE_STRONG)) THEN
-    ASM_CASES_TAC (← q r"n = 0") THEN ASM_SIMP_TAC [])
+   (SMT_TAC [DIVIDES_LE_STRONG, LE_INDEX, NOT_LE])
 
   let INDEX_1 ← prove
    r"!p. index p 1 = 0"
@@ -1821,7 +1759,7 @@ def setupIndex [HolBase] (D : PrimeDeps) (PDivides : Divides) (PGcd : Gcd) (PCop
      [MATCH_MP_TAC (← MESON [LE_REFL]
        (← q r"(!k:num. k <= m ==> k <= n) ==> m <= n")) THEN
       MP_TAC (← SPEC (← q r"p:num") PRIMEPOW_DIVIDES_PROD) THEN
-      ASM_REWRITE_TAC [LE_INDEX, MULT_EQ_0] THEN ASM_MESON_TAC [LE_ADD2, LE_INDEX],
+      ASM_REWRITE_TAC [LE_INDEX, MULT_EQ_0] THEN ASM_SMT_TAC [LE_ADD2, LE_INDEX],
       ASM_REWRITE_TAC [LE_INDEX, MULT_EQ_0, EXP_ADD] THEN
       MATCH_MP_TAC DIVIDES_MUL2 THEN ASM_MESON_TAC [LE_INDEX, LE_REFL]])
 
@@ -1907,8 +1845,7 @@ def setupIndex [HolBase] (D : PrimeDeps) (PDivides : Divides) (PGcd : Gcd) (PCop
    r"!p n k. prime p
            ==> (p EXP k divides FACT n <=>
                 k <= nsum {j | 1 <= j /\ p EXP j <= n} (\j. n DIV (p EXP j)))"
-   (SIMP_TAC [PRIMEPOW_DIVIDES_INDEX, INDEX_FACT_ALT, FACT_NZ] THEN
-    MESON_TAC [PRIME_1])
+   (SMT_TAC [FACT_NZ, INDEX_FACT_ALT, PRIMEPOW_DIVIDES_INDEX, PRIME_1])
 
   let INDEX_REFL ← prove
    r"!n. index n n = if n <= 1 then 0 else 1"
@@ -1939,10 +1876,7 @@ def setupIndex [HolBase] (D : PrimeDeps) (PDivides : Divides) (PGcd : Gcd) (PCop
 
   let INDEX_PRIME ← prove
    r"!p a. prime p ==> index a p = if p = a then 1 else 0"
-   (REPEAT STRIP_TAC THEN COND_CASES_TAC THEN
-    ASM_REWRITE_TAC [INDEX_REFL, INDEX_EQ_0] THEN
-    ASM_MESON_TAC [prime, PRIME_0, PRIME_1,
-                   ← ARITH_RULE (← q r"p <= 1 <=> p = 0 \/ p = 1")])
+   (SMT_TAC [INDEX_EQ_0, INDEX_REFL, PRIME_0, prime])
 
   let INDEX_TRIVIAL_BOUND ← prove
    r"!n p. index p n <= n"
@@ -1977,12 +1911,7 @@ def setupIndex [HolBase] (D : PrimeDeps) (PDivides : Divides) (PGcd : Gcd) (PCop
 
   let INDEX_DECOMPOSITION_PRIME ← prove
    r"!n p. prime p ==> ?m. p EXP (index p n) * m = n /\ (n = 0 \/ coprime(p,m))"
-   (REPEAT STRIP_TAC THEN
-    MP_TAC (← SPECL [← q r"n:num", ← q r"p:num"] INDEX_DECOMPOSITION) THEN
-    MATCH_MP_TAC MONO_EXISTS THEN X_GEN_TAC (← q r"m:num") THEN
-    ASM_CASES_TAC (← q r"p = 1") THENL [ASM_MESON_TAC [PRIME_1], ASM_REWRITE_TAC []] THEN
-    ASM_CASES_TAC (← q r"n = 0") THEN ASM_REWRITE_TAC [] THEN
-    ASM_MESON_TAC [PRIME_COPRIME_STRONG])
+   (SMT_TAC [INDEX_DECOMPOSITION, PRIME_1, PRIME_COPRIME_STRONG])
 
   let INDEX_DECOMPOSITION_LE ← prove
    r"!p e1 m1 e2 m2.
@@ -2025,7 +1954,7 @@ def setupIndex [HolBase] (D : PrimeDeps) (PDivides : Divides) (PGcd : Gcd) (PCop
            if p = 1 \/ n = 0 then k = 0
            else !j. p EXP j divides n <=> j <= k"
    (REPEAT GEN_TAC THEN COND_CASES_TAC THENL
-     [REWRITE_TAC [index_def] THEN ASM_MESON_TAC [LE_REFL],
+     [REWRITE_TAC [index_def] THEN ASM_SMT_TAC [LE_REFL],
       RULE_ASSUM_TAC (REWRITE_RULE [DE_MORGAN_THM])] THEN
     ASM_REWRITE_TAC [PRIMEPOW_DIVIDES_INDEX] THEN
     MESON_TAC [LE_ANTISYM])
@@ -2046,14 +1975,7 @@ def setupIndex [HolBase] (D : PrimeDeps) (PDivides : Divides) (PGcd : Gcd) (PCop
 
   let INDEX_ADD_MIN ← prove
    r"!p m n. MIN (index p m) (index p n) <= index p (m + n)"
-   (REPEAT STRIP_TAC THEN ASM_CASES_TAC (← q r"p = 1") THENL
-     [ASM_SIMP_TAC [index_def] THEN ARITH_TAC, REWRITE_TAC [LE_INDEX]] THEN
-    ASM_SIMP_TAC [ADD_EQ_0, INDEX_EQ_0, ← ARITH_RULE
-     (← q r"MIN a b = 0 <=> a = 0 \/ b = 0")] THEN
-    MATCH_MP_TAC DIVIDES_ADD THEN CONJ_TAC THEN MATCH_MP_TAC DIVIDES_TRANS THENL
-     [EXISTS_TAC (← q r"p EXP (index p m)"), EXISTS_TAC (← q r"p EXP (index p n)")] THEN
-    REWRITE_TAC [EXP_INDEX_DIVIDES] THEN
-    MATCH_MP_TAC DIVIDES_EXP_LE_IMP THEN ARITH_TAC)
+   (SMT_TAC [DIVIDES_ADD, LE_INDEX])
 
   let INDEX_SUB_MIN ← prove
    r"!p m n. n < m ==> MIN (index p m) (index p n) <= index p (m - n)"
@@ -2163,10 +2085,7 @@ def setupIndex [HolBase] (D : PrimeDeps) (PDivides : Divides) (PGcd : Gcd) (PCop
    r"!m n. coprime(m,n) <=>
          (m = 0 ==> n = 1) /\ (n = 0 ==> m = 1) /\
          !p. prime p ==> index p m = 0 \/ index p n = 0"
-   (REPEAT GEN_TAC THEN MAP_EVERY ASM_CASES_TAC [← q r"m = 0", ← q r"n = 0"] THEN
-    ASM_SIMP_TAC [INDEX_EQ_0, COPRIME_0,
-                  ← MESON [PRIME_1] (← q r"prime p ==> ~(p = 1)")] THEN
-    MESON_TAC [COPRIME_PRIME_EQ])
+   (SMT_TAC [COPRIME_0, COPRIME_PRIME_EQ, INDEX_EQ_0, PRIME_1])
 
   let INDEX_GCD ← prove
    r"!m n p.
@@ -2229,7 +2148,7 @@ def setupIndex [HolBase] (D : PrimeDeps) (PDivides : Divides) (PGcd : Gcd) (PCop
     MATCH_MP_TAC FINITE_INDUCT_STRONG THEN CONJ_TAC THENL
      [REWRITE_TAC [← SET_RULE
        (← q r"{p | prime p /\ ~Z p} SUBSET {} <=> !p. prime p ==> Z p")] THEN
-      MESON_TAC [INDEX_1, ← ARITH_RULE (← q r"~(1 = 0)")],
+      SMT_TAC [INDEX_1, ← ARITH_RULE (← q r"~(1 = 0)")],
       MAP_EVERY X_GEN_TAC [← q r"p:num", ← q r"s:num->bool"] THEN STRIP_TAC THEN
       X_GEN_TAC (← q r"k:num->num") THEN STRIP_TAC THEN FIRST_X_ASSUM (MP_TAC o SPEC
        (← q r"\i. if i = p then 0 else (k:num->num) i")) THEN
@@ -2374,7 +2293,7 @@ structure Lcm where
 
 @[nospecialize]
 def setupLcm [HolBase] (D : PrimeDeps) (PDivides : Divides) (PGcd : Gcd) (PCoprime : Coprime) (PPrimes : Primes) (PIndex : Index) : ExceptT String IO Lcm := do
-  let { ARITH_RULE, ARITH_TAC, ASM_ARITH_TAC, ASM_MESON_TAC, MESON, MESON_TAC, 
+  let { ARITH_RULE, ARITH_TAC, ASM_MESON_TAC, MESON, MESON_TAC,
         NUMBER_RULE, NUMBER_TAC, NUM_RING, .. } := D
   let { ADD_CLAUSES, CONJ_ASSOC, DE_MORGAN_THM, DISJ_ACI, DIVIDES_DIV_MULT, 
         DIVIDES_LE_IMP, DIVIDES_ONE, DIV_1, DIV_EQ_SELF, DIV_LE, DIV_MULT, 
@@ -2382,7 +2301,7 @@ def setupLcm [HolBase] (D : PrimeDeps) (PDivides : Divides) (PGcd : Gcd) (PCopri
         IMP_CONJ, INT_ABS_NUM, INT_OF_NUM_DIV, INT_OF_NUM_EQ, INT_OF_NUM_MUL, LE, 
         LEFT_AND_EXISTS_THM, LEFT_IMP_EXISTS_THM, LE_1, LE_ANTISYM, LE_REFL, 
         LE_TRANS, .. } := D.core1
-  let { MAX, MONO_OR, MULT_AC, MULT_ASSOC, MULT_CLAUSES, MULT_EQ_0, MULT_EXP, 
+  let { MONO_OR, MULT_AC, MULT_ASSOC, MULT_CLAUSES, MULT_EQ_0, MULT_EXP,
         MULT_SYM, NUM_GCD, NUM_LCM, divides, int_lcm, num_CASES, .. } := D.core2
   let { DIVIDES_0, DIVIDES_ZERO, DIVIDES_1, DIVIDES_REFL, DIVIDES_TRANS, 
         DIVIDES_LMUL, DIVIDES_RMUL, DIVIDES_MUL_L, DIVIDES_EXP_LE, MULTIPLES_EQ, .. } := PDivides
@@ -2416,9 +2335,7 @@ def setupLcm [HolBase] (D : PrimeDeps) (PDivides : Divides) (PGcd : Gcd) (PCopri
   let DIVIDES_LCM ← prove
    r"!m n r. r divides m \/ r divides n
            ==> r divides lcm(m,n)"
-   (REPEAT STRIP_TAC THEN FIRST_X_ASSUM
-     (MATCH_MP_TAC o MATCH_MP (← REWRITE_RULE [IMP_CONJ] DIVIDES_TRANS)) THEN
-    ASM_MESON_TAC [LCM])
+   (SMT_TAC [DIVIDES_TRANS, LCM])
 
   let LCM_0 ← prove
    r"(!n. lcm(0,n) = 0) /\ (!n. lcm(n,0) = 0)"
@@ -2521,9 +2438,7 @@ def setupLcm [HolBase] (D : PrimeDeps) (PDivides : Divides) (PGcd : Gcd) (PCopri
 
   let LCM_ASSOC ← prove
    r"!m n p. lcm(m,lcm(n,p)) = lcm(lcm(m,n),p)"
-   (REPEAT GEN_TAC THEN REWRITE_TAC [MULTIPLES_EQ] THEN
-    REWRITE_TAC [LCM_DIVIDES] THEN X_GEN_TAC (← q r"q:num") THEN
-    REWRITE_TAC [LCM_ZERO] THEN CONV_TAC TAUT)
+   (SMT_TAC [LCM_DIVIDES, MULTIPLES_EQ])
 
   let LCM_REFL ← prove
    r"!n. lcm(n,n) = n"
@@ -2668,9 +2583,7 @@ def setupLcm [HolBase] (D : PrimeDeps) (PDivides : Divides) (PGcd : Gcd) (PCopri
 
   let MAX_LE_LCM_EQ ← prove
    r"!m n. MAX m n <= lcm(m,n) <=> (m = 0 <=> n = 0)"
-   (REPEAT GEN_TAC THEN REWRITE_TAC [MAX] THEN
-    COND_CASES_TAC THEN ASM_REWRITE_TAC [LE_LCM] THEN
-    ASM_ARITH_TAC)
+   (SMT_TAC [LE_LCM])
 
   let MAX_LE_LCM ← prove
    r"!m n. (m = 0 <=> n = 0) ==> MAX m n <= lcm(m,n)"
@@ -2714,7 +2627,7 @@ structure Iterated where
 
 @[nospecialize]
 def setupIterated [HolBase] (D : PrimeDeps) (PDivides : Divides) (PGcd : Gcd) (PPrimes : Primes) (PLcm : Lcm) : ExceptT String IO Iterated := do
-  let { ARITH_RULE, ASM_MESON_TAC, MESON_TAC, SET_RULE, SET_TAC, NUM_REDUCE_CONV, .. } := D
+  let { ARITH_RULE, MESON_TAC, SET_RULE, SET_TAC, NUM_REDUCE_CONV, .. } := D
   let { ARITH_EQ, DIVIDES_ONE, EXISTS_IN_INSERT, EXP, EXP_1, EXP_EQ_1, 
         FINITE_INDUCT_STRONG, FINITE_RESTRICT, FORALL_IN_INSERT, GCD, IMP_CONJ, 
         IN_ELIM_THM, ITERATE_CLAUSES, ITERATE_EXPAND_CASES, .. } := D.core1
@@ -2836,7 +2749,7 @@ def setupIterated [HolBase] (D : PrimeDeps) (PDivides : Divides) (PGcd : Gcd) (P
     MATCH_MP_TAC FINITE_INDUCT_STRONG THEN
     SIMP_TAC [EXISTS_IN_INSERT, ← MATCH_MP ITERATE_CLAUSES MONOIDAL_LCM,
           PRIMEPOW_DIVIDES_LCM, NOT_IN_EMPTY, NEUTRAL_LCM] THEN
-    MESON_TAC [DIVIDES_ONE, EXP_EQ_1, PRIME_1])
+    SMT_TAC [DIVIDES_ONE, EXP_EQ_1, PRIME_1])
 
   let PRIMEPOW_DIVIDES_ITERATE_LCM_GEN ← prove
    r"!f (k:K->bool) p m.
@@ -2851,7 +2764,7 @@ def setupIterated [HolBase] (D : PrimeDeps) (PDivides : Divides) (PGcd : Gcd) (P
     REWRITE_TAC [support, NEUTRAL_LCM] THEN
     COND_CASES_TAC THEN ASM_REWRITE_TAC [DIVIDES_ONE, EXP_EQ_1] THEN
     ASM_SIMP_TAC [PRIMEPOW_DIVIDES_ITERATE_LCM, IN_ELIM_THM] THEN
-    ASM_MESON_TAC [DIVIDES_1, DIVIDES_ONE, PRIME_1, EXP_EQ_1])
+    ASM_SMT_TAC [DIVIDES_1, DIVIDES_ONE, PRIME_1, EXP_EQ_1])
 
   let PRIME_DIVIDES_ITERATE_LCM_GEN ← prove
    r"!f (k:K->bool) p.

@@ -38,8 +38,8 @@ structure WlogDeps where
   cvx : HolMultiLib.Convex.ConvexDeps
   /-- vectors.ml's `EXPAND_QUANTS_CONV`. -/
   EXPAND_QUANTS_CONV : thm → ExceptT String IO ioconv
-  /-- determinants.ml's `EXISTS_GENVAR_RULE`. -/
-  EXISTS_GENVAR_RULE : thm → ExceptT String IO thm
+  /-- determinants.ml's `EXISTS_GENVARS_RULE`. -/
+  EXISTS_GENVARS_RULE : List term → thm → ExceptT String IO thm
   /-- determinants.ml's `TRANSLATION_INVARIANTS`. -/
   TRANSLATION_INVARIANTS : term → ExceptT String IO thm
   /-- determinants.ml's `LINEAR_INVARIANTS`. -/
@@ -89,7 +89,7 @@ def setupWLG [HolBase] (D : WlogDeps) : ExceptT String IO WLG := do
   let { new_definition, ARITH_RULE, ARITH_TAC, ASM_MESON_TAC, MESON, MESON_TAC,
         REAL_ARITH_TAC, REAL_RING, SET_RULE, SET_TAC, VECTOR_ARITH, add_linear_invariants,
         add_translation_invariants, GEOM_TRANSLATE_TAC, .. } := D.cvx
-  let { EXPAND_QUANTS_CONV, EXISTS_GENVAR_RULE, TRANSLATION_INVARIANTS,
+  let { EXPAND_QUANTS_CONV, EXISTS_GENVARS_RULE, TRANSLATION_INVARIANTS,
         LINEAR_INVARIANTS, .. } := D
   let { FORALL_SIMP, .. } := HolBase.T
   let { ARITH, CARD_CLAUSES, CART_EQ, CONTRAPOS_THM, DIMINDEX_2, DIMINDEX_3, DIMINDEX_GE_1,
@@ -156,13 +156,13 @@ def setupWLG [HolBase] (D : WlogDeps) : ExceptT String IO WLG := do
       REWRITE_TAC [← SET_RULE (← q r"{f a,f b,f c} = IMAGE f {a,b,c}")] THEN
       ASM_SIMP_TAC [AFFINE_HULL_LINEAR_IMAGE] THEN
       REPEAT (AP_TERM_TAC THEN ABS_TAC) THEN BINOP_TAC THENL
-       [ASM_MESON_TAC [COLLINEAR_LINEAR_IMAGE_EQ], ASM SET_TAC []]])
+       [ASM_SMT_TAC [COLLINEAR_LINEAR_IMAGE_EQ], ASM SET_TAC []]])
 
   let PLANE_LINEAR_IMAGE ← prove
    r"!f:real^M->real^N p.
           linear f /\ plane p /\ (!x y. f x = f y ==> x = y)
           ==> plane(IMAGE f p)"
-   (MESON_TAC [PLANE_LINEAR_IMAGE_EQ])
+   (SMT_TAC [PLANE_LINEAR_IMAGE_EQ])
 
   add_linear_invariants [PLANE_LINEAR_IMAGE_EQ]
 
@@ -219,7 +219,7 @@ def setupWLG [HolBase] (D : WlogDeps) : ExceptT String IO WLG := do
         ALL_TAC] THEN
       MATCH_MP_TAC LE_TRANS THEN EXISTS_TAC (← q r"dim {b - a:real^3,c - a}") THEN
       CONJ_TAC THENL
-       [ALL_TAC, ASM_MESON_TAC [LE_REFL, DIM_INJECTIVE_LINEAR_IMAGE,
+       [ALL_TAC, ASM_SMT_TAC [LE_REFL, DIM_INJECTIVE_LINEAR_IMAGE,
                  ORTHOGONAL_TRANSFORMATION_INJECTIVE]] THEN
       MP_TAC (← ISPEC (← q r"{b - a:real^3,c - a}") INDEPENDENT_BOUND_GENERAL) THEN
       SIMP_TAC [CARD_CLAUSES, FINITE_RULES, IN_SING, NOT_IN_EMPTY] THEN
@@ -297,7 +297,7 @@ def setupWLG [HolBase] (D : WlogDeps) : ExceptT String IO WLG := do
       ==> ((?a f. q a f) ==> (p <=> !a f. q a f ==> p' a f))")
     pure (fun tm => do
       let (x, bod) ← liftExcept (HolCore.Basics.dest_forall tm)
-      let th1 ← EXISTS_GENVAR_RULE
+      let th1 ← EXISTS_GENVARS_RULE [tm]
         (← UNDISCH (← ISPEC x ROTATION_HORIZONTAL_PLANE))
       let (a, f, tm1) ← match HolCore.Basics.strip_exists (concl th1) with
         | ([a, f], tm1) => pure (a, f, tm1)
@@ -383,19 +383,24 @@ def setupWLG [HolBase] (D : WlogDeps) : ExceptT String IO WLG := do
 
   -- Apply 3D->2D conversion to a goal. Take care to preserve variable names.
 
+  -- The intermediate bound variable is new to the term, free or bound.
   let PAD2D3D_QUANTIFY_CONV : ioconv ← do
-    let gv ← liftM (HolCore.Basics.genvar (← qty "real^2") : IO term)
-    let pth ← CONV_RULE (BINOP_CONV (BINDER_CONV (RAND_CONV
-                (fun t => pure (HolCore.Equal.GEN_ALPHA_CONV gv t)))))
-                QUANTIFY_PAD2D3D_THM
-    let conv1 ← GEN_REWRITE_CONV_NET id [pth]
+    let conv1 (gv : term) : ioconv := fun tm => ExceptT.run do
+      let pth ← CONV_RULE (BINOP_CONV (BINDER_CONV (RAND_CONV
+                  (fun t => pure (HolCore.Equal.GEN_ALPHA_CONV gv t)))))
+                  QUANTIFY_PAD2D3D_THM
+      ExceptT.mk ((← GEN_REWRITE_CONV_NET id [pth]) tm)
     let dest_quant (tm : term) : Except String (term × term) :=
       match HolCore.Basics.dest_forall tm with
       | .ok r => .ok r
       | .error _ => HolCore.Basics.dest_exists tm
+    let ty3 ← qty "real^3"
+    let ty2 ← qty "real^2"
     pure (fun tm => ExceptT.run do
-      let th ← ExceptT.mk (conv1 tm)
-      let name := (← liftExcept (dest_var (← liftExcept (dest_quant tm)).1)).1
+      let v := (← liftExcept (dest_quant tm)).1
+      if type_of v != ty3 then throw "PAD2D3D_QUANTIFY_CONV"
+      let th ← ExceptT.mk (conv1 (HolCore.Basics.mk_genvar (HolCore.Basics.genvar_index [tm]) ty2) tm)
+      let name := (← liftExcept (dest_var v)).1
       let ty := (← liftExcept (dest_var
         (← liftExcept (dest_quant (← liftExcept (rand (concl th))))).1)).2
       CONV_RULE (RAND_CONV (fun t => pure (HolCore.Equal.GEN_ALPHA_CONV (mk_var name ty) t)))
@@ -470,7 +475,7 @@ def setupWLG [HolBase] (D : WlogDeps) : ExceptT String IO WLG := do
     let sfn := GEN_REWRITE_RULE ONCE_DEPTH_CONV [sth]
     pure (fun tm => do
       let (x, bod) ← liftExcept (HolCore.Basics.dest_forall tm)
-      let th1 ← EXISTS_GENVAR_RULE
+      let th1 ← EXISTS_GENVARS_RULE [tm]
        (← sfn (← ISPEC x ROTATION_HORIZONTAL_LINE))
       let (a, f, tm1) ← match HolCore.Basics.strip_exists (concl th1) with
         | ([a, f], tm1) => pure (a, f, tm1)

@@ -550,12 +550,9 @@ private def separate_insts (insts : List (term × term)) :
       if p.1 == x' then failwith "separate_insts" else .ok (p.1, x')) realinsts
   return (betacounts, tmins, tyins)
 
-/-- `mk_dummy`'s variable name (drule.ml 176-178): ONE `genvar`, taken when
-    drule.ml loads, shared by every `term_match` call. -/
-initialize termMatchDummy : String ← do
-  match ← genvar aty with
-  | .Var n _ => pure n
-  | _ => pure "_"
+/-- `mk_dummy`'s variable name (drule.ml 176-178): the empty name, which
+    no pattern variable has, keeps the type-matching pairs apart. -/
+def termMatchDummy : String := ""
 
 /-- Higher-order term matching entry point. Matches `vtm` (local constants
     `lconsts`) against `ctm`, returning an `instantiation`. IO-valued.
@@ -611,9 +608,18 @@ partial def term_match (lconsts : List term) (vtm ctm : term) :
                 if chop == vhop then pure insts
                 else liftExcept (safe_inserta (chop, vhop) insts)
               else do
-                let ginsts ← pats.mapM (fun p => do
-                  let g ← if is_var p then pure p else liftM (genvar (type_of p))
-                  return (g, p))
+                -- drule.ml 261-268: `_vn` variables numbered apart from
+                -- ctm and the patterns, for the patterns that are not
+                -- variables
+                let ginsts : List (term × term) :=
+                  if pats.all is_var then pats.map (fun p => (p, p))
+                  else
+                    let rec mk (n : Int) : List term → List (term × term)
+                      | [] => []
+                      | p :: ops =>
+                        if is_var p then (p, p) :: mk n ops
+                        else (mk_genvar n (type_of p), p) :: mk (n + 1) ops
+                    mk (genvar_index (ctm :: pats)) pats
                 let substFn ← (subst ginsts : IO (Except String (term → IO (Except String term))))
                 let ctm' ← (substFn ctm : IO (Except String term))
                 let gvs := ginsts.map Prod.fst
@@ -660,10 +666,12 @@ def PART_MATCH (B : BoolThms) (partfn : term → Except String term) (th : thm) 
   let sth ← liftExcept (B.SPEC_ALL th)
   let bod := concl sth
   let pbod ← liftExcept (partfn bod)
-  let lconsts := intersect (frees (concl th)) (freesl (hyp th))
+  let lconsts := if (hyp th).isEmpty then []
+                 else intersect (frees (concl th)) (freesl (hyp th))
   let bvms := match_bvs tm pbod []
   let abod := deep_alpha bvms bod
-  let ath ← liftExcept (do EQ_MP (← ALPHA bod abod) sth)
+  let ath ← if bvms.isEmpty then pure sth
+            else liftExcept (do EQ_MP (← ALPHA bod abod) sth)
   let insts ← (term_match lconsts (← liftExcept (partfn abod)) tm : IO (Except String instantiation))
   let fth ← liftExcept (INSTANTIATE insts ath)
   if hyp fth != hyp ath then throw "PART_MATCH: instantiated hyps"
@@ -684,11 +692,13 @@ def GEN_PART_MATCH (B : BoolThms) (partfn : term → Except String term) (th : t
   let sth ← liftExcept (B.SPEC_ALL th)
   let bod := concl sth
   let pbod ← liftExcept (partfn bod)
-  let lconsts := intersect (frees (concl th)) (freesl (hyp th))
+  let lconsts := if (hyp th).isEmpty then []
+                 else intersect (frees (concl th)) (freesl (hyp th))
   let fvs := subtract (subtract (frees bod) (frees pbod)) lconsts
   let bvms := match_bvs tm pbod []
   let abod := deep_alpha bvms bod
-  let ath ← liftExcept (do EQ_MP (← ALPHA bod abod) sth)
+  let ath ← if bvms.isEmpty then pure sth
+            else liftExcept (do EQ_MP (← ALPHA bod abod) sth)
   let insts ← (term_match lconsts (← liftExcept (partfn abod)) tm : IO (Except String instantiation))
   let eth ← liftExcept (do INSTANTIATE insts (← B.GENL fvs ath))
   -- itlist (fun v th => snd(SPEC_VAR th)) fvs eth
@@ -832,7 +842,8 @@ def HIGHER_REWRITE_CONV_ths (B : BoolThms) (ths : List thm) :
   -- GINST: rename the free (non-hypothesis) variables of a theorem to genvars.
   let GINST (th : thm) : ExceptT String IO thm := do
     let fvs := subtract (frees (concl th)) (freesl (hyp th))
-    let gvs ← fvs.mapM (fun v => liftM (genvar (type_of v)))
+    -- drule.ml 546: `_vn` variables numbered apart from the theorem's
+    let gvs := genvars (concl th :: hyp th) (fvs.map type_of)
     liftExcept (do INST (← liftExcept (zip gvs fvs)) th)
   let thl ← ths.mapM (fun th => do GINST (← liftExcept (B.SPEC_ALL th)))
   let concs := thl.map concl
@@ -879,16 +890,16 @@ def HIGHER_REWRITE_CONV_ths (B : BoolThms) (ths : List thm) :
   let (_, tmin, _tyin) := inst1
   let (pred, thBeta) ← liftExcept (assoc pat ass_list)
   let (th, beta_fn) := thBeta
-  let gv ← liftM (genvar (type_of stm))
+  let gv := mk_genvar (genvar_index [tm]) (type_of stm)
   let sub ← (subst [(gv, stm)] : IO (Except String (term → IO (Except String term))))
   let subTm ← (sub tm : IO (Except String term))
   let abs ← liftExcept (mk_abs gv subTm)
   let inst2 ← (term_match [] pred abs : IO (Except String instantiation))
   let (_, tmin0, tyin0) := inst2
   liftExcept do
+    -- drule.ml 569: one simultaneous INST (tmin0 @ tmin)
     let t0 ← INST_TYPE tyin0 th
-    let t1 ← INST tmin0 t0
-    let t2 ← INST tmin t1
+    let t2 ← INST (tmin0 ++ tmin) t0
     CONV_RULE beta_fn t2
 
 /-- `HIGHER_REWRITE_CONV ths top tm`: prepare `ths` and rewrite `tm` in one

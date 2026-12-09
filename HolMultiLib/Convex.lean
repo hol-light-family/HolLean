@@ -526,7 +526,7 @@ def setupAFF [HolBase] (D : ConvexDeps) : ExceptT String IO AFF := do
   let DIM_EQ_HYPERPLANE ← prove
    r"!s. dim s = dimindex(:N) - 1 <=>
        ?a:real^N. ~(a = vec 0) /\ span s = {x | a dot x = &0}"
-   (MESON_TAC [DIM_HYPERPLANE, LOWDIM_EQ_HYPERPLANE, DIM_SPAN])
+   (SMT_TAC [DIM_HYPERPLANE, DIM_SPAN, LOWDIM_EQ_HYPERPLANE])
 
   let affine ← new_definition
    r"affine s <=> !x y u v. x IN s /\ y IN s /\ (u + v = &1)
@@ -947,12 +947,7 @@ def setupAFX [HolBase] (D : ConvexDeps) (BAFF : AFF) : ExceptT String IO AFX := 
         affine s <=>
             !t u. FINITE t /\ t SUBSET s /\ sum t u = &1
                   ==> vsum t (\x. u(x) % x) IN s"
-   (GEN_TAC THEN REWRITE_TAC [AFFINE] THEN
-    AP_TERM_TAC THEN GEN_REWRITE_TAC id [FUN_EQ_THM] THEN
-    X_GEN_TAC (← q r"t:real^N->bool") THEN REWRITE_TAC [] THEN
-    AP_TERM_TAC THEN ABS_TAC THEN
-    ASM_CASES_TAC (← q r"t:real^N->bool = {}") THEN
-    ASM_REWRITE_TAC [SUM_CLAUSES] THEN CONV_TAC REAL_RAT_REDUCE_CONV)
+   (SMT_TAC [AFFINE, SUM_CLAUSES])
 
   let AFFINE_HULL_EXPLICIT ← prove
    r"!(p:real^N -> bool).
@@ -1158,7 +1153,7 @@ def setupAFS [HolBase] (D : ConvexDeps) (BAFF : AFF) (BAFX : AFX) :
         MAP_EVERY X_GEN_TAC [← q r"v:real", ← q r"u:real^N->real"] THEN
         STRIP_TAC THEN
         EXISTS_TAC (← q r"\x:real^N. if x = a then u x + v else u x")] THEN
-      ASM_SIMP_TAC [] THEN (CONJ_TAC THENL [ASM_MESON_TAC [], ALL_TAC]) THEN
+      ASM_SIMP_TAC [] THEN (CONJ_TAC THENL [ASM_SMT_TAC [], ALL_TAC]) THEN
       ONCE_REWRITE_TAC [COND_RAND] THEN ONCE_REWRITE_TAC [COND_RATOR] THEN
       ASM_SIMP_TAC [VSUM_CASES, SUM_CASES] THEN
       ASM_SIMP_TAC [← GSYM DELETE, SUM_DELETE, VSUM_DELETE] THEN
@@ -1304,7 +1299,7 @@ def setupAFS [HolBase] (D : ConvexDeps) (BAFF : AFF) (BAFX : AFX) :
       ← q r"\x. if x = a then &1 - sum t (\x. u(x - a))
            else (u:real^N->real)(x - a)"] THEN
     ASM_SIMP_TAC [SUM_CLAUSES, VSUM_CLAUSES] THEN
-    ASM_CASES_TAC (← q r"(a:real^N) IN t") THENL [ASM_MESON_TAC [SUBSET], ALL_TAC] THEN
+    ASM_CASES_TAC (← q r"(a:real^N) IN t") THENL [ASM_SMT_TAC [SUBSET], ALL_TAC] THEN
     ASM_SIMP_TAC [FINITE_INSERT, NOT_INSERT_EMPTY,
                   ← SET_RULE (← q r"s SUBSET t ==> (a INSERT s) SUBSET (a INSERT t)")] THEN
     SUBGOAL_THEN (← q r"!x:real^N. x IN t ==> ~(x = a)") MP_TAC THENL
@@ -1456,7 +1451,7 @@ def setupCVX [HolBase] (D : ConvexDeps) : ExceptT String IO CVX := do
    r"convex s <=> !x y u. x IN s /\ y IN s /\ &0 <= u /\ u <= &1
                         ==> ((&1 - u) % x + u % y) IN s"
    (REWRITE_TAC [convex] THEN
-    MESON_TAC [← REAL_ARITH (← q r"&0 <= u /\ &0 <= v /\ (u + v = &1)
+    SMT_TAC [← REAL_ARITH (← q r"&0 <= u /\ &0 <= v /\ (u + v = &1)
                           ==> v <= &1 /\ (u = &1 - v)"),
                ← REAL_ARITH (← q r"u <= &1 ==> &0 <= &1 - u /\ ((&1 - u) + u = &1)")])
 
@@ -1464,7 +1459,7 @@ def setupCVX [HolBase] (D : ConvexDeps) : ExceptT String IO CVX := do
    r"!s a b u.
         convex s /\ a IN s /\ b IN s /\ &0 <= u /\ u <= &1
         ==> ((&1 - u) % a + u % b) IN s"
-   (MESON_TAC [CONVEX_ALT])
+   (SMT_TAC [CONVEX_ALT])
 
   let MIDPOINT_IN_CONVEX ← prove
    r"!s x y:real^N.
@@ -1693,8 +1688,7 @@ def setupCVX [HolBase] (D : ConvexDeps) : ExceptT String IO CVX := do
 
   let CONVEX_LINEAR_IMAGE ← prove
    r"!f s. convex s /\ linear f ==> convex(IMAGE f s)"
-   (REWRITE_TAC [convex, FORALL_IN_IMAGE, IMP_CONJ, RIGHT_FORALL_IMP_THM] THEN
-    REWRITE_TAC [IN_IMAGE, linear] THEN MESON_TAC [])
+   (SMT_TAC [IN_IMAGE, convex, linear])
 
   let CONVEX_LINEAR_IMAGE_EQ ← prove
    r"!f s. linear f /\ (!x y. f x = f y ==> x = y)
@@ -1741,7 +1735,7 @@ def setupCVS [HolBase] (D : ConvexDeps) (BAFF : AFF) (BCVX : CVX) :
         num_CONV, .. } := D
   let { ARITH, COND_ID, COND_RAND, COND_RATOR, EQ_IMP, EXISTS_PASTECART, EXTENSION,
         FINITE_INDUCT_STRONG, FINITE_INSERT, FINITE_NUMSEG, FINITE_RULES, .. } := D.core1
-  let { FORALL_IN_INSERT, FORALL_IN_PCROSS, FSTCART_PASTECART, FUN_EQ_THM, IMP_CONJ,
+  let { FORALL_IN_INSERT, FORALL_IN_PCROSS, FSTCART_PASTECART, IMP_CONJ,
         IMP_IMP, .. } := D.core2
   let { IN_IMAGE, IN_INSERT, IN_NUMSEG, NOT_IN_EMPTY, NUMSEG_SING, PASTECART_IN_PCROSS,
         PCROSS_EMPTY, REAL_ADD_RID, REAL_ADD_SYM, .. } := D.core3
@@ -1870,12 +1864,7 @@ def setupCVS [HolBase] (D : ConvexDeps) (BAFF : AFF) (BCVX : CVX) :
              FINITE s /\ ~(s = {}) /\ s SUBSET V /\
              (!x. x IN s ==> &0 <= u x) /\ sum s u = &1
              ==> vsum s (\x. u x % x) IN V"
-   (GEN_TAC THEN REWRITE_TAC [CONVEX_EXPLICIT] THEN
-    AP_TERM_TAC THEN GEN_REWRITE_TAC id [FUN_EQ_THM] THEN
-    X_GEN_TAC (← q r"t:real^N->bool") THEN REWRITE_TAC [] THEN
-    AP_TERM_TAC THEN ABS_TAC THEN
-    ASM_CASES_TAC (← q r"t:real^N->bool = {}") THEN
-    ASM_REWRITE_TAC [SUM_CLAUSES] THEN CONV_TAC REAL_RAT_REDUCE_CONV)
+   (SMT_TAC [CONVEX_EXPLICIT, SUM_CLAUSES])
 
   let CONVEX_FINITE ← prove
    r"!s:real^N->bool.
@@ -2058,8 +2047,7 @@ def setupCON [HolBase] (D : ConvexDeps) (BAFF : AFF) (BCVX : CVX) :
 
   let CONIC_LINEAR_IMAGE ← prove
    r"!f s. conic s /\ linear f ==> conic(IMAGE f s)"
-   (REWRITE_TAC [conic, IMP_CONJ, RIGHT_FORALL_IMP_THM, FORALL_IN_IMAGE] THEN
-    REWRITE_TAC [IN_IMAGE] THEN MESON_TAC [LINEAR_CMUL])
+   (SMT_TAC [IN_IMAGE, LINEAR_CMUL, conic])
 
   let CONIC_LINEAR_IMAGE_EQ ← prove
    r"!f s. linear f /\ (!x y. f x = f y ==> x = y)
@@ -2388,7 +2376,7 @@ def setupCON [HolBase] (D : ConvexDeps) (BAFF : AFF) (BCVX : CVX) :
        [X_GEN_TAC (← q r"x:real^N") THEN DISCH_TAC THEN
         FIRST_X_ASSUM (MP_TAC o SPECL [← q r"x:real^N", ← q r"&1"]) THEN
         ASM_REWRITE_TAC [VECTOR_MUL_LID, REAL_LT_01, IN_DELETE] THEN
-        ASM_MESON_TAC [VECTOR_MUL_LID, SUBSET, IN_DELETE],
+        ASM_SMT_TAC [VECTOR_MUL_LID, SUBSET, IN_DELETE],
         ALL_TAC] THEN
       X_GEN_TAC (← q r"x:real^N") THEN DISCH_TAC THEN CONJ_TAC THENL
        [FIRST_ASSUM (MP_TAC o SPECL
@@ -2642,7 +2630,7 @@ structure COP where
 def setupCOP [HolBase] (D : ConvexDeps) (BAFF : AFF) (BAFS : AFS) (BCVX : CVX) (BAFD : AFD) :
     ExceptT String IO COP := do
   -- @@SCOPE BEGIN
-  let { new_definition, ARITH_RULE, ARITH_TAC, ASM_MESON_TAC, MESON, MESON_TAC, REAL_ARITH,
+  let { new_definition, ARITH_RULE, ARITH_TAC, ASM_MESON_TAC, MESON_TAC, REAL_ARITH,
         REAL_ARITH_TAC, SET_RULE, SET_TAC, HAS_SIZE_CONV, REAL_RAT_REDUCE_CONV, VECTOR_ARITH,
         VECTOR_ARITH_TAC, LINEAR_INVARIANT_RULE, add_linear_invariants,
         add_translation_invariants, GEOM_ORIGIN_TAC, GEOM_TRANSLATE_TAC, .. } := D
@@ -2845,7 +2833,7 @@ def setupCOP [HolBase] (D : ConvexDeps) (BAFF : AFF) (BAFS : AFS) (BCVX : CVX) (
         collinear {x,y,z} <=>
         ?a b c. a % x + b % y + c % z = vec 0 /\
                 a + b + c = &0 /\ ~(a = &0 /\ b = &0 /\ c = &0)"
-   (MATCH_MP_TAC (← MESON []
+   (MATCH_MP_TAC (← SMT []
      (← q r"(!x y z. P x y z ==> P y z x) /\
       (!x z. P x x z) /\
       (!x y z. ~(x = y) /\ ~(x = z) /\ ~(y = z) ==> P x y z)
@@ -2853,7 +2841,7 @@ def setupCOP [HolBase] (D : ConvexDeps) (BAFF : AFF) (BAFS : AFS) (BCVX : CVX) (
     CONJ_TAC THENL
      [REWRITE_TAC [INSERT_AC, REAL_ADD_AC, VECTOR_ADD_AC, CONJ_ACI] THEN
       REPEAT STRIP_TAC THEN ASM_REWRITE_TAC [] THEN
-      MESON_TAC [REAL_ADD_AC, VECTOR_ADD_AC],
+      SMT_TAC [REAL_ADD_AC, VECTOR_ADD_AC],
       ALL_TAC] THEN
     CONJ_TAC THENL
      [REPEAT GEN_TAC THEN REWRITE_TAC [INSERT_AC, COLLINEAR_2] THEN
@@ -2923,20 +2911,20 @@ structure CVF where
 def setupCVF [HolBase] (D : ConvexDeps) (BAFF : AFF) (BCVX : CVX) :
     ExceptT String IO CVF := do
   -- @@SCOPE BEGIN
-  let { new_definition, parse_as_infix, ASM_MESON_TAC, ASM_REAL_ARITH_TAC, MESON_TAC,
+  let { new_definition, parse_as_infix, ASM_REAL_ARITH_TAC, MESON_TAC,
         REAL_ARITH, REAL_ARITH_TAC, SET_TAC, REAL_RAT_REDUCE_CONV, VECTOR_ARITH,
         VECTOR_ARITH_TAC, NORM_ARITH, .. } := D
   let { AND_FORALL_THM, CONJ_ASSOC, ETA_AX, FINITE_INDUCT_STRONG, .. } := D.core1
   let { FORALL_IN_IMAGE, FORALL_IN_INSERT, FUN_EQ_THM, IMP_CONJ, IMP_CONJ_ALT, IMP_IMP, .. } :=
     D.core2
-  let { IN_SING, IN_UNIV, MONO_EXISTS, MONO_FORALL, NOT_IN_EMPTY, REAL_ABS_REFL,
+  let { IN_SING, IN_UNIV, MONO_EXISTS, NOT_IN_EMPTY, REAL_ABS_REFL,
         REAL_ADD_LINV, REAL_ADD_RDISTRIB, .. } := D.core3
   let { REAL_INV_LE_1, REAL_LET_TRANS, REAL_LE_ADD2, REAL_LE_ANTISYM, REAL_LE_DIV,
         REAL_LE_INV_EQ, REAL_LE_LMUL, REAL_LE_MIN, REAL_LE_REFL, REAL_LE_TRANS, REAL_LT_DIV,
         REAL_LT_IMP_LE, REAL_LT_LMUL, REAL_LT_RDIV_EQ, REAL_MAX_LE, REAL_MAX_MAX,
         REAL_MIN_LE, .. } := D.core4
   let { REAL_MUL_LID, REAL_MUL_LINV, REAL_MUL_RINV, REAL_NEG_ADD, REAL_POS, REAL_SUB_LT,
-        RIGHT_FORALL_IMP_THM, RIGHT_IMP_FORALL_THM, SUBSET, SUBSET_TRANS, .. } := D.core5
+        RIGHT_FORALL_IMP_THM, RIGHT_IMP_FORALL_THM, SUBSET, .. } := D.core5
   let { SUM_CLAUSES, o_DEF, o_THM, .. } := D.core6
   let { HULL_INC, HULL_SUBSET, REAL_HALF, .. } := D.misc
   let { DIST_0, DOT_LNEG, .. } := D.vec1
@@ -2970,7 +2958,7 @@ def setupCVF [HolBase] (D : ConvexDeps) (BAFF : AFF) (BCVX : CVX) :
   let CONVEX_ON_EQ ← prove
    r"!f g s. convex s /\ (!x. x IN s ==> f x = g x) /\ f convex_on s
            ==> g convex_on s"
-   (REWRITE_TAC [convex_on, convex] THEN MESON_TAC [])
+   (SMT_TAC [convex, convex_on])
 
   let CONVEX_ON_CONST ← prove
    r"!s a. (\x. a) convex_on s"
@@ -2978,9 +2966,7 @@ def setupCVF [HolBase] (D : ConvexDeps) (BAFF : AFF) (BCVX : CVX) :
 
   let LINEAR_IMP_CONVEX_ON ← prove
    r"!f s:real^N->bool. linear (lift o f) ==> f convex_on s"
-   (REWRITE_TAC [linear, convex_on] THEN
-    SIMP_TAC [← GSYM DROP_EQ, DROP_ADD, o_DEF, LIFT_DROP, DROP_CMUL] THEN
-    REWRITE_TAC [REAL_LE_REFL])
+   (SMT_TAC [DROP_ADD, DROP_CMUL, LIFT_DROP, convex_on, linear, o_DEF])
 
   let CONVEX_ON_SING ← prove
    r"!f a:real^N. f convex_on {a}"
@@ -2990,11 +2976,7 @@ def setupCVF [HolBase] (D : ConvexDeps) (BAFF : AFF) (BCVX : CVX) :
 
   let CONVEX_ADD ← prove
    r"!s f g. f convex_on s /\ g convex_on s ==> (\x. f(x) + g(x)) convex_on s"
-   (REWRITE_TAC [convex_on, AND_FORALL_THM] THEN
-    REPEAT (MATCH_MP_TAC MONO_FORALL ORELSE GEN_TAC) THEN
-    MATCH_MP_TAC (← TAUT
-      (← q r"(b /\ c ==> d) ==> (a ==> b) /\ (a ==> c) ==> a ==> d")) THEN
-    REAL_ARITH_TAC)
+   (SMT_TAC [convex_on])
 
   let CONVEX_ADD_EQ ← prove
    r"!a f s:real^N->bool. (\x. a + f x) convex_on s <=> f convex_on s"
@@ -3033,11 +3015,7 @@ def setupCVF [HolBase] (D : ConvexDeps) (BAFF : AFF) (BCVX : CVX) :
    r"!f s x y:real^N.
         f convex_on s /\ x IN s /\ y IN s
         ==> f(midpoint(x,y)) <= (f x + f y) / &2"
-   (REWRITE_TAC [convex_on] THEN REPEAT STRIP_TAC THEN
-    REWRITE_TAC [midpoint, VECTOR_ADD_LDISTRIB,
-                 ← REAL_ARITH (← q r"(x + y) / &2 = inv(&2) * x + inv(&2) * y")] THEN
-    FIRST_X_ASSUM MATCH_MP_TAC THEN CONV_TAC REAL_RAT_REDUCE_CONV THEN
-    ASM_REWRITE_TAC [])
+   (SMT_TAC [VECTOR_ADD_LDISTRIB, convex_on, midpoint])
 
   let CONVEX_LOWER ← prove
    r"!f s x y:real^N u v.
@@ -3049,15 +3027,13 @@ def setupCVF [HolBase] (D : ConvexDeps) (BAFF : AFF) (BCVX : CVX) :
     FIRST_ASSUM (fun th => tactic_of do
       pure (GEN_REWRITE_TAC (RAND_CONV o LAND_CONV) [← SYM th])) THEN
     REWRITE_TAC [REAL_ADD_RDISTRIB] THEN MATCH_MP_TAC REAL_LE_TRANS THEN
-    ASM_MESON_TAC [REAL_LE_ADD2, REAL_LE_LMUL, REAL_MAX_MAX])
+    ASM_SMT_TAC [REAL_LE_ADD2, REAL_LE_LMUL, REAL_MAX_MAX])
 
   let CONVEX_LOWER_SEGMENT ← prove
    r"!f s a b x:real^N.
         f convex_on s /\ a IN s /\ b IN s /\ x IN segment[a,b]
         ==> f(x) <= max (f a) (f b)"
-   (REWRITE_TAC [IN_SEGMENT] THEN REPEAT STRIP_TAC THEN
-    ASM_REWRITE_TAC [] THEN MATCH_MP_TAC CONVEX_LOWER THEN
-    EXISTS_TAC (← q r"s:real^N->bool") THEN ASM_REWRITE_TAC [] THEN ASM_REAL_ARITH_TAC)
+   (SMT_TAC [CONVEX_LOWER, IN_SEGMENT])
 
   let CONVEX_LOWER_SEGMENT_LT ← prove
    r"!f s a b x:real^N.
@@ -3139,12 +3115,7 @@ def setupCVF [HolBase] (D : ConvexDeps) (BAFF : AFF) (BCVX : CVX) :
        f convex_on s /\ x IN t /\ open t /\ t SUBSET s /\
        (!y. y IN t ==> f(x) <= f(y))
        ==> !y. y IN s ==> f(x) <= f(y)"
-   (REPEAT GEN_TAC THEN STRIP_TAC THEN
-    MATCH_MP_TAC CONVEX_LOCAL_GLOBAL_MINIMUM_GEN THEN
-    EXISTS_TAC (← q r"t:real^N->bool") THEN
-    ASM_REWRITE_TAC [] THEN MATCH_MP_TAC OPEN_SUBSET THEN
-    ASM_REWRITE_TAC [] THEN TRANS_TAC SUBSET_TRANS (← q r"s:real^N->bool") THEN
-    ASM_REWRITE_TAC [HULL_SUBSET])
+   (SMT_TAC [CONVEX_LOCAL_GLOBAL_MINIMUM_GEN, HULL_SUBSET, OPEN_SUBSET])
 
   let CONVEX_DISTANCE ← prove
    r"!s a. (\x. dist(a,x)) convex_on s"
@@ -3154,7 +3125,7 @@ def setupCVF [HolBase] (D : ConvexDeps) (BAFF : AFF) (BCVX : CVX) :
     FIRST_ASSUM (SUBST1_TAC o SYM) THEN
     REWRITE_TAC [← VECTOR_ARITH
      (← q r"(u + v) % z - (u % x + v % y) = u % (z - x) + v % (z - y)")] THEN
-    ASM_MESON_TAC [NORM_TRIANGLE, NORM_MUL, REAL_ABS_REFL])
+    ASM_SMT_TAC [NORM_TRIANGLE, NORM_MUL, REAL_ABS_REFL])
 
   let CONVEX_NORM ← prove
    r"!s:real^N->bool. norm convex_on s"
@@ -3194,7 +3165,7 @@ def setupCVF [HolBase] (D : ConvexDeps) (BAFF : AFF) (BCVX : CVX) :
     REWRITE_TAC [REAL_LE_ANTISYM] THEN
     REWRITE_TAC [← GSYM DROP_CMUL, ← GSYM DROP_ADD, DROP_EQ] THEN
     EQ_TAC THENL
-     [MESON_TAC [LINEAR_ADD, LINEAR_CMUL, LINEAR_0],
+     [SMT_TAC [LINEAR_ADD, LINEAR_CMUL, LINEAR_0],
       STRIP_TAC THEN REWRITE_TAC [linear]] THEN
     MATCH_MP_TAC (← TAUT (← q r"p /\ (p ==> q) ==> p /\ q")) THEN CONJ_TAC THENL
      [MAP_EVERY X_GEN_TAC [← q r"x:real^N", ← q r"y:real^N"] THEN
@@ -3720,7 +3691,7 @@ def setupCMP [HolBase] (D : ConvexDeps) (BCVB : CVB) : ExceptT String IO CMP := 
      [MATCH_MP_TAC (← ISPEC (← q r"sequentially") LIM_UNIQUE) THEN
       EXISTS_TAC (← q r"(f:real^M->real^N) o (z:num->real^M)") THEN
       ASM_REWRITE_TAC [TRIVIAL_LIMIT_SEQUENTIALLY] THEN
-      ASM_MESON_TAC [CONTINUOUS_ON_CLOSURE_SEQUENTIALLY],
+      ASM_SMT_TAC [CONTINUOUS_ON_CLOSURE_SEQUENTIALLY],
       ALL_TAC] THEN
     MATCH_MP_TAC REAL_LE_TRANS THEN
     EXISTS_TAC (← q r"norm(f y - (f:real^M->real^N) a)") THEN CONJ_TAC THENL
@@ -3809,14 +3780,14 @@ def setupCVA [HolBase] (D : ConvexDeps) (BCVX : CVX) : ExceptT String IO CVA := 
    (REWRITE_TAC [convex, IN_ELIM_THM] THEN REPEAT STRIP_TAC THEN
     ASM_REWRITE_TAC [← VECTOR_ARITH
       (← q r"u % (a + b) + v % (c + d) = (u % a + v % c) + (u % b + v % d)")] THEN
-    ASM_MESON_TAC [])
+    ASM_SMT_TAC [])
 
   let CONVEX_DIFFERENCES ← prove
    r"!s t. convex s /\ convex t ==> convex {x - y | x IN s /\ y IN t}"
    (REWRITE_TAC [convex, IN_ELIM_THM] THEN REPEAT STRIP_TAC THEN
     ASM_REWRITE_TAC [← VECTOR_ARITH
       (← q r"u % (a - b) + v % (c - d) = (u % a + v % c) - (u % b + v % d)")] THEN
-    ASM_MESON_TAC [])
+    ASM_SMT_TAC [])
 
   let CONVEX_AFFINITY_EQ ← prove
    r"!s m c:real^N.
@@ -4263,7 +4234,7 @@ def setupCVE [HolBase] (D : ConvexDeps) (BAFS : AFS) (BCVX : CVX) (BCVS : CVS) (
     ASM_SIMP_TAC [SUM_IMAGE, VSUM_IMAGE, EQ_ADD_LCANCEL, FINITE_NUMSEG] THEN
     ASM_SIMP_TAC [o_DEF, ADD_SUB2, SUM_LMUL, VSUM_LMUL, ← GSYM VECTOR_MUL_ASSOC,
                   FINITE_NUMSEG, REAL_MUL_RID] THEN
-    ASM_MESON_TAC [REAL_LE_MUL, ← ARITH_RULE
+    ASM_SMT_TAC [REAL_LE_MUL, ← ARITH_RULE
       (← q r"i <= k1 + k2 /\ ~(i <= k1) ==> 1 <= i - k1 /\ i - k1 <= k2")])
 
   let CONVEX_HULL_FINITE_IMAGE_EXPLICIT ← prove
@@ -4379,7 +4350,7 @@ def setupCVE [HolBase] (D : ConvexDeps) (BAFS : AFS) (BCVX : CVX) (BCVS : CVS) (
         [← ASSUME (← q r"(s:real^N->bool) = IMAGE f (1..CARD s)")] THEN
        MATCH_MP_TAC (← GSYM SUM_IMAGE) THEN
        ASM_MESON_TAC [],
-     REWRITE_TAC [← MESON [o_THM, FUN_EQ_THM]
+     REWRITE_TAC [← SMT [o_THM, FUN_EQ_THM]
       (← q r"(\i:num. (u o f) i % f i) = (\v:real^N. u v % v) o f")] THEN
        MATCH_MP_TAC EQ_TRANS THEN
        EXISTS_TAC (← q r"vsum (s:real^N->bool) (\v. u v % v)") THEN
@@ -4508,7 +4479,7 @@ def setupCVE [HolBase] (D : ConvexDeps) (BAFS : AFS) (BCVX : CVX) (BCVS : CVS) (
       ASM_CASES_TAC (← q r"sum (u INTER s) (f:real^N->real) = &0") THENL
        [SUBGOAL_THEN (← q r"!x. x IN (u INTER s) ==> (f:real^N->real) x = &0")
         ASSUME_TAC THENL
-         [ASM_MESON_TAC [SUM_POS_EQ_0, FINITE_INTER, IN_INTER],
+         [ASM_SMT_TAC [SUM_POS_EQ_0, FINITE_INTER, IN_INTER],
           ASM_SIMP_TAC [VECTOR_MUL_LZERO, VSUM_0] THEN
           REWRITE_TAC [VECTOR_ADD_LID, REAL_ADD_LID] THEN
           DISCH_THEN (CONJUNCTS_THEN2 ASSUME_TAC (SUBST1_TAC o SYM)) THEN
@@ -4519,7 +4490,7 @@ def setupCVE [HolBase] (D : ConvexDeps) (BAFS : AFS) (BCVX : CVX) (BCVS : CVS) (
       ASM_CASES_TAC (← q r"sum (u DIFF s) (f:real^N->real) = &0") THENL
        [SUBGOAL_THEN (← q r"!x. x IN (u DIFF s) ==> (f:real^N->real) x = &0")
         ASSUME_TAC THENL
-         [ASM_MESON_TAC [SUM_POS_EQ_0, FINITE_DIFF, IN_DIFF],
+         [ASM_SMT_TAC [SUM_POS_EQ_0, FINITE_DIFF, IN_DIFF],
           ASM_SIMP_TAC [VECTOR_MUL_LZERO, VSUM_0] THEN
           REWRITE_TAC [VECTOR_ADD_RID, REAL_ADD_RID] THEN
           DISCH_THEN (CONJUNCTS_THEN2 ASSUME_TAC (SUBST1_TAC o SYM)) THEN
@@ -4895,10 +4866,10 @@ def setupCLH [HolBase] (D : ConvexDeps) (BAFF : AFF) (BAFX : AFX) (BCVX : CVX) (
   -- @@SCOPE BEGIN
   let { ARITH_RULE, ASM_MESON_TAC, MESON, MESON_TAC, REAL_ARITH, REAL_ARITH_TAC, SET_RULE,
         SET_TAC, REAL_RAT_REDUCE_CONV, VECTOR_ARITH, VECTOR_ARITH_TAC, .. } := D
-  let { ARITH_EQ, CARD_CLAUSES, CARD_IMAGE_INJ, CONJ_ASSOC, CONTRAPOS_THM, DIFF, EMPTY_GSPEC,
+  let { ARITH_EQ, CARD_CLAUSES, CARD_IMAGE_INJ, CONJ_ASSOC, DIFF, EMPTY_GSPEC,
         EQ_IMP, EXISTS_IN_IMAGE, FINITE_DELETE, FINITE_IMAGE_INJ_EQ, FINITE_INSERT,
         FINITE_RULES, FINITE_SUBSET, FINITE_SUBSET_IMAGE, .. } := D.core1
-  let { FORALL_IN_IMAGE, FUN_EQ_THM, GE, IN, IN_DELETE, IN_DISJOINT, .. } := D.core2
+  let { FORALL_IN_IMAGE, FUN_EQ_THM, IN, IN_DELETE, IN_DISJOINT, .. } := D.core2
   let { IN_ELIM_THM, IN_IMAGE, IN_INSERT, IN_INTER, LEFT_AND_EXISTS_THM, MEMBER_NOT_EMPTY,
         MONO_EXISTS, NOT_EXISTS_THM, NOT_FORALL_THM, OR_EXISTS_THM, .. } := D.core3
   let { REAL_MUL_LINV, REAL_OF_NUM_EQ, REAL_SUB_0, SIMPLE_IMAGE, SUBSET, SUBSET_ANTISYM,
@@ -5123,7 +5094,7 @@ def setupCLH [HolBase] (D : ConvexDeps) (BAFF : AFF) (BAFX : AFX) (BCVX : CVX) (
     ASM_REWRITE_TAC [FINITE_INSERT, SUBSET_REFL] THEN
     ASM_SIMP_TAC [SUM_CLAUSES, VSUM_CLAUSES] THEN
     CONJ_TAC THENL [ASM SET_TAC [], ALL_TAC] THEN
-    COND_CASES_TAC THEN ASM_REWRITE_TAC [] THENL [ASM SET_TAC [], ALL_TAC] THEN
+    COND_CASES_TAC THEN ASM_REWRITE_TAC [] THENL [ASM_SMT_TAC [], ALL_TAC] THEN
     REPEAT CONJ_TAC THENL
      [MATCH_MP_TAC (← REAL_ARITH (← q r"x = y ==> --x + y = &0")) THEN
       MATCH_MP_TAC SUM_EQ THEN ASM_MESON_TAC [],
@@ -5185,9 +5156,7 @@ def setupCLH [HolBase] (D : ConvexDeps) (BAFF : AFF) (BAFX : AFX) (BCVX : CVX) (
 
   let AFFINE_INDEPENDENT_CARD_LE ← prove
    r"!s:real^N->bool. ~(affine_dependent s) ==> CARD s <= dimindex(:N) + 1"
-   (REWRITE_TAC [← ARITH_RULE (← q r"s <= n + 1 <=> ~(n + 2 <= s)"), CONTRAPOS_THM] THEN
-    REPEAT STRIP_TAC THEN MATCH_MP_TAC AFFINE_DEPENDENT_BIGGERSET THEN
-    ASM_REWRITE_TAC [GE])
+   (SMT_TAC [AFFINE_DEPENDENT_BIGGERSET])
 
   let AFFINE_INDEPENDENT_CONVEX_AFFINE_HULL ← prove
    r"!s t:real^N->bool.
@@ -5356,10 +5325,7 @@ def setupAFI [HolBase] (D : ConvexDeps) (BAFF : AFF) (BAFX : AFX) (BAFS : AFS) (
    r"!s:real^N->bool.
         ~(affine_dependent s) /\ dimindex(:N) < CARD s
         ==> affine hull s = (:real^N)"
-   (REPEAT STRIP_TAC THEN MATCH_MP_TAC AFFINE_INDEPENDENT_SPAN_EQ THEN
-    ASM_REWRITE_TAC [] THEN
-    MP_TAC (← SPEC (← q r"s:real^N->bool") AFFINE_DEPENDENT_BIGGERSET) THEN
-    ASM_SIMP_TAC [AFFINE_INDEPENDENT_IMP_FINITE] THEN ASM_ARITH_TAC)
+   (SMT_TAC [AFFINE_DEPENDENT_BIGGERSET, AFFINE_INDEPENDENT_SPAN_EQ])
 
   let EMPTY_INTERIOR_AFFINE_HULL ← prove
    r"!s:real^N->bool.
@@ -5664,9 +5630,7 @@ def setupADA [HolBase] (D : ConvexDeps) (BAFF : AFF) (BAFS : AFS) (BAFD : AFD) (
         affine s /\ b SUBSET s /\ ~(affine_dependent b) /\
         (!b'. b SUBSET b' /\ b' SUBSET s /\ ~(affine_dependent b') ==> b' = b)
         ==> affine hull b = s"
-   (REPEAT STRIP_TAC THEN MATCH_MP_TAC SUBSET_ANTISYM THEN CONJ_TAC THENL
-     [ASM_MESON_TAC [HULL_MONO, HULL_P],
-      ASM_MESON_TAC [MAXIMAL_AFFINE_INDEPENDENT_SUBSET]])
+   (SMT_TAC [HULL_MONO, HULL_P, MAXIMAL_AFFINE_INDEPENDENT_SUBSET])
 
   let EXTEND_TO_AFFINE_BASIS ← prove
    r"!s u:real^N->bool.
@@ -5944,7 +5908,7 @@ def setupADB [HolBase] (D : ConvexDeps) (BAFF : AFF) (BAFS : AFS) (BCON : CON) (
    r"!s b:real^N->bool.
         affine hull b = affine hull s /\ ~(affine_dependent b)
         ==> aff_dim s = &(CARD b) - &1"
-   (MESON_TAC [AFF_DIM_AFFINE_HULL, AFF_DIM_AFFINE_INDEPENDENT])
+   (SMT_TAC [AFF_DIM_AFFINE_HULL, AFF_DIM_AFFINE_INDEPENDENT])
 
   let AFF_DIM_SING ← prove
    r"!a:real^N. aff_dim {a} = &0"
@@ -6020,14 +5984,14 @@ structure ADC where
 def setupADC [HolBase] (D : ConvexDeps) (BAFF : AFF) (BCVX : CVX) (BAFD : AFD) (BCLH : CLH)
     (BADA : ADA) (BADB : ADB) : ExceptT String IO ADC := do
   -- @@SCOPE BEGIN
-  let { ARITH_RULE, ASM_MESON_TAC, ASM_REAL_ARITH_TAC, INT_ARITH, INT_ARITH_TAC, MESON_TAC,
+  let { ASM_REAL_ARITH_TAC, INT_ARITH, INT_ARITH_TAC,
         SET_RULE, INT_REDUCE_CONV, NUM_REDUCE_CONV, REAL_RAT_REDUCE_CONV, SIMP_RULE,
         VECTOR_ARITH, GEOM_ORIGIN_TAC, .. } := D
-  let { CARD_CLAUSES, CARD_PSUBSET, CONTRAPOS_THM, EQ_TRANS, EXTENSION, FINITE_RULES,
-        FINITE_SUBSET, .. } := D.core1
-  let { IMP_CONJ, INSERT_AC, INSERT_SUBSET, INTER_SUBSET, INT_EQ_IMP_LE, INT_EQ_SUB_LADD,
-        INT_LE_REFL, INT_LE_TRANS, INT_LT_LE, INT_OF_NUM_ADD, INT_OF_NUM_EQ, INT_OF_NUM_LE,
-        INT_OF_NUM_LT, .. } := D.core2
+  let { CARD_CLAUSES, CARD_PSUBSET, EQ_TRANS, EXTENSION, FINITE_RULES,
+        .. } := D.core1
+  let { IMP_CONJ, INSERT_AC, INSERT_SUBSET, INTER_SUBSET, INT_EQ_SUB_LADD,
+        INT_OF_NUM_ADD, INT_OF_NUM_EQ, INT_OF_NUM_LE,
+        .. } := D.core2
   let { IN_ELIM_THM, IN_INSERT, IN_INTER, IN_UNIV, LEFT_IMP_EXISTS_THM, MEMBER_NOT_EMPTY,
         MONO_EXISTS, NOT_IN_EMPTY, PSUBSET, .. } := D.core3
   let { REAL_LE_RDIV_EQ, REAL_LT_DIV, REAL_LT_IMP_LE, REAL_LT_IMP_NZ, REAL_LT_MIN,
@@ -6049,7 +6013,7 @@ def setupADC [HolBase] (D : ConvexDeps) (BAFF : AFF) (BCVX : CVX) (BAFD : AFD) (
   let { AFFINE_BASIS_EXISTS, AFF_DIM_EMPTY, AFF_DIM_AFFINE_HULL, AFF_DIM_TRANSLATION_EQ, .. } :=
     BADA
   let { AFF_DIM_DIM_0, AFF_DIM_DIM_SUBSPACE, AFF_DIM_AFFINE_INDEPENDENT, AFF_DIM_SING,
-        AFF_DIM_LE_CARD, AFF_DIM_GE, AFF_DIM_SUBSET, .. } := BADB
+        AFF_DIM_GE, AFF_DIM_SUBSET, .. } := BADB
   -- @@SCOPE END
 
   let AFF_DIM_CONVEX_HULL ← prove
@@ -6083,14 +6047,7 @@ def setupADC [HolBase] (D : ConvexDeps) (BAFF : AFF) (BCVX : CVX) (BAFD : AFD) (
 
   let AFF_DIM_EQ_MINUS1 ← prove
    r"!s:real^N->bool. aff_dim s = -- &1 <=> s = {}"
-   (GEN_TAC THEN EQ_TAC THEN SIMP_TAC [AFF_DIM_EMPTY] THEN
-    ONCE_REWRITE_TAC [← GSYM CONTRAPOS_THM] THEN
-    REWRITE_TAC [← GSYM MEMBER_NOT_EMPTY, LEFT_IMP_EXISTS_THM] THEN
-    X_GEN_TAC (← q r"a:real^N") THEN DISCH_TAC THEN
-    MATCH_MP_TAC (← INT_ARITH (← q r"&0:int <= n ==> ~(n = -- &1)")) THEN
-    MATCH_MP_TAC INT_LE_TRANS THEN EXISTS_TAC (← q r"aff_dim {a:real^N}") THEN
-    ASM_SIMP_TAC [AFF_DIM_SUBSET, SING_SUBSET] THEN
-    REWRITE_TAC [AFF_DIM_SING, INT_LE_REFL])
+   (SMT_TAC [AFF_DIM_EMPTY, AFF_DIM_SING, AFF_DIM_SUBSET, SING_SUBSET])
 
   let AFF_DIM_POS_LE ← prove
    r"!s:real^N->bool. &0 <= aff_dim s <=> ~(s = {})"
@@ -6157,18 +6114,13 @@ def setupADC [HolBase] (D : ConvexDeps) (BAFF : AFF) (BCVX : CVX) (BAFD : AFD) (
 
   let AFF_DIM_PSUBSET ← prove
    r"!s t. (affine hull s) PSUBSET (affine hull t) ==> aff_dim s < aff_dim t"
-   (ONCE_REWRITE_TAC [← GSYM AFF_DIM_AFFINE_HULL] THEN
-    SIMP_TAC [PSUBSET, AFF_DIM_SUBSET, INT_LT_LE] THEN
-    MESON_TAC [INT_EQ_IMP_LE, AFF_DIM_EQ_AFFINE_HULL, HULL_HULL])
+   (SMT_TAC [AFF_DIM_AFFINE_HULL, AFF_DIM_EQ_AFFINE_HULL, HULL_HULL, PSUBSET])
 
   let AFF_DIM_EQ_FULL_GEN ← prove
    r"!s t:real^N->bool.
         s SUBSET t
         ==> (aff_dim s = aff_dim t <=> affine hull s = affine hull t)"
-   (REPEAT STRIP_TAC THEN
-    EQ_TAC THENL [ALL_TAC, MESON_TAC [AFF_DIM_AFFINE_HULL]] THEN
-    REPEAT STRIP_TAC THEN MATCH_MP_TAC AFF_DIM_EQ_AFFINE_HULL THEN
-    ASM_REWRITE_TAC [INT_LE_REFL])
+   (SMT_TAC [AFF_DIM_AFFINE_HULL, AFF_DIM_EQ_AFFINE_HULL])
 
   let AFF_DIM_EQ_FULL ← prove
    r"!s. aff_dim s = &(dimindex(:N)) <=> affine hull s = (:real^N)"
@@ -6183,18 +6135,7 @@ def setupADC [HolBase] (D : ConvexDeps) (BAFF : AFF) (BCVX : CVX) (BAFD : AFD) (
   let AFFINE_INDEPENDENT_IFF_CARD ← prove
    r"!s:real^N->bool.
         ~affine_dependent s <=> FINITE s /\ aff_dim s = &(CARD s) - &1"
-   (GEN_TAC THEN EQ_TAC THEN
-    SIMP_TAC [AFF_DIM_AFFINE_INDEPENDENT, AFFINE_INDEPENDENT_IMP_FINITE] THEN
-    DISCH_THEN (CONJUNCTS_THEN2 ASSUME_TAC MP_TAC) THEN
-    ONCE_REWRITE_TAC [← GSYM CONTRAPOS_THM] THEN REWRITE_TAC [] THEN DISCH_TAC THEN
-    X_CHOOSE_THEN (← q r"b:real^N->bool") STRIP_ASSUME_TAC
-     (← ISPEC (← q r"s:real^N->bool") AFFINE_BASIS_EXISTS) THEN
-    MATCH_MP_TAC (← ARITH_RULE
-      (← q r"!b:int. a <= b - &1 /\ b < s ==> ~(a = s - &1)")) THEN
-    EXISTS_TAC (← q r"&(CARD(b:real^N->bool)):int") THEN CONJ_TAC THENL
-     [ASM_MESON_TAC [AFF_DIM_LE_CARD, FINITE_SUBSET, AFF_DIM_AFFINE_HULL],
-      REWRITE_TAC [INT_OF_NUM_LT] THEN MATCH_MP_TAC CARD_PSUBSET THEN
-      ASM_REWRITE_TAC [PSUBSET] THEN ASM_MESON_TAC []])
+   (SMT_TAC [AFFINE_BASIS_EXISTS, AFFINE_INDEPENDENT_IMP_FINITE, AFF_DIM_AFFINE_HULL, AFF_DIM_AFFINE_INDEPENDENT, CARD_PSUBSET, PSUBSET])
 
   let AFFINE_HULL_CONVEX_INTER_NONEMPTY_INTERIOR ← prove
    r"!s t:real^N->bool.
@@ -6292,7 +6233,7 @@ def setupADD [HolBase] (D : ConvexDeps) (BAFF : AFF) (BAFS : AFS) (BCVX : CVX) (
     (BCLH : CLH) (BAFI : AFI) (BADA : ADA) (BADB : ADB) (BADC : ADC) :
     ExceptT String IO ADD := do
   -- @@SCOPE BEGIN
-  let { ARITH_TAC, ASM_INT_ARITH_TAC, ASM_MESON_TAC, INT_ARITH, INT_ARITH_TAC, MESON, MESON_TAC,
+  let { ARITH_TAC, ASM_INT_ARITH_TAC, ASM_MESON_TAC, INT_ARITH, INT_ARITH_TAC, MESON_TAC,
         SET_RULE, SET_TAC, INT_REDUCE_CONV, GEOM_ORIGIN_TAC, .. } := D
   let { CARD_CLAUSES, EQ_SYM_EQ, FINITE_EMPTY, FINITE_INSERT, .. } := D.core1
   let { INT_LE_TRANS, INT_LT_ANTISYM, INT_OF_NUM_ADD, INT_OF_NUM_EQ, INT_OF_NUM_LE,
@@ -6327,17 +6268,7 @@ def setupADD [HolBase] (D : ConvexDeps) (BAFF : AFF) (BAFS : AFS) (BCVX : CVX) (
         convex s /\ affine t /\ open u /\
         s INTER u = t INTER u /\ ~(s INTER u = {})
         ==> affine hull s = t"
-   (REPEAT STRIP_TAC THEN
-    MATCH_MP_TAC (← MESON [] (← q r"!u v. x = u /\ u = v /\ v = y ==> x = y")) THEN
-    MAP_EVERY EXISTS_TAC
-     [← q r"affine hull (s INTER u:real^N->bool)",
-      ← q r"affine hull t:real^N->bool"] THEN
-    REPEAT CONJ_TAC THENL
-     [CONV_TAC SYM_CONV THEN MATCH_MP_TAC AFFINE_HULL_CONVEX_INTER_OPEN THEN
-      ASM_REWRITE_TAC [],
-      ASM_REWRITE_TAC [] THEN MATCH_MP_TAC AFFINE_HULL_CONVEX_INTER_OPEN THEN
-      ASM_SIMP_TAC [AFFINE_IMP_CONVEX] THEN ASM SET_TAC [],
-      ASM_REWRITE_TAC [AFFINE_HULL_EQ]])
+   (SMT_TAC [AFFINE_HULL_CONVEX_INTER_OPEN, AFFINE_HULL_EQ, AFFINE_IMP_CONVEX])
 
   let AFFINE_HULL_CONVEX_INTER_OPEN_IN ← prove
    r"!s t:real^N->bool.
@@ -6355,20 +6286,13 @@ def setupADD [HolBase] (D : ConvexDeps) (BAFF : AFF) (BAFS : AFS) (BCVX : CVX) (
    r"!s t:real^N->bool.
         affine s /\ open_in (subtopology euclidean s) t /\ ~(s INTER t = {})
         ==> affine hull (s INTER t) = s"
-   (REPEAT STRIP_TAC THEN
-    MP_TAC (← ISPECL [← q r"affine hull s:real^N->bool", ← q r"t:real^N->bool"]
-          AFFINE_HULL_CONVEX_INTER_OPEN_IN) THEN
-    ASM_SIMP_TAC [HULL_HULL, AFFINE_IMP_CONVEX, AFFINE_AFFINE_HULL, HULL_P])
+   (SMT_TAC [AFFINE_HULL_CONVEX_INTER_OPEN_IN, AFFINE_IMP_CONVEX, HULL_P])
 
   let AFFINE_HULL_OPEN_IN_CONVEX ← prove
    r"!s t:real^N->bool.
         convex s /\ open_in (subtopology euclidean s) t /\ ~(t = {})
         ==> affine hull t = affine hull s"
-   (REPEAT STRIP_TAC THEN
-    FIRST_ASSUM (MP_TAC o GEN_REWRITE_RULE id [OPEN_IN_OPEN]) THEN
-    DISCH_THEN (X_CHOOSE_THEN (← q r"u:real^N->bool") STRIP_ASSUME_TAC) THEN
-    ASM_REWRITE_TAC [] THEN MATCH_MP_TAC AFFINE_HULL_CONVEX_INTER_OPEN THEN
-    REWRITE_TAC [AFFINE_AFFINE_HULL] THEN ASM SET_TAC [])
+   (SMT_TAC [AFFINE_HULL_CONVEX_INTER_OPEN, OPEN_IN_OPEN])
 
   let AFFINE_HULL_OPEN_IN ← prove
    r"!s t:real^N->bool.
@@ -6413,10 +6337,7 @@ def setupADD [HolBase] (D : ConvexDeps) (BAFF : AFF) (BAFS : AFS) (BCVX : CVX) (
 
   let SPAN_OPEN ← prove
    r"!s. open s /\ ~(s = {}) ==> span s = (:real^N)"
-   (REPEAT STRIP_TAC THEN
-    MATCH_MP_TAC (← SET_RULE (← q r"!s. s SUBSET t /\ s = UNIV ==> t = UNIV")) THEN
-    EXISTS_TAC (← q r"affine hull s:real^N->bool") THEN
-    ASM_SIMP_TAC [AFFINE_HULL_OPEN, AFFINE_HULL_SUBSET_SPAN])
+   (SMT_TAC [AFFINE_HULL_OPEN, AFFINE_HULL_SUBSET_SPAN])
 
   let DIM_OPEN ← prove
    r"!s:real^N->bool. open s /\ ~(s = {}) ==> dim s = dimindex(:N)"
@@ -6441,10 +6362,7 @@ def setupADD [HolBase] (D : ConvexDeps) (BAFF : AFF) (BAFS : AFS) (BCVX : CVX) (
    r"!s:real^N->bool.
         aff_dim s = if vec 0 IN affine hull s then &(dim s)
                     else &(dim s) - &1"
-   (GEN_TAC THEN COND_CASES_TAC THEN ASM_SIMP_TAC [AFF_DIM_DIM_0] THEN
-    MP_TAC (← ISPECL [← q r"vec 0:real^N", ← q r"s:real^N->bool"] AFF_DIM_INSERT) THEN
-    ASM_SIMP_TAC [AFF_DIM_DIM_0, IN_INSERT, HULL_INC, DIM_INSERT_0] THEN
-    INT_ARITH_TAC)
+   (SMT_TAC [AFF_DIM_DIM_0, AFF_DIM_INSERT, DIM_INSERT_0, HULL_INC])
 
   let AFF_DIM_CONIC_HULL_DIM ← prove
    r"!s:real^N->bool.
@@ -6577,7 +6495,7 @@ structure ADE where
 def setupADE [HolBase] (D : ConvexDeps) (BAFF : AFF) (BAFS : AFS) (BCLH : CLH) (BAFI : AFI)
     (BADA : ADA) (BADB : ADB) (BADC : ADC) (BADD : ADD) : ExceptT String IO ADE := do
   -- @@SCOPE BEGIN
-  let { ASM_INT_ARITH_TAC, ASM_MESON_TAC, ASM_REAL_ARITH_TAC, INT_ARITH, INT_ARITH_TAC,
+  let { ASM_MESON_TAC, ASM_REAL_ARITH_TAC, INT_ARITH, INT_ARITH_TAC,
         MESON_TAC, REAL_ARITH, SET_RULE, SET_TAC, VECTOR_ARITH, NORM_ARITH,
         GEOM_ORIGIN_TAC, .. } := D
   let { CARD_IMAGE_INJ, CONJ_ASSOC, EMPTY_SUBSET, EQ_TRANS, EXISTS_PASTECART,
@@ -6674,17 +6592,13 @@ def setupADE [HolBase] (D : ConvexDeps) (BAFF : AFF) (BAFS : AFS) (BCLH : CLH) (
    r"!s t:real^N->bool.
         convex s /\ ~(s INTER interior t = {})
         ==> aff_dim(s INTER t) = aff_dim s"
-   (ONCE_REWRITE_TAC [← GSYM AFF_DIM_AFFINE_HULL] THEN
-    ASM_SIMP_TAC [AFFINE_HULL_CONVEX_INTER_NONEMPTY_INTERIOR] THEN
-    REWRITE_TAC [AFF_DIM_AFFINE_HULL])
+   (SMT_TAC [AFFINE_HULL_CONVEX_INTER_NONEMPTY_INTERIOR, AFF_DIM_AFFINE_HULL])
 
   let AFF_DIM_CONVEX_INTER_OPEN ← prove
    r"!s t:real^N->bool.
         convex s /\ open t /\ ~(s INTER t = {})
         ==> aff_dim(s INTER t) = aff_dim s"
-   (ONCE_REWRITE_TAC [← GSYM AFF_DIM_AFFINE_HULL] THEN
-    ASM_SIMP_TAC [AFFINE_HULL_CONVEX_INTER_OPEN] THEN
-    REWRITE_TAC [AFF_DIM_AFFINE_HULL])
+   (SMT_TAC [AFFINE_HULL_CONVEX_INTER_OPEN, AFF_DIM_AFFINE_HULL])
 
   let AFF_DIM_NONEMPTY_INTERIOR_OF ← prove
    r"!u s:real^N->bool.
@@ -6818,22 +6732,14 @@ def setupADE [HolBase] (D : ConvexDeps) (BAFF : AFF) (BAFS : AFS) (BCLH : CLH) (
   let AFFINE_EXISTS ← prove
    r"!n. -- &1 <= n /\ n <= &(dimindex(:N))
        ==> ?s:real^N->bool. affine s /\ aff_dim s = n"
-   (REPEAT GEN_TAC THEN ASM_CASES_TAC (← q r"&0:int <= n") THENL
-     [ASM_MESON_TAC [NONEMPTY_AFFINE_EXISTS], ALL_TAC] THEN
-    STRIP_TAC THEN EXISTS_TAC (← q r"{}:real^N->bool") THEN
-    REWRITE_TAC [AFFINE_EMPTY, AFF_DIM_EMPTY] THEN
-    ASM_INT_ARITH_TAC)
+   (SMT_TAC [AFFINE_EMPTY, AFF_DIM_EMPTY, NONEMPTY_AFFINE_EXISTS])
 
   let AFF_DIM_CONIC_HULL ← prove
    r"!s:real^N->bool.
         aff_dim(conic hull s) =
         if s = {} \/ vec 0 IN affine hull s
         then aff_dim s else aff_dim s + &1"
-   (GEN_TAC THEN GEN_REWRITE_TAC LAND_CONV [← GSYM AFF_DIM_AFFINE_HULL] THEN
-    REWRITE_TAC [AFFINE_HULL_CONIC_HULL] THEN
-    ASM_CASES_TAC (← q r"s:real^N->bool = {}") THEN
-    ASM_REWRITE_TAC [AFFINE_HULL_EMPTY, NOT_IN_EMPTY] THEN
-    REWRITE_TAC [AFF_DIM_AFFINE_HULL, AFF_DIM_INSERT])
+   (SMT_TAC [AFFINE_HULL_CONIC_HULL, AFF_DIM_AFFINE_HULL, AFF_DIM_INSERT])
 
   let AFF_DIM_PCROSS ← prove
    r"!s:real^M->bool t:real^N->bool.
@@ -7049,12 +6955,12 @@ def setupRGD [HolBase] (D : ConvexDeps) (BAFF : AFF) (BADA : ADA) (BADC : ADC) :
        [ASM_SIMP_TAC [pairwise, IN_NUMSEG, NORM_EQ, orthogonal], ALL_TAC] THEN
       DISCH_THEN (X_CHOOSE_THEN (← q r"f:real^N->real^N") (STRIP_ASSUME_TAC o GSYM)) THEN
       EXISTS_TAC (← q r"matrix(f:real^N->real^N)") THEN CONJ_TAC THENL
-       [ASM_MESON_TAC [ORTHOGONAL_TRANSFORMATION_MATRIX], ALL_TAC] THEN
+       [ASM_SMT_TAC [ORTHOGONAL_TRANSFORMATION_MATRIX], ALL_TAC] THEN
       SUBGOAL_THEN
        (← q r"!M:real^M^N. M = M ** (P:real^M^M) ** transp P")
        (fun th => GEN_REWRITE_TAC BINOP_CONV [th])
       THENL
-       [ASM_MESON_TAC [orthogonal_matrix, MATRIX_MUL_RID],
+       [ASM_SMT_TAC [orthogonal_matrix, MATRIX_MUL_RID],
         REWRITE_TAC [MATRIX_MUL_ASSOC] THEN AP_THM_TAC THEN AP_TERM_TAC] THEN
       REWRITE_TAC [← GSYM MATRIX_MUL_ASSOC] THEN
       ASM_SIMP_TAC [MATRIX_EQUAL_COLUMNS] THEN
@@ -7114,7 +7020,7 @@ def setupRGD [HolBase] (D : ConvexDeps) (BAFF : AFF) (BADA : ADA) (BADC : ADC) :
         REWRITE_TAC [SUBSET, FORALL_IN_IMAGE, IN_NUMSEG] THEN
         X_GEN_TAC (← q r"i:num") THEN STRIP_TAC THEN REWRITE_TAC [← GSYM IMAGE_o] THEN
         REWRITE_TAC [IN_IMAGE, IN_NUMSEG] THEN EXISTS_TAC (← q r"i:num") THEN
-        ASM_REWRITE_TAC [o_THM] THEN ASM_MESON_TAC [LE_TRANS],
+        ASM_REWRITE_TAC [o_THM] THEN ASM_SMT_TAC [LE_TRANS],
         REWRITE_TAC [SUBSET, IN_NUMSEG, FORALL_IN_IMAGE] THEN
         STRIP_TAC THEN MP_TAC (← ISPECL
          [← q r"(lambda i. x(r i:A)):real^N^(N,1)finite_sum",
@@ -7136,7 +7042,7 @@ def setupRGD [HolBase] (D : ConvexDeps) (BAFF : AFF) (BADA : ADA) (BADC : ADC) :
            [CONV_TAC SYM_CONV THEN FIRST_X_ASSUM MATCH_MP_TAC THEN ASM_SIMP_TAC [],
             REWRITE_TAC [dist] THEN ASM_SIMP_TAC [← NORM_ARITH
              (← q r"(a + x) - (a + y):real^N = x - y")] THEN
-            ASM_MESON_TAC [ORTHOGONAL_TRANSFORMATION, LINEAR_SUB]],
+            ASM_SMT_TAC [ORTHOGONAL_TRANSFORMATION, LINEAR_SUB]],
           ASM_SIMP_TAC [← NORM_ARITH
            (← q r"a:real^N = b <=> dist(a:real^N,a) = dist(a,b)")] THEN
           DISCH_THEN MATCH_MP_TAC THEN  MATCH_MP_TAC HULL_INC THEN
@@ -7165,7 +7071,7 @@ def setupRGD [HolBase] (D : ConvexDeps) (BAFF : AFF) (BADA : ADA) (BADC : ADC) :
       EXISTS_TAC (← q r"dist(a + f(x(j:A):real^N):real^N,a + f(x i))") THEN
       CONJ_TAC THENL [ALL_TAC, ASM_MESON_TAC []] THEN
       REWRITE_TAC [← NORM_ARITH (← q r"dist(a + x:real^N,a + y) = dist(x,y)")] THEN
-      ASM_MESON_TAC [ORTHOGONAL_TRANSFORMATION_ISOMETRY, DIST_SYM],
+      ASM_SMT_TAC [ORTHOGONAL_TRANSFORMATION_ISOMETRY, DIST_SYM],
       ASM_SIMP_TAC [← NORM_ARITH
        (← q r"a:real^N = b <=> dist(a:real^N,a) = dist(a,b)")] THEN
       DISCH_THEN MATCH_MP_TAC THEN  MATCH_MP_TAC HULL_INC THEN
@@ -7185,7 +7091,7 @@ def setupRGD [HolBase] (D : ConvexDeps) (BAFF : AFF) (BADA : ADA) (BADC : ADC) :
           RIGID_TRANSFORMATION_BETWEEN_CONGRUENT_SETS) THEN
     REWRITE_TAC [IMP_CONJ, RIGHT_FORALL_IMP_THM, FORALL_IN_INSERT] THEN
     REWRITE_TAC [NOT_IN_EMPTY, IMP_IMP] THEN DISCH_THEN MATCH_MP_TAC THEN
-    ASM_MESON_TAC [DIST_REFL, DIST_SYM])
+    ASM_SMT_TAC [DIST_REFL, DIST_SYM])
 
   let RIGID_TRANSFORMATION_BETWEEN_2 ← prove
    r"!a b a' b':real^N.
@@ -7196,7 +7102,7 @@ def setupRGD [HolBase] (D : ConvexDeps) (BAFF : AFF) (BADA : ADA) (BADC : ADC) :
     MP_TAC (← ISPECL [← q r"a:real^N", ← q r"b:real^N", ← q r"a:real^N",
                       ← q r"a':real^N", ← q r"b':real^N", ← q r"a':real^N"]
           RIGID_TRANSFORMATION_BETWEEN_3) THEN
-    ASM_MESON_TAC [DIST_EQ_0, DIST_SYM])
+    ASM_SMT_TAC [DIST_EQ_0, DIST_SYM])
 
   return { RIGID_TRANSFORMATION_BETWEEN_CONGRUENT_SETS,
            RIGID_TRANSFORMATION_BETWEEN_CONGRUENT_SETS_STRONG, RIGID_TRANSFORMATION_BETWEEN_3,
@@ -7286,7 +7192,7 @@ def setupCAR [HolBase] (D : ConvexDeps) (BCVS : CVS) (BAFD : AFD) (BCVH : CVH) (
         ASM_SIMP_TAC [FINITE_IMAGE, FINITE_RESTRICT, IMAGE_EQ_EMPTY] THEN
         REWRITE_TAC [← GSYM MEMBER_NOT_EMPTY, IN_ELIM_THM] THEN
         MP_TAC (← ISPECL [← q r"w:real^N->real", ← q r"s:real^N->bool"] SUM_ZERO_EXISTS) THEN
-        ASM_REWRITE_TAC [] THEN ASM_MESON_TAC [],
+        ASM_REWRITE_TAC [] THEN ASM_SMT_TAC [],
         ALL_TAC] THEN
       ABBREV_TAC (← q r"t = inf i") THEN
       EXPAND_TAC "i" THEN REWRITE_TAC [FORALL_IN_IMAGE] THEN
@@ -7322,7 +7228,7 @@ def setupCAR [HolBase] (D : ConvexDeps) (BCVS : CVS) (BAFD : AFD) (BCVH : CVH) (
      [GEN_REWRITE_TAC (LAND_CONV o ONCE_DEPTH_CONV)
        [CONVEX_HULL_CARATHEODORY_AFF_DIM] THEN
       REWRITE_TAC [IN_ELIM_THM] THEN MATCH_MP_TAC MONO_EXISTS THEN
-      ASM_MESON_TAC [HULL_SUBSET, CONVEX_EXPLICIT, CONVEX_CONVEX_HULL],
+      ASM_SMT_TAC [HULL_SUBSET, CONVEX_EXPLICIT, CONVEX_CONVEX_HULL],
       MESON_TAC [SUBSET, HULL_MONO]])
 
   let CONVEX_HULL_CARATHEODORY ← prove
@@ -7351,7 +7257,7 @@ def setupCAR [HolBase] (D : ConvexDeps) (BCVS : CVS) (BAFD : AFD) (BCVH : CVH) (
      [GEN_REWRITE_TAC (LAND_CONV o ONCE_DEPTH_CONV)
        [CONVEX_HULL_CARATHEODORY] THEN
       REWRITE_TAC [IN_ELIM_THM] THEN MATCH_MP_TAC MONO_EXISTS THEN
-      ASM_MESON_TAC [HULL_SUBSET, CONVEX_EXPLICIT, CONVEX_CONVEX_HULL],
+      ASM_SMT_TAC [HULL_SUBSET, CONVEX_EXPLICIT, CONVEX_CONVEX_HULL],
       MESON_TAC [SUBSET, HULL_MONO]])
 
   return { CONVEX_HULL_CARATHEODORY_AFF_DIM, CARATHEODORY_AFF_DIM, CONVEX_HULL_CARATHEODORY,
@@ -7439,7 +7345,7 @@ def setupDCH [HolBase] (D : ConvexDeps) (BAFF : AFF) (BAFX : AFX) (BAFD : AFD) (
      ASM_REWRITE_TAC [VECTOR_MUL_EQ_0] THEN DISCH_TAC THEN
      FIRST_X_ASSUM (MP_TAC o GEN_REWRITE_RULE id [NOT_EXISTS_THM]) THEN
      DISCH_THEN (MP_TAC o SPEC (← q r"x:real^N")) THEN
-     ASM_REWRITE_TAC [REAL_SUB_RZERO] THEN ASM SET_TAC [])))
+     ASM_REWRITE_TAC [REAL_SUB_RZERO] THEN ASM_SMT_TAC [])))
 
   let AFFINE_HULL_INTERS ← prove
    r"!s:(real^N->bool)->bool.
@@ -7602,7 +7508,7 @@ def setupEXC [HolBase] (D : ConvexDeps) (BAFS : AFS) (BAFD : AFD) (BCVH : CVH) (
     REWRITE_TAC [← TAUT (← q r"~(a /\ b) <=> a ==> ~b")] THEN DISCH_TAC THEN
     MP_TAC (← ISPEC (← q r"IMAGE (\b. (u:real^N->real) b / v b) s") SUP_FINITE) THEN
     ASM_CASES_TAC (← q r"s:real^N->bool = {}") THENL
-     [ASM_MESON_TAC [CONVEX_HULL_EMPTY, NOT_IN_EMPTY], ALL_TAC] THEN
+     [ASM_SMT_TAC [CONVEX_HULL_EMPTY, NOT_IN_EMPTY], ALL_TAC] THEN
     ASM_SIMP_TAC [FINITE_IMAGE, IMAGE_EQ_EMPTY, FORALL_IN_IMAGE] THEN
     DISCH_THEN (CONJUNCTS_THEN2 MP_TAC ASSUME_TAC) THEN
     REWRITE_TAC [IN_IMAGE] THEN MATCH_MP_TAC MONO_EXISTS THEN
@@ -7632,7 +7538,7 @@ def setupEXC [HolBase] (D : ConvexDeps) (BAFS : AFS) (BAFD : AFD) (BCVH : CVH) (
     ASM_SIMP_TAC [← SET_RULE (← q r"~(a IN s) ==> {x | x IN s /\ ~(x = a)} = s"),
                   ← SET_RULE (← q r"~(a IN s) ==> {x | x IN s /\ x = a} = {}")] THEN
     REWRITE_TAC [VSUM_CLAUSES, SUM_CLAUSES] THEN
-    ASM_CASES_TAC (← q r"b:real^N = a") THENL [ASM_MESON_TAC [], ASM_REWRITE_TAC []] THEN
+    ASM_CASES_TAC (← q r"b:real^N = a") THENL [ASM_SMT_TAC [], ASM_REWRITE_TAC []] THEN
     ASM_SIMP_TAC [VECTOR_SUB_RDISTRIB, VSUM_SUB, SUM_SUB] THEN
     REWRITE_TAC [← GSYM VECTOR_MUL_ASSOC, VECTOR_ADD_LID, REAL_ADD_LID] THEN
     ASM_SIMP_TAC [SUM_LMUL, VSUM_LMUL] THEN REWRITE_TAC [VECTOR_MUL_ASSOC] THEN
@@ -7716,7 +7622,7 @@ def setupEXC [HolBase] (D : ConvexDeps) (BAFS : AFS) (BAFD : AFD) (BCVH : CVH) (
       EXISTS_TAC (← q r"(\x. if x = a then u' else u x):real^N->real"),
       EXISTS_TAC (← q r"(\x. if x = a then v' else v x):real^N->real")] THEN
     ASM_SIMP_TAC [FORALL_IN_INSERT] THEN
-    (CONJ_TAC THENL [ASM_MESON_TAC [IN_INTER], ALL_TAC]) THEN
+    (CONJ_TAC THENL [ASM_SMT_TAC [IN_INTER], ALL_TAC]) THEN
     ASM_SIMP_TAC [SUM_CLAUSES, VSUM_CLAUSES, FINITE_INTER] THEN
     ASM_REWRITE_TAC [IN_INTER] THEN
     REWRITE_TAC [← REAL_ARITH (← q r"u' + u = &1 <=> u = &1 - u'"),
@@ -7727,11 +7633,11 @@ def setupEXC [HolBase] (D : ConvexDeps) (BAFS : AFS) (BAFD : AFD) (BCVH : CVH) (
      CONV_TAC SYM_CONV THENL
       [MATCH_MP_TAC SUM_EQ_SUPERSET, MATCH_MP_TAC VSUM_EQ_SUPERSET]) THEN
     ASM_SIMP_TAC [FINITE_INTER, INTER_SUBSET, IN_INTER] THEN
-    (CONJ_TAC THENL [ASM SET_TAC [], ALL_TAC]) THEN
+    (CONJ_TAC THENL [ASM_SMT_TAC [], ALL_TAC]) THEN
     X_GEN_TAC (← q r"y:real^N") THEN DISCH_THEN (CONJUNCTS_THEN2 ASSUME_TAC MP_TAC) THEN
     ASM_REWRITE_TAC [VECTOR_MUL_EQ_0] THEN DISCH_TAC THEN
     REMOVE_THEN "*" (MP_TAC o SPEC (← q r"y:real^N")) THEN ASM_REWRITE_TAC [] THEN
-    REWRITE_TAC [← GSYM REAL_LE_ANTISYM] THEN ASM SET_TAC [])
+    REWRITE_TAC [← GSYM REAL_LE_ANTISYM] THEN ASM_SMT_TAC [])
 
   let CONVEX_HULL_EXCHANGE_UNION ← prove
    r"!s a:real^N.
@@ -8213,7 +8119,7 @@ def setupROT [HolBase] (D : ConvexDeps) (BCLH : CLH) (BADA : ADA) (BADB : ADB) (
         FIRST_X_ASSUM (MP_TAC o SPEC (← q r"x:real^N") o REWRITE_RULE [SUBSET]) THEN
         ASM_REWRITE_TAC [IN_SPAN_IMAGE_BASIS] THEN
         SUBGOAL_THEN (← q r"~(x:real^N = vec 0)") MP_TAC THENL
-         [ASM SET_TAC [], REWRITE_TAC [CART_EQ]] THEN
+         [ASM_SMT_TAC [], REWRITE_TAC [CART_EQ]] THEN
         REWRITE_TAC [VEC_COMPONENT, IN_NUMSEG, VEC_COMPONENT] THEN
         REWRITE_TAC [NOT_FORALL_THM, NOT_IMP, LEFT_IMP_EXISTS_THM] THEN
         X_GEN_TAC (← q r"i:num") THEN STRIP_TAC THEN CONV_TAC NUM_REDUCE_CONV THEN
@@ -8232,7 +8138,7 @@ def setupROT [HolBase] (D : ConvexDeps) (BCLH : CLH) (BADA : ADA) (BADB : ADB) (
         MATCH_MP_TAC (← SET_RULE
          (← q r"s SUBSET u /\ (!a. a IN s ==> ~(a IN f a))
           ==> !a. a IN s ==> ~(u SUBSET f a)")) THEN
-        ASM_REWRITE_TAC [IN_ELIM_THM, ORTHOGONAL_REFL] THEN ASM SET_TAC [],
+        ASM_REWRITE_TAC [IN_ELIM_THM, ORTHOGONAL_REFL] THEN ASM_SMT_TAC [],
         DISCH_THEN (MP_TAC o MATCH_MP (← SET_RULE
          (← q r"t PSUBSET s ==> ?a. a IN s /\ ~(a IN t)"))) THEN
         REWRITE_TAC [UNIONS_GSPEC, IN_ELIM_THM, IN_UNION, DE_MORGAN_THM] THEN
@@ -8271,7 +8177,7 @@ def setupROT [HolBase] (D : ConvexDeps) (BCLH : CLH) (BADA : ADA) (BADB : ADB) (
             ASM_MESON_TAC [ORTHOGONAL_TRANSFORMATION_INJECTIVE],
             MP_TAC (← MESON [INSERT_AC]
              (← q r"collinear{vec 0:real^N,a,x} <=> collinear{vec 0,x,a}")) THEN
-            REWRITE_TAC [COLLINEAR_SPAN] THEN ASM_MESON_TAC []],
+            REWRITE_TAC [COLLINEAR_SPAN] THEN ASM_SMT_TAC []],
           TRANS_TAC SUBSET_TRANS
            (← q r"IMAGE (\x:real^N. x - x$(SUC n) % basis(SUC n))
                   (span (IMAGE basis (1..SUC n)))") THEN
@@ -8297,7 +8203,7 @@ def setupROT [HolBase] (D : ConvexDeps) (BCLH : CLH) (BADA : ADA) (BADB : ADB) (
             REWRITE_TAC [IN_NUMSEG] THEN STRIP_TAC THEN
             REWRITE_TAC [orthogonal, dot] THEN MATCH_MP_TAC SUM_EQ_0 THEN
             X_GEN_TAC (← q r"i:num") THEN REWRITE_TAC [IN_NUMSEG] THEN STRIP_TAC THEN
-            ASM_MESON_TAC [REAL_ENTIRE],
+            ASM_SMT_TAC [REAL_ENTIRE],
             ASM_MESON_TAC [← ARITH_RULE (← q r"i <= n ==> i <= SUC n")]],
           REWRITE_TAC [NUMSEG_CLAUSES, ← ARITH_RULE (← q r"1 <= SUC n")] THEN
           ONCE_REWRITE_TAC [← SET_RULE (← q r"a INSERT s = s UNION {a}")] THEN
@@ -8406,7 +8312,7 @@ def setupROT [HolBase] (D : ConvexDeps) (BCLH : CLH) (BADA : ADA) (BADB : ADB) (
        [X_GEN_TAC (← q r"f:real^N->real^N") THEN STRIP_TAC THEN
         FIRST_ASSUM (MP_TAC o MATCH_MP ORTHOGONAL_MATRIX_MATRIX) THEN
         DISCH_THEN (STRIP_ASSUME_TAC o MATCH_MP DET_ORTHOGONAL_MATRIX) THENL
-         [ASM_MESON_TAC [], ALL_TAC] THEN
+         [ASM_SMT_TAC [], ALL_TAC] THEN
         EXISTS_TAC (← q r"reflect_along (basis 1:real^N) o (f:real^N->real^N)") THEN
         ASM_SIMP_TAC [ORTHOGONAL_TRANSFORMATION_COMPOSE,
                       ORTHOGONAL_TRANSFORMATION_REFLECT_ALONG] THEN
@@ -8530,7 +8436,7 @@ def setupOCH [HolBase] (D : ConvexDeps) (BCVX : CVX) (BCVH : CVH) (BCVE : CVE) (
      [EXPAND_TAC "i" THEN CONJ_TAC THENL
        [ASM_SIMP_TAC [FINITE_IMAGE], ALL_TAC] THEN
       REWRITE_TAC [IMAGE_EQ_EMPTY] THEN
-      ASM_MESON_TAC [SUM_CLAUSES, ← REAL_ARITH (← q r"~(&1 = &0)")],
+      ASM_SMT_TAC [SUM_CLAUSES, ← REAL_ARITH (← q r"~(&1 = &0)")],
       ALL_TAC] THEN
     STRIP_TAC THEN CONJ_TAC THENL [ASM_MESON_TAC [], ALL_TAC] THEN
     X_GEN_TAC (← q r"y:real^N") THEN REWRITE_TAC [IN_CBALL, dist] THEN
@@ -8769,7 +8675,7 @@ def setupSPX [HolBase] (D : ConvexDeps) (BCVB : CVB) (BCVH : CVH) (BCAR : CAR) (
      [ASM_SIMP_TAC [REAL_ADD_RID, VECTOR_MUL_LZERO, VECTOR_ADD_RID] THEN
       ASM_CASES_TAC (← q r"u = &1") THEN ASM_REWRITE_TAC [VECTOR_MUL_LID] THEN
       ASM_CASES_TAC (← q r"y = a:real^N") THEN ASM_REWRITE_TAC [IN_INSERT] THEN
-      ASM_MESON_TAC [],
+      ASM_SMT_TAC [],
       ALL_TAC] THEN
     REWRITE_TAC [IN_INSERT, DE_MORGAN_THM] THEN STRIP_TAC THEN
     MP_TAC (← SPECL [← q r"u:real", ← q r"v:real"] REAL_DOWN2) THEN ANTS_TAC THENL
@@ -8850,7 +8756,7 @@ def setupSPX [HolBase] (D : ConvexDeps) (BCVB : CVB) (BCVH : CVH) (BCAR : CAR) (
    r"!s:real^N->bool x y. FINITE s /\ x IN convex hull s /\ y IN convex hull s
                         ==> ?u v. u IN s /\ v IN s /\
                                   norm(x - y) <= norm(u - v)"
-   (MESON_TAC [NOT_IN_EMPTY, CONVEX_HULL_EMPTY, SIMPLEX_EXTREMAL_LE])
+   (SMT_TAC [NOT_IN_EMPTY, CONVEX_HULL_EMPTY, SIMPLEX_EXTREMAL_LE])
 
   return { SIMPLEX_FURTHEST_LT, SIMPLEX_FURTHEST_LT_EXISTS, SIMPLEX_FURTHEST_LE_EXISTS,
            SIMPLEX_FURTHEST_LE, SIMPLEX_EXTREMAL_LE, SIMPLEX_EXTREMAL_LE_EXISTS }
@@ -8964,17 +8870,13 @@ def setupCLP [HolBase] (D : ConvexDeps) (BAFF : AFF) (BCVX : CVX) (BCLH : CLH) :
         convex s /\ closed s /\ x IN s /\
         (!z. z IN s ==> dist(a,x) <= dist(a,z))
         ==> x = closest_point s a"
-   (REPEAT STRIP_TAC THEN MATCH_MP_TAC ANY_CLOSEST_POINT_UNIQUE THEN
-    MAP_EVERY EXISTS_TAC [← q r"s:real^N->bool", ← q r"a:real^N"] THEN
-    ASM_MESON_TAC [CLOSEST_POINT_EXISTS, MEMBER_NOT_EMPTY])
+   (SMT_TAC [ANY_CLOSEST_POINT_UNIQUE, CLOSEST_POINT_EXISTS])
 
   let CLOSEST_POINT_DOT ← prove
    r"!s a x:real^N.
         convex s /\ closed s /\ x IN s
         ==> (a - closest_point s a) dot (x - closest_point s a) <= &0"
-   (REPEAT STRIP_TAC THEN MATCH_MP_TAC ANY_CLOSEST_POINT_DOT THEN
-    EXISTS_TAC (← q r"s:real^N->bool") THEN
-    ASM_MESON_TAC [CLOSEST_POINT_EXISTS, MEMBER_NOT_EMPTY])
+   (SMT_TAC [ANY_CLOSEST_POINT_DOT, CLOSEST_POINT_EXISTS])
 
   let CLOSEST_POINT_LT ← prove
    r"!s a x. convex s /\ closed s /\ x IN s /\ ~(x = closest_point s a)
@@ -8997,7 +8899,7 @@ def setupCLP [HolBase] (D : ConvexDeps) (BAFF : AFF) (BCVX : CVX) (BCLH : CLH) :
       (closest_point s x - closest_point s y) <= &0")
     MP_TAC THENL
      [CONJ_TAC THEN MATCH_MP_TAC ANY_CLOSEST_POINT_DOT THEN
-      EXISTS_TAC (← q r"s:real^N->bool") THEN ASM_MESON_TAC [CLOSEST_POINT_EXISTS],
+      EXISTS_TAC (← q r"s:real^N->bool") THEN ASM_SMT_TAC [CLOSEST_POINT_EXISTS],
       MP_TAC (← ISPEC (← q r"(x - closest_point s x :real^N) - (y - closest_point s y)")
                    DOT_POS_LE) THEN
       REWRITE_TAC [NORM_LT, DOT_LSUB, DOT_RSUB, DOT_SYM] THEN REAL_ARITH_TAC])
@@ -10070,7 +9972,7 @@ def setupMCG [HolBase] (D : ConvexDeps) (BCVX : CVX) (BCOP : COP) (BCVF : CVF) (
     MATCH_MP_TAC REAL_LE_TRANS THEN
     EXISTS_TAC (← q r"dist(u % x + v % y:real^N,u % x' + v % y')") THEN CONJ_TAC THENL
      [MATCH_MP_TAC SETDIST_LE_DIST THEN REWRITE_TAC [IN_SING] THEN
-      ASM_MESON_TAC [convex],
+      ASM_SMT_TAC [convex],
       REWRITE_TAC [dist] THEN MATCH_MP_TAC (← NORM_ARITH
        (← q r"norm(a - a':real^N) + norm(b - b') <= r
         ==> norm((a + b) - (a' + b')) <= r")) THEN
@@ -10647,10 +10549,10 @@ def setupHEL [HolBase] (D : ConvexDeps) (BCVX : CVX) (BCLH : CLH) (BRAD : RAD) :
   let { CARD_CLAUSES, CARD_DELETE, CARD_IMAGE_INJ, CHOOSE_SUBSET_BETWEEN, DISJOINT, DISJ_SYM,
         FINITE_DELETE, FINITE_IMAGE, FINITE_SUBSET, .. } := D.core1
   let { FORALL_IN_IMAGE, FUN_IN_IMAGE, GE, HAS_SIZE, HAS_SIZE_SUC, INTERS_0, .. } := D.core2
-  let { IN_IMAGE, IN_INTER, IN_INTERS, IN_UNION, LE_REFL, LT_IMP_LE, MEMBER_NOT_EMPTY,
-        MONO_OR, NOT_LT, .. } := D.core3
+  let { IN_IMAGE, IN_INTER, IN_INTERS, IN_UNION, MEMBER_NOT_EMPTY,
+        MONO_OR, .. } := D.core3
   let { RIGHT_EXISTS_IMP_THM, SKOLEM_THM, SUBSET, SUBSET_ANTISYM, SUBSET_IMAGE, SUBSET_REFL,
-        SUBSET_TRANS, .. } := D.core5
+        .. } := D.core5
   let { UNION_SUBSET, UNIV_NOT_EMPTY, .. } := D.core6
   let { HULL_MINIMAL, .. } := D.misc
   let { CLOSED_FIP, .. } := D.top1
@@ -10704,7 +10606,7 @@ def setupHEL [HolBase] (D : ConvexDeps) (BCVX : CVX) (BCLH : CLH) (BRAD : RAD) :
       MATCH_MP_TAC (← ARITH_RULE
        (← q r"!f n. n >= d + 1 /\ f = SUC n /\ c = f ==> c >= d + 2")) THEN
       MAP_EVERY EXISTS_TAC [← q r"CARD(f:(real^N->bool)->bool)", ← q r"n:num"] THEN
-      REPEAT (CONJ_TAC THENL [ASM_MESON_TAC [], ALL_TAC]) THEN
+      REPEAT (CONJ_TAC THENL [ASM_SMT_TAC [], ALL_TAC]) THEN
       MATCH_MP_TAC CARD_IMAGE_INJ THEN ASM_MESON_TAC [],
       ALL_TAC] THEN
     ONCE_REWRITE_TAC [← SET_RULE
@@ -10725,7 +10627,7 @@ def setupHEL [HolBase] (D : ConvexDeps) (BCVX : CVX) (BCLH : CLH) (BRAD : RAD) :
       FIRST_X_ASSUM (fun th => tactic_of do
         pure (GEN_REWRITE_TAC (LAND_CONV o RAND_CONV) [← GSYM th])) THEN
       ONCE_REWRITE_TAC [DISJ_SYM] THEN REWRITE_TAC [IN_UNION, IN_IMAGE] THEN
-      MATCH_MP_TAC MONO_OR THEN ASM_MESON_TAC [SUBSET],
+      MATCH_MP_TAC MONO_OR THEN ASM_SMT_TAC [SUBSET],
       ALL_TAC] THEN
     MATCH_MP_TAC (← SET_RULE
      (← q r"g SUBSET INTERS g' /\ h SUBSET INTERS h'
@@ -10751,10 +10653,7 @@ def setupHEL [HolBase] (D : ConvexDeps) (BCVX : CVX) (BCLH : CLH) (BRAD : RAD) :
         (!s. s IN f ==> convex s) /\
         (!t. t SUBSET f /\ CARD(t) <= dimindex(:N) + 1 ==> ~(INTERS t = {}))
         ==> ~(INTERS f = {})"
-   (GEN_TAC THEN STRIP_TAC THEN
-    ASM_CASES_TAC (← q r"CARD(f:(real^N->bool)->bool) < dimindex(:N) + 1") THEN
-    ASM_SIMP_TAC [SUBSET_REFL, LT_IMP_LE] THEN MATCH_MP_TAC HELLY THEN
-    ASM_SIMP_TAC [GE, ← GSYM NOT_LT] THEN ASM_MESON_TAC [LE_REFL])
+   (SMT_TAC [HELLY])
 
   let HELLY_CLOSED_ALT ← prove
    r"!f:(real^N->bool)->bool.
@@ -10762,13 +10661,7 @@ def setupHEL [HolBase] (D : ConvexDeps) (BCVX : CVX) (BCLH : CLH) (BRAD : RAD) :
         (!t. t SUBSET f /\ FINITE t /\ CARD(t) <= dimindex(:N) + 1
              ==> ~(INTERS t = {}))
         ==> ~(INTERS f = {})"
-   (GEN_TAC THEN
-    DISCH_THEN (REPEAT_TCL CONJUNCTS_THEN ASSUME_TAC) THEN
-    MATCH_MP_TAC CLOSED_FIP THEN ASM_SIMP_TAC [] THEN
-    X_GEN_TAC (← q r"g:(real^N->bool)->bool") THEN STRIP_TAC THEN
-    MATCH_MP_TAC HELLY_ALT THEN ASM_REWRITE_TAC [] THEN CONJ_TAC THENL
-     [ASM SET_TAC [],
-      ASM_MESON_TAC [SUBSET_TRANS, FINITE_SUBSET]])
+   (SMT_TAC [CLOSED_FIP, FINITE_SUBSET, HELLY_ALT])
 
   let HELLY_COMPACT_ALT ← prove
    r"!f:(real^N->bool)->bool.
@@ -11198,7 +11091,7 @@ def setupLIN [HolBase] (D : ConvexDeps) (BAFF : AFF) (BCVX : CVX) (BCON : CON) (
         REWRITE_TAC [DOT_RSUB, REAL_SUB_0],
         REWRITE_TAC [DOT_RSUB, ← REAL_ARITH
          (← q r"~(&0 < x - y \/ &0 < y - x) <=> y = x")]] THEN
-      ASM SET_TAC []])
+      ASM_SMT_TAC []])
 
   let CONVEX_EQ_CONVEX_LINE_INTERSECTION ← prove
    r"!s:real^N->bool. convex s <=> !a b. convex(s INTER affine hull {a,b})"
@@ -11553,7 +11446,7 @@ def setupJUN [HolBase] (D : ConvexDeps) (BCVB : CVB) (BCVH : CVH) (BCVE : CVE) (
         REWRITE_TAC [REAL_OF_NUM_LE, REAL_OF_NUM_ADD] THEN
         MATCH_MP_TAC (← ARITH_RULE
           (← q r"N1 + N2 <= r(N1 + N2) ==> N2 <= r(N1 + N2) + 1")) THEN
-        ASM_MESON_TAC [MONOTONE_BIGGER],
+        ASM_SMT_TAC [MONOTONE_BIGGER],
         ALL_TAC] THEN
       MATCH_MP_TAC MONO_EXISTS THEN X_GEN_TAC (← q r"a:real^N") THEN
       ONCE_REWRITE_TAC [DIST_SYM] THEN
@@ -12030,7 +11923,7 @@ def setupKSZ [HolBase] (D : ConvexDeps) (BCVX : CVX) (BCVH : CVH) (BCVE : CVE) (
         ASM_REWRITE_TAC [← GSYM REAL_POW_MUL, ← GSYM REAL_LE_SQUARE_ABS] THEN
         REWRITE_TAC [REAL_ABS_MUL, REAL_ABS_NORM] THEN
         ASM_SIMP_TAC [real_abs, REAL_LT_IMP_LE] THEN
-        REPEAT (CONJ_TAC THENL [ASM_MESON_TAC [REAL_MUL_SYM], ALL_TAC]) THEN
+        REPEAT (CONJ_TAC THENL [ASM_SMT_TAC [REAL_MUL_SYM], ALL_TAC]) THEN
         REWRITE_TAC [dist, ← REAL_ARITH
          (← q r"r * d / b / &4 <= d / &4 <=> d * (r / b) <= d * &1")] THEN
         MATCH_MP_TAC REAL_LE_LMUL THEN REWRITE_TAC [REAL_LE_POW_2] THEN
@@ -12103,10 +11996,10 @@ def setupKSZ [HolBase] (D : ConvexDeps) (BCVX : CVX) (BCVH : CVH) (BCVE : CVE) (
       CONJ_TAC THENL
        [ALL_TAC,
         MATCH_MP_TAC REAL_WLOG_LE THEN
-        CONJ_TAC THENL [MESON_TAC [], ALL_TAC] THEN
+        CONJ_TAC THENL [SMT_TAC [], ALL_TAC] THEN
         REPEAT STRIP_TAC THEN DISJ1_TAC THEN
         REWRITE_TAC [SUBSET, IN_INTER, IN_ELIM_THM] THEN
-        ASM_MESON_TAC [REAL_LT_IMP_LE, REAL_LE_TRANS]] THEN
+        ASM_SMT_TAC [REAL_LT_IMP_LE, REAL_LE_TRANS]] THEN
       X_GEN_TAC (← q r"e:real") THEN DISCH_TAC THEN CONJ_TAC THENL
        [MATCH_MP_TAC COMPACT_INTER_CLOSED THEN ASM_REWRITE_TAC [] THEN
         MATCH_MP_TAC CLOSED_INTER THEN CONJ_TAC THENL
@@ -12253,7 +12146,7 @@ def setupKSZ [HolBase] (D : ConvexDeps) (BCVX : CVX) (BCVH : CVH) (BCVE : CVE) (
         REPEAT (GEN_TAC THEN STRIP_TAC THEN COND_CASES_TAC THEN
                 ASM_REWRITE_TAC [] THEN TRY CONJ_TAC) THEN
         ASM_REWRITE_TAC [VECTOR_SUB_REFL, NORM_0, NORM_POS_LE, REAL_LE_REFL] THEN
-        ASM_MESON_TAC [NORM_SUB]] THEN
+        ASM_SMT_TAC [NORM_SUB]] THEN
       MP_TAC (← ISPEC
        (← q r"IMAGE (\x. cball((g:real^M->real^N) x,norm(x - y))) t")
        COMPACT_FIP) THEN
@@ -12316,7 +12209,7 @@ def setupKSZ [HolBase] (D : ConvexDeps) (BCVX : CVX) (BCVH : CVH) (BCVE : CVE) (
       MAP_EVERY X_GEN_TAC [← q r"d:real^M->bool", ← q r"l:real^M->real"] THEN
       STRIP_TAC THEN
       SUBGOAL_THEN (← q r"!a:real^M. a IN d ==> &0 <= l a") ASSUME_TAC THENL
-       [ASM_MESON_TAC [REAL_LT_IMP_LE], ALL_TAC] THEN
+       [ASM_SMT_TAC [REAL_LT_IMP_LE], ALL_TAC] THEN
       MATCH_MP_TAC (← REAL_ARITH (← q r"abs x <= abs(&1) ==> x <= &1")) THEN
       REWRITE_TAC [REAL_LE_SQUARE_ABS] THEN REWRITE_TAC [REAL_POW_ONE] THEN
       SUBGOAL_THEN
@@ -12338,7 +12231,7 @@ def setupKSZ [HolBase] (D : ConvexDeps) (BCVX : CVX) (BCVH : CVH) (BCVE : CVE) (
           REWRITE_TAC [] THEN REPEAT STRIP_TAC THEN
           MATCH_MP_TAC SUM_POS_LE THEN REWRITE_TAC [] THEN REPEAT STRIP_TAC THEN
           REPEAT (MATCH_MP_TAC REAL_LE_MUL THEN CONJ_TAC) THEN
-          REWRITE_TAC [REAL_LE_POW_2] THEN ASM SET_TAC [],
+          REWRITE_TAC [REAL_LE_POW_2] THEN ASM_SMT_TAC [],
           REWRITE_TAC [REAL_ENTIRE] THEN CONV_TAC REAL_RAT_REDUCE_CONV THEN
           MATCH_MP_TAC (← TAUT
            (← q r"~p /\ ~r /\ (s ==> ~q) ==> ~((p \/ q) /\ (r \/ s))")) THEN
@@ -12350,12 +12243,12 @@ def setupKSZ [HolBase] (D : ConvexDeps) (BCVX : CVX) (BCVH : CVH) (BCVE : CVE) (
             MATCH_MP_TAC SUM_POS_LE THEN
             REWRITE_TAC [] THEN REPEAT STRIP_TAC THEN
             REPEAT (MATCH_MP_TAC REAL_LE_MUL THEN CONJ_TAC) THEN
-            REWRITE_TAC [REAL_LE_POW_2] THEN ASM SET_TAC [],
+            REWRITE_TAC [REAL_LE_POW_2] THEN ASM_SMT_TAC [],
             ALL_TAC] THEN
           DISJ_CASES_THEN MP_TAC
             (← SET_RULE (← q r"d:real^M->bool = {} \/ ?a. a IN d"))
           THENL
-           [ASM_MESON_TAC [SUM_CLAUSES, ← REAL_ARITH (← q r"~(&1 = &0)")], ALL_TAC] THEN
+           [ASM_SMT_TAC [SUM_CLAUSES, ← REAL_ARITH (← q r"~(&1 = &0)")], ALL_TAC] THEN
           DISCH_THEN (X_CHOOSE_TAC (← q r"x:real^M")) THEN
           DISCH_THEN (MP_TAC o SPEC (← q r"x:real^M")) THEN ASM_REWRITE_TAC [] THEN
           DISCH_THEN (MP_TAC o MATCH_MP (← ONCE_REWRITE_RULE [IMP_CONJ_ALT]
@@ -12363,20 +12256,20 @@ def setupKSZ [HolBase] (D : ConvexDeps) (BCVX : CVX) (BCVH : CVH) (BCVE : CVE) (
           ASM_REWRITE_TAC [] THEN ANTS_TAC THENL
            [REPEAT STRIP_TAC THEN
             REPEAT (MATCH_MP_TAC REAL_LE_MUL THEN CONJ_TAC) THEN
-            REWRITE_TAC [REAL_LE_POW_2] THEN ASM SET_TAC [],
+            REWRITE_TAC [REAL_LE_POW_2] THEN ASM_SMT_TAC [],
             ALL_TAC] THEN
           SUBGOAL_THEN (← q r"!x:real^M. x IN d ==> ~(l x = &0)") MP_TAC THENL
-           [ASM_MESON_TAC [REAL_LT_IMP_NZ], SIMP_TAC [REAL_ENTIRE]] THEN
+           [ASM_SMT_TAC [REAL_LT_IMP_NZ], SIMP_TAC [REAL_ENTIRE]] THEN
           UNDISCH_TAC (← q r"(x:real^M) IN d") THEN SIMP_TAC [] THEN
           REWRITE_TAC [REAL_POW_EQ_0, NORM_EQ_0] THEN
           CONV_TAC NUM_REDUCE_CONV THEN
           REWRITE_TAC [VECTOR_SUB_EQ] THEN REPLICATE_TAC 3 DISCH_TAC THEN
           UNDISCH_TAC (← q r"sum (d:real^M->bool) l = &1") THEN
           SUBGOAL_THEN (← q r"d = {x:real^M}") SUBST1_TAC THENL
-           [ASM SET_TAC [], REWRITE_TAC [VSUM_SING, SUM_SING]] THEN
+           [ASM_SMT_TAC [], REWRITE_TAC [VSUM_SING, SUM_SING]] THEN
           REWRITE_TAC [VECTOR_MUL_EQ_0, VECTOR_SUB_EQ, DE_MORGAN_THM] THEN
           DISCH_THEN SUBST1_TAC THEN CONV_TAC REAL_RAT_REDUCE_CONV THEN
-          ASM SET_TAC []]] THEN
+          ASM_SMT_TAC []]] THEN
       REWRITE_TAC [NORM_POW_2] THEN
       UNDISCH_TAC (← q r"FINITE(d:real^M->bool)") THEN
       SIMP_TAC [DOT_LSUM] THEN SIMP_TAC [DOT_RSUM] THEN
@@ -12404,15 +12297,15 @@ def setupKSZ [HolBase] (D : ConvexDeps) (BCVX : CVX) (BCVH : CVH) (BCVE : CVE) (
         X_GEN_TAC (← q r"z:real^M") THEN DISCH_TAC THEN
         REWRITE_TAC [← GSYM REAL_MUL_ASSOC] THEN
         REPEAT (MATCH_MP_TAC REAL_LE_LMUL THEN
-                CONJ_TAC THENL [ASM_MESON_TAC [], ALL_TAC]) THEN
+                CONJ_TAC THENL [ASM_SMT_TAC [], ALL_TAC]) THEN
         MATCH_MP_TAC (← REAL_ARITH
          (← q r"c' <= c /\ a' = a /\ b' = b ==> (a + b) - c <= (a' + b') - c'")) THEN
         REWRITE_TAC [← GSYM REAL_LE_SQUARE_ABS, REAL_ABS_NORM] THEN
-        CONJ_TAC THENL [ASM SET_TAC [], ALL_TAC] THEN
+        CONJ_TAC THENL [ASM_SMT_TAC [], ALL_TAC] THEN
         REWRITE_TAC [← GSYM REAL_POW_MUL, ← GSYM REAL_LE_SQUARE_ABS] THEN
         CONJ_TAC THEN AP_THM_TAC THEN AP_TERM_TAC THEN
         GEN_REWRITE_TAC LAND_CONV [NORM_SUB] THEN
-        ONCE_REWRITE_TAC [REAL_MUL_SYM] THEN ASM SET_TAC [],
+        ONCE_REWRITE_TAC [REAL_MUL_SYM] THEN ASM_SMT_TAC [],
         ALL_TAC] THEN
       SUBGOAL_THEN
        (← q r"!x y. (g:real^M->real^N) x - g y = (g x - b) - (g y - b)")
@@ -12559,7 +12452,7 @@ def setupDUG [HolBase] (D : ConvexDeps) (BCVX : CVX) (BCVS : CVS) (BCVB : CVB) (
           REAL_SETDIST_LT_EXISTS) THEN
       ASM_SIMP_TAC [NOT_INSERT_EMPTY, SETDIST_POS_LE, ← REAL_ARITH
         (← q r"&0 <= x ==> (x < &2 * x <=> ~(x = &0))")] THEN
-      ASM_MESON_TAC [REAL_LT_IMP_LE, IN_SING, SETDIST_EQ_0_CLOSED_IN],
+      ASM_SMT_TAC [REAL_LT_IMP_LE, IN_SING, SETDIST_EQ_0_CLOSED_IN],
       GEN_REWRITE_TAC (LAND_CONV o TOP_DEPTH_CONV) [RIGHT_IMP_EXISTS_THM] THEN
       REWRITE_TAC [SKOLEM_THM, LEFT_IMP_EXISTS_THM] THEN MAP_EVERY X_GEN_TAC
        [← q r"vv:(real^M->bool)->real^M", ← q r"aa:(real^M->bool)->real^M"] THEN
@@ -12629,7 +12522,7 @@ def setupDUG [HolBase] (D : ConvexDeps) (BCVX : CVX) (BCVS : CVS) (BCVB : CVB) (
       CONJ_TAC THENL
        [REPEAT STRIP_TAC THEN CONV_TAC SYM_CONV THEN
         MATCH_MP_TAC VSUM_SUPERSET THEN
-        REWRITE_TAC [VECTOR_MUL_EQ_0] THEN ASM SET_TAC [],
+        REWRITE_TAC [VECTOR_MUL_EQ_0] THEN ASM_SMT_TAC [],
         MATCH_MP_TAC CONTINUOUS_VSUM THEN ASM_REWRITE_TAC [IN_ELIM_THM] THEN
         REPEAT STRIP_TAC THEN MATCH_MP_TAC CONTINUOUS_VMUL THEN
         FIRST_X_ASSUM (MP_TAC o SPEC (← q r"t:real^M->bool")) THEN
@@ -12670,13 +12563,13 @@ def setupDUG [HolBase] (D : ConvexDeps) (BCVX : CVX) (BCVS : CVS) (BCVB : CVB) (
     MATCH_MP_TAC CONVEX_VSUM_STRONG THEN
     ASM_SIMP_TAC [CONVEX_BALL, IN_DIFF] THEN
     X_GEN_TAC (← q r"t:real^M->bool") THEN DISCH_TAC THEN
-    ASM_CASES_TAC (← q r"(x:real^M) IN t") THENL [DISJ2_TAC, ASM SET_TAC []] THEN
+    ASM_CASES_TAC (← q r"(x:real^M) IN t") THENL [DISJ2_TAC, ASM_SMT_TAC []] THEN
     REWRITE_TAC [IN_BALL] THEN
     ONCE_REWRITE_TAC [DIST_SYM] THEN FIRST_X_ASSUM MATCH_MP_TAC THEN
     ASM_SIMP_TAC [] THEN FIRST_X_ASSUM (MATCH_MP_TAC o MATCH_MP (← NORM_ARITH
      (← q r"dist(a:real^M,v) < d / &6
       ==> dist(a,a') <= &6 * dist(a,v) ==> dist(a',a) < d"))) THEN
-    ASM_REWRITE_TAC [] THEN ASM SET_TAC [])
+    ASM_REWRITE_TAC [] THEN ASM_SMT_TAC [])
 
   let TIETZE ← prove
    r"!f:real^M->real^N u s B.
@@ -12864,7 +12757,7 @@ def setupCCN [HolBase] (D : ConvexDeps) (BCVX : CVX) (BCVS : CVS) (BCON : CON) (
 
   let CONVEX_CONE_MUL ← prove
    r"!s c x. convex_cone s /\ &0 <= c /\ x IN s ==> (c % x) IN s"
-   (MESON_TAC [CONVEX_CONE])
+   (SMT_TAC [CONVEX_CONE])
 
   let CONVEX_CONE_NONEMPTY ← prove
    r"!s. convex_cone s ==> ~(s = {})"
@@ -12881,7 +12774,7 @@ def setupCCN [HolBase] (D : ConvexDeps) (BCVX : CVX) (BCVS : CVS) (BCON : CON) (
         linear f /\ (!x y. f x = f y ==> x = y)
         ==> (convex_cone(IMAGE f s) <=> convex_cone s)"
    (REWRITE_TAC [convex_cone] THEN
-    MESON_TAC [IMAGE_EQ_EMPTY, CONVEX_LINEAR_IMAGE_EQ, CONIC_LINEAR_IMAGE_EQ])
+    SMT_TAC [IMAGE_EQ_EMPTY, CONVEX_LINEAR_IMAGE_EQ, CONIC_LINEAR_IMAGE_EQ])
 
   add_linear_invariants [CONVEX_CONE_LINEAR_IMAGE_EQ]
 
@@ -12924,7 +12817,7 @@ def setupCCN [HolBase] (D : ConvexDeps) (BCVX : CVX) (BCVS : CVS) (BCON : CON) (
 
   let CONVEX_CONE_HULL_CONTAINS_0 ← prove
    r"!s. vec 0 IN convex_cone hull s"
-   (MESON_TAC [CONVEX_CONE_CONVEX_CONE_HULL, CONVEX_CONE])
+   (SMT_TAC [CONVEX_CONE, CONVEX_CONE_CONVEX_CONE_HULL])
 
   let CONVEX_CONE_HULL_ADD ← prove
    r"!s x y:real^N.
@@ -13139,7 +13032,7 @@ def setupEPI [HolBase] (D : ConvexDeps) (BCVX : CVX) (BCVS : CVS) (BCOP : COP) (
   let { new_definition, ASM_MESON_TAC, MESON_TAC, REAL_ARITH, SET_RULE, SET_TAC, .. } := D
   let { EQ_IMP, ETA_AX, EXISTS_IN_IMAGE, EXTENSION, FINITE_INDEX_NUMSEG, FINITE_NUMSEG,
         FORALL_AND_THM, FORALL_IN_GSPEC, .. } := D.core1
-  let { FORALL_PASTECART, FSTCART_PASTECART, IMP_CONJ, IMP_CONJ_ALT, INJECTIVE_ON_ALT,
+  let { FORALL_PASTECART, FSTCART_PASTECART, IMP_CONJ, INJECTIVE_ON_ALT,
         INTERS_GSPEC, .. } := D.core2
   let { IN_ELIM_THM, IN_NUMSEG, MEMBER_NOT_EMPTY, NOT_IN_EMPTY, REAL_CONVEX_BOUND_LE,
         REAL_CONVEX_BOUND_LT, .. } := D.core3
@@ -13187,22 +13080,12 @@ def setupEPI [HolBase] (D : ConvexDeps) (BCVX : CVX) (BCVS : CVS) (BCOP : COP) (
   let CONVEX_ON_EPIGRAPH_SLICE_LE ← prove
    r"!f:real^N->real s a.
         f convex_on s /\ convex s ==> convex {x | x IN s /\ f(x) <= a}"
-   (SIMP_TAC [convex_on, convex, IN_ELIM_THM] THEN REPEAT STRIP_TAC THEN
-    FIRST_X_ASSUM (fun th =>
-      W (MP_TAC o PART_MATCH (lhand o rand) th o lhand o snd)) THEN
-    ASM_REWRITE_TAC [] THEN
-    MATCH_MP_TAC (← REWRITE_RULE [IMP_CONJ_ALT] REAL_LE_TRANS) THEN
-    MATCH_MP_TAC REAL_CONVEX_BOUND_LE THEN ASM_REWRITE_TAC [])
+   (SMT_TAC [REAL_CONVEX_BOUND_LE, REAL_LE_TRANS, convex, convex_on])
 
   let CONVEX_ON_EPIGRAPH_SLICE_LT ← prove
    r"!f:real^N->real s a.
         f convex_on s /\ convex s ==> convex {x | x IN s /\ f(x) < a}"
-   (SIMP_TAC [convex_on, convex, IN_ELIM_THM] THEN REPEAT STRIP_TAC THEN
-    FIRST_X_ASSUM (fun th =>
-      W (MP_TAC o PART_MATCH (lhand o rand) th o lhand o snd)) THEN
-    ASM_REWRITE_TAC [] THEN
-    MATCH_MP_TAC (← REWRITE_RULE [IMP_CONJ_ALT] REAL_LET_TRANS) THEN
-    MATCH_MP_TAC REAL_CONVEX_BOUND_LT THEN ASM_REWRITE_TAC [])
+   (SMT_TAC [REAL_CONVEX_BOUND_LT, REAL_LET_TRANS, convex, convex_on])
 
   let CONVEX_ON_SUP ← prove
    r"!t:A->bool s:real^N->bool.
@@ -13411,7 +13294,7 @@ def setupCHB [HolBase] (D : ConvexDeps) (BCVX : CVX) (BCVF : CVF) (BCVH : CVH) (
      [MATCH_MP_TAC SUM_LE_NUMSEG THEN ASM_SIMP_TAC [REAL_LE_LMUL],
       ALL_TAC] THEN
     ONCE_REWRITE_TAC [REAL_MUL_SYM] THEN REWRITE_TAC [SUM_LMUL] THEN
-    ASM_MESON_TAC [REAL_LE_REFL, REAL_MUL_RID])
+    ASM_SMT_TAC [REAL_LE_REFL, REAL_MUL_RID])
 
   let CONVEX_ON_CONVEX_HULL_BOUND_EQ ← prove
    r"!f s:real^N->bool b.
@@ -13525,7 +13408,7 @@ def setupCHB [HolBase] (D : ConvexDeps) (BCVX : CVX) (BCVF : CVF) (BCVH : CVH) (
         SUBST1_TAC THENL
          [UNDISCH_TAC (← q r"x:real^N IN interval [vec 0,vec 1]") THEN
           ASM_SIMP_TAC [CART_EQ, IN_INTERVAL, VEC_COMPONENT, LAMBDA_BETA] THEN
-          ASM_MESON_TAC [REAL_LE_ANTISYM],
+          ASM_SMT_TAC [REAL_LE_ANTISYM],
           ALL_TAC] THEN
         MATCH_MP_TAC (← REWRITE_RULE [SUBSET] HULL_SUBSET) THEN
         SIMP_TAC [IN_ELIM_THM, LAMBDA_BETA] THEN MESON_TAC [],
@@ -14025,7 +13908,7 @@ def setupSTL [HolBase] (D : ConvexDeps) (BCVX : CVX) (BCON : CON) (BCVB : CVB) (
     REWRITE_TAC [FORALL_IN_PCROSS, IMP_CONJ, RIGHT_FORALL_IMP_THM] THEN
     REWRITE_TAC [FORALL_UNWIND_THM2, IMP_IMP] THEN
     REWRITE_TAC [← GSYM PASTECART_CMUL, PASTECART_ADD] THEN
-    REWRITE_TAC [PASTECART_IN_PCROSS] THEN MESON_TAC [])
+    REWRITE_TAC [PASTECART_IN_PCROSS] THEN SMT_TAC [])
 
   let STARLIKE_PCROSS_EQ ← prove
    r"!s:real^M->bool t:real^N->bool.
@@ -14351,7 +14234,7 @@ def setupMPC [HolBase] (D : ConvexDeps) (BAFS : AFS) (BCVX : CVX) (BCOP : COP) (
       ONCE_REWRITE_TAC [segment] THEN
       REWRITE_TAC [IN_DIFF, IN_INSERT, NOT_IN_EMPTY] THEN
       REPEAT STRIP_TAC THEN ASM_REWRITE_TAC [] THEN
-      ASM_MESON_TAC [CLOSED_SEGMENT_DESCALE]])
+      ASM_SMT_TAC [CLOSED_SEGMENT_DESCALE]])
 
   return { MIDPOINT_CONVEX_SET, COLLINEAR_DESCALE, CLOSED_SEGMENT_DESCALE,
            OPEN_SEGMENT_DESCALE }
@@ -15047,7 +14930,7 @@ structure RIC where
 def setupRIC [HolBase] (D : ConvexDeps) (BAFF : AFF) (BCVX : CVX) (BCON : CON) (BCVH : CVH)
     (BCLH : CLH) (BRIA : RIA) (BRIB : RIB) : ExceptT String IO RIC := do
   -- @@SCOPE BEGIN
-  let { ASM_MESON_TAC, ASM_REAL_ARITH_TAC, MESON, MESON_TAC, REAL_ARITH, SET_RULE, SET_TAC,
+  let { ASM_MESON_TAC, ASM_REAL_ARITH_TAC, MESON, MESON_TAC, REAL_ARITH, SET_RULE,
         VECTOR_ARITH, VECTOR_ARITH_TAC, NORM_ARITH, NORM_ARITH_TAC, .. } := D
   let { EQ_IMP, FORALL_IN_GSPEC, .. } := D.core1
   let { HAS_SIZE, IMP_CONJ_ALT, IN_DIFF, .. } := D.core2
@@ -15109,9 +14992,7 @@ def setupRIC [HolBase] (D : ConvexDeps) (BAFF : AFF) (BCVX : CVX) (BCON : CON) (
 
   let RELATIVE_FRONTIER_SUBSET_FRONTIER ← prove
    r"!s:real^N->bool. relative_frontier s SUBSET frontier s"
-   (GEN_TAC THEN REWRITE_TAC [relative_frontier, frontier] THEN
-    MP_TAC (← ISPEC (← q r"s:real^N->bool") INTERIOR_SUBSET_RELATIVE_INTERIOR) THEN
-    SET_TAC [])
+   (SMT_TAC [INTERIOR_SUBSET_RELATIVE_INTERIOR, frontier, relative_frontier])
 
   let CONVEX_RELATIVE_INTERIOR ← prove
    r"!s:real^N->bool. convex s ==> convex(relative_interior s)"
@@ -15280,7 +15161,7 @@ def setupRIC [HolBase] (D : ConvexDeps) (BAFF : AFF) (BCVX : CVX) (BCON : CON) (
     MATCH_MP_TAC (← MESON []
      (← q r"P /\ (?u. &0 < u /\ u < &1 /\ ~Q(u % y))
       ==> ~(!x. P /\ (?u. &0 < u /\ u < &1 /\ x = u % y) ==> Q x)")) THEN
-    (CONJ_TAC THENL [ASM_MESON_TAC [relative_frontier, IN_DIFF, SUBSET], ALL_TAC])
+    (CONJ_TAC THENL [ASM_SMT_TAC [relative_frontier, IN_DIFF, SUBSET], ALL_TAC])
     THENL [EXISTS_TAC (← q r"c:real"), EXISTS_TAC (← q r"inv c:real")] THEN
     ASM_SIMP_TAC [REAL_LT_INV_EQ, REAL_INV_LT_1, VECTOR_MUL_ASSOC,
                   VECTOR_MUL_LID, REAL_MUL_LINV] THEN
@@ -15417,19 +15298,19 @@ def setupRID [HolBase] (D : ConvexDeps) (BCVX : CVX) (BCVB : CVB) (BCVH : CVH) (
     ASM_CASES_TAC (← q r"(a:real^N) IN relative_interior s") THENL
      [MP_TAC (← ISPECL [← q r"s:real^N->bool", ← q r"a:real^N", ← q r"b:real^N"]
           IN_RELATIVE_INTERIOR_CLOSURE_CONVEX_SEGMENT) THEN
-      ASM_REWRITE_TAC [] THEN ASM_MESON_TAC [relative_frontier, IN_DIFF, SUBSET],
+      ASM_REWRITE_TAC [] THEN ASM_SMT_TAC [relative_frontier, IN_DIFF, SUBSET],
       ALL_TAC] THEN
     ASM_CASES_TAC (← q r"(b:real^N) IN relative_interior s") THENL
      [MP_TAC (← ISPECL [← q r"s:real^N->bool", ← q r"b:real^N", ← q r"a:real^N"]
           IN_RELATIVE_INTERIOR_CLOSURE_CONVEX_SEGMENT) THEN
       ASM_REWRITE_TAC [] THEN
-      ASM_MESON_TAC [relative_frontier, IN_DIFF, SUBSET, SEGMENT_SYM],
+      ASM_SMT_TAC [relative_frontier, IN_DIFF, SUBSET, SEGMENT_SYM],
       ALL_TAC] THEN
     ASM_REWRITE_TAC [SEGMENT_CLOSED_OPEN, UNION_SUBSET, INSERT_SUBSET,
                      EMPTY_SUBSET] THEN
     MP_TAC (← ISPECL [← q r"s:real^N->bool", ← q r"a:real^N", ← q r"b:real^N"]
       CONVEX_OPEN_SEGMENT_CASES) THEN
-    ASM_SIMP_TAC [] THEN ASM_MESON_TAC [relative_frontier, IN_DIFF, SUBSET])
+    ASM_SIMP_TAC [] THEN ASM_SMT_TAC [relative_frontier, IN_DIFF, SUBSET])
 
   let SEGMENT_SUBSET_RELATIVE_FRONTIER_CONVEX ← prove
    r"!s a b c:real^N.
@@ -15449,27 +15330,23 @@ def setupRID [HolBase] (D : ConvexDeps) (BCVX : CVX) (BCVB : CVB) (BCVH : CVH) (
     ASM_CASES_TAC (← q r"(a:real^N) IN interior s") THENL
      [MP_TAC (← ISPECL [← q r"s:real^N->bool", ← q r"a:real^N", ← q r"b:real^N"]
           IN_INTERIOR_CLOSURE_CONVEX_SEGMENT) THEN
-      ASM_REWRITE_TAC [] THEN ASM_MESON_TAC [frontier, IN_DIFF, SUBSET],
+      ASM_REWRITE_TAC [] THEN ASM_SMT_TAC [frontier, IN_DIFF, SUBSET],
       ALL_TAC] THEN
     ASM_CASES_TAC (← q r"(b:real^N) IN interior s") THENL
      [MP_TAC (← ISPECL [← q r"s:real^N->bool", ← q r"b:real^N", ← q r"a:real^N"]
           IN_INTERIOR_CLOSURE_CONVEX_SEGMENT) THEN
       ASM_REWRITE_TAC [] THEN
-      ASM_MESON_TAC [frontier, IN_DIFF, SUBSET, SEGMENT_SYM],
+      ASM_SMT_TAC [frontier, IN_DIFF, SUBSET, SEGMENT_SYM],
       ALL_TAC] THEN
     ASM_REWRITE_TAC [SEGMENT_CLOSED_OPEN, UNION_SUBSET, INSERT_SUBSET,
                      EMPTY_SUBSET] THEN
     MP_TAC (← ISPECL [← q r"s:real^N->bool", ← q r"a:real^N", ← q r"b:real^N"]
       CONVEX_OPEN_SEGMENT_CASES_ALT) THEN
-    ASM_SIMP_TAC [] THEN ASM_MESON_TAC [frontier, IN_DIFF, SUBSET])
+    ASM_SIMP_TAC [] THEN ASM_SMT_TAC [frontier, IN_DIFF, SUBSET])
 
   let RELATIVE_INTERIOR_SING ← prove
    r"!a. relative_interior {a} = {a}"
-   (GEN_TAC THEN MATCH_MP_TAC (← SET_RULE
-     (← q r"s SUBSET {a} /\ ~(s = {}) ==> s = {a}")) THEN
-    SIMP_TAC [RELATIVE_INTERIOR_SUBSET, RELATIVE_INTERIOR_EQ_EMPTY,
-              CONVEX_SING] THEN
-    SET_TAC [])
+   (SMT_TAC [CONVEX_SING, RELATIVE_INTERIOR_EQ_EMPTY, RELATIVE_INTERIOR_SUBSET])
 
   let RELATIVE_FRONTIER_SING ← prove
    r"!a:real^N. relative_frontier {a} = {}"
@@ -16501,7 +16378,7 @@ def setupRIH [HolBase] (D : ConvexDeps) (BAFF : AFF) (BCVX : CVX) (BCVB : CVB) (
        [REWRITE_TAC [← GSYM BETWEEN_IN_SEGMENT] THEN
         MATCH_MP_TAC BETWEEN_TRANS_2 THEN EXISTS_TAC (← q r"b:real^N") THEN
         REWRITE_TAC [BETWEEN_MIDPOINT] THEN
-        ASM_MESON_TAC [BETWEEN_IN_SEGMENT, segment, IN_DIFF, SEGMENT_SYM],
+        ASM_SMT_TAC [BETWEEN_IN_SEGMENT, segment, IN_DIFF, SEGMENT_SYM],
         CONV_TAC (RAND_CONV SYM_CONV) THEN REWRITE_TAC [MIDPOINT_EQ_ENDPOINT] THEN
         ASM_MESON_TAC [ENDS_NOT_IN_SEGMENT]]])
 
@@ -16653,7 +16530,7 @@ structure SMI where
 def setupSMI [HolBase] (D : ConvexDeps) (BAFF : AFF) (BCVA : CVA) (BCLH : CLH) (BRIA : RIA)
     (BRIB : RIB) (BRIC : RIC) : ExceptT String IO SMI := do
   -- @@SCOPE BEGIN
-  let { ASM_METIS_TAC, ASM_REAL_ARITH_TAC, MESON, REAL_ARITH, REAL_FIELD, SET_RULE,
+  let { ASM_REAL_ARITH_TAC, MESON, REAL_ARITH, REAL_FIELD, SET_RULE,
         VECTOR_ARITH, NORM_ARITH, .. } := D
   let { AND_FORALL_THM, CARD_NUMSEG_1, CONJ_ASSOC, CONTRAPOS_THM, DIMINDEX_GE_1,
         FINITE_NUMSEG, .. } := D.core1
@@ -16787,7 +16664,7 @@ def setupSMI [HolBase] (D : ConvexDeps) (BAFF : AFF) (BCVA : CVA) (BCLH : CLH) (
     DISCH_THEN (CONJUNCTS_THEN2 (CONJUNCTS_THEN2 ASSUME_TAC
       (X_CHOOSE_THEN (← q r"e:real") STRIP_ASSUME_TAC)) ASSUME_TAC) THEN
     MATCH_MP_TAC (← TAUT (← q r"p /\ (p ==> q) ==> p /\ q")) THEN
-    CONJ_TAC THENL [ASM_METIS_TAC [], DISCH_TAC] THEN
+    CONJ_TAC THENL [ASM_SMT_TAC [], DISCH_TAC] THEN
     EXISTS_TAC (← q r"min d e:real") THEN ASM_REWRITE_TAC [REAL_LT_MIN] THEN
     REWRITE_TAC [SUBSET, IN_CBALL, IN_INTER] THEN
     X_GEN_TAC (← q r"y:real^N") THEN STRIP_TAC THEN
@@ -17664,12 +17541,12 @@ def setupIRA [HolBase] (D : ConvexDeps) (BCVX : CVX) (BCLH : CLH) (BADA : ADA) (
   let SETDIST_RELATIVE_INTERIOR ← prove
    r"(!s t. convex s ==> setdist(relative_interior s,t) = setdist(s,t)) /\
    (!s t. convex t ==> setdist(s,relative_interior t) = setdist(s,t))"
-   (MESON_TAC [CONVEX_CLOSURE_RELATIVE_INTERIOR, SETDIST_CLOSURE])
+   (SMT_TAC [CONVEX_CLOSURE_RELATIVE_INTERIOR, SETDIST_CLOSURE])
 
   let HAUSDIST_RELATIVE_INTERIOR ← prove
    r"(!s t. convex s ==> hausdist(relative_interior s,t) = hausdist(s,t)) /\
    (!s t. convex t ==> hausdist(s,relative_interior t) = hausdist(s,t))"
-   (MESON_TAC [CONVEX_CLOSURE_RELATIVE_INTERIOR, HAUSDIST_CLOSURE])
+   (SMT_TAC [CONVEX_CLOSURE_RELATIVE_INTERIOR, HAUSDIST_CLOSURE])
 
   let AFFINE_HULL_RELATIVE_INTERIOR ← prove
    r"!s. convex s
@@ -17882,7 +17759,7 @@ def setupIRB [HolBase] (D : ConvexDeps) (BAFF : AFF) (BCVX : CVX) (BCVA : CVA) (
    r"!s t. convex s /\ convex t
          ==> (relative_interior s = relative_interior t <=>
               relative_interior s SUBSET t /\ t SUBSET closure s)"
-   (MESON_TAC [CONVEX_CLOSURE_RELATIVE_INTERIOR,
+   (SMT_TAC [CONVEX_CLOSURE_RELATIVE_INTERIOR,
                CONVEX_RELATIVE_INTERIOR_CLOSURE, SUBSET_CLOSURE,
                SUBSET_ANTISYM, RELATIVE_INTERIOR_SUBSET,
                CLOSURE_SUBSET, CLOSURE_CLOSURE])
@@ -17921,7 +17798,7 @@ def setupIRB [HolBase] (D : ConvexDeps) (BAFF : AFF) (BCVX : CVX) (BCVA : CVA) (
       MATCH_MP_TAC MONO_EXISTS THEN X_GEN_TAC (← q r"t:real") THEN
       MATCH_MP_TAC MONO_AND THEN REWRITE_TAC [] THEN
       DISCH_THEN (MP_TAC o ISPEC (← q r"f:real^M->real^N") o MATCH_MP FUN_IN_IMAGE) THEN
-      ASM_MESON_TAC [LINEAR_ADD, LINEAR_SUB, LINEAR_CMUL]])
+      ASM_SMT_TAC [LINEAR_ADD, LINEAR_SUB, LINEAR_CMUL]])
 
   let RELATIVE_INTERIOR_LINEAR_PREIMAGE_CONVEX ← prove
    r"!f:real^M->real^N s.
@@ -18129,9 +18006,7 @@ def setupIRC [HolBase] (D : ConvexDeps) (BCVX : CVX) (BCVS : CVS) (BCOP : COP) (
    r"!s t. convex s /\ open s /\ convex t /\ open t
          ==> closure(s INTER t) =
                 if s INTER t = {} then {} else closure(s) INTER closure(t)"
-   (REPEAT STRIP_TAC THEN COND_CASES_TAC THEN ASM_REWRITE_TAC [CLOSURE_EMPTY] THEN
-    MATCH_MP_TAC CLOSURE_INTER_CONVEX THEN
-    ASM_SIMP_TAC [RELATIVE_INTERIOR_OPEN])
+   (SMT_TAC [CLOSURE_EMPTY, CLOSURE_INTER_CONVEX, RELATIVE_INTERIOR_OPEN])
 
   let CLOSURE_CONVEX_INTER_SUPERSET ← prove
    r"!s t:real^N->bool.
@@ -18494,7 +18369,7 @@ def setupSGA [HolBase] (D : ConvexDeps) (BAFF : AFF) (BAFS : AFS) (BCVX : CVX) (
     D.core1
   let { FUN_EQ_THM, IMAGE_o, INSERT_AC, INTER_EMPTY, IN_DELETE, .. } := D.core2
   let { IN_ELIM_THM, IN_IMAGE, IN_INTER, LEFT_AND_EXISTS_THM, NOT_INSERT_EMPTY,
-        NOT_IN_EMPTY, .. } := D.core3
+        .. } := D.core3
   let { REAL_ENTIRE, REAL_LE_MUL, REAL_LE_MUL_EQ, REAL_LT_MUL_EQ, .. } := D.core4
   let { REAL_SUB_0, REAL_SUB_LE, .. } := D.core5
   let { SWAP_EXISTS_THM, UNWIND_THM2, o_THM, .. } := D.core6
@@ -18519,7 +18394,7 @@ def setupSGA [HolBase] (D : ConvexDeps) (BAFF : AFF) (BAFS : AFS) (BCVX : CVX) (
   let { CONVEX_ALT, CONVEX_EMPTY, CONVEX_INTER, .. } := BCVX
   let { CONVEX_CONNECTED, .. } := BCOP
   let { CONVEX_BALL, CONVEX_CBALL, .. } := BCVB
-  let { CONVEX_HULL_EQ_EMPTY, CONVEX_HULL_EQ_SING, .. } := BCVH
+  let { CONVEX_HULL_EQ_SING, .. } := BCVH
   let { AFFINE_IMP_CONVEX, AFFINE_HULL_CLOSURE, .. } := BCLH
   let { AFF_DIM_EMPTY, .. } := BADA
   let { AFF_DIM_SING, .. } := BADB
@@ -18710,10 +18585,7 @@ def setupSGA [HolBase] (D : ConvexDeps) (BAFF : AFF) (BAFS : AFS) (BCVX : CVX) (
   let SEGMENT_EQ_EMPTY ← prove
    r"(!a b:real^N. ~(segment[a,b] = {})) /\
    (!a b:real^N. segment(a,b) = {} <=> a = b)"
-   (REWRITE_TAC [SEGMENT_CONVEX_HULL, CONVEX_HULL_EQ_EMPTY, NOT_INSERT_EMPTY] THEN
-    REPEAT GEN_TAC THEN ASM_CASES_TAC (← q r"a:real^N = b") THEN
-    ASM_REWRITE_TAC [SEGMENT_REFL] THEN
-    ASM_MESON_TAC [NOT_IN_EMPTY, MIDPOINT_IN_SEGMENT])
+   (SMT_TAC [MIDPOINT_IN_SEGMENT, SEGMENT_REFL])
 
   let FINITE_SEGMENT ← prove
    r"(!a b:real^N. FINITE(segment[a,b]) <=> a = b) /\
@@ -18969,7 +18841,7 @@ def setupSGB [HolBase] (D : ConvexDeps) (BAFD : AFD) (BCOP : COP) (BCVH : CVH) (
         REPEAT (COND_CASES_TAC THEN ASM_REWRITE_TAC [SEGMENT_REFL]) THEN
         SIMP_TAC [ENDS_IN_SEGMENT, open_segment, ← SET_RULE
           (← q r"a IN s /\ b IN s ==> s DIFF (s DIFF {a,b}) = {a,b}")] THEN
-        ASM SET_TAC [SEGMENT_EQ_SING],
+        ASM_SMT_TAC [SEGMENT_EQ_SING],
         SIMP_TAC [SEGMENT_CONVEX_HULL]],
       DISCH_TAC] THEN
     MATCH_MP_TAC (← TAUT (← q r"a /\ (a ==> b) ==> a /\ b")) THEN CONJ_TAC THENL
@@ -19168,10 +19040,7 @@ def setupSGC [HolBase] (D : ConvexDeps) (BCVX : CVX) (BCOP : COP) (BCLH : CLH) (
         a IN relative_frontier s /\ b IN relative_frontier s /\
         ~(segment(a,b) INTER s = {})
         ==> s INTER (affine hull {a,b}) = segment(a,b)"
-   (REPEAT STRIP_TAC THEN
-    MATCH_MP_TAC CONVEX_LINE_INTERSECTION_UNIQUE_OPEN_IN THEN
-    ASM_REWRITE_TAC [] THEN MATCH_MP_TAC OPEN_SUBSET THEN
-    ASM_REWRITE_TAC [HULL_SUBSET])
+   (SMT_TAC [CONVEX_LINE_INTERSECTION_UNIQUE_OPEN_IN, HULL_SUBSET, OPEN_SUBSET])
 
   let CONVEX_LINE_INTERSECTIONS ← prove
    r"!s a b:real^N.
@@ -19639,7 +19508,7 @@ def setupHMA [HolBase] (D : ConvexDeps) (BAFF : AFF) (BCLH : CLH) (BRIA : RIA) (
         MATCH_MP_TAC SUBSET_ANTISYM THEN CONJ_TAC THENL
          [REWRITE_TAC [SUBSET, FORALL_IN_IMAGE, IN_DIFF] THEN
           EXPAND_TAC "usph" THEN REWRITE_TAC [IN_ELIM_THM] THEN
-          ASM_MESON_TAC [HULL_INC],
+          ASM_SMT_TAC [HULL_INC],
           MAP_EVERY EXPAND_TAC ["proj", "usph"] THEN
           REWRITE_TAC [SUBSET, IN_ELIM_THM] THEN X_GEN_TAC (← q r"x:real^N") THEN
           ASM_CASES_TAC (← q r"x:real^N = vec 0") THEN
@@ -19698,7 +19567,7 @@ def setupHMA [HolBase] (D : ConvexDeps) (BAFF : AFF) (BCLH : CLH) (BRIA : RIA) (
         IMAGE f s DIFF IMAGE f u = v
         ==> IMAGE f (s DIFF u) = v")) THEN
       ASM_REWRITE_TAC [] THEN
-      CONJ_TAC THENL [ASM_MESON_TAC [], ALL_TAC] THEN CONJ_TAC THENL
+      CONJ_TAC THENL [ASM_SMT_TAC [], ALL_TAC] THEN CONJ_TAC THENL
        [EXPAND_TAC "usph" THEN
         SIMP_TAC [SUBSET, IN_ELIM_THM, IN_INTER, IN_CBALL_0, REAL_LE_REFL],
         MATCH_MP_TAC (← SET_RULE
@@ -19760,18 +19629,18 @@ def setupHMA [HolBase] (D : ConvexDeps) (BAFF : AFF) (BCLH : CLH) (BRIA : RIA) (
       MAP_EVERY X_GEN_TAC [← q r"x:real^N", ← q r"y:real^N"] THEN
       ASM_CASES_TAC (← q r"y:real^N = vec 0") THENL
        [ASM_SIMP_TAC [VECTOR_MUL_LZERO, VECTOR_MUL_EQ_0, NORM_0, NORM_EQ_0] THEN
-        ASM SET_TAC [],
+        ASM_SMT_TAC [],
         ALL_TAC] THEN
       ASM_CASES_TAC (← q r"x:real^N = vec 0") THENL
        [CONV_TAC (ONCE_DEPTH_CONV SYM_CONV) THEN
         ASM_SIMP_TAC [VECTOR_MUL_LZERO, VECTOR_MUL_EQ_0, NORM_0, NORM_EQ_0] THEN
-        ASM SET_TAC [],
+        ASM_SMT_TAC [],
         ALL_TAC] THEN
       REWRITE_TAC [IN_INTER, IN_CBALL_0] THEN
       REPEAT (DISCH_THEN (CONJUNCTS_THEN2 STRIP_ASSUME_TAC MP_TAC)) THEN
       DISCH_THEN (fun th => tactic_of do
         pure (MP_TAC th THEN MP_TAC (← AP_TERM (← q r"proj:real^N->real^N") th))) THEN
-      ASM_SIMP_TAC [NORM_POS_LT, VECTOR_MUL_RCANCEL] THEN ASM SET_TAC []] THEN
+      ASM_SIMP_TAC [NORM_POS_LT, VECTOR_MUL_RCANCEL] THEN ASM_SMT_TAC []] THEN
     MATCH_MP_TAC SUBSET_ANTISYM THEN CONJ_TAC THENL
      [REWRITE_TAC [SUBSET, FORALL_IN_IMAGE, IN_INTER, IN_CBALL_0] THEN
       X_GEN_TAC (← q r"x:real^N") THEN ASM_CASES_TAC (← q r"x:real^N = vec 0") THEN
@@ -20394,7 +20263,7 @@ def setupLPB [HolBase] (D : ConvexDeps) (BAFF : AFF) (BAFS : AFS) (BCOP : COP) (
       REWRITE_TAC [SPAN_INC] THEN REWRITE_TAC [INSERT_SUBSET, EMPTY_SUBSET] THEN
       REWRITE_TAC [IN_IMAGE, IN_UNIV] THEN STRIP_TAC THEN ASM_REWRITE_TAC [] THEN
       SUBGOAL_THEN (← q r"!x y. (f:real^2->real^N) x = f y ==> x = y")
-      ASSUME_TAC THENL [ASM_MESON_TAC [PRESERVES_NORM_INJECTIVE], ALL_TAC] THEN
+      ASSUME_TAC THENL [ASM_SMT_TAC [PRESERVES_NORM_INJECTIVE], ALL_TAC] THEN
       MP_TAC (← HolLight.end_itlist CONJ
        (← HolMath.IndTypes.mapfilterM (ISPEC (← q r"f:real^2->real^N"))
             (← invariant_under_linear.get))) THEN
@@ -20570,7 +20439,7 @@ def setupLPB [HolBase] (D : ConvexDeps) (BAFF : AFF) (BAFS : AFS) (BCOP : COP) (
             MP_TAC (← ISPECL [← q r"s:real^N->bool", ← q r"w:real^N", ← q r"y:real^N"]
                IN_RELATIVE_INTERIOR_CLOSURE_CONVEX_SEGMENT) THEN
             ANTS_TAC THENL
-             [ASM_MESON_TAC [relative_frontier, IN_DIFF], ALL_TAC] THEN
+             [ASM_SMT_TAC [relative_frontier, IN_DIFF], ALL_TAC] THEN
             REWRITE_TAC [SUBSET] THEN DISCH_THEN MATCH_MP_TAC THEN
             ASM_REWRITE_TAC [open_segment, IN_DIFF, IN_INSERT, NOT_IN_EMPTY] THEN
             ASM_REWRITE_TAC [← GSYM BETWEEN_IN_SEGMENT]],
@@ -20730,7 +20599,7 @@ def setupLPC [HolBase] (D : ConvexDeps) (BAFF : AFF) (BCLH : CLH) (BRIA : RIA) (
             GEN_REWRITE_TAC LAND_CONV [← GSYM VECTOR_ADD_LID] THEN
             MATCH_MP_TAC IN_AFFINE_ADD_MUL THEN
             REWRITE_TAC [AFFINE_AFFINE_HULL, VECTOR_ADD_LID] THEN
-            ASM_MESON_TAC [AFFINE_HULL_CLOSURE, relative_frontier, IN_DIFF,
+            ASM_SMT_TAC [AFFINE_HULL_CLOSURE, relative_frontier, IN_DIFF,
                            IN_RELATIVE_INTERIOR, HULL_INC]],
           REWRITE_TAC [IN_IMAGE] THEN
           MP_TAC (← ISPECL [← q r"s:real^N->bool", ← q r"vec 0:real^N", ← q r"x:real^N"]
@@ -20849,7 +20718,7 @@ def setupLPD [HolBase] (D : ConvexDeps) (BAFF : AFF) (BCVX : CVX) (BCLH : CLH) (
         REWRITE_TAC [o_DEF] THEN MATCH_MP_TAC LIPSCHITZ_ON_COMPOSE THEN
         EXISTS_TAC (← q r"sphere(vec 0:real^N,&1) INTER affine hull t") THEN
         RULE_ASSUM_TAC (REWRITE_RULE [homeomorphism]) THEN
-        ASM_REWRITE_TAC [SUBSET_REFL] THEN ASM_MESON_TAC []])
+        ASM_REWRITE_TAC [SUBSET_REFL] THEN ASM_SMT_TAC []])
     let lemma2 ← prove
      r"!s:real^M->bool t:real^N->bool.
             convex s /\ bounded s /\ convex t /\ bounded t /\
@@ -20875,7 +20744,7 @@ def setupLPD [HolBase] (D : ConvexDeps) (BAFF : AFF) (BCVX : CVX) (BCLH : CLH) (
                     RELATIVE_INTERIOR_LINEAR_IMAGE_CONVEX,
                     AFFINE_HULL_LINEAR_IMAGE] THEN
       ANTS_TAC THENL
-       [CONJ_TAC THENL [ASM_MESON_TAC [LINEAR_0, FUN_IN_IMAGE], ALL_TAC] THEN
+       [CONJ_TAC THENL [ASM_SMT_TAC [LINEAR_0, FUN_IN_IMAGE], ALL_TAC] THEN
         RULE_ASSUM_TAC (REWRITE_RULE [IN_RELATIVE_INTERIOR]) THEN
         ASM_SIMP_TAC [AFFINE_HULL_EQ_SPAN, HULL_INC],
         REWRITE_TAC [LEFT_IMP_EXISTS_THM]] THEN
@@ -20906,12 +20775,12 @@ def setupLPD [HolBase] (D : ConvexDeps) (BAFF : AFF) (BCVX : CVX) (BCLH : CLH) (
         SUBGOAL_THEN
          (← q r"!x y. x IN relative_frontier s /\ y IN relative_frontier s
                 ==> norm((h:real^M->real^N) x - h y) = norm(x - y)")
-         (fun th => ASM_MESON_TAC [LINEAR_SUB, th]) THEN
+         (fun th => ASM_SMT_TAC [LINEAR_SUB, th]) THEN
         ASM_SIMP_TAC [← GSYM LINEAR_SUB] THEN
         REPEAT STRIP_TAC THEN FIRST_X_ASSUM MATCH_MP_TAC THEN
         MATCH_MP_TAC SPAN_SUB THEN
         RULE_ASSUM_TAC (REWRITE_RULE [relative_frontier, IN_DIFF]) THEN
-        ASM_MESON_TAC [← REWRITE_RULE [SUBSET] CLOSURE_SUBSET_SPAN],
+        ASM_SMT_TAC [← REWRITE_RULE [SUBSET] CLOSURE_SUBSET_SPAN],
         SUBGOAL_THEN
          (← q r"!x y. x IN relative_frontier t /\ y IN relative_frontier t
                 ==> ((g:real^N->real^N) x - g y) IN span t")
@@ -20944,7 +20813,7 @@ def setupLPD [HolBase] (D : ConvexDeps) (BAFF : AFF) (BCVX : CVX) (BCLH : CLH) (
                       NOT_IN_EMPTY, HOMEOMORPHIC_EMPTY, ← GSYM homeomorphic],
         ALL_TAC] THEN
       ASM_CASES_TAC (← q r"s:real^M->bool = {}") THENL
-       [ASM_MESON_TAC [AFF_DIM_EMPTY, AFF_DIM_EQ_MINUS1], STRIP_TAC] THEN
+       [ASM_SMT_TAC [AFF_DIM_EMPTY, AFF_DIM_EQ_MINUS1], STRIP_TAC] THEN
       SUBGOAL_THEN
        (← q r"~(relative_interior(s:real^M->bool) = {}) /\
         ~(relative_interior(t:real^N->bool) = {})")
@@ -21022,7 +20891,7 @@ def setupADS [HolBase] (D : ConvexDeps) (BADA : ADA) (BADB : ADB) (BADD : ADD) (
   let { HAS_SIZE, HAS_SIZE_IMAGE_INJ, IMP_CONJ, .. } := D.core2
   let { IN_NUMSEG, .. } := D.core3
   let { REAL_LE_REFL, REAL_LT_IMP_NZ, REAL_LT_LADD, .. } := D.core4
-  let { REAL_MUL_LINV, REAL_MUL_RID, REAL_MUL_RZERO, REAL_NOT_LE, REAL_NOT_LT,
+  let { REAL_MUL_LINV, REAL_MUL_RID, REAL_MUL_RZERO,
         RIGHT_FORALL_IMP_THM, SIMPLE_IMAGE_GEN, SUBSET, .. } := D.core5
   let { pairwise, .. } := D.core6
   let { HULL_INC, .. } := D.misc
@@ -21057,11 +20926,7 @@ def setupADS [HolBase] (D : ConvexDeps) (BADA : ADA) (BADB : ADB) (BADD : ADD) (
   let AFF_DIM_BALL ← prove
    r"!a:real^N r.
           aff_dim(ball(a,r)) = if &0 < r then &(dimindex(:N)) else --(&1)"
-   (REPEAT GEN_TAC THEN COND_CASES_TAC THENL
-     [MATCH_MP_TAC AFF_DIM_OPEN THEN
-      ASM_REWRITE_TAC [OPEN_BALL, BALL_EQ_EMPTY, REAL_NOT_LE],
-      RULE_ASSUM_TAC (REWRITE_RULE [REAL_NOT_LT, ← GSYM BALL_EQ_EMPTY]) THEN
-      ASM_REWRITE_TAC [AFF_DIM_EMPTY]])
+   (SMT_TAC [AFF_DIM_EMPTY, AFF_DIM_OPEN, BALL_EQ_EMPTY, OPEN_BALL])
 
   let AFF_DIM_CBALL ← prove
    r"!a:real^N r.
@@ -21284,7 +21149,7 @@ def setupGRE [HolBase] (D : ConvexDeps) (BADB : ADB) (BADD : ADD) (BADE : ADE) (
       ASM_CASES_TAC (← q r"collinear {(v:real->real^3) a,v b,v c}") THENL
        [ALL_TAC, ASM_SIMP_TAC [INTER_SEGMENT] THEN SET_TAC []] THEN
       ASM_CASES_TAC (← q r"c:real = a") THENL
-       [ASM SET_TAC [], DISCH_THEN (K ALL_TAC : thm → tactic)] THEN
+       [ASM_SMT_TAC [], DISCH_THEN (K ALL_TAC : thm → tactic)] THEN
       REMOVE_THEN "COLLINEAR" (MP_TAC o SPECL
        [← q r"a:real", ← q r"b:real", ← q r"c:real"]) THEN
       ASM_REWRITE_TAC [IMAGE_CLAUSES, PAIRWISE, ALL] THEN
@@ -21928,7 +21793,7 @@ def setupCTR [HolBase] (D : ConvexDeps) (BAFF : AFF) (BCOP : COP) (BADB : ADB) (
        (← q r"{x | d dot x = e} = affine hull {x | d dot x = e}")] THEN
       MATCH_MP_TAC AFF_DIM_EQ_AFFINE_HULL THEN
       SIMP_TAC [AFFINE_HYPERPLANE, HULL_P] THEN
-      (CONJ_TAC THENL [ASM SET_TAC [], ALL_TAC]) THEN
+      (CONJ_TAC THENL [ASM_SMT_TAC [], ALL_TAC]) THEN
       ASM_SIMP_TAC [AFF_DIM_HYPERPLANE, DIMINDEX_2] THEN
       CONV_TAC INT_REDUCE_CONV THEN MATCH_MP_TAC (← INT_ARITH
        (← q r"--(&1):int <= d /\ ~(d = &0) /\ ~(d = --(&1)) ==> &1 <= d")) THEN
@@ -21971,7 +21836,7 @@ structure EXA where
 def setupEXA [HolBase] (D : ConvexDeps) (BAFX : AFX) (BCVH : CVH) (BCVE : CVE) (BCLH : CLH)
     (BRIA : RIA) (BRIB : RIB) (BRID : RID) : ExceptT String IO EXA := do
   -- @@SCOPE BEGIN
-  let { ASM_MESON_TAC, MESON_TAC, REAL_ARITH, REAL_ARITH_TAC, SET_TAC, VECTOR_ARITH,
+  let { MESON_TAC, REAL_ARITH, REAL_ARITH_TAC, SET_TAC, VECTOR_ARITH,
         NORM_ARITH, .. } := D
   let { ARITH_EQ, EMPTY_GSPEC, EMPTY_SUBSET, EQ_TRANS, ETA_AX, EXISTS_IN_IMAGE, FINITE_EMPTY,
         FINITE_IMAGE, FINITE_INSERT, FINITE_NUMSEG, FORALL_AND_THM, .. } := D.core1
@@ -22049,7 +21914,7 @@ def setupEXA [HolBase] (D : ConvexDeps) (BAFX : AFX) (BCVH : CVH) (BCVE : CVE) (
      [EXPAND_TAC "b" THEN REWRITE_TAC [FORALL_IN_IMAGE] THEN
       X_GEN_TAC (← q r"x:real^N") THEN DISCH_TAC THEN
       SUBGOAL_THEN (← q r"(x:real^N) IN affine hull s") MP_TAC THENL
-       [ASM SET_TAC [], REWRITE_TAC [AFFINE_HULL_FINITE, IN_ELIM_THM]] THEN
+       [ASM_SMT_TAC [], REWRITE_TAC [AFFINE_HULL_FINITE, IN_ELIM_THM]] THEN
       DISCH_THEN (X_CHOOSE_THEN (← q r"v:real^N->real") STRIP_ASSUME_TAC) THEN
       EXISTS_TAC (← q r"(\x. v x - u x):real^N->real") THEN
       ASM_SIMP_TAC [SUM_SUB, VSUM_SUB, VECTOR_SUB_RDISTRIB] THEN
@@ -22099,7 +21964,7 @@ def setupEXA [HolBase] (D : ConvexDeps) (BAFX : AFX) (BCVH : CVH) (BCVE : CVE) (
         ASM_SIMP_TAC [],
         MATCH_MP_TAC (← REAL_ARITH (← q r"x <= a ==> x <= abs a")) THEN
         ASM_SIMP_TAC [REAL_LE_SUP_FINITE, FINITE_IMAGE, IMAGE_EQ_EMPTY] THEN
-        REWRITE_TAC [EXISTS_IN_IMAGE, o_THM] THEN ASM_MESON_TAC [REAL_LE_REFL]],
+        REWRITE_TAC [EXISTS_IN_IMAGE, o_THM] THEN ASM_SMT_TAC [REAL_LE_REFL]],
       ALL_TAC] THEN
     GEN_REWRITE_TAC LAND_CONV [REAL_MUL_SYM] THEN
     ASM_SIMP_TAC [← GSYM REAL_LT_RDIV_EQ] THEN
@@ -22358,7 +22223,7 @@ def setupEXB [HolBase] (D : ConvexDeps) (BAFF : AFF) (BAFX : AFX) (BAFS : AFS) (
     DISCH_THEN (X_CHOOSE_THEN (← q r"a:real^N") (X_CHOOSE_THEN (← q r"b:real^N")
           STRIP_ASSUME_TAC)) THEN
     SUBGOAL_THEN (← q r"?y:real^N. y IN s /\ ~(y = x)") STRIP_ASSUME_TAC THENL
-     [ASM SET_TAC [], ALL_TAC] THEN
+     [ASM_SMT_TAC [], ALL_TAC] THEN
     SUBGOAL_THEN (← q r"sum {x,y} u <= sum s (u:real^N->real)") MP_TAC THENL
      [MATCH_MP_TAC SUM_SUBSET_SIMPLE THEN
       ASM_SIMP_TAC [AFFINE_INDEPENDENT_IMP_FINITE, REAL_LT_IMP_LE, IN_DIFF] THEN
@@ -22625,9 +22490,7 @@ def setupCFA [HolBase] (D : ConvexDeps) (BAFD : AFD) (BCVE : CVE) (BCLH : CLH) (
    r"!s x:real^N.
           FINITE s /\ CARD s <= dimindex(:N) + 1 /\ x IN s
           ==> ~(x IN interior(convex hull s))"
-   (REPEAT GEN_TAC THEN
-    DISCH_THEN (MP_TAC o MATCH_MP IN_FRONTIER_CONVEX_HULL) THEN
-    SIMP_TAC [frontier, IN_DIFF])
+   (SMT_TAC [IN_FRONTIER_CONVEX_HULL, frontier])
 
   let INTERIOR_CONVEX_HULL_EQ_EMPTY ← prove
    r"!s:real^N->bool.
@@ -23086,7 +22949,7 @@ def setupRPA [HolBase] (D : ConvexDeps) (BAFF : AFF) (BAFD : AFD) (BCLH : CLH) (
     ABBREV_TAC (← q r"z:real^N = barycentre k") THEN
     POP_ASSUM MP_TAC THEN GEOM_ORIGIN_TAC (← q r"z:real^N") THEN REPEAT GEN_TAC THEN
     ASM_CASES_TAC (← q r"FINITE(k:real^N->bool)") THENL
-     [ASM_REWRITE_TAC [], ASM_MESON_TAC [HAS_SIZE]] THEN
+     [ASM_REWRITE_TAC [], ASM_SMT_TAC [HAS_SIZE]] THEN
     ASM_CASES_TAC (← q r"k:real^N->bool = {}") THENL
      [ASM_REWRITE_TAC [HAS_SIZE, CARD_CLAUSES] THEN MESON_TAC [], ALL_TAC] THEN
     ASM_REWRITE_TAC [← VECTOR_ARITH (← q r"a + x:real^N = a + v <=> x = v")] THEN
@@ -23142,7 +23005,7 @@ def setupRPA [HolBase] (D : ConvexDeps) (BAFF : AFF) (BAFD : AFD) (BCLH : CLH) (
     REPEAT CONJ_TAC THENL
      [RULE_ASSUM_TAC (REWRITE_RULE [HAS_SIZE]) THEN
       ASM_SIMP_TAC [HAS_SIZE, FINITE_INSERT, CARD_CLAUSES] THEN
-      ASM_MESON_TAC [HULL_INC],
+      ASM_SMT_TAC [HULL_INC],
       MATCH_MP_TAC AFFINE_INDEPENDENT_INSERT THEN ASM_REWRITE_TAC [],
       ASM_REWRITE_TAC [INSERT_SUBSET],
       REWRITE_TAC [← GSYM pairwise, PAIRWISE_INSERT] THEN
@@ -23204,7 +23067,7 @@ def setupRPB [HolBase] (D : ConvexDeps) (BAFF : AFF) (BAFD : AFD) (BBAR : BAR) (
     EXISTS_TAC (← q r"IMAGE (\x:real^N. (a - barycentre k) + x) k") THEN
     REWRITE_TAC [CONJ_ASSOC] THEN
     MATCH_MP_TAC (← TAUT (← q r"p /\ (p ==> q) ==> p /\ q")) THEN CONJ_TAC THENL
-     [ALL_TAC, ASM_MESON_TAC [REGULAR_POLYTOPE_DIST_BARYCENTRE]] THEN
+     [ALL_TAC, ASM_SMT_TAC [REGULAR_POLYTOPE_DIST_BARYCENTRE]] THEN
     ASM_REWRITE_TAC [AFFINE_DEPENDENT_TRANSLATION_EQ] THEN
     ASM_SIMP_TAC [HAS_SIZE_IMAGE_INJ_EQ,
                   ← VECTOR_ARITH (← q r"a + x:real^N = a + y <=> x = y")] THEN
@@ -23446,7 +23309,7 @@ def setupCNA [HolBase] (D : ConvexDeps) (BAFF : AFF) (BAFS : AFS) (BCVF : CVF) (
         DISCH_THEN (X_CHOOSE_THEN (← q r"d:real") STRIP_ASSUME_TAC)] THEN
       EXISTS_TAC (← q r"x + d % (y - x):real^N") THEN
       ASM_REWRITE_TAC [← GSYM IN_SPHERE] THEN CONJ_TAC THENL
-       [ASM_MESON_TAC [IN_INTER, AFFINE_AFFINE_HULL, IN_AFFINE_ADD_MUL_DIFF],
+       [ASM_SMT_TAC [IN_INTER, AFFINE_AFFINE_HULL, IN_AFFINE_ADD_MUL_DIFF],
         REWRITE_TAC [IN_SEGMENT]] THEN
       ASM_REWRITE_TAC [VECTOR_MUL_EQ_0, VECTOR_SUB_EQ, ← VECTOR_ARITH
        (← q r"y:real^N = (&1 - u) % x + u % (x + d % (y - x)) <=>
@@ -23472,7 +23335,7 @@ def setupCNA [HolBase] (D : ConvexDeps) (BAFF : AFF) (BAFS : AFS) (BCVF : CVF) (
     DISCH_THEN (MP_TAC o SPECL [← q r"x:real^N", ← q r"z:real^N", ← q r"y:real^N"]) THEN
     ASM_REWRITE_TAC [] THEN ANTS_TAC THENL
      [CONJ_TAC THEN FIRST_X_ASSUM (MATCH_MP_TAC o REWRITE_RULE [SUBSET]) THEN
-      ASM_MESON_TAC [SUBSET, IN_CBALL, REAL_LE_REFL, IN_INTER],
+      ASM_SMT_TAC [SUBSET, IN_CBALL, REAL_LE_REFL, IN_INTER],
       ALL_TAC] THEN
     SUBGOAL_THEN (← q r"e / &2 <= norm(z - x:real^N)") MP_TAC THENL
      [FIRST_X_ASSUM (MATCH_MP_TAC o MATCH_MP (← NORM_ARITH
@@ -23494,7 +23357,7 @@ def setupCNA [HolBase] (D : ConvexDeps) (BAFF : AFF) (BAFS : AFS) (BCVF : CVF) (
       MATCH_MP_TAC (← REAL_ARITH
        (← q r"abs(x) <= B /\ abs(y) <= B ==> x - y <= &2 * B")) THEN
       CONJ_TAC THEN FIRST_X_ASSUM MATCH_MP_TAC THEN
-      ASM_MESON_TAC [SUBSET, IN_CBALL, REAL_LE_REFL, IN_INTER],
+      ASM_SMT_TAC [SUBSET, IN_CBALL, REAL_LE_REFL, IN_INTER],
       MATCH_MP_TAC REAL_LE_LMUL THEN ASM_REWRITE_TAC [] THEN
       ASM_SIMP_TAC [REAL_LE_DIV, REAL_LE_MUL, REAL_POS, REAL_LT_IMP_LE]])
 

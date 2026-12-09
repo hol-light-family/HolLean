@@ -94,6 +94,39 @@ def F_F {α β γ δ : Type} (f : α → ExceptT String IO γ) (g : β → Excep
 /-- OCaml's `rev` as proofs use it, on a theorem list (`... o rev`). -/
 def rev (l : List thm) : List thm := l.reverse
 
+/- -- The SMT rule (smt.ml) for proofs in pure modules ------------------------ -/
+/- smt.ml's SMT and GEN_SMT, installed by SessionCore.Smt when smt.ml loads
+   (the refs hold its rule, with its bundle of theorems); SMT_TAC and
+   ASM_SMT_TAC are defined on top as in smt.ml 1873-1875. -/
+
+/-- `GEN_SMT limit ths tm`, as installed by SessionCore.Smt. -/
+initialize genSmtRef : IO.Ref (Int → List thm → term → IO (Except String thm)) ←
+  IO.mkRef (fun _ _ _ => pure (.error "GEN_SMT: smt.ml not loaded"))
+/-- `SMT ths tm = GEN_SMT (!smt_max_instances) ths tm`, as installed. -/
+initialize smtRef : IO.Ref (List thm → term → IO (Except String thm)) ←
+  IO.mkRef (fun _ _ => pure (.error "SMT: smt.ml not loaded"))
+
+/-- `GEN_SMT limit ths tm` (smt.ml 1791). -/
+def GEN_SMT (limit : Int) (ths : List thm) (tm : term) : ExceptT String IO thm :=
+  ExceptT.mk do (← genSmtRef.get) limit ths tm
+
+/-- `SMT ths tm` (smt.ml 1836). -/
+def SMT (ths : List thm) (tm : term) : ExceptT String IO thm :=
+  ExceptT.mk do (← smtRef.get) ths tm
+
+/-- `SMT_TAC ths (asl,w) = ACCEPT_TAC (SMT ths w) (asl,w)` (smt.ml 1873). -/
+def SMT_TAC (ths : List thm) : tactic := fun (asl, w) => do
+  match ← (SMT ths w).run with
+  | .error e => return .error e
+  | .ok th => Tactics.ACCEPT_TAC B th (asl, w)
+
+/-- `ASM_SMT_TAC ths (asl,w) = ACCEPT_TAC (SMT (map snd asl @ ths) w) (asl,w)`
+    (smt.ml 1875). -/
+def ASM_SMT_TAC (ths : List thm) : tactic := fun (asl, w) => do
+  match ← (SMT (asl.map Prod.snd ++ ths) w).run with
+  | .error e => return .error e
+  | .ok th => Tactics.ACCEPT_TAC B th (asl, w)
+
 /-- `prove(`goal`, tac)`: the goal is parsed after the tactic is built. -/
 def prove (goal : String) (tac : tactic) : ExceptT String IO thm := do
   io (Tactics.prove B (← q goal) tac)

@@ -473,6 +473,19 @@ initialize unwindMatchLayer : Unit ← do
   | .ok _ => pure ()
   | .error e => throw (IO.userError s!"FORALL_UNWIND_CONV setup: {e}")
 
+/-- The SMT rule's solver for constructors (ind_types.ml a4e3638 2096-2142),
+    with its `known` cache. -/
+initialize theSmtConstructorsKnown : IO.Ref (Nat × List String) ← IO.mkRef (0, [])
+
+def SMT_CONSTRUCTORS : HolCore.Smt.SmtSolver :=
+  HolMath.IndTypes.SMT_CONSTRUCTORS Pr.PAIR_EQ theBasicRectypeNet.get
+    theInductiveTypeStore.get theSmtConstructorsKnown
+
+/-- `smt_theories := (!smt_theories) @ ["constructors",SMT_CONSTRUCTORS]`
+    (ind_types.ml a4e3638 2144), at the end of ind_types.ml. -/
+initialize smtConstructorsLayer : Unit ←
+  HolCore.Smt.smt_theories.modify (· ++ [("constructors", SMT_CONSTRUCTORS)])
+
 /- ---------------------------------------------------------------------- -/
 
 end Session

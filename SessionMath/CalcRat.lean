@@ -8,6 +8,7 @@ REAL_POLY_CONV at 443, REAL_FIELD at 581).
 -/
 import SessionMath.Real
 import HolMath.CalcRat
+import HolMath.CalcRatSmt
 
 open HolCore HolCore.Parser HolCore.Bool HolCore.Kernel HolCore.Equal HolCore.Drule
 open HolCore.Tactics HolCore.Simp HolCore.Theorems HolCore.Classic
@@ -118,6 +119,9 @@ def REAL_RAT_NEG_CONV : ioconv := RUn.REAL_RAT_NEG_CONV
 def REAL_RAT_ABS_CONV : ioconv := RUn.REAL_RAT_ABS_CONV
 /-- `REAL_RAT_INV_CONV` (calc_rat.ml 205). -/
 def REAL_RAT_INV_CONV : ioconv := RUn.REAL_RAT_INV_CONV
+/-- `REAL_INT_ELSE_RAT_CONV iconv rconv` (calc_rat.ml a4e3638 96). -/
+def REAL_INT_ELSE_RAT_CONV (iconv rconv : ioconv) : ioconv :=
+  HolMath.CalcRat.REAL_INT_ELSE_RAT_CONV iconv rconv
 /-- `REAL_RAT_ADD_CONV` (calc_rat.ml 233). -/
 def REAL_RAT_ADD_CONV : ioconv := RAr.REAL_RAT_ADD_CONV
 /-- `REAL_RAT_SUB_CONV` (calc_rat.ml 279). -/
@@ -447,6 +451,79 @@ initialize ensureRealProcs : Unit ← do
   match ← realRatComputeIO with
   | .ok _ => pure ()
   | .error e => throw (IO.userError s!"REAL_RAT_COMPUTE_CONV setup: {e}")
+
+
+/- ---------------------------------------------------------------------- -/
+/- calc_rat.ml 754-1453: the SMT rule's arithmetic (HolMath/CalcRatSmt.lean),
+   in calc_rat.ml's order after REAL_SHRINK_GROW. -/
+/- ---------------------------------------------------------------------- -/
+
+/-- calc_rat.ml 759-764: rational constants and decimals are SMT values. -/
+initialize smtRatValuesLayer : Unit ←
+  ioOk' "extend_smt_values (calc_rat.ml)" (do
+    HolMath.CalcRatSmt.setupSmtRatValues (← ExceptT.mk real_rat_red_conv_list)).run
+
+/-- `SMT_POLY_CONV` (calc_rat.ml 791-796). -/
+initialize theSmtPolyConv : IO.Ref (Option ioconv) ← IO.mkRef none
+
+/-- calc_rat.ml 791-1021: SMT_POLY_CONV, then smt_linear's terms and
+    theorems; puts the values SMT_ARITH needs in `smtArithEnv`. -/
+initialize smtLinearLayer : Unit ←
+  ioOk' "SMT_POLY_CONV / smt_linear (calc_rat.ml)" (do
+    let pc ← HolMath.CalcRatSmt.setupSmtPolyConv TRUTH NmzP.2
+      RaL.REAL_POLY_CLAUSES RaL.REAL_POLY_NEG_CLAUSES
+      REAL_INT_ADD_CONV REAL_INT_MUL_CONV REAL_INT_POW_CONV
+      num_CONV NUM_ADD_CONV NUM_SUC_CONV NUM_MULT_CONV REAL_POLY_CONV
+    theSmtPolyConv.set (some pc)
+    let lin ← HolMath.CalcRatSmt.setupSmtLinear pc REAL_RAT_REDUCE_CONV
+      (HolMath.CalcInt.term_of_rat RSyn) Session.mk_numeral
+      REAL_POS real_ge real_gt REAL_MUL_RZERO REAL_ADD_LID REAL_LE_ADD REAL_LE_MUL
+      REAL_LT_IMP_LE REAL_LTE_ADD REAL_LT_MUL REAL_ARITH3
+    HolMath.CalcRatSmt.smtArithEnv.set (some { lin, REAL_ARITH := REAL_ARITH3 })).run
+
+/-- calc_rat.ml 1379-1391: `extend_smt_arith "real" ...`. -/
+initialize smtArithRealLayer : Unit ←
+  ioOk' "extend_smt_arith real (calc_rat.ml)"
+    (HolMath.CalcRatSmt.setupSmtArithReal Dec REAL_ARITH3).run
+
+/-- calc_rat.ml 1401-1450: `extend_smt_arith "num" ...`, smt_commutative and
+    the final `extend_smt_lemmas`. -/
+initialize smtArithNumLayer : Unit ←
+  ioOk' "extend_smt_arith num (calc_rat.ml)"
+    (HolMath.CalcRatSmt.setupSmtArithNum
+      REAL_OF_NUM_ADD REAL_OF_NUM_LE REAL_OF_NUM_EQ REAL_OF_NUM_MUL REAL_OF_NUM_SUC
+      Session.ADD1 Session.LE_SUC_LT Session.GT Session.GE Session.NOT_LT Session.NOT_LE
+      Session.LT_CASES Session.LET_CASES Session.MAX Session.MIN Session.LE_CASES
+      Session.LE_REFL Session.SUB_ADD Session.SUB_EQ_0 Session.PRE Session.NOT_SUC
+      Session.DIVISION Session.DIV_ZERO Session.MOD_ZERO Session.EVEN_MOD Session.ODD_MOD
+      NUM_NORMALIZE_CONV Session.mk_numeral MESON_TAC INDUCT_TAC).run
+
+/-- `SMT_POLY_CONV` (calc_rat.ml 791). -/
+def SMT_POLY_CONV : ioconv := fun tm => do
+  match ← theSmtPolyConv.get with
+  | some c => c tm
+  | none => return .error "SMT_POLY_CONV: not initialized"
+
+/-- `smt_linear kind ths` (calc_rat.ml 801): `(Some th, _)` refutes the
+    constraints; `(None, value)` gives the value of a polynomial in the
+    model found. -/
+def smt_linear (kind : term → Int) (ths : List thm) :
+    IO (Except String (Option thm × (term → IO (Except String Rat)))) := do
+  match ← (do HolMath.CalcRatSmt.smt_linear (← HolMath.CalcRatSmt.getSmtArithEnv).lin kind ths).run with
+  | .ok (r, v) => return .ok (r, fun p => (v p).run)
+  | .error e => return .error e
+
+/-- `SMT_ARITH syntax types pushes special` (calc_rat.ml 1054). -/
+def SMT_ARITH (syn : HolMath.CalcRatSmt.ArithSyntax) (types : List HolMath.CalcRatSmt.ArithType)
+    (pushes : List thm) (special : List HolMath.CalcRatSmt.ArithSpecial) :
+    IO (Except String HolCore.Smt.SmtSolver) :=
+  (do HolMath.CalcRatSmt.SMT_ARITH (← HolMath.CalcRatSmt.getSmtArithEnv) syn types pushes special).run
+
+/-- `extend_smt_arith name syntax (conv,push) cases special` (calc_rat.ml 1355). -/
+def extend_smt_arith (name : String) (syn : HolMath.CalcRatSmt.ArithSyntax)
+    (convPush : ioconv × List thm) (cases : HolMath.CalcRatSmt.ArithCases)
+    (special : List HolMath.CalcRatSmt.ArithSpecial) : IO (Except String Unit) :=
+  (HolMath.CalcRatSmt.extend_smt_arith name syn convPush cases special).run
 
 
 end Session

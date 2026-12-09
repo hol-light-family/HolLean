@@ -86,7 +86,6 @@ def setupRatLemmas [HolBase]
   let { REAL_MUL_AC, REAL_ADD_RDISTRIB, .. } := T1
   let { REAL_EQ_MUL_LCANCEL, REAL_LT_INV, REAL_LE_INV, REAL_MUL_RINV, .. } := T6
   let { EQ_TRANS, CONJ_SYM, .. } := HolBase.T
-  let { DE_MORGAN_THM, CONTRAPOS_THM, .. } := HolBase.C
 
   /- Various handy lemmas. -/
 
@@ -105,10 +104,7 @@ def setupRatLemmas [HolBase]
   let RAT_LEMMA2 ← prove
    r"&0 < y1 /\ &0 < y2 ==>
       ((x1 / y1) + (x2 / y2) = (x1 * y2 + x2 * y1) * inv(y1) * inv(y2))"
-   (DISCH_TAC THEN MATCH_MP_TAC RAT_LEMMA1 THEN POP_ASSUM MP_TAC THEN
-    ONCE_REWRITE_TAC [← GSYM CONTRAPOS_THM] THEN
-    REWRITE_TAC [DE_MORGAN_THM] THEN STRIP_TAC THEN
-    ASM_REWRITE_TAC [REAL_LT_REFL])
+   (SMT_TAC [RAT_LEMMA1, REAL_LT_REFL])
 
   let RAT_LEMMA3 ← prove
    r"&0 < y1 /\ &0 < y2 ==>
@@ -193,6 +189,20 @@ structure RealRatRelConvs where
   deriving Inhabited
 
 /- ---------------------------------------------------------------------- -/
+/- Use the conversion for integer constants if both arguments are integer -/
+/- constants, as they mostly are in practice, and otherwise the general   -/
+/- one (calc_rat.ml a4e3638 91-99).                                        -/
+/- ---------------------------------------------------------------------- -/
+
+/-- `REAL_INT_ELSE_RAT_CONV iconv rconv tm`. -/
+def REAL_INT_ELSE_RAT_CONV (iconv rconv : ioconv) : ioconv := fun tm =>
+  match tm with
+  | .Comb (.Comb _ l) r =>
+    if HolMath.CalcInt.is_realintconst l && HolMath.CalcInt.is_realintconst r then iconv tm
+    else rconv tm
+  | _ => rconv tm
+
+/- ---------------------------------------------------------------------- -/
 /- Relational operations.                                                 -/
 /- ---------------------------------------------------------------------- -/
 
@@ -234,22 +244,23 @@ def setupRealRatRelConvs [HolBase] (Lm : RatLemmas) (DECIMAL : thm)
   let le_pth ← prove
    r"&0 < y1 ==> &0 < y2 ==> (x1 / y1 <= x2 / y2 <=> x1 * y2 <= x2 * y1)"
    (REWRITE_TAC [IMP_IMP, Lm.RAT_LEMMA4])
-  let REAL_RAT_LE_CONV := BINOP_CONV REAL_INT_RAT_CONV THENC
-    raw (← vars r"(<=)") le_pth V.REAL_INT_LE_CONV
+  let REAL_RAT_LE_CONV := REAL_INT_ELSE_RAT_CONV V.REAL_INT_LE_CONV
+    (BINOP_CONV REAL_INT_RAT_CONV THENC raw (← vars r"(<=)") le_pth V.REAL_INT_LE_CONV)
   let lt_pth ← prove
    r"&0 < y1 ==> &0 < y2 ==> (x1 / y1 < x2 / y2 <=> x1 * y2 < x2 * y1)"
    (REWRITE_TAC [IMP_IMP] THEN
     GEN_REWRITE_TAC (fun c => RAND_CONV (ONCE_DEPTH_CONV c)) [← GSYM T2.REAL_NOT_LE] THEN
     SIMP_TAC [← TAUT (← q r"(~a <=> ~b) <=> (a <=> b)"), Lm.RAT_LEMMA4])
-  let REAL_RAT_LT_CONV := BINOP_CONV REAL_INT_RAT_CONV THENC
-    raw (← vars r"(<)") lt_pth V.REAL_INT_LT_CONV
+  let REAL_RAT_LT_CONV := REAL_INT_ELSE_RAT_CONV V.REAL_INT_LT_CONV
+    (BINOP_CONV REAL_INT_RAT_CONV THENC raw (← vars r"(<)") lt_pth V.REAL_INT_LT_CONV)
   let REAL_RAT_GE_CONV := (← GEN_REWRITE_CONV_NET id [R.real_ge]) THENC REAL_RAT_LE_CONV
   let REAL_RAT_GT_CONV := (← GEN_REWRITE_CONV_NET id [R.real_gt]) THENC REAL_RAT_LT_CONV
   let eq_pth ← prove
    r"&0 < y1 ==> &0 < y2 ==> ((x1 / y1 = x2 / y2) <=> (x1 * y2 = x2 * y1))"
    (REWRITE_TAC [IMP_IMP, Lm.RAT_LEMMA5])
-  let REAL_RAT_EQ_CONV := BINOP_CONV REAL_INT_RAT_CONV THENC
-    raw (← vars r"(=) :real->real->bool") eq_pth V.REAL_INT_EQ_CONV
+  let REAL_RAT_EQ_CONV := REAL_INT_ELSE_RAT_CONV V.REAL_INT_EQ_CONV
+    (BINOP_CONV REAL_INT_RAT_CONV THENC
+     raw (← vars r"(=) :real->real->bool") eq_pth V.REAL_INT_EQ_CONV)
   let condAll ← SPEC_ALL COND_CLAUSES
   let REAL_RAT_SGN_CONV :=
     (← GEN_REWRITE_CONV_NET id [T10.real_sgn]) THENC
@@ -397,12 +408,14 @@ def setupRealRatArithConvs [HolBase] (Lm : RatLemmas) (Rl : RealRatRelConvs)
       THENC W.REAL_INT_MUL_CONV) tm2)
     let th3 ← ExceptT.mk ((RAND_CONV W.REAL_INT_MUL_CONV THENC W.REAL_INT_MUL_CONV) tm3)
     MP th1 (← TRANS th2 (← SYM th3))
-  let REAL_RAT_ADD_CONV := BINOP_CONV Rl.REAL_INT_RAT_CONV THENC
-    RAW_REAL_RAT_ADD_CONV THENC TRY_CONV divOne
+  let REAL_RAT_ADD_CONV := REAL_INT_ELSE_RAT_CONV W.REAL_INT_ADD_CONV
+    (BINOP_CONV Rl.REAL_INT_RAT_CONV THENC
+     RAW_REAL_RAT_ADD_CONV THENC TRY_CONV divOne)
   -- Subtraction.
   let pth ← prove r"x - y = x + --y" (REWRITE_TAC [R.real_sub])
-  let REAL_RAT_SUB_CONV := (← GEN_REWRITE_CONV_NET id [pth]) THENC
-    RAND_CONV U.REAL_RAT_NEG_CONV THENC REAL_RAT_ADD_CONV
+  let REAL_RAT_SUB_CONV := REAL_INT_ELSE_RAT_CONV W.REAL_INT_SUB_CONV
+    ((← GEN_REWRITE_CONV_NET id [pth]) THENC
+     RAND_CONV U.REAL_RAT_NEG_CONV THENC REAL_RAT_ADD_CONV)
   -- REAL_RAT_MUL_CONV (calc_rat.ml 290-349).
   let pth_nocancel ← prove
    r"(x1 / y1) * (x2 / y2) = (x1 * x2) / (y1 * y2)"
@@ -462,8 +475,9 @@ def setupRealRatArithConvs [HolBase] (Lm : RatLemmas) (Rl : RealRatRelConvs)
       let th2 ← MP th0 th1
       let th3 ← ExceptT.mk (BINOP_CONV W.REAL_INT_MUL_CONV (← liftExcept (rand (concl th2))))
       TRANS th2 th3
-  let REAL_RAT_MUL_CONV := BINOP_CONV Rl.REAL_INT_RAT_CONV THENC
-    RAW_REAL_RAT_MUL_CONV THENC TRY_CONV divOne
+  let REAL_RAT_MUL_CONV := REAL_INT_ELSE_RAT_CONV W.REAL_INT_MUL_CONV
+    (BINOP_CONV Rl.REAL_INT_RAT_CONV THENC
+     RAW_REAL_RAT_MUL_CONV THENC TRY_CONV divOne)
   -- REAL_RAT_DIV_CONV (calc_rat.ml 351-356).
   let pth ← prove r"x / y = x * inv(y)" (REWRITE_TAC [R.real_div])
   let REAL_RAT_DIV_CONV := (← GEN_REWRITE_CONV_NET id [pth]) THENC
@@ -859,7 +873,7 @@ def setupFinalRealArith [HolBase] (P : HolCore.Canon.NNFPths)
         : ExceptT String IO thm).run with
     | .ok th => return .ok th
     | .error m =>
-      return .error ("REAL_ARITH `" ++ (← HolCore.Printer.string_of_term tm) ++ "`: " ++ m)
+      return .error ("REAL_ARITH " ++ (← HolCore.Printer.string_of_small_term tm) ++ ": " ++ m)
   let REAL_ARITH_TAC2 := CONV_TAC REAL_ARITH3
   let ASM_REAL_ARITH_TAC :=
     GEN_ASM_ARITH_TAC (← qty "real") ["=", "real_lt", "real_le", "real_gt", "real_ge"]

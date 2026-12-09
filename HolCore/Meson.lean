@@ -389,7 +389,6 @@ def separate_insts (offset : Int) (oldinsts newinsts : List (fol_term × Int)) :
     are bundled and owned by `Session`. -/
 structure FolStores where
   vstore   : IO.Ref (List (term × Int))   -- variable → code
-  gstore   : IO.Ref (List (term × Int))   -- genvar → bumped code
   vcounter : IO.Ref Int
   cstore   : IO.Ref (List (term × Int))   -- constant → code
   ccounter : IO.Ref Int
@@ -403,7 +402,7 @@ structure FolStores where
 
 /-- Reset the variable stores. -/
 def reset_vars (S : FolStores) : IO Unit := do
-  S.vstore.set []; S.gstore.set []; S.vcounter.set 0; S.vtable.set {}
+  S.vstore.set []; S.vcounter.set 0; S.vtable.set {}
 
 private def inc_vcounter (S : FolStores) : IO (Except String Int) := do
   let n ← S.vcounter.get
@@ -421,32 +420,12 @@ def fol_of_var (S : FolStores) (v : term) : IO (Except String Int) := do
     | .ok n => do
       S.vstore.modify ((v, n) :: ·); S.vtable.modify (·.insert v n); return .ok n
 
-/-- `hol_of_var v`: the HOL variable for code `v`, with variable-bumping:
-    a bumped code (≥ offinc) gets a fresh genvar of the right type. -/
+/-- `hol_of_var v = rev_assoc_int v (!vstore)` (meson.ml a4e3638: the
+    bumped variables are made by `meson_to_hol`'s map instead). -/
 def hol_of_var (S : FolStores) (v : Int) : IO (Except String term) := do
-  let vs ← S.vstore.get
-  match rev_assoc_int v vs with
+  match rev_assoc_int v (← S.vstore.get) with
   | some t => return .ok t
-  | none =>
-    let gs ← S.gstore.get
-    match rev_assoc_int v gs with
-    | some t => return .ok t
-    | none =>
-      -- bumped var: base var v mod offinc, looked up in vstore then gstore
-      -- (OCaml `hol_of_var v'` = try rev_assoc v' vstore with _ -> rev_assoc v' gstore)
-      let v' := v % offinc
-      match rev_assoc_int v' vs with
-      | some hv' => do
-          let gv ← genvar (type_of hv')
-          S.gstore.set ((gv, v) :: gs)
-          return .ok gv
-      | none =>
-        match rev_assoc_int v' gs with
-        | none => return .error "hol_of_var"
-        | some hv' => do
-            let gv ← genvar (type_of hv')
-            S.gstore.set ((gv, v) :: gs)
-            return .ok gv
+  | none => return .error "find"
 
 /-- Reset the constant store to `[(F, 1)]`, counter 2. -/
 def reset_consts (S : FolStores) : IO (Except String Unit) := do
@@ -567,44 +546,48 @@ partial def fol_of_form (S : FolStores) (env consts : List term) (tm : term) :
   | .error e => return .error e
 
 /- ---------------------------------------------------------------------- -/
-/- Further translation functions for HOL formulas.                        -/
+/- Further translation functions for HOL formulas, where the function hv  -/
+/- maps shadow variables to HOL variables.                                -/
 /- ---------------------------------------------------------------------- -/
 
 /-- Translate a shadow term back to HOL. -/
-partial def hol_of_term (S : FolStores) (tm : fol_term) : IO (Except String term) := do
+partial def hol_of_term (S : FolStores) (hv : Int → IO (Except String term)) (tm : fol_term) :
+    IO (Except String term) := do
   match tm with
-  | .Fvar v => hol_of_var S v
+  | .Fvar v => hv v
   | .Fnapp f args =>
       match ← hol_of_const S f with
       | .error e => return .error e
       | .ok hf => do
           let mut hargs : List term := []
           for a in args do
-            match ← hol_of_term S a with
+            match ← hol_of_term S hv a with
             | .error e => return .error e
             | .ok ha => hargs := hargs ++ [ha]
           return (list_mk_comb hf hargs)
 
 /-- Translate a shadow atom back to HOL. -/
-def hol_of_atom (S : FolStores) (p : Int) (args : List fol_term) : IO (Except String term) := do
+def hol_of_atom (S : FolStores) (hv : Int → IO (Except String term)) (p : Int)
+    (args : List fol_term) : IO (Except String term) := do
   match ← hol_of_const S p with
   | .error e => return .error e
   | .ok hp => do
       let mut hargs : List term := []
       for a in args do
-        match ← hol_of_term S a with
+        match ← hol_of_term S hv a with
         | .error e => return .error e
         | .ok ha => hargs := hargs ++ [ha]
       return (list_mk_comb hp hargs)
 
 /-- Translate a shadow literal back to HOL. -/
-def hol_of_literal (S : FolStores) (pa : fol_atom) : IO (Except String term) := do
+def hol_of_literal (S : FolStores) (hv : Int → IO (Except String term)) (pa : fol_atom) :
+    IO (Except String term) := do
   let (p, args) := pa
   if p < 0 then
-    match ← hol_of_atom S (-p) args with
+    match ← hol_of_atom S hv (-p) args with
     | .ok a => return (mk_neg a)
     | .error e => return .error e
-  else hol_of_atom S p args
+  else hol_of_atom S hv p args
 
 /- ---------------------------------------------------------------------- -/
 /- MESON search engine                                                    -/
@@ -1186,13 +1169,14 @@ private def merge_inst (tx : fol_term × Int) (current : List (fol_term × Int))
   (fol_subst current tx.1, tx.2) :: current
 
 /-- Reconstruct the HOL theorem from a MESON proof tree. -/
-partial def meson_to_hol (S : FolStores) (B : BoolThms) (P : MesonPths) (mem : ContraposCache)
+private partial def meson_to_hol_aux (S : FolStores) (B : BoolThms) (P : MesonPths)
+    (mem : ContraposCache) (hv : Int → IO (Except String term))
     (insts : List (fol_term × Int)) (goal : fol_goal) : IO (Except String thm) := do
   match goal with
   | .Subgoal g gs (n, th) _offset locin =>
     let newins := itlist merge_inst locin insts
     let g' := fol_inst newins g
-    match ← (hol_of_literal S g' : IO (Except String term)) with
+    match ← (hol_of_literal S hv g' : IO (Except String term)) with
     | .error e => return .error e
     | .ok hol_g =>
       -- ths = map (meson_to_hol newins) gs
@@ -1201,7 +1185,7 @@ partial def meson_to_hol (S : FolStores) (B : BoolThms) (P : MesonPths) (mem : C
       let mut errmsg := ""
       for sub in gs do
         if ok then
-          match ← meson_to_hol S B P mem newins sub with
+          match ← meson_to_hol_aux S B P mem hv newins sub with
           | .error e => ok := false; errmsg := e
           | .ok t => ths := ths ++ [t]
       if !ok then return .error errmsg
@@ -1231,6 +1215,32 @@ partial def meson_to_hol (S : FolStores) (B : BoolThms) (P : MesonPths) (mem : C
               match B.DISCH neg ith with
               | .error e => return .error e
               | .ok dth => finish_RULE B P dth
+
+/-- `meson_to_hol ths insts proof` (meson.ml a4e3638 667-688).  A variable
+    that the proof leaves uninstantiated becomes a new variable, the same
+    one at each occurrence, numbered upwards from the genvar_index of the
+    clauses ths (conclusions and hypotheses). -/
+def meson_to_hol (S : FolStores) (B : BoolThms) (P : MesonPths) (mem : ContraposCache)
+    (ths : List thm) (insts : List (fol_term × Int)) (proof : fol_goal) :
+    IO (Except String thm) := do
+  let next ← IO.mkRef (-1 : Int)
+  let newvars ← IO.mkRef ([] : List (term × Int))
+  let hv : Int → IO (Except String term) := fun v => do
+    match ← hol_of_var S v with
+    | .ok t => return .ok t
+    | .error _ =>
+      match rev_assoc_int v (← newvars.get) with
+      | some t => return .ok t
+      | none =>
+        let nx ← next.get
+        let n := if nx >= 0 then nx else
+          itlist (fun th n => max n (genvar_index (concl th :: hyp th))) ths 1
+        match ← hol_of_var S (v % offinc) with
+        | .error e => return .error e
+        | .ok hv' =>
+          let gv := mk_genvar n (type_of hv')
+          next.set (n + 1); newvars.modify ((gv, v) :: ·); return .ok gv
+  meson_to_hol_aux S B P mem hv insts proof
 
 /- ---------------------------------------------------------------------- -/
 /- Create equality axioms for all the function and predicate symbols in   -/
@@ -1338,9 +1348,10 @@ def create_congruence_axiom (B : BoolThms) (E : EqAxPths) (pflag : Bool) (tmlen 
   match chop_list len atys with
   | .error e => return .error e
   | .ok (ctys, _) => do
-    let largs ← ctys.mapM (fun ty => genvar ty)
-    let rargs ← ctys.mapM (fun ty => genvar ty)
     return (← (do
+      -- meson.ml a4e3638 743: `make_args "x" [tm] ctys`, `make_args "y" [tm] ctys`.
+      let largs ← liftExcept (make_args "x" [tm] ctys)
+      let rargs ← liftExcept (make_args "y" [tm] ctys)
       -- th1 = rev_itlist2 (C (curry MK_COMB)) (map (ASSUME o mk_eq)(zip largs rargs)) (REFL tm)
       --     = fold MK_COMB over the assumed equalities, starting from REFL tm.
       let pairs ← liftExcept (zip largs rargs)
@@ -1514,13 +1525,13 @@ end
 private def clausify (B : BoolThms) (P : BrandPths) (th : thm) : IO (Except String thm) :=
   Simp.convRuleIO (fun t => Simp.REWR_CONV B P.clausifyTaut t) th
 
-/-- `BRAND tms th`: introduce fresh names for the terms `tms`. -/
-private partial def brand (B : BoolThms) (P : BrandPths) (tms : List term) (th : thm) :
-    IO (Except String thm) := do
+/-- `BRAND gv tms th`: introduce new variables (from gv) for the terms `tms`. -/
+private partial def brand (B : BoolThms) (P : BrandPths) (gvf : hol_type → IO term)
+    (tms : List term) (th : thm) : IO (Except String thm) := do
   match tms with
   | [] => return .ok th
   | tm :: rest =>
-    let gv ← genvar (type_of tm)
+    let gv ← gvf (type_of tm)
     return (← (do
       let eq ← (Canon.mkEq2 gv tm : IO (Except String term))
       let symEq ← liftExcept (SYM (← ASSUME eq))
@@ -1533,16 +1544,17 @@ private partial def brand (B : BoolThms) (P : BrandPths) (tms : List term) (th :
       for t in rest do
         let t' ← (substFn t : IO (Except String term))
         tms' := tms' ++ [t']
-      (brand B P tms' th' : IO (Except String thm))
+      (brand B P gvf tms' th' : IO (Except String thm))
       : ExceptT String IO thm).run)
 
 /-- `BRANDE th`: Brand's equality-symmetry step. -/
-private def brande (B : BoolThms) (P : BrandPths) (th : thm) : IO (Except String thm) := do
+private def brande (B : BoolThms) (P : BrandPths) (gvf : hol_type → IO term) (th : thm) :
+    IO (Except String thm) := do
   let tm := concl th
   match dest_eq tm with
   | .error e => return .error e
   | .ok (l, _r) => do
-    let gv ← genvar (type_of l)
+    let gv ← gvf (type_of l)
     return (← (do
       let eq ← (Canon.mkEq2 (← liftExcept (rand tm)) gv : IO (Except String term))
       let rtor ← liftExcept (rator tm)
@@ -1561,7 +1573,8 @@ private def associate (B : BoolThms) (P : BrandPths) (th : thm) : IO (Except Str
   Simp.convRuleIO (fun t => Simp.REWR_CONV B P.gsymDisjAssoc t) th
 
 /-- `BRAND_CONGS th`: brand the congruence subterms of a clause. -/
-private def brand_congs (B : BoolThms) (P : BrandPths) (th : thm) : IO (Except String thm) := do
+private def brand_congs (B : BoolThms) (P : BrandPths) (gvf : hol_type → IO term) (th : thm) :
+    IO (Except String thm) := do
   let lconsts := freesl (hyp th)
   let lits := disjuncts (concl th)
   let atoms := lits.map (fun t => (Basics.dest_neg t).toOption.getD t)
@@ -1571,10 +1584,10 @@ private def brand_congs (B : BoolThms) (P : BrandPths) (th : thm) : IO (Except S
   let acc := itlist (subterms_irrefl lconsts) noneqs []
   let uts := itlist (fun t a => itlist (subterms_irrefl lconsts) (strip_comb t).2 a) eqs acc
   let sts := sort (fun s t => !(free_in s t)) uts
-  brand B P sts th
+  brand B P gvf sts th
 
 /-- `BRAND_TRANS th`: expand transitivity/symmetry of equalities in a clause. -/
-private partial def brand_trans (B : BoolThms) (P : BrandPths) (th : thm) :
+private partial def brand_trans (B : BoolThms) (P : BrandPths) (gvf : hol_type → IO term) (th : thm) :
     IO (Except String (List thm)) := do
   let tm := concl th
   match Basics.dest_disj tm with
@@ -1582,9 +1595,9 @@ private partial def brand_trans (B : BoolThms) (P : BrandPths) (th : thm) :
     if is_eq l then do
       match ← (do
         let lth ← liftExcept (ASSUME l)
-        let lth1 ← (brande B P lth : IO (Except String thm))
-        let lth2 ← (brande B P (← liftExcept (SYM lth)) : IO (Except String thm))
-        let rth ← (brand_trans B P (← liftExcept (ASSUME r)) : IO (Except String (List thm)))
+        let lth1 ← (brande B P gvf lth : IO (Except String thm))
+        let lth2 ← (brande B P gvf (← liftExcept (SYM lth)) : IO (Except String thm))
+        let rth ← (brand_trans B P gvf (← liftExcept (ASSUME r)) : IO (Except String (List thm)))
         -- map (ASSOCIATE o LDISJ_CASES th lth1) rth @ map (... lth2) rth
         let mut out : List thm := []
         for rt in rth do
@@ -1600,7 +1613,7 @@ private partial def brand_trans (B : BoolThms) (P : BrandPths) (th : thm) :
       | .ok res => return .ok res
     else do
       match ← (do
-        let rth ← (brand_trans B P (← liftExcept (ASSUME r)) : IO (Except String (List thm)))
+        let rth ← (brand_trans B P gvf (← liftExcept (ASSUME r)) : IO (Except String (List thm)))
         let mut out : List thm := []
         for rt in rth do
           out := out ++ [← liftExcept (ldisj_cases B th (← liftExcept (ASSUME l)) rt)]
@@ -1609,13 +1622,13 @@ private partial def brand_trans (B : BoolThms) (P : BrandPths) (th : thm) :
       | .ok res => return .ok res
   | .error _ =>
     if is_eq tm then do
-      match ← brande B P th with
+      match ← brande B P gvf th with
       | .error e => return .error e
       | .ok b1 =>
         match SYM th with
         | .error e => return .error e
         | .ok symth =>
-          match ← brande B P symth with
+          match ← brande B P gvf symth with
           | .error e => return .error e
           | .ok b2 => return .ok [b1, b2]
     else return .ok [th]
@@ -1625,7 +1638,8 @@ private def find_eqs (tm : term) : List term :=
   find_terms (fun t => match dest_const t with | .ok (nm, _) => nm == "=" | _ => false) tm
 
 /-- Add reflexivity facts for the element types of all equalities. -/
-private def reflexate (ths : List thm) : IO (Except String (List thm)) := do
+private def reflexate (gvf : hol_type → IO term) (ths : List thm) :
+    IO (Except String (List thm)) := do
   let eqs := itlist (fun th acc => union (find_eqs (concl th)) acc) ths []
   -- tys = map (hd o snd o dest_type o snd o dest_const) eqs  (meson.ml 711).
   -- Read RIGHT-TO-LEFT: dest_const runs FIRST, then snd, dest_type, snd, hd.
@@ -1643,12 +1657,12 @@ private def reflexate (ths : List thm) : IO (Except String (List thm)) := do
     -- `hd`), so the message must not be flattened to a single invented one.
     | .error e => return .error e
     | .ok a => tys := tys ++ [a]
-  -- gvs = map genvar tys: lib.ml's `map` is LEFT-TO-RIGHT (`let y = f x in`),
-  -- so genvars are drawn in `tys` order.  Then
+  -- gvs = map gv tys: lib.ml's `map` is LEFT-TO-RIGHT (`let y = f x in`),
+  -- so the variables are drawn in `tys` order.  Then
   -- itlist (fun v acc -> REFL v :: acc) gvs ths = [REFL gv1; ...; REFL gvn] @ ths,
   -- i.e. the REFLs keep `gvs` order in front of `ths`.  Prepending inside the
   -- genvar loop reversed them.
-  let gvs ← tys.mapM genvar
+  let gvs ← tys.mapM gvf
   return .ok (gvs.map REFL ++ ths)
 
 /-- Brand's transformation over a clause set (used when `meson_brand`). -/
@@ -1656,12 +1670,18 @@ def perform_brand_modification (B : BoolThms) (P : BrandPths) (ths : List thm) :
     IO (Except String (List thm)) := do
   let hasEq := ths.any (fun th => can (fun t => find_term is_eq t) (concl th))
   if hasEq then do
-    -- ths' = map BRAND_CONGS ths
+    -- meson.ml a4e3638 838-841: the new variables are numbered upwards from
+    -- the genvar_index of the input clauses (conclusions and hypotheses).
+    let n0 := itlist (fun th n => max n (genvar_index (concl th :: hyp th))) ths 1
+    let next ← IO.mkRef n0
+    let gvf : hol_type → IO term := fun ty => do
+      let n ← next.get; next.set (n + 1); return mk_genvar n ty
+    -- ths' = map (BRAND_CONGS gv) ths
     let mut ths' : List thm := []
     let mut ok := true; let mut errmsg := ""
     for th in ths do
       if ok then
-        match ← brand_congs B P th with
+        match ← brand_congs B P gvf th with
         | .error e => ok := false; errmsg := e
         | .ok t => ths' := ths' ++ [t]
     if !ok then return .error errmsg
@@ -1671,11 +1691,11 @@ def perform_brand_modification (B : BoolThms) (P : BrandPths) (ths : List thm) :
       let mut ths'' : List thm := []
       for th in ths'.reverse do
         if ok then
-          match ← brand_trans B P th with
+          match ← brand_trans B P gvf th with
           | .error e => ok := false; errmsg := e
           | .ok ts => ths'' := union' equals_thm ts ths''
       if !ok then return .error errmsg
-      else reflexate ths''
+      else reflexate gvf ths''
   else return .ok ths
 
 /- ---------------------------------------------------------------------- -/
@@ -1706,7 +1726,7 @@ def SIMPLE_MESON_REFUTE (B : BoolThms) (cfg : MesonConfig) (S : FolStores)
       let rules := make_rule_table (optimize_rules raw)
       match ← solve_goal B cfg' inferences rules cfg.depth min max inc (1, []) with
       | .error e => return .error e
-      | .ok (proof, (insts, _, _)) => meson_to_hol S B P mem insts proof
+      | .ok (proof, (insts, _, _)) => meson_to_hol S B P mem ths' insts proof
 
 /-- `CONJUNCTS_THEN' ttac cth = ttac (CONJUNCT1 cth) THEN ttac (CONJUNCT2 cth)`. -/
 def CONJUNCTS_THEN' (B : BoolThms) (ttac : thm_tactic) (cth : thm) : tactic := fun g => do
@@ -1768,15 +1788,33 @@ structure MesonTacDeps where
   asmFol      : tactic
   refuteThen  : thm_tactic → tactic
 
-/-- Repeatedly `SPEC` a genvar under leading universals (for `GEN_MESON_TAC`). -/
-private partial def specGenvarLoop (B : BoolThms) (th : thm) : IO thm := do
-  match Basics.dest_forall (concl th) with
+/- ---------------------------------------------------------------------- -/
+/- Strip the outer universal quantifiers of all the assumptions, using new -/
+/- variables numbered upwards from the genvar_index_goal of the goal, so   -/
+/- they are distinct from each other and from all the variables of the     -/
+/- goal, free or bound, hypotheses of the assumptions included.            -/
+/- ---------------------------------------------------------------------- -/
+
+/-- `repeat f x = try repeat f (f x) with Failure _ -> x` for an IO step. -/
+private partial def repeatIO (f : thm → IO (Except String thm)) (th : thm) : IO thm := do
+  match ← f th with
   | .error _ => return th
-  | .ok (v, _) =>
-    let gv ← genvar (type_of v)
-    match B.SPEC gv th with
-    | .error _ => return th
-    | .ok th' => specGenvarLoop B th'
+  | .ok th' => repeatIO f th'
+
+/-- `SPEC_ASSUMS_TAC` (meson.ml a4e3638 937). -/
+def SPEC_ASSUMS_TAC (B : BoolThms) : tactic := fun gl => do
+  let next ← IO.mkRef (-1 : Int)
+  -- SPEC_NEW th: fails (ending `repeat`) when th is not universal.
+  let specNew : thm → IO (Except String thm) := fun th => do
+    match Basics.dest_forall (concl th) with
+    | .error e => return .error e
+    | .ok (v, _) =>
+      let ty := type_of v
+      let nx ← next.get
+      let n := if nx >= 0 then nx else genvar_index_goal gl.1 gl.2
+      next.set (n + 1)
+      return B.SPEC (mk_genvar n ty) th
+  Tactics.RULE_ASSUM_TAC B (fun th => do return .ok (← repeatIO specNew th)) gl
 
 /- ---------------------------------------------------------------------- -/
 /- Basic MESON tactic with settable parameters.                           -/
@@ -1802,10 +1840,6 @@ def GEN_MESON_TAC (B : BoolThms) (D : MesonTacDeps) (cfg : MesonConfig) (S : Fol
   -- RULE_ASSUM_TAC(CONV_RULE(ASSOC_CONV DISJ_ASSOC))
   let assocRule : thm → IO (Except String thm) :=
     fun th => Simp.convRuleIO D.assocDisj th
-  -- RULE_ASSUM_TAC(repeat (fun th -> SPEC(genvar(type_of(fst(dest_forall(concl th))))) th))
-  let specGenvarRule : thm → IO (Except String thm) := fun th0 => do
-    let r ← specGenvarLoop B th0
-    return .ok r
   -- ths' for POLY_ASSUME_TAC = map GEN_ALL ths
   let genAllThs ← (do
     let mut acc : List thm := []
@@ -1842,7 +1876,7 @@ def GEN_MESON_TAC (B : BoolThms) (D : MesonTacDeps) (cfg : MesonConfig) (S : Fol
       D.asmFol,
       SPLIT_TAC B cfg.splitLimit,
       Tactics.RULE_ASSUM_TAC B prenexCnf,
-      Tactics.RULE_ASSUM_TAC B specGenvarRule,
+      SPEC_ASSUMS_TAC B,
       Tactics.REPEAT B (Tactics.FIRST_X_ASSUM B (fun th => CONJUNCTS_THEN' B assumeTac th)),
       Tactics.RULE_ASSUM_TAC B assocRule,
       Tactics.REPEAT B (Tactics.FIRST_X_ASSUM B (fun th => Tactics.SUBST_VAR_TAC B th)),

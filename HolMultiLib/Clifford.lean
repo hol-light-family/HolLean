@@ -665,7 +665,7 @@ structure Geom where
 def setupGeom [HolBase] (D : CliffordDeps) (BBasics : Basics) (BProduct : Product) :
     ExceptT String IO Geom := do
   -- @@SCOPE BEGIN
-  let { SET_TAC, new_definition, overload_interface, .. } := D
+  let { new_definition, overload_interface, .. } := D
   let { EQ_TRANS, ETA_AX, EVEN_ADD, EXTENSION, FORALL_PAIR_THM, FUN_EQ_THM, IN_DIFF,
         IN_ELIM_PAIR_THM, IN_UNION, REAL_POW_ADD, REAL_POW_NEG, REAL_POW_ONE, .. } := D.core
   let { BILINEAR_LADD, BILINEAR_LMUL, BILINEAR_LNEG, BILINEAR_LZERO, BILINEAR_RADD,
@@ -702,7 +702,7 @@ def setupGeom [HolBase] (D : CliffordDeps) (BBasics : Basics) (BProduct : Produc
   let GEOM_ASSOC ← prove
    r"!x y z:real^(N)multivector. x * (y * z) = (x * y) * z"
    (REWRITE_TAC [geom_mul] THEN MATCH_MP_TAC PRODUCT_ASSOCIATIVE THEN
-    REPEAT (CONJ_TAC THENL [SET_TAC [], ALL_TAC]) THEN
+    REPEAT (CONJ_TAC THENL [SMT_TAC [], ALL_TAC]) THEN
     REPEAT GEN_TAC THEN REWRITE_TAC [← GSYM REAL_POW_ADD] THEN
     REWRITE_TAC [REAL_POW_NEG, REAL_POW_ONE] THEN
     AP_THM_TAC THEN AP_THM_TAC THEN AP_TERM_TAC THEN
@@ -760,7 +760,7 @@ structure OuterInner where
 def setupOuterInner [HolBase] (D : CliffordDeps) (BBasics : Basics) (BProduct : Product) :
     ExceptT String IO OuterInner := do
   -- @@SCOPE BEGIN
-  let { SET_RULE, SET_TAC, new_definition, parse_as_infix, .. } := D
+  let { SET_RULE, new_definition, parse_as_infix, .. } := D
   let { EMPTY_UNION, ETA_AX, EXTENSION, FORALL_PAIR_THM, FUN_EQ_THM, IN_ELIM_PAIR_THM,
         IN_INTER, IN_UNION, NOT_IN_EMPTY, REAL_MUL_LZERO, REAL_MUL_RZERO, REAL_POW_ADD,
         UNION_ASSOC, UNION_SUBSET, .. } := D.core
@@ -828,7 +828,7 @@ def setupOuterInner [HolBase] (D : CliffordDeps) (BBasics : Basics) (BProduct : 
     REWRITE_TAC [← GSYM REAL_POW_ADD] THEN AP_TERM_TAC THEN
     MATCH_MP_TAC CARD_UNION_LEMMA THEN REWRITE_TAC [FINITE_CART_SUBSET_LEMMA] THEN
     SIMP_TAC [EXTENSION, FORALL_PAIR_THM, NOT_IN_EMPTY, IN_UNION, IN_INTER] THEN
-    REWRITE_TAC [IN_ELIM_PAIR_THM] THEN ASM SET_TAC [])
+    REWRITE_TAC [IN_ELIM_PAIR_THM] THEN ASM_SMT_TAC [])
 
   parse_as_infix ("inner", (20, "right"))
 

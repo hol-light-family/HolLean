@@ -21,7 +21,7 @@ import HolTest.CommonTest
 
 open HolCore.Kernel Session HolTest.CommonTest
 
-/-- Renumber counter-made names (`?N`, `_N`, `__N`) by first appearance. -/
+/-- Renumber counter-made names (`?N`, `_N`, `__N`, `_vN`) by first appearance. -/
 private def renumber (s : String) : String := Id.run do
   let cs := s.toList.toArray
   let mut out := ""
@@ -33,11 +33,15 @@ private def renumber (s : String) : String := Id.run do
     if (c == '?' || (c == '_' && !prevAlnum)) then
       let mut j := i
       while j < cs.size && cs[j]! == c do j := j + 1
+      -- `mk_genvar`'s `_vN` (basics.ml a4e3638) counts as `_N`: HOL Light
+      -- now names the variables the provers make that way.
+      let isV := c == '_' && j == i + 1 && j + 1 < cs.size && cs[j]! == 'v' && cs[j+1]!.isDigit
+      if isV then j := j + 1
       let mut k := j
       while k < cs.size && cs[k]!.isDigit do k := k + 1
       if k > j then
         let tok := String.ofList (cs.extract i k).toList
-        let pre := String.ofList (cs.extract i j).toList
+        let pre := if isV then "_" else String.ofList (cs.extract i j).toList
         match seen.lookup tok with
         | some r => out := out ++ r
         | none =>

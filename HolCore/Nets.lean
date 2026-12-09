@@ -109,7 +109,8 @@ private def label_to_store (lconsts : List term) (tm : term) :
   | .Abs bv bod =>
     let bod' ←
       if mem bv lconsts then do
-        let g ← genvar (type_of bv)
+        -- nets.ml 78: `vsubst [variant lconsts bv,bv] bod`
+        let g ← liftExcept (variant lconsts bv)
         let sub ← liftExcept (vsubst [(g, bv)])
         pure (sub bod)
       else pure bod
@@ -173,29 +174,37 @@ def enter' (lconsts : List term) (tmelem : term × α) (nt : net α) :
 /- Look up a term in a net and return possible matches.                   -/
 /- ---------------------------------------------------------------------- -/
 
-private def label_for_lookup (tm : term) : term_label × List term :=
-  let (op, args) := strip_comb tm
-  let n : Int := length args
-  match op with
-  | .Const nm _ => (.Cnet (Sikey.mk' nm n), args)
-  | .Abs _ bod => (.Lnet n, bod :: args)
-  | .Var nm _ => (.Lcnet (Sikey.mk' nm n), args)
-  | .Comb _ _ => (.Lcnet (Sikey.mk' "" n), args)  -- unreachable: `op` heads a strip_comb
+/-- lookup's `head tm n`: the operator and the number of operands. -/
+private def lookupHead : term → Int → term × Int
+  | .Comb l _, n => lookupHead l (n + 1)
+  | tm, n => (tm, n)
 
+/-- lookup's `operands tm n acc`: the n operands of tm, before acc. -/
+private def lookupOperands : term → Int → List term → List term
+  | .Comb l r, n, acc => if n > 0 then lookupOperands l (n - 1) (r :: acc) else acc
+  | _, _, acc => acc
+
+/-- nets.ml a4e3638 125-155.  The operator and the number of operands give
+    the edge to follow, and the list of operands is made only if there is
+    such an edge. -/
 partial def lookup (tm : term) (nt : net α) : List α :=
   let rec follow (tms : List term) (nt : net α) : List α :=
     let (.Netnode r) := nt
     match tms with
     | [] => r.tips
     | tm :: rtms =>
-        let (label, ntms) := label_for_lookup tm
-        let rest := ntms ++ rtms
+        let (op, n) := lookupHead tm 0
+        let child : Option (net α) :=
+          match op with
+          | .Const s _ => amFind (Sikey.mk' s n) r.cnets
+          | .Var s _ => amFind (Sikey.mk' s n) r.lcnets
+          | _ => amFind n r.lnets
         let collection : List α :=
-          match label with
-          | .Cnet k  => (amFind k r.cnets).elim [] (follow rest)
-          | .Lcnet k => (amFind k r.lcnets).elim [] (follow rest)
-          | .Lnet k  => (amFind k r.lnets).elim [] (follow rest)
-          | .Vnet    => []
+          match child with
+          | none => []
+          | some c =>
+            let ntms := lookupOperands tm n rtms
+            follow (match op with | .Abs _ bod => bod :: ntms | _ => ntms) c
         match r.vnet with
         | none => collection
         | some vchild => collection ++ follow rtms vchild

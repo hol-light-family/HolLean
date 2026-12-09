@@ -90,20 +90,23 @@ def prove_canon_recursive_functions_exist [HolBase] (ax : thm) (tm : term) :
   let evs := (strip_exists (concl eth)).1
   PROVE_HYP eth (← evs.foldrM SIMPLE_CHOOSE (← evs.foldrM SIMPLE_EXISTS rth))
 
-/-- recursion.ml 63-72. -/
-def reshuffle (fn : term) (args : List term) (acc : List thm) :
+/-- recursion.ml a4e3638 64-78. -/
+def reshuffle (tm : term) (fn : term) (args : List term) (acc : List thm) :
     ExceptT String IO (List thm) := do
   let (vs, nonvs) := partition (fun t => is_var t) args
   let args' := nonvs ++ vs
   if args == args' then return acc
-  let gvs ← args.mapM (fun a => (genvar (type_of a) : IO term))
+  let base ← liftExcept (funpowM args.length
+    (fun ty => do hd (← tl (← dest_type ty).2)) (type_of fn))
+  let lty ← args'.foldrM (fun g ty => ExceptT.mk (mk_fun_ty (type_of g) ty)) base
+  -- The new function variable is fresh for the clauses and for those of
+  -- the earlier reshuffles, and the bound ones are distinct from it.
+  let (fn', gvs) ← match genvars (tm :: acc.map concl) (lty :: args.map type_of) with
+    | fn' :: gvs => pure (fn', gvs)
+    | [] => throw "reshuffle"
   let gvs' ← liftExcept (do
     let z ← zip args gvs
     args'.mapM (fun a => assoc a z))
-  let base ← liftExcept (funpowM gvs.length
-    (fun ty => do hd (← tl (← dest_type ty).2)) (type_of fn))
-  let lty ← gvs'.foldrM (fun g ty => ExceptT.mk (mk_fun_ty (type_of g) ty)) base
-  let fn' ← (genvar lty : IO term)
   let def_ := safe_mk_eq fn (← liftExcept (do list_mk_abs gvs (← list_mk_comb fn' gvs')))
   return (← liftExcept (HolCore.Kernel.ASSUME def_)) :: acc
 
@@ -120,7 +123,7 @@ def prove_recursive_functions_exist [HolBase] (BETA_THM : thm)
   let lpats ← liftExcept (spcls.mapM (strip_comb oEm lhand))
   let ufns := itlist (fun (p : term × List term) l => insert p.1 l) lpats []
   let uxargs ← liftExcept (ufns.mapM (fun f => assoc f lpats))
-  let trths ← (← liftExcept (zip ufns uxargs)).foldrM (fun (f, a) acc => reshuffle f a acc) []
+  let trths ← (← liftExcept (zip ufns uxargs)).foldrM (fun (f, a) acc => reshuffle tm f a acc) []
   let tth ← ExceptT.mk (GEN_REWRITE_CONV REDEPTH_CONV (BETA_THM :: trths) tm)
   let eth ← prove_canon_recursive_functions_exist ax (← liftExcept (rand (concl tth)))
   let (evs, ebod) := strip_exists (concl eth)

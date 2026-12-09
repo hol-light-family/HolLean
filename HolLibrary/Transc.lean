@@ -1463,9 +1463,7 @@ def setupDefs [HolBase] (D : TranscDeps) (BPowSer : PowSer) (BTermDiff : TermDif
   let SIN_NEGLEMMA ← prove
    r"!x. --(sin x) = suminf (\n. --(((\n. if EVEN n then &0 else ((--(&1))
         pow ((n - 1) DIV 2)) / &(FACT n))) n * (x pow n)))"
-   (GEN_TAC THEN MATCH_MP_TAC SUM_UNIQ THEN
-    MP_TAC (← MATCH_MP SER_NEG (← SPEC (← q "x:real") SIN_CONVERGES)) THEN
-    BETA_TAC THEN DISCH_THEN ACCEPT_TAC)
+   (SMT_TAC [SER_NEG, SIN_CONVERGES, SUM_UNIQ])
 
   let DIFF_EXP ← prove
    r"!x. (exp diffl exp(x))(x)"
@@ -1703,14 +1701,14 @@ def setupExp [HolBase] (D : TranscDeps) (BDefs : Defs) (BDiffConv : DiffConv) (A
   let { ADD1, ADD_CLAUSES, ADD_SYM, BETA_THM, EQ_IMP, FACT, FACT_LT, LE_SUC_LT,
         MULT_CLAUSES, REAL_ADD_LDISTRIB, REAL_ADD_LID, REAL_ADD_RID, real_abs, .. } := D.core1
   let { REAL_INV_LE_1, REAL_LET_TOTAL, REAL_LET_TRANS, REAL_LE_ANTISYM,
-        REAL_LE_LCANCEL_IMP, REAL_LT_ADDR, REAL_MUL_ASSOC, REAL_MUL_LID, REAL_MUL_SYM,
+        REAL_LE_LCANCEL_IMP, REAL_MUL_ASSOC, REAL_MUL_LID, REAL_MUL_SYM,
         REAL_OF_NUM_LE, REAL_POW_LE, real_div, real_sub, .. } := D.core2
   let { DIFF_EXP, REAL_EXP_CONVERGES, exp, .. } := BDefs
   let { DIFF_CONV, .. } := BDiffConv
   let { LESS_ADD_1, .. } := ANames
   let { X_BETA_CONV, .. } := ATactics
-  let { REAL_10, REAL_LE_LT, REAL_LE_MUL, REAL_LE_REFL, REAL_LE_SQUARE, REAL_LE_TRANS,
-        REAL_LTE_TRANS, REAL_LT_IMP_LE, REAL_LT_LE, REAL_MUL_LZERO, REAL_MUL_RID,
+  let { REAL_LE_LT, REAL_LE_MUL, REAL_LE_REFL, REAL_LE_SQUARE, REAL_LE_TRANS,
+        REAL_LT_IMP_LE, REAL_MUL_LZERO, REAL_MUL_RID,
         REAL_MUL_RINV, REAL_MUL_RZERO, REAL_NEG_LMUL, REAL_NEG_RMUL, REAL_NOT_LT,
         REAL_RDISTRIB, REAL_SUB_ADD2, .. } := AReals1
   let { REAL_ADD, REAL_INV1, REAL_INVINV, REAL_INV_POS, REAL_LT, REAL_LT_IMP_NE,
@@ -1772,10 +1770,7 @@ def setupExp [HolBase] (D : TranscDeps) (BDefs : Defs) (BDiffConv : DiffConv) (A
 
   let REAL_EXP_LT_1 ← prove
    r"!x. &0 < x ==> &1 < exp(x)"
-   (GEN_TAC THEN DISCH_TAC THEN MATCH_MP_TAC REAL_LTE_TRANS THEN
-    EXISTS_TAC (← q r"&1 + x") THEN ASM_REWRITE_TAC [REAL_LT_ADDR] THEN
-    MATCH_MP_TAC REAL_EXP_LE_X THEN MATCH_MP_TAC REAL_LT_IMP_LE THEN
-    POP_ASSUM ACCEPT_TAC)
+   (SMT_TAC [REAL_EXP_LE_X])
 
   let REAL_EXP_ADD_MUL ← prove
    r"!x y. exp(x + y) * exp(--x) = exp(y)"
@@ -1828,17 +1823,11 @@ def setupExp [HolBase] (D : TranscDeps) (BDefs : Defs) (BDiffConv : DiffConv) (A
 
   let REAL_EXP_NZ ← prove
    r"!x. ~(exp(x) = &0)"
-   (GEN_TAC THEN DISCH_TAC THEN
-    MP_TAC (← SPEC (← q "x:real") REAL_EXP_NEG_MUL) THEN
-    ASM_REWRITE_TAC [REAL_MUL_LZERO] THEN
-    CONV_TAC (RAND_CONV SYM_CONV) THEN
-    MATCH_ACCEPT_TAC REAL_10)
+   (SMT_TAC [REAL_EXP_NEG_MUL])
 
   let REAL_EXP_POS_LT ← prove
    r"!x. &0 < exp(x)"
-   (GEN_TAC THEN REWRITE_TAC [REAL_LT_LE] THEN
-    CONV_TAC (ONCE_DEPTH_CONV SYM_CONV) THEN
-    REWRITE_TAC [REAL_EXP_POS_LE, REAL_EXP_NZ])
+   (SMT_TAC [REAL_EXP_NZ, REAL_EXP_POS_LE])
 
   let REAL_EXP_N ← prove
    r"!n x. exp(&n * x) = exp(x) pow n"
@@ -2021,10 +2010,10 @@ def setupLnRoot [HolBase] (D : TranscDeps) (BDefs : Defs) (BDiffConv : DiffConv)
   let { ARITH_RULE, ASM_MESON_TAC, INDUCT_TAC, MESON_TAC, REAL_ARITH, new_definition, .. } := D
   let { ADD_CLAUSES, ARITH, ARITH_EQ, BETA_THM, DIVISION, EVEN_MOD, NOT_SUC,
         POW_2_SQRT, .. } := D.core1
-  let { REAL_ENTIRE, REAL_LET_TRANS, REAL_LE_ANTISYM, REAL_LE_DIV, REAL_LE_INV,
+  let { REAL_ENTIRE, REAL_LE_ANTISYM, REAL_LE_DIV, REAL_LE_INV,
         REAL_LT_ADDL, REAL_LT_MUL, REAL_LT_REFL, REAL_MUL_ASSOC, REAL_MUL_LINV,
         REAL_MUL_SYM, REAL_OF_NUM_EQ, REAL_POW_1, REAL_POW_2, REAL_POW_INV,
-        REAL_POW_LE, REAL_POW_LE2, REAL_POW_MUL, REAL_POW_POW, SELECT_AX,
+        REAL_POW_LE, REAL_POW_LE2, REAL_POW_MUL, REAL_POW_POW,
         SELECT_UNIQUE, SQRT_0, SQRT_POS_LE, SQRT_POS_LT, SQRT_POW_2, SQRT_UNIQUE,
         real_div, real_sub, .. } := D.core2
   let { DIFF_EXP, POW_EQ, POW_ZERO, add_to_diff_net, .. } := BDefs
@@ -2033,7 +2022,7 @@ def setupLnRoot [HolBase] (D : TranscDeps) (BDefs : Defs) (BDiffConv : DiffConv)
         REAL_EXP_MONO_LT, REAL_EXP_N, REAL_EXP_POS_LE, REAL_EXP_POS_LT, REAL_EXP_TOTAL, .. } := BExp
   let { IMP_SUBST_TAC, .. } := ATactics
   let { REAL_LE_LT, REAL_LE_MUL, REAL_LE_REFL, REAL_LE_TRANS, REAL_LTE_TRANS,
-        REAL_LT_01, REAL_LT_ADD, REAL_LT_IMP_LE, REAL_LT_LE, REAL_MUL_LZERO,
+        REAL_LT_01, REAL_LT_ADD, REAL_LT_IMP_LE, REAL_MUL_LZERO,
         REAL_MUL_RID, REAL_MUL_RINV, REAL_NOT_LT, REAL_RNEG_UNIQ, .. } := AReals1
   let { REAL_DIV_LZERO, REAL_EQ_RMUL, REAL_INJ, REAL_INV_POS, REAL_POS, .. } := AReals2
   let { REAL_LT_IMP_NZ, .. } := AReals3
@@ -2042,12 +2031,6 @@ def setupLnRoot [HolBase] (D : TranscDeps) (BDefs : Defs) (BDiffConv : DiffConv)
   let { DIFF_CHAIN, .. } := ADiffs
   let { DIFF_INVERSE_LT, .. } := AInverse
   -- @@SCOPE END
-  -- `W(C SUBGOAL_THEN ttac o funpow 2 (fst o dest_imp) o snd)`
-  let subgoalAnte2 (ttac : thm_tactic) : tactic := fun gl => ExceptT.run do
-    let t ← liftExcept (funpow 2 (fun (m : Except String term) => do
-      pure (← dest_imp (← m)).1) (pure gl.2))
-    ExceptT.mk (SUBGOAL_THEN t ttac gl)
-
   -- Properties of the logarithmic function
 
   let ln ← new_definition
@@ -2055,17 +2038,11 @@ def setupLnRoot [HolBase] (D : TranscDeps) (BDefs : Defs) (BDiffConv : DiffConv)
 
   let LN_EXP ← prove
    r"!x. ln(exp x) = x"
-   (GEN_TAC THEN REWRITE_TAC [ln, REAL_EXP_INJ] THEN
-    CONV_TAC SYM_CONV THEN CONV_TAC (RAND_CONV (ONCE_DEPTH_CONV SYM_CONV)) THEN
-    CONV_TAC (ONCE_DEPTH_CONV ETA_CONV) THEN MATCH_MP_TAC SELECT_AX THEN
-    EXISTS_TAC (← q "x:real") THEN REFL_TAC)
+   (SMT_TAC [REAL_EXP_INJ, ln])
 
   let REAL_EXP_LN ← prove
    r"!x. (exp(ln x) = x) <=> &0 < x"
-   (GEN_TAC THEN EQ_TAC THENL
-     [DISCH_THEN (SUBST1_TAC o SYM) THEN MATCH_ACCEPT_TAC REAL_EXP_POS_LT,
-      DISCH_THEN (X_CHOOSE_THEN (← q "y:real") MP_TAC o MATCH_MP REAL_EXP_TOTAL) THEN
-      DISCH_THEN (SUBST1_TAC o SYM) THEN REWRITE_TAC [REAL_EXP_INJ, LN_EXP]])
+   (SMT_TAC [LN_EXP, REAL_EXP_POS_LT, REAL_EXP_TOTAL])
 
   let EXP_LN ← prove
    r"!x. &0 < x ==> exp(ln x) = x"
@@ -2073,18 +2050,11 @@ def setupLnRoot [HolBase] (D : TranscDeps) (BDefs : Defs) (BDiffConv : DiffConv)
 
   let LN_MUL ← prove
    r"!x y. &0 < x /\ &0 < y ==> (ln(x * y) = ln(x) + ln(y))"
-   (REPEAT GEN_TAC THEN STRIP_TAC THEN ONCE_REWRITE_TAC [← GSYM REAL_EXP_INJ] THEN
-    REWRITE_TAC [REAL_EXP_ADD] THEN SUBGOAL_THEN (← q r"&0 < x * y") ASSUME_TAC THENL
-     [MATCH_MP_TAC REAL_LT_MUL THEN ASM_REWRITE_TAC [],
-      EVERY_ASSUM (fun th => tactic_of do
-        pure (REWRITE_TAC [← ONCE_REWRITE_RULE [← GSYM REAL_EXP_LN] th]))])
+   (SMT_TAC [REAL_EXP_ADD, REAL_EXP_INJ, REAL_EXP_LN, REAL_LT_MUL])
 
   let LN_INJ ← prove
    r"!x y. &0 < x /\ &0 < y ==> ((ln(x) = ln(y)) <=> (x = y))"
-   (REPEAT GEN_TAC THEN STRIP_TAC THEN
-    EVERY_ASSUM (fun th => tactic_of do pure (GEN_REWRITE_TAC (RAND_CONV o ONCE_DEPTH_CONV)
-      [← SYM (← REWRITE_RULE [← GSYM REAL_EXP_LN] th)])) THEN
-    CONV_TAC SYM_CONV THEN MATCH_ACCEPT_TAC REAL_EXP_INJ)
+   (SMT_TAC [REAL_EXP_LN])
 
   let LN_1 ← prove
    r"ln(&1) = &0"
@@ -2104,44 +2074,23 @@ def setupLnRoot [HolBase] (D : TranscDeps) (BDefs : Defs) (BDiffConv : DiffConv)
 
   let LN_DIV ← prove
    r"!x. &0 < x /\ &0 < y ==> (ln(x / y) = ln(x) - ln(y))"
-   (← do
-    pure (GEN_TAC THEN STRIP_TAC THEN
-      SUBGOAL_THEN (← q r"&0 < x /\ &0 < inv(y)") MP_TAC THENL
-       [CONJ_TAC THEN TRY (MATCH_MP_TAC REAL_INV_POS) THEN ASM_REWRITE_TAC [],
-        REWRITE_TAC [real_div] THEN
-        DISCH_THEN (fun th => tactic_of do pure (REWRITE_TAC [← MATCH_MP LN_MUL th])) THEN
-        REWRITE_TAC [(← MATCH_MP LN_INV (← ASSUME (← q r"&0 < y")))] THEN
-        REWRITE_TAC [real_sub]]))
+   (SMT_TAC [LN_INV, LN_MUL, REAL_INV_POS, real_sub])
 
   let LN_MONO_LT ← prove
    r"!x y. &0 < x /\ &0 < y ==> (ln(x) < ln(y) <=> x < y)"
-   (REPEAT GEN_TAC THEN STRIP_TAC THEN
-    EVERY_ASSUM (fun th => tactic_of do pure (GEN_REWRITE_TAC (RAND_CONV o ONCE_DEPTH_CONV)
-      [← SYM (← REWRITE_RULE [← GSYM REAL_EXP_LN] th)])) THEN
-    CONV_TAC SYM_CONV THEN MATCH_ACCEPT_TAC REAL_EXP_MONO_LT)
+   (SMT_TAC [REAL_EXP_LN, REAL_EXP_MONO_LT])
 
   let LN_MONO_LE ← prove
    r"!x y. &0 < x /\ &0 < y ==> (ln(x) <= ln(y) <=> x <= y)"
-   (REPEAT GEN_TAC THEN STRIP_TAC THEN
-    EVERY_ASSUM (fun th => tactic_of do pure (GEN_REWRITE_TAC (RAND_CONV o ONCE_DEPTH_CONV)
-      [← SYM (← REWRITE_RULE [← GSYM REAL_EXP_LN] th)])) THEN
-    CONV_TAC SYM_CONV THEN MATCH_ACCEPT_TAC REAL_EXP_MONO_LE)
+   (SMT_TAC [REAL_EXP_LN, REAL_EXP_MONO_LE])
 
   let LN_POW ← prove
    r"!n x. &0 < x ==> (ln(x pow n) = &n * ln(x))"
-   (REPEAT GEN_TAC THEN
-    DISCH_THEN (CHOOSE_THEN (SUBST1_TAC o SYM) o MATCH_MP REAL_EXP_TOTAL) THEN
-    REWRITE_TAC [← GSYM REAL_EXP_N, LN_EXP])
+   (SMT_TAC [LN_EXP, REAL_EXP_N, REAL_EXP_TOTAL])
 
   let LN_LE ← prove
    r"!x. &0 <= x ==> ln(&1 + x) <= x"
-   (GEN_TAC THEN DISCH_TAC THEN
-    GEN_REWRITE_TAC RAND_CONV [← GSYM LN_EXP] THEN
-    MP_TAC (← SPECL [← q r"&1 + x", ← q "exp(x)"] LN_MONO_LE) THEN
-    subgoalAnte2 (fun t => REWRITE_TAC [t]) THENL
-     [REWRITE_TAC [REAL_EXP_POS_LT] THEN MATCH_MP_TAC REAL_LET_TRANS THEN
-      EXISTS_TAC (← q "x:real") THEN ASM_REWRITE_TAC [REAL_LT_ADDL, REAL_LT_01],
-      DISCH_THEN SUBST1_TAC THEN MATCH_MP_TAC REAL_EXP_LE_X THEN ASM_REWRITE_TAC []])
+   (SMT_TAC [LN_EXP, LN_MONO_LE, REAL_EXP_LE_X])
 
   let LN_LT_X ← prove
    r"!x. &0 < x ==> ln(x) < x"
@@ -2244,22 +2193,7 @@ def setupLnRoot [HolBase] (D : TranscDeps) (BDefs : Defs) (BDiffConv : DiffConv)
 
   let POW_ROOT_POS ← prove
    r"!n x. &0 <= x ==> (root(SUC n)(x pow (SUC n)) = x)"
-   (REPEAT GEN_TAC THEN DISCH_TAC THEN
-    REWRITE_TAC [root] THEN MATCH_MP_TAC SELECT_UNIQUE THEN
-    X_GEN_TAC (← q "y:real") THEN BETA_TAC THEN EQ_TAC THEN
-    DISCH_TAC THEN ASM_REWRITE_TAC [] THENL
-     [DISJ_CASES_THEN MP_TAC (← REWRITE_RULE [REAL_LE_LT] (← ASSUME (← q r"&0 <= x"))) THENL
-       [DISCH_TAC THEN FIRST_ASSUM (undischCheck (fun c => pure (is_conj c))) THEN
-        FIRST_ASSUM (fun th => tactic_of do pure (REWRITE_TAC [← MATCH_MP POW_POS_LT th])) THEN
-        DISCH_TAC THEN MATCH_MP_TAC POW_EQ THEN EXISTS_TAC (← q "n:num") THEN
-        ASM_REWRITE_TAC [] THEN MATCH_MP_TAC REAL_LT_IMP_LE THEN
-        ASM_REWRITE_TAC [],
-        DISCH_THEN (SUBST_ALL_TAC o SYM) THEN
-        FIRST_ASSUM (undischCheck (fun c => pure (is_conj c))) THEN
-        REWRITE_TAC [POW_0, REAL_LT_REFL, POW_ZERO]],
-      ASM_REWRITE_TAC [REAL_LT_LE] THEN CONV_TAC CONTRAPOS_CONV THEN
-      REWRITE_TAC [] THEN DISCH_THEN (SUBST1_TAC o SYM) THEN
-      REWRITE_TAC [POW_0]])
+   (SMT_TAC [POW_0, POW_EQ, POW_POS_LT, POW_ZERO, root])
 
   let ROOT_POS_POSITIVE ← prove
    r"!x n. &0 <= x ==> &0 <= root(SUC n) x"
@@ -2273,9 +2207,7 @@ def setupLnRoot [HolBase] (D : TranscDeps) (BDefs : Defs) (BDiffConv : DiffConv)
   let ROOT_POS_UNIQ ← prove
    r"!n x y. &0 <= x /\ &0 <= y /\ (y pow (SUC n) = x)
            ==> (root (SUC n) x = y)"
-   (REPEAT GEN_TAC THEN DISCH_THEN (CONJUNCTS_THEN2 ASSUME_TAC MP_TAC) THEN
-    DISCH_THEN (CONJUNCTS_THEN2 MP_TAC (SUBST1_TAC o SYM)) THEN
-    ASM_SIMP_TAC [POW_ROOT_POS])
+   (SMT_TAC [POW_ROOT_POS])
 
   let ROOT_MUL ← prove
    r"!n x y. &0 <= x /\ &0 <= y
@@ -2905,36 +2837,35 @@ structure Trig2 where
   deriving Inhabited
 
 @[nospecialize]
-def setupTrig2 [HolBase] (D : TranscDeps) (BDefs : Defs) (BTrig1 : Trig1) (ACompat : HolLibrary.Analysis.Compat) (ATactics : HolLibrary.Analysis.Tactics) (AReals1 : HolLibrary.Analysis.Reals1) (AReals2 : HolLibrary.Analysis.Reals2) (AReals3 : HolLibrary.Analysis.Reals3) (APow : HolLibrary.Analysis.Pow) (ALims : HolLibrary.Analysis.Lims) (ADiffs : HolLibrary.Analysis.Diffs) (AMvt : HolLibrary.Analysis.Mvt) :
+def setupTrig2 [HolBase] (D : TranscDeps) (BDefs : Defs) (BTrig1 : Trig1) (ACompat : HolLibrary.Analysis.Compat) (_ATactics : HolLibrary.Analysis.Tactics) (AReals1 : HolLibrary.Analysis.Reals1) (AReals2 : HolLibrary.Analysis.Reals2) (AReals3 : HolLibrary.Analysis.Reals3) (APow : HolLibrary.Analysis.Pow) (ALims : HolLibrary.Analysis.Lims) (ADiffs : HolLibrary.Analysis.Diffs) (AMvt : HolLibrary.Analysis.Mvt) :
     ExceptT String IO Trig2 := do
   -- @@SCOPE BEGIN
   let { INDUCT_TAC, MESON_TAC, NUM_REDUCE_TAC, REAL_ARITH, REAL_RAT_REDUCE_CONV, .. } := D
   let { ADD1, ADD_ASSOC, ADD_CLAUSES, ADD_SYM, ARITH, ARITH_EVEN, EVEN_DOUBLE,
         EVEN_EXISTS, EVEN_MULT, LEFT_AND_EXISTS_THM, LEFT_IMP_EXISTS_THM, MULT_CLAUSES,
         MULT_SYM, NOT_EVEN, NOT_IMP, NOT_ODD, ODD_DOUBLE, ODD_EXISTS, REAL_ADD_ASSOC,
-        REAL_ADD_LID, REAL_ADD_LINV, REAL_ADD_RID, .. } := D.core1
+        REAL_ADD_LID, REAL_ADD_RID, .. } := D.core1
   let { REAL_ADD_SUB, REAL_ADD_SYM, REAL_DIFFSQ, REAL_DIV_LMUL, REAL_DIV_RMUL,
         REAL_ENTIRE, REAL_EQ_MUL_RCANCEL, REAL_EQ_NEG2, REAL_EQ_SUB_LADD,
         REAL_EQ_SUB_RADD, REAL_LET_TRANS, REAL_LE_01, REAL_LE_ADDR, REAL_LT_REFL,
-        REAL_LT_TOTAL, REAL_LT_TRANS, REAL_MUL_AC, REAL_MUL_ASSOC, REAL_MUL_LID,
-        REAL_MUL_LINV, REAL_MUL_SYM, REAL_OF_NUM_EQ, REAL_OF_NUM_MUL, REAL_POW_2,
-        REAL_POW_NEG, REAL_POW_ONE, SWAP_EXISTS_THM, UNWIND_THM2, real_div, real_sub, .. } := D.core2
+        REAL_LT_TOTAL, REAL_MUL_AC, REAL_MUL_ASSOC, REAL_MUL_LID,
+        REAL_MUL_SYM, REAL_OF_NUM_EQ, REAL_OF_NUM_MUL, REAL_POW_2,
+        REAL_POW_NEG, REAL_POW_ONE, SWAP_EXISTS_THM, UNWIND_THM2, real_sub, .. } := D.core2
   let { DIFF_COS, .. } := BDefs
   let { COS_0, COS_2, COS_ADD, COS_ISZERO, COS_NEG, SIN_0, SIN_ADD, SIN_CIRCLE,
         SIN_NEG, SIN_POS, pi, .. } := BTrig1
   let { EXISTS_UNIQUE_CONV, .. } := ACompat
-  let { IMP_SUBST_TAC, .. } := ATactics
-  let { REAL_10, REAL_EQ_RADD, REAL_LE_LT, REAL_LE_REFL, REAL_LE_TOTAL, REAL_LE_TRANS,
+  let { REAL_EQ_RADD, REAL_LE_LT, REAL_LE_REFL, REAL_LE_TOTAL, REAL_LE_TRANS,
         REAL_LNEG_UNIQ, REAL_LTE_TRANS, REAL_LT_01, REAL_LT_ADD, REAL_LT_GT,
-        REAL_LT_IMP_LE, REAL_LT_LE, REAL_MUL_LZERO, REAL_MUL_RID, REAL_MUL_RZERO,
+        REAL_LT_IMP_LE, REAL_MUL_LZERO, REAL_MUL_RID, REAL_MUL_RZERO,
         REAL_NEG_GE0, REAL_NEG_LE0, REAL_NEG_LT0, REAL_NEG_NEG, REAL_NEG_RMUL,
         REAL_NOT_LT, REAL_RDISTRIB, REAL_SUB_ADD, .. } := AReals1
-  let { REAL_ADD, REAL_DOUBLE, REAL_INJ, REAL_LT_HALF1, REAL_LT_HALF2, REAL_LT_IMP_NE,
-        REAL_MUL, REAL_NEG_0, REAL_NEG_EQ, REAL_NEG_EQ0, REAL_NEG_SUB, REAL_SUB_0,
+  let { REAL_ADD, REAL_DOUBLE, REAL_INJ, REAL_LT_HALF1, REAL_LT_HALF2,
+        REAL_MUL, REAL_NEG_0, REAL_NEG_EQ, REAL_NEG_EQ0, REAL_SUB_0,
         REAL_SUB_LE, REAL_SUB_REFL, .. } := AReals2
   let { REAL_EQ_NEG, REAL_HALF_DOUBLE, REAL_LE_NEG2, REAL_LE_SUB_LADD,
-        REAL_LE_SUB_RADD, REAL_LT_IMP_NZ, REAL_LT_NEG2, REAL_LT_SUB_LADD,
-        REAL_LT_SUB_RADD, REAL_SUB_LZERO, REAL_SUB_RZERO, .. } := AReals3
+        REAL_LE_SUB_RADD, REAL_LT_IMP_NZ, REAL_LT_NEG2,
+        REAL_SUB_LZERO, REAL_SUB_RZERO, .. } := AReals3
   let { POW_2, REAL_ARCH_LEAST, pow, .. } := APow
   let { DIFF_CONT, DIFF_UNIQ, differentiable, .. } := ALims
   let { IVT2, .. } := ADiffs
@@ -2949,28 +2880,15 @@ def setupTrig2 [HolBase] (D : TranscDeps) (BDefs : Defs) (BTrig1 : Trig1) (AComp
 
   let PI2 ← prove
    r"pi / &2 = @x. &0 <= x /\ x <= &2 /\ (cos(x) = &0)"
-   (REWRITE_TAC [pi, real_div] THEN
-    ONCE_REWRITE_TAC [← AC REAL_MUL_AC
-      (← q r"(a * b) * c = (c * a) * b")] THEN
-    IMP_SUBST_TAC REAL_MUL_LINV THEN REWRITE_TAC [REAL_INJ] THEN
-    NUM_REDUCE_TAC THEN REWRITE_TAC [REAL_MUL_LID])
+   (SMT_TAC [pi])
 
   let COS_PI2 ← prove
    r"cos(pi / &2) = &0"
-   (MP_TAC (← SELECT_RULE (← EXISTENCE COS_ISZERO)) THEN
-    REWRITE_TAC [← GSYM PI2] THEN
-    DISCH_THEN (fun th => REWRITE_TAC [th]))
+   (SMT_TAC [COS_ISZERO, PI2])
 
   let PI2_BOUNDS ← prove
    r"&0 < (pi / &2) /\ (pi / &2) < &2"
-   (MP_TAC (← SELECT_RULE (← EXISTENCE COS_ISZERO)) THEN
-    REWRITE_TAC [← GSYM PI2] THEN DISCH_TAC THEN
-    ASM_REWRITE_TAC [REAL_LT_LE] THEN CONJ_TAC THENL
-     [DISCH_TAC THEN MP_TAC COS_0 THEN ASM_REWRITE_TAC [] THEN
-      FIRST_ASSUM (SUBST1_TAC o SYM) THEN REWRITE_TAC [← GSYM REAL_10],
-      DISCH_TAC THEN MP_TAC COS_PI2 THEN FIRST_ASSUM SUBST1_TAC THEN
-      REWRITE_TAC [] THEN MATCH_MP_TAC REAL_LT_IMP_NE THEN
-      MATCH_ACCEPT_TAC COS_2])
+   (SMT_TAC [COS_0, COS_2, COS_ISZERO, PI2])
 
   let PI_POS ← prove
    r"&0 < pi"
@@ -2995,21 +2913,11 @@ def setupTrig2 [HolBase] (D : TranscDeps) (BDefs : Defs) (BTrig1 : Trig1) (AComp
 
   let COS_PI ← prove
    r"cos(pi) = --(&1)"
-   (MP_TAC (← SPECL [← q r"pi / &2", ← q r"pi / &2"] COS_ADD) THEN
-    REWRITE_TAC [SIN_PI2, COS_PI2, REAL_MUL_LZERO, REAL_MUL_LID] THEN
-    REWRITE_TAC [REAL_SUB_LZERO] THEN DISCH_THEN (SUBST1_TAC o SYM) THEN
-    AP_TERM_TAC THEN REWRITE_TAC [REAL_DOUBLE] THEN
-    CONV_TAC SYM_CONV THEN MATCH_MP_TAC REAL_DIV_LMUL THEN
-    REWRITE_TAC [REAL_INJ] THEN NUM_REDUCE_TAC)
+   (SMT_TAC [COS_ADD, COS_PI2, REAL_DIV_LMUL, REAL_DOUBLE, SIN_PI2])
 
   let SIN_PI ← prove
    r"sin(pi) = &0"
-   (MP_TAC (← SPECL [← q r"pi / &2", ← q r"pi / &2"] SIN_ADD) THEN
-    REWRITE_TAC [COS_PI2, REAL_MUL_LZERO, REAL_MUL_RZERO, REAL_ADD_LID] THEN
-    DISCH_THEN (SUBST1_TAC o SYM) THEN AP_TERM_TAC THEN
-    REWRITE_TAC [REAL_DOUBLE] THEN CONV_TAC SYM_CONV THEN
-    MATCH_MP_TAC REAL_DIV_LMUL THEN
-    REWRITE_TAC [REAL_INJ] THEN NUM_REDUCE_TAC)
+   (SMT_TAC [COS_PI2, REAL_DIV_LMUL, REAL_DOUBLE, SIN_ADD])
 
   let SIN_COS ← prove
    r"!x. sin(x) = cos((pi / &2) - x)"
@@ -3027,15 +2935,11 @@ def setupTrig2 [HolBase] (D : TranscDeps) (BDefs : Defs) (BTrig1 : Trig1) (AComp
 
   let SIN_PERIODIC_PI ← prove
    r"!x. sin(x + pi) = --(sin(x))"
-   (GEN_TAC THEN REWRITE_TAC [SIN_ADD, SIN_PI, COS_PI] THEN
-    REWRITE_TAC [REAL_MUL_RZERO, REAL_ADD_RID, ← GSYM REAL_NEG_RMUL] THEN
-    REWRITE_TAC [REAL_MUL_RID])
+   (SMT_TAC [COS_PI, SIN_ADD, SIN_PI])
 
   let COS_PERIODIC_PI ← prove
    r"!x. cos(x + pi) = --(cos(x))"
-   (GEN_TAC THEN REWRITE_TAC [COS_ADD, SIN_PI, COS_PI] THEN
-    REWRITE_TAC [REAL_MUL_RZERO, REAL_SUB_RZERO, ← GSYM REAL_NEG_RMUL] THEN
-    REWRITE_TAC [REAL_MUL_RID])
+   (SMT_TAC [COS_ADD, COS_PI, SIN_PI])
 
   let SIN_PERIODIC ← prove
    r"!x. sin(x + (&2 * pi)) = sin(x)"
@@ -3064,9 +2968,7 @@ def setupTrig2 [HolBase] (D : TranscDeps) (BDefs : Defs) (BTrig1 : Trig1) (AComp
 
   let SIN_POS_PI2 ← prove
    r"!x. &0 < x /\ x < pi / &2 ==> &0 < sin(x)"
-   (GEN_TAC THEN DISCH_TAC THEN MATCH_MP_TAC SIN_POS THEN
-    ASM_REWRITE_TAC [] THEN MATCH_MP_TAC REAL_LT_TRANS THEN
-    EXISTS_TAC (← q r"pi / &2") THEN ASM_REWRITE_TAC [PI2_BOUNDS])
+   (SMT_TAC [PI2_BOUNDS, SIN_POS])
 
   let COS_POS_PI2 ← prove
    r"!x. &0 < x /\ x < pi / &2 ==> &0 < cos(x)"
@@ -3106,12 +3008,7 @@ def setupTrig2 [HolBase] (D : TranscDeps) (BDefs : Defs) (BTrig1 : Trig1) (AComp
 
   let SIN_POS_PI ← prove
    r"!x. &0 < x /\ x < pi ==> &0 < sin(x)"
-   (GEN_TAC THEN STRIP_TAC THEN
-    REWRITE_TAC [SIN_COS] THEN ONCE_REWRITE_TAC [← GSYM COS_NEG] THEN
-    REWRITE_TAC [REAL_NEG_SUB] THEN
-    MATCH_MP_TAC COS_POS_PI THEN
-    REWRITE_TAC [REAL_LT_SUB_LADD, REAL_LT_SUB_RADD] THEN
-    ASM_REWRITE_TAC [REAL_HALF_DOUBLE, REAL_ADD_LINV])
+   (SMT_TAC [COS_POS_PI, SIN_COS])
 
   let SIN_POS_PI_LE ← prove
    r"!x. &0 <= x /\ x <= pi ==> &0 <= sin(x)"
@@ -3637,9 +3534,7 @@ def setupTan [HolBase] (D : TranscDeps) (BDefs : Defs) (BDiffConv : DiffConv) (B
 
   let PI2_PI4 ← prove
    r"pi / &2 = &2 * pi / &4"
-   (ONCE_REWRITE_TAC [REAL_MUL_SYM] THEN
-    REWRITE_TAC [real_div, ← GSYM REAL_MUL_ASSOC] THEN
-    CONV_TAC REAL_RAT_REDUCE_CONV)
+   (SMT_TAC [])
 
   let TAN_PI4 ← prove
    r"tan(pi / &4) = &1"
@@ -3786,14 +3681,14 @@ structure InvTrig where
   deriving Inhabited
 
 @[nospecialize]
-def setupInvTrig [HolBase] (D : TranscDeps) (BDefs : Defs) (BTrig1 : Trig1) (BTrig2 : Trig2) (BTan : Tan) (ACompat : HolLibrary.Analysis.Compat) (ATactics : HolLibrary.Analysis.Tactics) (AReals1 : HolLibrary.Analysis.Reals1) (AReals2 : HolLibrary.Analysis.Reals2) (AReals3 : HolLibrary.Analysis.Reals3) (AAbs : HolLibrary.Analysis.Abs) (APow : HolLibrary.Analysis.Pow) (ALims : HolLibrary.Analysis.Lims) (ADiffs : HolLibrary.Analysis.Diffs) (AMvt : HolLibrary.Analysis.Mvt) (AInverse : HolLibrary.Analysis.Inverse) :
+def setupInvTrig [HolBase] (D : TranscDeps) (BDefs : Defs) (BTrig1 : Trig1) (BTrig2 : Trig2) (BTan : Tan) (ACompat : HolLibrary.Analysis.Compat) (_ATactics : HolLibrary.Analysis.Tactics) (AReals1 : HolLibrary.Analysis.Reals1) (AReals2 : HolLibrary.Analysis.Reals2) (AReals3 : HolLibrary.Analysis.Reals3) (AAbs : HolLibrary.Analysis.Abs) (APow : HolLibrary.Analysis.Pow) (ALims : HolLibrary.Analysis.Lims) (ADiffs : HolLibrary.Analysis.Diffs) (AMvt : HolLibrary.Analysis.Mvt) (AInverse : HolLibrary.Analysis.Inverse) :
     ExceptT String IO InvTrig := do
   -- @@SCOPE BEGIN
-  let { MESON_TAC, REAL_ARITH, REAL_RAT_REDUCE_CONV, new_definition, .. } := D
-  let { ADD1, ARITH, DE_MORGAN_THM, EVEN, LE_0, REAL_ABS_DIV, REAL_ABS_NEG,
+  let { MESON_TAC, REAL_ARITH, new_definition, .. } := D
+  let { ADD1, DE_MORGAN_THM, EVEN, LE_0, REAL_ABS_DIV, REAL_ABS_NEG,
         REAL_ABS_NUM, REAL_ADD_LID, num_CASES, real_abs, .. } := D.core1
-  let { REAL_ADD_SYM, REAL_DIV_REFL, REAL_LE_ADDR, REAL_LE_ANTISYM, REAL_LT_DIV,
-        REAL_LT_INV_EQ, REAL_LT_MUL, REAL_LT_REFL, REAL_MUL_LID, REAL_OF_NUM_LT,
+  let { REAL_ADD_SYM, REAL_DIV_REFL, REAL_LE_ADDR, REAL_LE_ANTISYM,
+        REAL_LT_INV_EQ, REAL_LT_MUL, REAL_MUL_LID,
         REAL_POW_2, real_div, .. } := D.core2
   let { add_to_diff_net, .. } := BDefs
   let { COS_0, COS_BOUNDS, SIN_BOUNDS, SIN_CIRCLE, SIN_NEG, .. } := BTrig1
@@ -3801,10 +3696,9 @@ def setupInvTrig [HolBase] (D : TranscDeps) (BDefs : Defs) (BTrig1 : Trig1) (BTr
         SIN_TOTAL, .. } := BTrig2
   let { DIFF_TAN, TAN_0, TAN_NEG, TAN_PI4, TAN_TOTAL, tan, .. } := BTan
   let { EXISTS_UNIQUE_CONV, NOT_EXISTS_CONV, .. } := ACompat
-  let { IMP_SUBST_TAC, .. } := ATactics
-  let { REAL_LE_LT, REAL_LE_SQUARE, REAL_LT_01, REAL_LT_IMP_LE, REAL_LT_LE,
+  let { REAL_LE_LT, REAL_LE_SQUARE, REAL_LT_01, REAL_LT_IMP_LE,
         REAL_NOT_LE, REAL_NOT_LT, REAL_RDISTRIB, .. } := AReals1
-  let { REAL_ADD, REAL_LE, REAL_LT_LMUL_EQ, REAL_LT_RMUL_EQ, .. } := AReals2
+  let { REAL_ADD, REAL_LE, REAL_LT_RMUL_EQ, .. } := AReals2
   let { REAL_LTE_ADD, REAL_LT_IMP_NZ, REAL_LT_NEG2, REAL_LT_SUB_LADD, .. } := AReals3
   let { ABS_SUB, .. } := AAbs
   let { POW_2, POW_INV, POW_MUL, POW_NZ, .. } := APow
@@ -3813,11 +3707,6 @@ def setupInvTrig [HolBase] (D : TranscDeps) (BDefs : Defs) (BTrig1 : Trig1) (BTr
   let { INTERVAL_LEMMA_LT, MVT_ALT, .. } := AMvt
   let { DIFF_INVERSE_LT, .. } := AInverse
   -- @@SCOPE END
-  -- `DISCH_THEN((then_) (POP_ASSUM_LIST (MP_TAC o end_itlist CONJ)) o ASSUME_TAC)`
-  let popAllThenAssume : tactic := DISCH_THEN (fun th =>
-    POP_ASSUM_LIST (fun ths => tactic_of do pure (MP_TAC (← endItlistM CONJ ths))) THEN
-    ASSUME_TAC th)
-
   let asn ← new_definition
    r"asn(y) = @x. --(pi / &2) <= x /\ x <= pi / &2 /\ (sin x = y)"
 
@@ -3830,9 +3719,7 @@ def setupInvTrig [HolBase] (D : TranscDeps) (BDefs : Defs) (BTrig1 : Trig1) (BTr
   let ASN ← prove
    r"!y. --(&1) <= y /\ y <= &1 ==>
      --(pi / &2) <= asn(y) /\ asn(y) <= pi / &2 /\ (sin(asn y) = y)"
-   (GEN_TAC THEN DISCH_THEN (MP_TAC o MATCH_MP SIN_TOTAL) THEN
-    DISCH_THEN (MP_TAC o CONJUNCT1 o CONV_RULE EXISTS_UNIQUE_CONV) THEN
-    DISCH_THEN (MP_TAC o SELECT_RULE) THEN REWRITE_TAC [← GSYM asn])
+   (SMT_TAC [SIN_TOTAL, asn])
 
   let ASN_SIN ← prove
    r"!y. --(&1) <= y /\ y <= &1 ==> (sin(asn(y)) = y)"
@@ -3844,28 +3731,16 @@ def setupInvTrig [HolBase] (D : TranscDeps) (BDefs : Defs) (BTrig1 : Trig1) (BTr
 
   let ASN_BOUNDS_LT ← prove
    r"!y. --(&1) < y /\ y < &1 ==> --(pi / &2) < asn(y) /\ asn(y) < pi / &2"
-   (GEN_TAC THEN STRIP_TAC THEN
-    EVERY_ASSUM (ASSUME_TAC o MATCH_MP REAL_LT_IMP_LE) THEN
-    MP_TAC (← SPEC (← q "y:real") ASN_BOUNDS) THEN ASM_REWRITE_TAC [] THEN
-    STRIP_TAC THEN ASM_REWRITE_TAC [REAL_LT_LE] THEN
-    CONJ_TAC THEN DISCH_THEN (MP_TAC o AP_TERM (← q "sin")) THEN
-    IMP_SUBST_TAC ASN_SIN THEN ASM_REWRITE_TAC [SIN_NEG, SIN_PI2] THEN
-    popAllThenAssume THEN ASM_REWRITE_TAC [REAL_LT_REFL])
+   (SMT_TAC [ASN_BOUNDS, ASN_SIN, SIN_NEG, SIN_PI2])
 
   let SIN_ASN ← prove
    r"!x. --(pi / &2) <= x /\ x <= pi / &2 ==> (asn(sin(x)) = x)"
-   (GEN_TAC THEN DISCH_TAC THEN
-    MP_TAC (← MATCH_MP SIN_TOTAL (← SPEC (← q "x:real") SIN_BOUNDS)) THEN
-    DISCH_THEN (MATCH_MP_TAC o CONJUNCT2 o CONV_RULE EXISTS_UNIQUE_CONV) THEN
-    ASM_REWRITE_TAC [] THEN MATCH_MP_TAC ASN THEN
-    MATCH_ACCEPT_TAC SIN_BOUNDS)
+   (SMT_TAC [ASN, SIN_BOUNDS, SIN_TOTAL])
 
   let ACS ← prove
    r"!y. --(&1) <= y /\ y <= &1 ==>
      &0 <= acs(y) /\ acs(y) <= pi  /\ (cos(acs y) = y)"
-   (GEN_TAC THEN DISCH_THEN (MP_TAC o MATCH_MP COS_TOTAL) THEN
-    DISCH_THEN (MP_TAC o CONJUNCT1 o CONV_RULE EXISTS_UNIQUE_CONV) THEN
-    DISCH_THEN (MP_TAC o SELECT_RULE) THEN REWRITE_TAC [← GSYM acs])
+   (SMT_TAC [COS_TOTAL, acs])
 
   let ACS_COS ← prove
    r"!y. --(&1) <= y /\ y <= &1 ==> (cos(acs(y)) = y)"
@@ -3877,21 +3752,11 @@ def setupInvTrig [HolBase] (D : TranscDeps) (BDefs : Defs) (BTrig1 : Trig1) (BTr
 
   let ACS_BOUNDS_LT ← prove
    r"!y. --(&1) < y /\ y < &1 ==> &0 < acs(y) /\ acs(y) < pi"
-   (GEN_TAC THEN STRIP_TAC THEN
-    EVERY_ASSUM (ASSUME_TAC o MATCH_MP REAL_LT_IMP_LE) THEN
-    MP_TAC (← SPEC (← q "y:real") ACS_BOUNDS) THEN ASM_REWRITE_TAC [] THEN
-    STRIP_TAC THEN ASM_REWRITE_TAC [REAL_LT_LE] THEN
-    CONJ_TAC THEN DISCH_THEN (MP_TAC o AP_TERM (← q "cos")) THEN
-    IMP_SUBST_TAC ACS_COS THEN ASM_REWRITE_TAC [COS_0, COS_PI] THEN
-    popAllThenAssume THEN ASM_REWRITE_TAC [REAL_LT_REFL])
+   (SMT_TAC [ACS_BOUNDS, ACS_COS, COS_0, COS_PI])
 
   let COS_ACS ← prove
    r"!x. &0 <= x /\ x <= pi ==> (acs(cos(x)) = x)"
-   (GEN_TAC THEN DISCH_TAC THEN
-    MP_TAC (← MATCH_MP COS_TOTAL (← SPEC (← q "x:real") COS_BOUNDS)) THEN
-    DISCH_THEN (MATCH_MP_TAC o CONJUNCT2 o CONV_RULE EXISTS_UNIQUE_CONV) THEN
-    ASM_REWRITE_TAC [] THEN MATCH_MP_TAC ACS THEN
-    MATCH_ACCEPT_TAC COS_BOUNDS)
+   (SMT_TAC [ACS, COS_BOUNDS, COS_TOTAL])
 
   let ATN ← prove
    r"!y. --(pi / &2) < atn(y) /\ atn(y) < (pi / &2) /\ (tan(atn y) = y)"
@@ -3915,32 +3780,15 @@ def setupInvTrig [HolBase] (D : TranscDeps) (BDefs : Defs) (BTrig1 : Trig1) (BTr
 
   let ATN_0 ← prove
    r"atn(&0) = &0"
-   (GEN_REWRITE_TAC (LAND_CONV o RAND_CONV) [← SYM TAN_0] THEN
-    MATCH_MP_TAC TAN_ATN THEN
-    MATCH_MP_TAC (← REAL_ARITH (← q r"&0 < a ==> --a < &0 /\ &0 < a")) THEN
-    SIMP_TAC [REAL_LT_DIV, PI_POS, REAL_OF_NUM_LT, ARITH])
+   (SMT_TAC [PI_POS, TAN_0, TAN_ATN])
 
   let ATN_1 ← prove
    r"atn(&1) = pi / &4"
-   (MP_TAC (← AP_TERM (← q "atn") TAN_PI4) THEN
-    DISCH_THEN (SUBST1_TAC o SYM) THEN
-    MATCH_MP_TAC TAN_ATN THEN
-    MATCH_MP_TAC (← REAL_ARITH
-     (← q r"&0 < a /\ a < b ==> --b < a /\ a < b")) THEN
-    SIMP_TAC [REAL_LT_DIV, REAL_OF_NUM_LT, ARITH, PI_POS] THEN
-    SIMP_TAC [real_div, REAL_LT_LMUL_EQ, PI_POS] THEN
-    CONV_TAC REAL_RAT_REDUCE_CONV)
+   (SMT_TAC [PI_POS, TAN_ATN, TAN_PI4])
 
   let ATN_NEG ← prove
    r"!x. atn(--x) = --(atn x)"
-   (GEN_TAC THEN MP_TAC (← SPEC (← q "atn(x)") TAN_NEG) THEN
-    REWRITE_TAC [ATN_TAN] THEN DISCH_THEN (SUBST1_TAC o SYM) THEN
-    MATCH_MP_TAC TAN_ATN THEN
-    MATCH_MP_TAC (← REAL_ARITH
-     (← q r"--a < x /\ x < a ==> --a < --x /\ --x < a")) THEN
-    REWRITE_TAC [ATN_BOUNDS])
-
-  -- Differentiation of arctan.
+   (SMT_TAC [ATN_BOUNDS, ATN_TAN, TAN_ATN, TAN_NEG])
 
   let COS_ATN_NZ ← prove
    r"!x. ~(cos(atn(x)) = &0)"
@@ -4050,17 +3898,7 @@ def setupInvTrig [HolBase] (D : TranscDeps) (BDefs : Defs) (BTrig1 : Trig1) (BTr
 
   let ATN_LT_PI4 ← prove
    r"!x. abs(x) < &1 ==> abs(atn x) < pi / &4"
-   (GEN_TAC THEN
-    MATCH_MP_TAC (← REAL_ARITH
-     (← q r"(&0 < x ==> &0 < y) /\
-      (x < &0 ==> y < &0) /\
-      ((x = &0) ==> (y = &0)) /\
-      (x < a ==> y < b) /\
-      (--a < x ==> --b < y)
-      ==> abs(x) < a ==> abs(y) < b")) THEN
-    SIMP_TAC [ATN_LT_PI4_POS, ATN_LT_PI4_NEG, ATN_0] THEN CONJ_TAC THEN
-    GEN_REWRITE_TAC (RAND_CONV o ONCE_DEPTH_CONV) [← GSYM ATN_0] THEN
-    SIMP_TAC [ATN_MONO_LT])
+   (SMT_TAC [ATN_LT_PI4_NEG, ATN_LT_PI4_POS])
 
   let ATN_LE_PI4 ← prove
    r"!x. abs(x) <= &1 ==> abs(atn x) <= pi / &4"
@@ -4118,7 +3956,7 @@ def setupArcSinCos [HolBase] (D : TranscDeps) (BDefs : Defs) (BTrig1 : Trig1) (B
         extend_basic_rewrites, new_definition, num_CONV, .. } := D
   let { ADD1, BETA_THM, DE_MORGAN_THM, EQ_IMP, EVEN, LE, LE_0, LE_LT, LT,
         POW_2_SQRT_ABS, REAL_ABS_POS, REAL_ADD_ASSOC, num_CASES, .. } := D.core1
-  let { REAL_ADD_SYM, REAL_EQ_SUB_LADD, REAL_EQ_SUB_RADD, REAL_LET_TRANS, REAL_LE_ADDL,
+  let { REAL_EQ_SUB_RADD, REAL_LET_TRANS, REAL_LE_ADDL,
         REAL_LT_INV, REAL_LT_MUL, REAL_LT_MUL2, REAL_LT_REFL, REAL_MUL_LID,
         REAL_POW2_ABS, REAL_POW_2, SQRT_POS_LT, SQRT_UNIQUE, .. } := D.core2
   let { DIFF_COS, DIFF_SIN, add_to_diff_net, .. } := BDefs
@@ -4145,12 +3983,7 @@ def setupArcSinCos [HolBase] (D : TranscDeps) (BDefs : Defs) (BTrig1 : Trig1) (B
 
   let COS_SIN_SQRT ← prove
    r"!x. &0 <= cos(x) ==> (cos(x) = sqrt(&1 - (sin(x) pow 2)))"
-   (GEN_TAC THEN DISCH_TAC THEN
-    MP_TAC (← ONCE_REWRITE_RULE [REAL_ADD_SYM] (← SPEC (← q "x:real") SIN_CIRCLE)) THEN
-    REWRITE_TAC [← GSYM REAL_EQ_SUB_LADD] THEN
-    DISCH_THEN (SUBST1_TAC o SYM) THEN
-    CONV_TAC SYM_CONV THEN MATCH_MP_TAC SQRT_UNIQUE THEN
-    ASM_REWRITE_TAC [])
+   (SMT_TAC [SIN_CIRCLE, SQRT_UNIQUE])
 
   let COS_ASN_NZ ← prove
    r"!x. --(&1) < x /\ x < &1 ==> ~(cos(asn(x)) = &0)"
@@ -4195,22 +4028,7 @@ def setupArcSinCos [HolBase] (D : TranscDeps) (BDefs : Defs) (BTrig1 : Trig1) (B
 
   let DIFF_ASN ← prove
    r"!x. --(&1) < x /\ x < &1 ==> (asn diffl (inv(sqrt(&1 - (x pow 2)))))(x)"
-   (GEN_TAC THEN DISCH_TAC THEN
-    FIRST_ASSUM (MP_TAC o MATCH_MP DIFF_ASN_COS) THEN
-    MATCH_MP_TAC EQ_IMP THEN
-    AP_THM_TAC THEN AP_TERM_TAC THEN AP_TERM_TAC THEN
-    SUBGOAL_THEN (← q "sin(asn x) = x") MP_TAC THENL
-     [MATCH_MP_TAC ASN_SIN THEN CONJ_TAC THEN
-      MATCH_MP_TAC REAL_LT_IMP_LE THEN ASM_REWRITE_TAC [],
-      DISCH_THEN (fun th => tactic_of do pure (GEN_REWRITE_TAC
-        (RAND_CONV o ONCE_DEPTH_CONV) [← GSYM th])) THEN
-      MATCH_MP_TAC COS_SIN_SQRT THEN
-      FIRST_ASSUM (ASSUME_TAC o MATCH_MP ASN_BOUNDS_LT) THEN
-      MATCH_MP_TAC REAL_LT_IMP_LE THEN MATCH_MP_TAC COS_POS_PI THEN
-      ASM_REWRITE_TAC []])
-
-  -- `let DIFF_ASN_COMPOSITE = prove (...) in add_to_diff_net ...`: a local
-  -- binding, not exported.
+   (SMT_TAC [ASN_BOUNDS_LT, ASN_SIN, COS_POS_PI, COS_SIN_SQRT, DIFF_ASN_COS])
   let _DIFF_ASN_COMPOSITE ← prove
    r"(g diffl m)(x) /\ -- &1 < g(x) /\ g(x) < &1
    ==> ((\x. asn(g x)) diffl (inv(sqrt (&1 - g(x) pow 2)) * m))(x)"
@@ -4221,12 +4039,7 @@ def setupArcSinCos [HolBase] (D : TranscDeps) (BDefs : Defs) (BTrig1 : Trig1) (B
 
   let SIN_COS_SQRT ← prove
    r"!x. &0 <= sin(x) ==> (sin(x) = sqrt(&1 - (cos(x) pow 2)))"
-   (GEN_TAC THEN DISCH_TAC THEN
-    MP_TAC (← SPEC (← q "x:real") SIN_CIRCLE) THEN
-    REWRITE_TAC [← GSYM REAL_EQ_SUB_LADD] THEN
-    DISCH_THEN (SUBST1_TAC o SYM) THEN
-    CONV_TAC SYM_CONV THEN MATCH_MP_TAC SQRT_UNIQUE THEN
-    ASM_REWRITE_TAC [])
+   (SMT_TAC [SIN_CIRCLE, SQRT_UNIQUE])
 
   let SIN_ACS_NZ ← prove
    r"!x. --(&1) < x /\ x < &1 ==> ~(sin(acs(x)) = &0)"
@@ -4490,7 +4303,7 @@ def setupDivision [HolBase] (D : TranscDeps) (BArcSinCos : ArcSinCos) (ANames : 
   let { INDUCT_TAC, num_CONV, .. } := D
   let { ADD1, ADD_CLAUSES, ADD_SUB, ADD_SYM, ARITH, COND_ID, EQ_IMP, GE, LE, LE_0,
         LE_LT, LE_REFL, LE_SUC, LE_TRANS, LT, LTE_CASES, LT_IMP_LE, LT_TRANS, NOT_IMP,
-        NOT_LE, NOT_LT, NOT_SUC, PRE, num_CASES, .. } := D.core1
+        NOT_LT, NOT_SUC, PRE, num_CASES, .. } := D.core1
   let { REAL_EQ_IMP_LE, REAL_LT_REFL, REAL_LT_TRANS, RIGHT_FORALL_IMP_THM,
         SELECT_UNIQUE, SUB_0, SUB_EQ_0, SUB_SUC, .. } := D.core2
   let { LESS_1, division, dsize, .. } := BArcSinCos
@@ -4589,10 +4402,7 @@ def setupDivision [HolBase] (D : TranscDeps) (BArcSinCos : ArcSinCos) (ANames : 
 
   let DIVISION_RHS ← prove
    r"!D a b. division(a,b) D ==> (D(dsize D) = b)"
-   (REPEAT GEN_TAC THEN REWRITE_TAC [DIVISION_THM] THEN
-    DISCH_THEN ((fun (ocq2 : _) => fun th => tactic_of do
-      pure (MP_TAC (← SPEC ocq2 (← lastThm (CONJUNCTS th))))) (← q "dsize D")) THEN
-    REWRITE_TAC [GE, LE_REFL])
+   (SMT_TAC [DIVISION_THM])
 
   let DIVISION_LT_GEN ← prove
    r"!D a b m n. division(a,b) D /\
@@ -4652,17 +4462,7 @@ def setupDivision [HolBase] (D : TranscDeps) (BArcSinCos : ArcSinCos) (ANames : 
 
   let DIVISION_EQ ← prove
    r"!D a b. division(a,b) D ==> ((a = b) <=> (dsize D = 0))"
-   (REPEAT GEN_TAC THEN DISCH_TAC THEN
-    FIRST_ASSUM (MP_TAC o MATCH_MP DIVISION_LT) THEN
-    POP_ASSUM (STRIP_ASSUME_TAC o REWRITE_RULE [DIVISION_THM]) THEN
-    UNDISCH_TAC (← q r"D(0):real = a") THEN DISCH_THEN (SUBST1_TAC o SYM) THEN
-    UNDISCH_TAC (← q r"!n. n >= (dsize D) ==> (D n = b)") THEN
-    DISCH_THEN (MP_TAC o SPEC (← q "dsize D")) THEN
-    REWRITE_TAC [GE, LE_REFL] THEN
-    DISCH_THEN (SUBST1_TAC o SYM) THEN
-    DISCH_THEN (MP_TAC o SPEC (← q "PRE(dsize D)")) THEN
-    STRUCT_CASES_TAC (← SPEC (← q "dsize D") num_CASES) THEN
-    ASM_REWRITE_TAC [PRE, NOT_SUC, LESS_SUC_REFL, REAL_LT_IMP_NE])
+   (SMT_TAC [DIVISION_LT, DIVISION_THM, num_CASES])
 
   let DIVISION_LBOUND ← prove
    r"!D a b r. division(a,b) D ==> a <= D(r)"
@@ -4683,19 +4483,7 @@ def setupDivision [HolBase] (D : TranscDeps) (BArcSinCos : ArcSinCos) (ANames : 
 
   let DIVISION_LBOUND_LT ← prove
    r"!D a b n. division(a,b) D /\ ~(dsize D = 0) ==> a < D(SUC n)"
-   (REWRITE_TAC [RIGHT_FORALL_IMP_THM] THEN REPEAT STRIP_TAC THEN
-    FIRST_ASSUM (SUBST1_TAC o SYM o MATCH_MP DIVISION_LHS) THEN
-    DISJ_CASES_TAC (← SPECL [← q "dsize D", ← q "SUC n"] LTE_CASES) THENL
-     [FIRST_ASSUM (fun th => tactic_of do
-        pure (MP_TAC (← elThm 2 (CONJUNCTS (← REWRITE_RULE [DIVISION_THM] th))))) THEN
-      DISCH_THEN (MP_TAC o SPEC (← q "SUC n")) THEN REWRITE_TAC [GE] THEN
-      IMP_RES_THEN ASSUME_TAC LT_IMP_LE THEN ASM_REWRITE_TAC [] THEN
-      DISCH_THEN SUBST1_TAC THEN
-      FIRST_ASSUM (SUBST1_TAC o SYM o MATCH_MP DIVISION_RHS) THEN
-      FIRST_ASSUM (MATCH_MP_TAC o MATCH_MP DIVISION_GT) THEN
-      ASM_REWRITE_TAC [← GSYM NOT_LE, ← CONJUNCT1 LE],
-      FIRST_ASSUM (MATCH_MP_TAC o MATCH_MP DIVISION_LT) THEN
-      MATCH_MP_TAC OR_LESS THEN ASM_REWRITE_TAC []])
+   (SMT_TAC [DIVISION_GT, DIVISION_LT, DIVISION_THM])
 
   let DIVISION_UBOUND ← prove
    r"!D a b r. division(a,b) D ==> D(r) <= b"
@@ -4745,12 +4533,7 @@ def setupDivision [HolBase] (D : TranscDeps) (BArcSinCos : ArcSinCos) (ANames : 
   let DIVISION_UBOUND_LT ← prove
    r"!D a b n. division(a,b) D /\
              n < dsize D ==> D(n) < b"
-   (REPEAT STRIP_TAC THEN
-    FIRST_ASSUM (SUBST1_TAC o SYM o MATCH_MP DIVISION_RHS) THEN
-    FIRST_ASSUM (MATCH_MP_TAC o MATCH_MP DIVISION_GT) THEN
-    ASM_REWRITE_TAC [])
-
-  -- @@RETURN BEGIN
+   (SMT_TAC [DIVISION_GT, DIVISION_RHS])
   return { DIVISION_0_DSIZE, DIVISION_1, DIVISION_SINGLE, DIVISION_LHS, DIVISION_THM,
            DIVISION_RHS, DIVISION_LT_GEN, DIVISION_LT, DIVISION_LE, DIVISION_GT,
            DIVISION_EQ, DIVISION_LBOUND, DIVISION_LBOUND_LT, DIVISION_UBOUND,
@@ -4776,7 +4559,7 @@ structure DivAppend where
 def setupDivAppend [HolBase] (D : TranscDeps) (BArcSinCos : ArcSinCos) (BDivision : Division) (ANames : HolLibrary.Analysis.Names) (AReals1 : HolLibrary.Analysis.Reals1) (ASums : HolLibrary.Analysis.Sums) (ASeries1 : HolLibrary.Analysis.Series1) :
     ExceptT String IO DivAppend := do
   -- @@SCOPE BEGIN
-  let { ARITH_RULE, ASM_MESON_TAC, GEN_BETA_CONV, MESON_TAC, num_CONV, .. } := D
+  let { ARITH_RULE, ASM_MESON_TAC, GEN_BETA_CONV, num_CONV, .. } := D
   let { ADD_ASSOC, ADD_CLAUSES, ADD_SUB, ADD_SYM, CONJ_ASSOC, DE_MORGAN_THM, GE,
         LET_TRANS, LE_0, LE_ADD, LE_EXISTS, LE_REFL, LE_SUC_LT, LE_TRANS, LT,
         LTE_TRANS, LT_ADD_RCANCEL, LT_IMP_LE, LT_TRANS, NOT_LE, NOT_LT, NOT_SUC, .. } := D.core1
@@ -5088,7 +4871,7 @@ def setupDivAppend [HolBase] (D : TranscDeps) (BArcSinCos : ArcSinCos) (BDivisio
       (?D1 p1. tdiv(a,b) (D1,p1) /\ fine(g) (D1,p1)) /\
       (?D2 p2. tdiv(b,c) (D2,p2) /\ fine(g) (D2,p2)) ==>
         ?D p. tdiv(a,c) (D,p) /\ fine(g) (D,p)"
-   (MESON_TAC [DIVISION_APPEND_STRONG])
+   (SMT_TAC [DIVISION_APPEND_STRONG])
 
   -- We can always find a division which is fine wrt any gauge
 
@@ -5503,8 +5286,8 @@ def setupIntegral [HolBase] (D : TranscDeps) (BDiffConv : DiffConv) (BArcSinCos 
   let { ARITH_RULE, ASM_MESON_TAC, ASM_REAL_ARITH_TAC, INDUCT_TAC, MESON_TAC,
         REAL_ARITH, REAL_ARITH_TAC, new_definition, .. } := D
   let { ADD_CLAUSES, ARITH, CONTRAPOS_THM, EXISTS_REFL, GE, LE, LEFT_FORALL_IMP_THM,
-        LEFT_IMP_EXISTS_THM, LET_CASES, LE_0, LE_ANTISYM, LE_EXISTS, LE_REFL,
-        LE_SUC_LT, LT, LT_LE, MONO_EXISTS, MONO_FORALL, NOT_EXISTS_THM, NOT_LT,
+        LEFT_IMP_EXISTS_THM, LE_0, LE_ANTISYM, LE_EXISTS, LE_REFL,
+        LE_SUC_LT, LT_LE, MONO_EXISTS, MONO_FORALL, NOT_EXISTS_THM, NOT_LT,
         REAL_ABS_MUL, REAL_ABS_NZ, REAL_ADD_LID, REAL_ADD_RDISTRIB, num_MAX, .. } := D.core1
   let { REAL_LE_ANTISYM, REAL_LE_RMUL, REAL_LT_DIV, REAL_LT_RDIV_EQ, REAL_LT_REFL,
         REAL_MUL_ASSOC, REAL_MUL_LID, REAL_MUL_LNEG, REAL_MUL_SYM, REAL_OF_NUM_LT,
@@ -5654,7 +5437,7 @@ def setupIntegral [HolBase] (D : TranscDeps) (BDiffConv : DiffConv) (BArcSinCos 
       ASM_REWRITE_TAC [] THEN REWRITE_TAC [rsum] THEN MATCH_MP_TAC SUM_LE THEN
       X_GEN_TAC (← q "r:num") THEN REWRITE_TAC [ADD_CLAUSES] THEN STRIP_TAC THEN
       MATCH_MP_TAC REAL_LE_RMUL THEN REWRITE_TAC [REAL_SUB_LE] THEN
-      ASM_MESON_TAC [TDIV_BOUNDS, REAL_LT_IMP_LE, DIVISION_THM, tdiv]))
+      ASM_SMT_TAC [TDIV_BOUNDS, REAL_LT_IMP_LE, DIVISION_THM, tdiv]))
 
   let DEFINT_LE ← prove
    r"!f g a b i j. a <= b /\ defint(a,b) f i /\ defint(a,b) g j /\
@@ -5678,7 +5461,7 @@ def setupIntegral [HolBase] (D : TranscDeps) (BDiffConv : DiffConv) (BArcSinCos 
    r"!f g a b i j. a <= b /\ defint(a,b) f i /\ defint(a,b) g j /\
                  (!x. a <= x /\ x <= b ==> f(x) = g(x))
                  ==> i = j"
-   (REWRITE_TAC [← GSYM REAL_LE_ANTISYM] THEN MESON_TAC [DEFINT_LE])
+   (REWRITE_TAC [← GSYM REAL_LE_ANTISYM] THEN SMT_TAC [DEFINT_LE])
 
   let INTEGRAL_EQ ← prove
    r"!f g a b i. defint(a,b) f i /\
@@ -5720,8 +5503,7 @@ def setupIntegral [HolBase] (D : TranscDeps) (BDiffConv : DiffConv) (BArcSinCos 
 
   let DIVISION_LE_SUC ← prove
    r"!d a b. division(a,b) d ==> !n. d(n) <= d(SUC n)"
-   (REWRITE_TAC [DIVISION_THM, GE] THEN
-    MESON_TAC [LET_CASES, LE, REAL_LE_REFL, REAL_LT_IMP_LE])
+   (SMT_TAC [DIVISION_THM])
 
   let DIVISION_MONO_LE ← prove
    r"!d a b. division(a,b) d ==> !m n. m <= n ==> d(m) <= d(n)"
@@ -5776,13 +5558,7 @@ def setupIntegral [HolBase] (D : TranscDeps) (BDiffConv : DiffConv) (BArcSinCos 
    r"!a b d n. division(a,b) d /\ d(SUC n) = d(n) /\
              (!i. i < n ==> d(i) < d(SUC i))
              ==> dsize d = n"
-   (← do
-    pure (REPLICATE_TAC 3 GEN_TAC THEN INDUCT_TAC THENL
-       [MESON_TAC [(← ARITH_RULE (← q r"d <= 0 ==> d = 0")), DIVISION_DSIZE_LE], ALL_TAC] THEN
-      REPEAT STRIP_TAC THEN REWRITE_TAC [← GSYM LE_ANTISYM] THEN
-      ASM_MESON_TAC [DIVISION_DSIZE_LE, DIVISION_DSIZE_GE, LT]))
-
-  -- @@RETURN BEGIN
+   (SMT_TAC [DIVISION_DSIZE_GE, DIVISION_DSIZE_LE])
   return { integrable, integral, INTEGRABLE_DEFINT, DIVISION_BOUNDS, TDIV_BOUNDS,
            TDIV_LE, DEFINT_WRONG, DEFINT_INTEGRAL, DEFINT_CONST, DEFINT_0, DEFINT_NEG,
            DEFINT_CMUL, DEFINT_ADD, DEFINT_SUB, INTEGRAL_LE, DEFINT_LE, DEFINT_TRIANGLE,
@@ -5869,7 +5645,7 @@ def setupCombine [HolBase] (D : TranscDeps) (BArcSinCos : ArcSinCos) (BDivision 
        [FIRST_X_ASSUM SUBST_ALL_TAC THEN
         RULE_ASSUM_TAC (REWRITE_RULE [ADD_CLAUSES]) THEN
         FIRST_X_ASSUM (SUBST_ALL_TAC o SYM) THEN
-        ASM_MESON_TAC [DIVISION_THM, GE, LE_REFL, REAL_NOT_LT],
+        ASM_SMT_TAC [DIVISION_THM, GE, LE_REFL, REAL_NOT_LT],
         ALL_TAC] THEN
       REWRITE_TAC [← GSYM SUM_SPLIT, ADD_CLAUSES] THEN
       FIRST_ASSUM (SUBST1_TAC o MATCH_MP (← ARITH_RULE (← q r"~(n = 0) ==> n = 1 + PRE n"))) THEN
@@ -5895,7 +5671,7 @@ def setupCombine [HolBase] (D : TranscDeps) (BArcSinCos : ArcSinCos) (BDivision 
                        ==> (a /\ b ==> c) ==> d")) THEN
         CONJ_TAC THENL
          [REWRITE_TAC [tdiv, division] THEN REPEAT CONJ_TAC THENL
-           [ASM_MESON_TAC [division, LE_0],
+           [ASM_SMT_TAC [division, LE_0],
             ALL_TAC,
             X_GEN_TAC (← q "k:num") THEN
             REWRITE_TAC [(← ARITH_RULE (← q r"SUC n <= m <=> n <= m /\ ~(m = n)"))] THEN
@@ -5906,7 +5682,7 @@ def setupCombine [HolBase] (D : TranscDeps) (BArcSinCos : ArcSinCos) (BDivision 
            [EXISTS_TAC (← q "m:num") THEN
             SIMP_TAC [(← ARITH_RULE (← q r"n < m ==> n <= m /\ SUC n <= m"))] THEN
             SIMP_TAC [(← ARITH_RULE (← q r"n >= m ==> (n <= m <=> m = n:num)"))] THEN
-            CONJ_TAC THENL [ALL_TAC, ASM_MESON_TAC []] THEN
+            CONJ_TAC THENL [ALL_TAC, ASM_SMT_TAC []] THEN
             FIRST_X_ASSUM (MP_TAC o GEN_REWRITE_RULE id [DIVISION_THM]) THEN
             ASM_REWRITE_TAC [] THEN
             MESON_TAC [(← ARITH_RULE (← q r"i:num < m ==> i < m + n"))],
@@ -5947,7 +5723,7 @@ def setupCombine [HolBase] (D : TranscDeps) (BArcSinCos : ArcSinCos) (BDivision 
           UNDISCH_TAC (← q r"gauge (\x. a <= x /\ x <= b) g1") THEN
           ASM_REWRITE_TAC [REAL_SUB_REFL, gauge, REAL_LE_REFL] THEN
           DISCH_THEN (fun th => DISCH_THEN (fun _ => ALL_TAC) THEN MP_TAC th) THEN
-          ASM_MESON_TAC [REAL_LE_REFL],
+          ASM_SMT_TAC [REAL_LE_REFL],
           ALL_TAC] THEN
         DISCH_THEN (CONJUNCTS_THEN2 ASSUME_TAC MP_TAC) THEN
         MATCH_MP_TAC (← REAL_ARITH (← q r"x = y ==> abs(x - i) < e ==> abs(y - i) < e")) THEN
@@ -5959,7 +5735,7 @@ def setupCombine [HolBase] (D : TranscDeps) (BArcSinCos : ArcSinCos) (BDivision 
             SIMP_TAC [ADD_CLAUSES, LT_IMP_LE, LE_SUC_LT]] THEN
           MATCH_MP_TAC DIVISION_DSIZE_EQ_ALT THEN
           MAP_EVERY EXISTS_TAC [← q "a:real", ← q "b:real"] THEN
-          CONJ_TAC THENL [ASM_MESON_TAC [tdiv], ALL_TAC] THEN
+          CONJ_TAC THENL [ASM_SMT_TAC [tdiv], ALL_TAC] THEN
           ASM_REWRITE_TAC [LE_REFL, (← ARITH_RULE (← q r"~(SUC m <= m)"))] THEN
           SIMP_TAC [LT_IMP_LE, LE_SUC_LT] THEN
           FIRST_X_ASSUM (MP_TAC o GEN_REWRITE_RULE id [DIVISION_THM]) THEN
@@ -5973,7 +5749,7 @@ def setupCombine [HolBase] (D : TranscDeps) (BArcSinCos : ArcSinCos) (BDivision 
           SIMP_TAC [ADD_CLAUSES, LT_IMP_LE, LE_SUC_LT]] THEN
         MATCH_MP_TAC DIVISION_DSIZE_EQ THEN
         MAP_EVERY EXISTS_TAC [← q "a:real", ← q "b:real"] THEN
-        CONJ_TAC THENL [ASM_MESON_TAC [tdiv], ALL_TAC] THEN
+        CONJ_TAC THENL [ASM_SMT_TAC [tdiv], ALL_TAC] THEN
         ASM_REWRITE_TAC [LE_REFL, (← ARITH_RULE (← q r"~(SUC m <= m)"))] THEN
         REWRITE_TAC [(← ARITH_RULE (← q r"~(SUC(SUC m) <= m)"))] THEN
         ASM_REWRITE_TAC [REAL_LT_LE],
@@ -5995,13 +5771,13 @@ def setupCombine [HolBase] (D : TranscDeps) (BArcSinCos : ArcSinCos) (BDivision 
         SUBGOAL_THEN (← q r"dsize(\i. d (i + SUC m)) = PRE n") ASSUME_TAC THENL
          [MATCH_MP_TAC DIVISION_DSIZE_EQ_ALT THEN
           MAP_EVERY EXISTS_TAC [← q "b:real", ← q "c:real"] THEN
-          CONJ_TAC THENL [ASM_MESON_TAC [tdiv], ALL_TAC] THEN
+          CONJ_TAC THENL [ASM_SMT_TAC [tdiv], ALL_TAC] THEN
           FIRST_X_ASSUM (MP_TAC o GEN_REWRITE_RULE id [DIVISION_THM]) THEN
           DISCH_THEN (MP_TAC o CONJUNCT2) THEN ASM_REWRITE_TAC [ADD_CLAUSES] THEN
           GEN_REWRITE_TAC RAND_CONV [CONJ_SYM] THEN
           MATCH_MP_TAC MONO_AND THEN CONJ_TAC THENL
            [ALL_TAC,
-            ASM_MESON_TAC [(← ARITH_RULE (← q r"SUC(PRE n + m) >= m + n /\
+            ASM_SMT_TAC [(← ARITH_RULE (← q r"SUC(PRE n + m) >= m + n /\
                                   SUC(SUC(PRE n + m)) >= m + n"))]] THEN
           DISCH_THEN (fun th => X_GEN_TAC tK THEN DISCH_TAC THEN
                                MATCH_MP_TAC th) THEN
@@ -6060,12 +5836,12 @@ def setupCombine [HolBase] (D : TranscDeps) (BArcSinCos : ArcSinCos) (BDivision 
       THENL
        [MATCH_MP_TAC DIVISION_DSIZE_EQ_ALT THEN
         MAP_EVERY EXISTS_TAC [← q "b:real", ← q "c:real"] THEN
-        CONJ_TAC THENL [ASM_MESON_TAC [tdiv], ALL_TAC] THEN
+        CONJ_TAC THENL [ASM_SMT_TAC [tdiv], ALL_TAC] THEN
         FIRST_X_ASSUM (MP_TAC o GEN_REWRITE_RULE id [DIVISION_THM]) THEN
         DISCH_THEN (MP_TAC o CONJUNCT2) THEN ASM_REWRITE_TAC [ADD_CLAUSES] THEN
         GEN_REWRITE_TAC RAND_CONV [CONJ_SYM] THEN REWRITE_TAC [NOT_SUC] THEN
         MATCH_MP_TAC MONO_AND THEN CONJ_TAC THENL
-         [ALL_TAC, MESON_TAC [GE, ADD_SYM, LE_REFL, LE]] THEN
+         [ALL_TAC, SMT_TAC [GE, ADD_SYM, LE_REFL, LE]] THEN
         DISCH_THEN (fun th =>
           X_GEN_TAC tK THEN tactic_of do pure (MP_TAC (← SPEC (← q "k + m:num") th))) THEN
         ASM_CASES_TAC (← q "k:num < n") THEN
@@ -6575,7 +6351,7 @@ def setupLimit [HolBase] (D : TranscDeps) (BArcSinCos : ArcSinCos) (BDivision : 
    r"!f g a b c.
          (!x. a <= x /\ x <= b /\ ~(x = c) ==> f x = g x) /\ integrable(a,b) f
          ==> integrable(a,b) g"
-   (REWRITE_TAC [integrable] THEN MESON_TAC [DEFINT_POINT_SPIKE])
+   (SMT_TAC [DEFINT_POINT_SPIKE, integrable])
 
   let INTEGRABLE_CONTINUOUS ← prove
    r"!f a b. (!x. a <= x /\ x <= b ==> f contl x) ==> integrable(a,b) f"
@@ -6635,7 +6411,7 @@ def setupLimit [HolBase] (D : TranscDeps) (BArcSinCos : ArcSinCos) (BDivision : 
     MATCH_MP_TAC MONO_FORALL THEN X_GEN_TAC (← q "e:real") THEN
     ASM_CASES_TAC (← q r"&0 < e") THEN ASM_REWRITE_TAC [] THEN
     MATCH_MP_TAC MONO_EXISTS THEN X_GEN_TAC (← q r"g:real->real") THEN
-    ASM_MESON_TAC [DIVISION_APPEND_STRONG])
+    ASM_SMT_TAC [DIVISION_APPEND_STRONG])
 
   let INTEGRABLE_SUBINTERVAL_LEFT ← prove
    r"!f a b c. a <= c /\ c <= b /\ integrable(a,b) f ==> integrable(a,c) f"
@@ -7216,7 +6992,7 @@ def setupMcLnExp [HolBase] (D : TranscDeps) (BDefs : Defs) (BDiffConv : DiffConv
   let { ARITH_TAC, INDUCT_TAC, REAL_ARITH_TAC, .. } := D
   let { ADD_CLAUSES, DE_MORGAN_THM, EQ_IMP, FACT, FACT_LT, LE, LET_CASES, LT, LT_REFL,
         NOT_LE, NOT_SUC, PRE, REAL_ADD_LID, REAL_ADD_RID, .. } := D.core1
-  let { REAL_DIV_1, REAL_INV_0, REAL_INV_1, REAL_INV_MUL, REAL_LT_TOTAL, REAL_MUL_AC,
+  let { REAL_DIV_1, REAL_INV_0, REAL_INV_1, REAL_INV_MUL, REAL_MUL_AC,
         REAL_MUL_ASSOC, REAL_MUL_LID, REAL_MUL_LINV, REAL_MUL_LNEG, REAL_MUL_RNEG,
         REAL_MUL_SYM, REAL_OF_NUM_EQ, REAL_OF_NUM_MUL, REAL_POW_2, REAL_POW_EQ_0,
         REAL_POW_ONE, real_div, real_pow, .. } := D.core2
@@ -7248,22 +7024,7 @@ def setupMcLnExp [HolBase] (D : TranscDeps) (BDefs : Defs) (BDiffConv : DiffConv
             ==> ?t. &0 < abs(t) /\ abs(t) < abs(x) /\
                     (f(x) = sum(0,n)(\m. (diff m (&0) / &(FACT m)) * x pow m) +
                             (diff n t / &(FACT n)) * x pow n)"
-   (REPEAT STRIP_TAC THEN
-    REPEAT_TCL DISJ_CASES_THEN MP_TAC
-     (← SPECL [← q "x:real", ← q r"&0"] REAL_LT_TOTAL) THEN
-    ASM_REWRITE_TAC [] THEN DISCH_TAC THENL
-     [MP_TAC (← SPECL [← q r"f:real->real", ← q r"diff:num->real->real",
-                    ← q "x:real", ← q "n:num"] MCLAURIN_NEG) THEN
-      ASM_REWRITE_TAC [] THEN
-      DISCH_THEN (X_CHOOSE_THEN (← q "t:real") STRIP_ASSUME_TAC) THEN
-      EXISTS_TAC (← q "t:real") THEN ASM_REWRITE_TAC [] THEN
-      UNDISCH_TAC (← q r"t < &0") THEN UNDISCH_TAC (← q "x < t") THEN REAL_ARITH_TAC,
-      MP_TAC (← SPECL [← q r"f:real->real", ← q r"diff:num->real->real",
-                    ← q "x:real", ← q "n:num"] MCLAURIN) THEN
-      ASM_REWRITE_TAC [] THEN
-      DISCH_THEN (X_CHOOSE_THEN (← q "t:real") STRIP_ASSUME_TAC) THEN
-      EXISTS_TAC (← q "t:real") THEN ASM_REWRITE_TAC [] THEN
-      UNDISCH_TAC (← q r"&0 < t") THEN UNDISCH_TAC (← q "t < x") THEN REAL_ARITH_TAC])
+   (SMT_TAC [MCLAURIN, MCLAURIN_NEG])
 
   let MCLAURIN_ZERO ← prove
    r"!diff n x. (x = &0) /\ 0 < n ==>

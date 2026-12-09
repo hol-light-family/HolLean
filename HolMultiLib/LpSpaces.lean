@@ -190,7 +190,7 @@ def setupLSA [HolBase] (D : LpSpacesDeps) : ExceptT String IO LSA := do
         REAL_ABS_MUL, REAL_ADD_SYM, .. } := D.ra.ts.cn.cx.cvx.core3
   let { REAL_LE_ADDL, REAL_LE_LMUL, REAL_LE_LT, REAL_LE_TOTAL, REAL_LE_TRANS,
         REAL_LT_IMP_LE, REAL_LT_IMP_NZ, .. } := D.ra.ts.cn.cx.cvx.core4
-  let { REAL_MUL_SYM, REAL_POS, REAL_WLOG_LE, RIGHT_FORALL_IMP_THM, SUBSET,
+  let { REAL_MUL_SYM, REAL_POS, REAL_WLOG_LE, RIGHT_FORALL_IMP_THM,
         .. } := D.ra.ts.cn.cx.cvx.core5
   let { o_THM, real_abs, real_div, real_pow, SUM_BOUND, SUM_CLAUSES,
         .. } := D.ra.ts.cn.cx.cvx.core6
@@ -481,9 +481,7 @@ def setupLSA [HolBase] (D : LpSpacesDeps) : ExceptT String IO LSA := do
   let LSPACE_INCLUSION ← prove
    r"!s p q. measurable s /\ &0 < p /\ p <= q
            ==> (lspace s q :(real^M->real^N)->bool) SUBSET (lspace s p)"
-   (REWRITE_TAC [SUBSET] THEN REPEAT STRIP_TAC THEN
-    MATCH_MP_TAC LSPACE_MONO THEN EXISTS_TAC (← q r"q:real") THEN
-    ASM_REWRITE_TAC [])
+   (SMT_TAC [LSPACE_MONO])
 
   let LSPACE_SUBSET ← prove
    r"!(f:real^M->real^N) s t p.
@@ -1016,13 +1014,7 @@ def setupLSD [HolBase] (D : LpSpacesDeps) (BLSA : LSA) (BLSB : LSB) : ExceptT St
   let CX_DROP_INTEGRAL ← prove
    r"!s (gg:real^N->real^1). gg integrable_on s
      ==> integral s (\x. Cx(drop(gg x))) = Cx(drop(integral s gg))"
-   (REPEAT STRIP_TAC THEN
-    MP_TAC (← ISPECL [← q r"gg:real^N->real^1", ← q r"s:real^N->bool",
-                      ← q r"\y:real^1. Cx(drop y)"]
-      INTEGRAL_LINEAR) THEN
-    ASM_REWRITE_TAC [CXDROP_LINEAR, o_DEF])
-
-  -- Self inner product:  (f|f) = Cx(INT |f|^2)  (real, nonneg).
+   (SMT_TAC [CXDROP_LINEAR, INTEGRAL_LINEAR, o_DEF])
 
   let LPRODUCT_SELF ← prove
    r"!s (f:real^N->complex).
@@ -1388,7 +1380,7 @@ def setupLSF [HolBase] (D : LpSpacesDeps) (BLSA : LSA) (BLSB : LSB) (BLSC : LSC)
         .. } := D.ra.ts.cn.ms.qintegration3
   let { LIM_CONTINUOUS_FUNCTION, .. } := D.ra.ts.cn.ms.qtopology2
   let { VSUM_NORM_TRIANGLE, .. } := D.ra.ts.cn.ms.qvec
-  let { ARITH_TAC, ASM_MESON_TAC, ASM_REAL_ARITH_TAC, NORM_ARITH, REAL_ARITH, SET_RULE,
+  let { ARITH_TAC, ASM_REAL_ARITH_TAC, NORM_ARITH, REAL_ARITH, SET_RULE,
         SET_TAC, .. } := D.ra.ts.cn.cx.cvx
   let { LE_0, REAL_POW_1, .. } := D.ra.ts.cn.cx.cpx
   let { NORM_REAL, .. } := D.ra.ts.cn.ms.ig.qvec
@@ -1601,7 +1593,7 @@ def setupLSF [HolBase] (D : LpSpacesDeps) (BLSA : LSA) (BLSB : LSB) (BLSC : LSC)
             REWRITE_TAC [RPOW_POW]]]],
       DISCH_TAC] THEN
     SUBGOAL_THEN (← q r"!x:real^M. x IN s DIFF k ==> &0 <= drop(h x)") ASSUME_TAC THENL
-     [ASM_MESON_TAC [REAL_LE_TRANS, NORM_POS_LE], ALL_TAC] THEN
+     [ASM_SMT_TAC [REAL_LE_TRANS, NORM_POS_LE], ALL_TAC] THEN
     SUBGOAL_THEN (← q r"!x:real^M. x IN s DIFF k ==> &0 <= drop(hp x)") ASSUME_TAC THENL
      [REPEAT STRIP_TAC THEN
       MATCH_MP_TAC (← ISPEC (← q r"sequentially") LIM_DROP_LBOUND) THEN

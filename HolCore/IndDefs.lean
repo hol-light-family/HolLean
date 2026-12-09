@@ -249,6 +249,17 @@ def canonicalize_clause (B : BoolThms) (t_tm : term) (cls : term) (args : List t
   let rhs ← (mkForalls args forallImps : IO (Except String thm))
   liftExcept (TRANS eth rhs)
 
+/-- canonicalize_clauses's `build ths t`: the conjunction of the theorems
+    `ths` bracketed as `t`, with those left over. -/
+private partial def regroupBuild (B : BoolThms) (ths : List thm) (t : term) :
+    Except String (thm × List thm) := do
+  if is_conj t then
+    let (l, r) ← Basics.dest_conj t
+    let (lth, ths') ← regroupBuild B ths l
+    let (rth, ths'') ← regroupBuild B ths' r
+    return (← B.CONJ lth rth, ths'')
+  else return (← hd ths, ← tl ths)
+
 /-- `canonicalize_clauses clauses`: canonicalise all clauses together, grouping
     by relation, returning the equivalence of the raw and canonical forms. -/
 def canonicalize_clauses (B : BoolThms) (REFL_CLAUSE : thm) (CONJ_ACI : thm) (t_tm : term)
@@ -279,7 +290,20 @@ def canonicalize_clauses (B : BoolThms) (REFL_CLAUSE : thm) (CONJ_ACI : thm) (t_
   let cclauses ← liftExcept (list_mk_conj cclausel)
   let oclauses ← liftExcept (list_mk_conj pclauses)
   let mkEq ← (mk_eq : IO (Except String ((term × term) → Except String term)))
-  let eth ← CONJ_ACI_RULE (← liftExcept (mkEq (oclauses, cclauses)))
+  -- When the clauses are already grouped by relation, as for the types of
+  -- define_type, only the bracketing changes, and the conjunctions are
+  -- regrouped directly instead of by AC normalization, whose cost depends on
+  -- how the clauses happen to be ordered by the term ordering (ind_defs.ml
+  -- a4e3638 176-194).
+  let build := regroupBuild B
+  let oths := B.CONJUNCTS (← liftExcept (ASSUME oclauses))
+  let cths := B.CONJUNCTS (← liftExcept (ASSUME cclauses))
+  let eth ←
+    if flat clausell == pclauses && oths.map concl == pclauses &&
+       cths.map concl == pclauses
+    then liftExcept (do
+      pure (DEDUCT_ANTISYM_RULE (← build cths oclauses).1 (← build oths cclauses).1))
+    else CONJ_ACI_RULE (← liftExcept (mkEq (oclauses, cclauses)))
   let pth ← liftExcept (do TRANS (← end_itlistM MK_CONJ cthms) eth)
   let andImps ← liftExcept (cclausel.mapM (AND_IMPS_CONV B))
   let rhsConv ← liftExcept (end_itlistM MK_CONJ andImps)
@@ -950,13 +974,13 @@ def derive_strong_induction (B : BoolThms) (MONO_AND : thm) (mthms : List thm) (
                   | .ok f => (f icon : IO (Except String term))) with
     | .error e => return .error e
     | .ok gimps =>
-      -- prs = map2 (fun n (r,p) -> ...) ns prrs   (uses genvar : IO)
+      -- prs = map2 (fun n (r,p) -> ...) ns prrs
       let mkPr (n : Nat) (rp : term × term) : IO (Except String term) := do
         let (r, p) := rp
         match (nsplit dest_fun_ty (List.range n) (type_of r) : Except String (List hol_type × hol_type)) with
         | .error e => return .error e
         | .ok (tys, _ty) =>
-          let gvs ← tys.mapM genvar
+          let gvs := genvars [r, p] tys
           return (do list_mk_abs gvs (← mk_conj (← list_mk_comb r gvs) (← list_mk_comb p gvs)))
       let rec mkPrs : List Nat → List (term × term) → IO (Except String (List term))
         | n :: ns', rp :: rps => do

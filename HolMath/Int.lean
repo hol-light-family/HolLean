@@ -18,6 +18,7 @@ Many top-level entries mutate global parser state (overloads, infixes,
 `prioritize_num`) and so must run exactly once and in order. -/
 
 import HolMath.CalcRat
+import HolMath.CalcRatSmt
 import HolMath.Base
 
 namespace HolMath.Int
@@ -122,9 +123,7 @@ def setupIntTybij [HolBase]
 
   let int_eq ← prove
    r"!x y. (x = y) <=> (real_of_int x = real_of_int y)"
-   (REPEAT GEN_TAC THEN EQ_TAC THEN DISCH_TAC THEN ASM_REWRITE_TAC [] THEN
-    POP_ASSUM (MP_TAC o AP_TERM (← q r"int_of_real")) THEN
-    REWRITE_TAC [int_abstr])
+   (SMT_TAC [int_abstr])
 
   return { int_tybij, int_abstr, int_rep, dest_int_rep,
            INTEGER_REAL_OF_INT, int_eq }
@@ -365,9 +364,7 @@ def setupIntOps [HolBase] (N : HolMath.Nums.NumsThms)
 
   let int_sgn_th ← prove
    r"!x. real_of_int(int_sgn x) = real_sgn(real_of_int x)"
-   (GEN_TAC THEN REWRITE_TAC [int_sgn, real_sgn, ← GSYM int_rep] THEN
-    REPEAT (COND_CASES_TAC THEN ASM_REWRITE_TAC []) THEN
-    MESON_TAC [is_int])
+   (SMT_TAC [int_rep, int_sgn, is_int, real_sgn])
 
   let int_max ← new_definition
     r"int_max x y = int_of_real(max (real_of_int x) (real_of_int y))"
@@ -1365,7 +1362,7 @@ def setupIntWlog [HolBase]
    r"!P. (!x y z. P x y z ==> P y x z /\ P x z y) /\
        (!x y z:int. x <= y /\ y <= z ==> P x y z)
        ==> !x y z. P x y z"
-   (MESON_TAC [INT_LE_TOTAL])
+   (SMT_TAC [INT_LE_TOTAL])
 
   return { INT_WLOG_LE, INT_WLOG_LT, INT_WLOG_LE_3 }
 
@@ -2119,7 +2116,8 @@ structure IntRingConvs where
     `Grobner.ideal_cofactors` over one `RingParms`, and the pieces
     RING_AND_IDEAL_CONV builds internally (INITIAL_CONV, REFUTE, FINAL_RULE)
     are built here.  The integers have no inverse or division, hence the two
-    `genvar bool_ty` dummies, and `TRUTH` in the Rabinowitsch slot. -/
+    `nop_tm` dummies (a boolean variable, which never matches the operator of
+    a term), and `TRUTH` in the Rabinowitsch slot. -/
 @[nospecialize]
 def setupIntRing [HolBase]
     (Ics : IntConstSyntax)
@@ -2149,9 +2147,10 @@ def setupIntRing [HolBase]
   let int_ty ← qty r"int"
   -- The tuple's components, right to left as OCaml evaluates them.
   let pow_tm ← q r"(pow):int->num->int"
-  let div_dummy ← liftM (genvar bool_ty : IO term)
+  let nop_tm := mk_var "nop" bool_ty
+  let div_dummy := nop_tm
   let mul_tm ← q r"(*):int->int->int"
-  let inv_dummy ← liftM (genvar bool_ty : IO term)
+  let inv_dummy := nop_tm
   let sub_tm ← q r"(-):int->int->int"
   let add_tm ← q r"(+):int->int->int"
   let neg_tm ← q r"(--):int->int"
@@ -2310,13 +2309,22 @@ def setupIntDivisibility [HolBase]
 /- A tactic for simple divisibility/congruence/coprimality goals.         -/
 /- ---------------------------------------------------------------------- -/
 
-/-- `let rec GENVAR_EXISTS_CONV tm = ...` inside INTEGER_TAC (int.ml 1301). -/
-private partial def genvarExistsConv : ioconv := fun tm => ExceptT.run do
-  if !(is_exists tm) then pure (REFL tm) else
-  let (ev, _bod) ← dest_exists tm
-  let gv ← liftM (genvar (type_of ev) : IO term)
-  ((fun t => pure (HolCore.Equal.GEN_ALPHA_CONV gv t)) THENC
-   BINDER_CONV genvarExistsConv) tm
+/-- `let rec GENVAR_EXISTS_CONV gvs tm = ...` inside INTEGER_TAC (int.ml
+    a4e3638 1300). -/
+private def genvarExistsConv : List term → ioconv
+  | [] => fun tm => pure (.ok (REFL tm))
+  | gv :: ogvs => fun tm =>
+    ((fun t => pure (HolCore.Equal.GEN_ALPHA_CONV gv t)) THENC
+     BINDER_CONV (genvarExistsConv ogvs)) tm
+
+/-- `GENVAR_EXISTS_TAC` inside INTEGER_TAC (int.ml a4e3638 1307): rename the
+    existential variables apart from each other and from all the variables
+    of the goal, whose assumptions give the polynomials ps below. -/
+private def genvarExistsTac [HolBase] : tactic := fun (asl, w) => do
+  let evs := (strip_exists w).1
+  let n := genvar_index_goal asl w
+  let gvs := evs.zipIdx.map (fun (v, i) => mk_genvar (n + i) (type_of v))
+  CONV_TAC (genvarExistsConv gvs) (asl, w)
 
 /-- `let rec solve_idealism evs ps eqs = ...` inside INTEGER_TAC (int.ml 1294),
     over its closures `isolate_variables` and `subst_in_poly`. -/
@@ -2451,7 +2459,7 @@ def setupIntTac1 [HolBase]
     REWRITE_TAC [← GSYM INT_ENTIRE,
                  ← TAUT (← q r"a \/ (b /\ c) <=> (a \/ b) /\ (a \/ c)")] THEN
     POP_ASSUM_LIST (K ALL_TAC) THEN
-    REPEAT DISCH_TAC THEN CONV_TAC genvarExistsConv THEN
+    REPEAT DISCH_TAC THEN genvarExistsTac THEN
     CONV_TAC (ONCE_DEPTH_CONV INT_POLYEQ_CONV) THEN EXISTS_POLY_TAC
 
   let INTEGER_RULE1 (tm : term) : IO (Except String thm) :=
@@ -2550,10 +2558,10 @@ def setupIntDivRem1 [HolBase]
   let INTEGER_TAC := Tc.INTEGER_TAC1
   let INTEGER_RULE (t : term) : ExceptT String IO thm := Tc.INTEGER_RULE1 t
   let INT_RING (t : term) : ExceptT String IO thm := Rg.INT_RING t
-  let { INT_ABS_0, INT_ABS_MUL, INT_ABS_NEG, INT_ABS_NUM, INT_ABS_POS,
+  let { INT_ABS_MUL, INT_ABS_NEG, INT_ABS_NUM, INT_ABS_POS,
         INT_ADD_AC, .. } := IT1
   let { INT_ADD_LID, INT_ADD_RID, INT_ENTIRE, INT_EQ_SUB_RADD, .. } := IT2
-  let { INT_LET_ADD2, INT_LET_ANTISYM, INT_LE_ADD, INT_LE_ANTISYM, INT_LE_LMUL,
+  let { INT_LET_ADD2, INT_LE_ADD, INT_LE_ANTISYM, INT_LE_LMUL,
         INT_LE_LMUL_EQ, INT_LE_LT, INT_LE_MUL, .. } := IT3
   let { INT_LE_REFL, INT_LE_RMUL, INT_LE_SUB_LADD, INT_LE_TRANS, INT_LTE_TRANS, .. } := IT4
   let { INT_LT_IMP_LE, INT_LT_LMUL_EQ, .. } := IT5
@@ -2883,13 +2891,7 @@ def setupIntDivRem1 [HolBase]
   let INT_REM_UNIQUE ← prove
    r"!m n p. m rem n = p <=>
            (n = &0 /\ m = p \/ &0 <= p /\ p < abs n) /\ (m == p) (mod n)"
-   (REPEAT GEN_TAC THEN ASM_CASES_TAC (← q r"n:int = &0") THENL
-     [ASM_REWRITE_TAC [INT_REM_0, INT_ABS_0, INT_LET_ANTISYM] THEN
-      CONV_TAC INTEGER_RULE,
-      EQ_TAC THENL
-       [DISCH_THEN (SUBST1_TAC o SYM) THEN ASM_SIMP_TAC [INT_DIVISION] THEN
-        REWRITE_TAC [← GSYM INT_REM_EQ, INT_REM_REM],
-        ASM_SIMP_TAC [← GSYM INT_REM_EQ, INT_REM_EQ_SELF]]])
+   (SMT_TAC [INT_REM_EQ, INT_REM_EQ_SELF, INT_REM_REM])
 
   let INT_DIV_REM ← prove
    r"!m n p. &0 <= n ==> (m div n) rem p = (m rem (n * p)) div n"
@@ -3481,15 +3483,16 @@ def setupIntGcdLcm [HolBase]
       if l == gcd_tm then HolMath.Pair.dest_pair r else throw "dest_gcd"
     pure
      (REPEAT GEN_TAC THEN
-      W (fun (_asl, w) => tactic_of do
+      W (fun (asl, w) => tactic_of do
             let gts := find_terms (can dest_gcd) w
             let ths ← gts.mapM (fun tm => do
               let (a, b) ← dest_gcd tm
               SPECL [a, b] int_gcd)
+            let n := max (genvar_index_goal asl w) (genvar_index (ths.map concl))
+            let gvs := gts.zipIdx.map (fun (t, i) => mk_genvar (n + i) (type_of t))
             pure
              (MAP_EVERY MP_TAC ths THEN
-              MAP_EVERY SPEC_TAC (← zip gts (← gts.mapM (fun t =>
-                liftM (genvar (type_of t) : IO term)))))))
+              MAP_EVERY SPEC_TAC (← zip gts gvs))))
   let pth ← prove
    r"!d a b:int. d divides gcd(a,b) <=> d divides a /\ d divides b"
     (GCD_ELIM_TAC THEN INTEGER_TAC)
@@ -3701,7 +3704,8 @@ def setupIntArithRule [HolBase]
       let tm1 ← rand (concl th1)
       let (avs, bod) := strip_forall tm1
       let nim := setify (find_terms is_numimage bod)
-      let gvs ← nim.mapM (fun v => liftM (genvar (type_of v) : IO term))
+      -- The gvs do not occur in bod, or in ibod, so INST restores ibod.
+      let gvs := genvars [bod] (nim.map type_of)
       let pths ← nim.mapM (fun v => do SPEC (← rand v) INT_POS)
       let ibod ← (pths.foldrM (fun th b => mk_imp (concl th) b) bod : Except String term)
       let gbod ← (← (subst (← zip gvs nim) : ExceptT String IO (term → IO (Except String term)))) ibod
@@ -3709,7 +3713,7 @@ def setupIntArithRule [HolBase]
       let th3 ← GENL avs (← pths.foldlM (fun th p => MP th p) th2)
       EQ_MP (← SYM th1) th3)
     (fun msg => do
-      throw ("ARITH_RULE `" ++ (← liftM (HolCore.Printer.string_of_term tm)) ++ "`: " ++ msg))
+      throw ("ARITH_RULE " ++ (← liftM (HolCore.Printer.string_of_small_term tm)) ++ ": " ++ msg))
 
   let ARITH_TAC := CONV_TAC (EQT_INTRO o ARITH_RULE)
 
@@ -3772,8 +3776,11 @@ private partial def divremElimConv [HolBase] (E : DivremElim) (tm : term) :
     let y ← rand t
     let dtm ← mk_comb (← mk_comb div_tm x) y
     let rtm ← mk_comb (← mk_comb rem_tm x) y
-    let vd ← liftM (genvar (type_of dtm) : IO term)
-    let vr ← liftM (genvar (type_of rtm) : IO term)
+    -- vd and vr do not occur in tm, so p captures and renames nothing, and
+    -- they disappear in the beta-reductions.
+    let n := genvar_index [tm]
+    let vd := mk_genvar n (type_of dtm)
+    let vr := mk_genvar (n + 1) (type_of rtm)
     let p ← list_mk_abs [vd, vr]
               (← (← (subst [(vd, dtm), (vr, rtm)]
                     : ExceptT String IO (term → IO (Except String term)))) tm)
@@ -3813,8 +3820,7 @@ def setupIntArith2 [HolBase] (P : HolCore.Canon.NNFPths)
     (INT_ABS_NUM INT_LET_ANTISYM INT_DIV_0 INT_REM_0 : thm)
     (INT_DIVISION INT_LE_DIV INT_DIVMOD_UNIQ : thm)
     (PRESIMP_CONV NNF_CONV CONDS_ELIM_CONV INT_REDUCE_CONV : ioconv)
-    (REAL_ARITH : term → IO (Except String thm))
-    (ASM_METIS_TAC : List thm → tactic) :
+    (REAL_ARITH : term → IO (Except String thm)) :
     ExceptT String IO IntArith2 := do
   let { int_le, int_lt, int_ge, int_gt, int_of_num_th, int_neg_th, int_add_th,
         int_mul_th, int_sub_th, int_pow_th, int_abs_th, int_max_th, int_min_th,
@@ -3858,7 +3864,7 @@ def setupIntArith2 [HolBase] (P : HolCore.Canon.NNFPths)
         EQ_TAC THEN STRIP_TAC THENL
          [MAP_EVERY EXISTS_TAC [← q r"m div n", ← q r"m rem n"] THEN
           ASM_SIMP_TAC [INT_DIVISION, INT_LE_DIV],
-          ASM_METIS_TAC [INT_DIVMOD_UNIQ]]]
+          ASM_SMT_TAC [INT_DIVMOD_UNIQ]]]
     let DIVREM_ELIM_THM ← prove
      r"P (m div n) (m rem n) <=>
        ?q r. (n = &0 /\ q = &0 /\ r = m \/
@@ -3915,7 +3921,7 @@ def setupIntArith2 [HolBase] (P : HolCore.Canon.NNFPths)
       let th2 ← (REAL_ARITH (← mk_neg (← rand (concl th1))) : ExceptT String IO thm)
       EQ_MP th0 (← EQ_MP (← AP_TERM not_tm (← SYM th1)) th2))
     (fun m => do
-      throw ("INT_ARITH `" ++ (← liftM (HolCore.Printer.string_of_term tm)) ++ "`: " ++ m))
+      throw ("INT_ARITH " ++ (← liftM (HolCore.Printer.string_of_small_term tm)) ++ ": " ++ m))
 
   let INT_ARITH_TAC2 := CONV_TAC (EQT_INTRO o INT_ARITH2)
 
@@ -3927,6 +3933,61 @@ def setupIntArith2 [HolBase] (P : HolCore.Canon.NNFPths)
      INT_ARITH_TAC2
 
   return { INT_ARITH2 := fun t => INT_ARITH2 t, INT_ARITH_TAC2, ASM_INT_ARITH_TAC2 }
+
+/- ---------------------------------------------------------------------- -/
+/- The integers in the SMT rule (int.ml 2335-2374). Integer constants are  -/
+/- values, on which these operations are evaluated. Linear arithmetic is   -/
+/- done by the solver set up in "calc_rat.ml", by way of the embedding in  -/
+/- the reals. And div, rem and num_of_int are not interpreted by it, but   -/
+/- constrained by lemmas that the rule instantiates by matching.           -/
+/- ---------------------------------------------------------------------- -/
+
+/-- int.ml 2343-2374: `extend_smt_values is_intconst int_red_conv_list`,
+    `extend_smt_arith "int" ...`, `smt_commutative` and `extend_smt_lemmas
+    [INT_DIVISION; INT_OF_NUM_OF_INT]`.  The arguments of extend_smt_arith
+    are evaluated right to left: the special functions (the last first, the
+    cases before the bounds), the cases (the zero before the trichotomy),
+    then the rewrite proved for the conversion.  `INT_ARITH` and
+    `INT_ARITH_TAC` are the second versions. -/
+@[nospecialize]
+def setupIntSmt [HolBase] (O : IntOps) (int_eq : thm) (Ks : IntConstSyntax)
+    (int_red_conv_list : List (term × ioconv)) (INT_DIVISION INT_OF_NUM_OF_INT : thm)
+    (INT_ARITH : term → IO (Except String thm)) (INT_ARITH_TAC : tactic) :
+    ExceptT String IO Unit := do
+  let { int_le, int_of_num_th, int_neg_th, int_add_th, int_sub_th, int_mul_th,
+        int_pow_th, .. } := O
+  HolCore.Smt.extend_smt_values is_intconst int_red_conv_list
+  let IA (s : String) : ExceptT String IO thm := do ExceptT.mk (INT_ARITH (← q s))
+  let mn2 ← IA r"min x y:int = x \/ min x y = y"
+  let mn1 ← IA r"x:int >= min x y /\ y >= min x y"
+  let mx2 ← IA r"max x y:int = x \/ max x y = y"
+  let mx1 ← IA r"x:int <= max x y /\ y <= max x y"
+  let ab2 ← IA r"abs x:int = x \/ abs x = --x"
+  let ab1 ← IA r"x:int <= abs x /\ --x <= abs x"
+  let br ← IA r"x:int <= k \/ k < x"
+  let zero ← q r"&0:int"
+  let tri ← IA r"x:int = y \/ x < y \/ y < x"
+  let conv ← GEN_REWRITE_CONV_NET I [← prove
+   r"(x < y <=> real_of_int x + &1 <= real_of_int y) /\
+     (x <= y <=> real_of_int x <= real_of_int y) /\
+     (x > y <=> real_of_int y + &1 <= real_of_int x) /\
+     (x >= y <=> real_of_int y <= real_of_int x) /\
+     (x = y <=> real_of_int x = real_of_int y) /\
+     (~(x < y) <=> real_of_int y <= real_of_int x) /\
+     (~(x <= y) <=> real_of_int y + &1 <= real_of_int x) /\
+     (~(x > y) <=> real_of_int x <= real_of_int y) /\
+     (~(x >= y) <=> real_of_int x + &1 <= real_of_int y)"
+    (REWRITE_TAC [← GSYM int_of_num_th, ← GSYM int_add_th] THEN
+     REWRITE_TAC [← GSYM int_le, ← GSYM int_eq] THEN INT_ARITH_TAC)]
+  HolMath.CalcRatSmt.extend_smt_arith "int"
+   (["int_lt", "int_le", "int_gt", "int_ge"],
+    ["int_add", "int_sub"], ["int_mul"], ["int_pow"],
+    ["int_neg", "int_of_num", "real_of_int"])
+   (conv, [int_of_num_th, int_neg_th, int_add_th, int_sub_th, int_mul_th, int_pow_th])
+   (tri, zero, some (br, mk_intconst Ks))
+   [("int_abs", (ab1, ab2, 1)), ("int_max", (mx1, mx2, 1)), ("int_min", (mn1, mn2, 2))]
+  HolCore.Smt.smt_commutative.modify (fun l => ["int_add", "int_mul"] ++ l)
+  HolCore.Smt.extend_smt_lemmas HolBase.B [INT_DIVISION, INT_OF_NUM_OF_INT]
 
 /- ---------------------------------------------------------------------- -/
 /- A few miscellaneous natural number lemmas.                             -/
@@ -4066,7 +4127,7 @@ def setupIntNumber [HolBase]
     (INT_DIVIDES_DIVIDES_DIV INT_DIVIDES_DIVIDES_DIV_EQ : thm)
     (DIV_MOD MOD_MOD_REFL MOD_EQ_0 DIV_ZERO DIV_MULT_ADD DIV_MULT DIV_0 : thm)
     (ADD_CLAUSES MULT_CLAUSES MULT_EQ_1 MULT_EQ_0 LE_MULT_LCANCEL : thm)
-    (MULT_SYM MULT_ASSOC LE_1 LE_0 LE_REFL : thm)
+    (MULT_SYM MULT_ASSOC _LE_1 _LE_0 LE_REFL : thm)
     (NUM_RING' : term → IO (Except String thm))
     (MESON_TAC : List thm → tactic) :
     ExceptT String IO IntNumber := do
@@ -4129,9 +4190,7 @@ def setupIntNumber [HolBase]
 
   let DIVIDES_LE_STRONG ← prove
    r"!m n. m divides n ==> 1 <= m /\ m <= n \/ n = 0"
-   (REPEAT GEN_TAC THEN ASM_CASES_TAC (← q r"m = 0") THEN
-    ASM_SIMP_TAC [DIVIDES_LE, LE_1, LE_0] THEN
-    REWRITE_TAC [divides] THEN MESON_TAC [MULT_CLAUSES])
+   (SMT_TAC [DIVIDES_LE, divides])
 
   let DIVIDES_LE_IMP ← prove
    r"!m n. m divides n /\ (n = 0 ==> m = 0) ==> m <= n"
@@ -4146,10 +4205,7 @@ def setupIntNumber [HolBase]
 
   let DIVIDES_ANTISYM ← prove
    r"!m n. m divides n /\ n divides m <=> m = n"
-   (REPEAT GEN_TAC THEN EQ_TAC THENL
-     [ALL_TAC, REWRITE_TAC [divides] THEN MESON_TAC [MULT_CLAUSES]] THEN
-    DISCH_THEN (CONJUNCTS_THEN (MP_TAC o MATCH_MP DIVIDES_LE_STRONG)) THEN
-    ARITH_TAC)
+   (SMT_TAC [DIVIDES_LE_STRONG, divides])
 
   let DIVIDES_ONE ← prove
    r"!n. n divides 1 <=> n = 1"
