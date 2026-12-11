@@ -41,7 +41,7 @@ private unsafe def tac (lbl : String) (tc : HolCore.Tactics.tactic) (w : String)
         pure (" ;; ".intercalate ss)
   report lbl got expected
 
-unsafe instance : HolLight.HolBase := ⟨Session.sessionB, Session.sessionC, Session.sessionT⟩
+unsafe instance : HolLight.HolBase := { B := Session.sessionB, C := Session.sessionC, T := Session.sessionT }
 
 namespace T
 open SessionLibrary.Q HolLight.Syntax

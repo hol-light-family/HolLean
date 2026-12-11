@@ -156,7 +156,7 @@ def is_binary (s : String) (tm : term) : Bool :=
   | _ => false
 
 /-- Destruct an application of the binary operator named `s`. -/
-def dest_binary (s : String) (tm : term) : Except String (term × term) :=
+@[inline] def dest_binary (s : String) (tm : term) : Except String (term × term) :=
   match tm with
   | .Comb (.Comb (.Const s' _) l) r =>
     if s' == s then .ok (l, r)

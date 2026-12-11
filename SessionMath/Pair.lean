@@ -14,7 +14,10 @@ namespace Session
 
 
 /-- The core bundles, for HolMath's setups (safe: plain constants now). -/
-instance sessionHolBase : HolLight.HolBase := ⟨B, C, T⟩
+instance sessionHolBase : HolLight.HolBase :=
+  { B := B, C := C, T := T, rewriteConv := keptRewriteConv, rewrConv := keptRewrConv,
+    partMatch := keptPartMatch, matchMpTac := keptMatchMpTac,
+    matchAcceptTac := keptMatchAcceptTac }
 
 deriving instance Inhabited for HolMath.Pair.PairDefs
 deriving instance Inhabited for HolMath.Pair.PairThms

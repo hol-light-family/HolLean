@@ -168,12 +168,12 @@ def mk_vartype (v :String) : hol_type := .Tyvar v
 /- ---------------------------------------------------------------------- -/
 
 /-- Break apart a type constructor into its name and arguments. -/
-def dest_type : hol_type → Except String (String × List hol_type)
+@[inline] def dest_type : hol_type → Except String (String × List hol_type)
   | .Tyapp v args => .ok (v, args)
   | .Tyvar _ => failwith "dest_type: type variable not a constructor"
 
 /-- Break apart a type variable, returning its name. -/
-def dest_vartype : hol_type → Except String String
+@[inline] def dest_vartype : hol_type → Except String String
   | .Tyapp _ _ => failwith "dest_vartype: type constructor not a variable"
   | .Tyvar v => .ok v
 
@@ -330,19 +330,19 @@ def mk_comb (f a : term) : Except String term :=
 /- ---------------------------------------------------------------------- -/
 
 /-- Break apart a variable into its name and type. -/
-def dest_var : term → Except String (String × hol_type)
+@[inline] def dest_var : term → Except String (String × hol_type)
 | .Var s ty => .ok (s, ty)
 | _ => failwith "dest_var: not a variable"
 /-- Break apart a constant into its name and type. -/
-def dest_const : term → Except String (String × hol_type)
+@[inline] def dest_const : term → Except String (String × hol_type)
 | .Const s ty => .ok (s, ty)
 | _ => failwith "dest_const: not a constant"
 /-- Break apart an application into function and argument. -/
-def dest_comb : term → Except String (term × term)
+@[inline] def dest_comb : term → Except String (term × term)
 | .Comb f x => .ok (f, x)
 | _ => failwith "dest_comb: not a combination"
 /-- Break apart an abstraction into bound variable and body. -/
-def dest_abs : term → Except String (term × term)
+@[inline] def dest_abs : term → Except String (term × term)
 | .Abs v b => .ok (v, b)
 | _ => failwith "dest_abs: not an abstraction"
 
@@ -522,12 +522,12 @@ partial def inst (tyin : List (hol_type × hol_type)) (tm : term) : term :=
 /- ---------------------------------------------------------------------- -/
 
 /-- The operator (function) of a combination. -/
-def rator (tm : term) : Except String term :=
+@[inline] def rator (tm : term) : Except String term :=
   match tm with
   | .Comb l _ => .ok l
   | _ => failwith "rator: Not a combination"
 /-- The operand (argument) of a combination. -/
-def rand (tm : term) : Except String term :=
+@[inline] def rand (tm : term) : Except String term :=
   match tm with
   | .Comb _ r => .ok r
   | _ => failwith "rand: Not a combination"
@@ -536,15 +536,22 @@ def rand (tm : term) : Except String term :=
 /- Syntax operations for equations.                                       -/
 /- ---------------------------------------------------------------------- -/
 
-/-- Build an equation `l = r` (assuming `l`, `r` well-typed and same type). -/
+/-- `(=):bool->bool->bool`, one shared object. -/
+private def eq_bool_const : term :=
+  .Const "=" (.Tyapp "fun" [bool_ty, .Tyapp "fun" [bool_ty, bool_ty]])
+
+/-- Build an equation `l = r` (assuming `l`, `r` well-typed and same type).
+    On `bool` (DEDUCT_ANTISYM_RULE's equations, half of all calls) the
+    constant is the shared `eq_bool_const`, the same term fusion.ml builds,
+    without building it again. -/
 def safe_mk_eq (l : term) (r : term) : term :=
   let ty := type_of l
-  let inner := .Tyapp "fun" [ty, bool_ty]
-  let outer := .Tyapp "fun" [ty, inner]
-  let equalc := .Const "=" outer
+  let equalc := match ty with
+    | .Tyapp "bool" [] => eq_bool_const
+    | _ => .Const "=" (.Tyapp "fun" [ty, .Tyapp "fun" [ty, bool_ty]])
   .Comb (.Comb equalc l) r
 /-- Break apart an equation into its two sides. -/
-def dest_eq (tm: term) : Except String (term × term) :=
+@[inline] def dest_eq (tm: term) : Except String (term × term) :=
   match tm with
   | .Comb (.Comb (.Const "=" _) l) r => .ok (l, r)
   | _ => failwith "dest_eq"

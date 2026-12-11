@@ -936,24 +936,33 @@ def MATCH_ACCEPT_TAC (B : BoolThms) (th : thm) : tactic :=
     | .error _ => return .error "ACCEPT_TAC"
   THEN B (REPEAT B (GEN_TAC B)) (rawtac th)
 
-/-- Reduce a goal `q'` to `p'` given `th : |- !… . p ==> q` matching `q ~ q'`. -/
-def MATCH_MP_TAC (B : BoolThms) (th : thm) : tactic := fun g => ExceptT.run do
-  let sthE : Except String thm := do
-    let tm := concl th
-    let (avs, bod) := strip_forall tm
-    let (ant, con) ← Basics.dest_imp bod
-    let th1 ← B.SPECL avs (← ASSUME tm)
-    let th2 ← B.UNDISCH th1
-    let evs := avs.filter (fun v => vfree_in v ant && !(vfree_in v con))
-    let th3 ← itlistM B.SIMPLE_CHOOSE evs (← B.DISCH tm th2)
-    let tm3 ← (hyp th3).head?.elim (failwith "MATCH_MP_TAC: Bad theorem") .ok
-    B.MP (← B.DISCH tm (← B.GEN_ALL (← B.DISCH tm3 (← B.UNDISCH th3)))) th
-  match sthE with
-  | .error _ => throw "MATCH_MP_TAC: Bad theorem"
-  | .ok sth =>
+/-- `MATCH_ACCEPT_TAC th` with PART_MATCH's set-up on `th` done now. -/
+def MATCH_ACCEPT_TAC_STAGED (B : BoolThms) (th : thm) : IO tactic := do
+  let pm ← PART_MATCH_STAGED B (fun t => .ok t) th
+  let rawtac : tactic := fun g => do
+    let (_, w) := g
+    match ← pm w with
+    | .ok ith => return .ok (null_meta, [], propagate_thm B ith)
+    | .error _ => return .error "ACCEPT_TAC"
+  return THEN B (REPEAT B (GEN_TAC B)) rawtac
+
+/-- MATCH_MP_TAC's theorem `sth` (tactics.ml 556-566), from `th` alone. -/
+private def matchMpTacSth (B : BoolThms) (th : thm) : Except String thm := do
+  let tm := concl th
+  let (avs, bod) := strip_forall tm
+  let (ant, con) ← Basics.dest_imp bod
+  let th1 ← B.SPECL avs (← ASSUME tm)
+  let th2 ← B.UNDISCH th1
+  let evs := avs.filter (fun v => vfree_in v ant && !(vfree_in v con))
+  let th3 ← itlistM B.SIMPLE_CHOOSE evs (← B.DISCH tm th2)
+  let tm3 ← (hyp th3).head?.elim (failwith "MATCH_MP_TAC: Bad theorem") .ok
+  B.MP (← B.DISCH tm (← B.GEN_ALL (← B.DISCH tm3 (← B.UNDISCH th3)))) th
+
+/-- MATCH_MP_TAC's work on one goal, given its matcher `match_fun`. -/
+private def matchMpTacAt (B : BoolThms) (match_fun : term → IO (Except String thm)) : tactic :=
+  fun g => ExceptT.run do
     let (asl, w) := g
-    let matchFn := fun t => (do return (← Basics.dest_imp t).2 : Except String term)
-    match ← liftM (PART_MATCH B matchFn sth w : IO (Except String thm)) with
+    match ← liftM (match_fun w) with
     | .error _ => throw "MATCH_MP_TAC: No match"
     | .ok xth =>
         let (lant, _) ← liftExcept (Basics.dest_imp (concl xth))
@@ -961,6 +970,26 @@ def MATCH_MP_TAC (B : BoolThms) (th : thm) : tactic := fun g => ExceptT.run do
           return (match ths with
             | [th0] => do B.MP (← INSTANTIATE_ALL B i xth) th0
             | _ => failwith "MATCH_MP_TAC"))
+
+/-- The matcher of MATCH_MP_TAC: the consequent of `sth`. -/
+private def matchMpTacPart : term → Except String term :=
+  fun t => do return (← Basics.dest_imp t).2
+
+/-- Reduce a goal `q'` to `p'` given `th : |- !… . p ==> q` matching `q ~ q'`. -/
+def MATCH_MP_TAC (B : BoolThms) (th : thm) : tactic := fun g =>
+  match matchMpTacSth B th with
+  | .error _ => pure (.error "MATCH_MP_TAC: Bad theorem")
+  | .ok sth => matchMpTacAt B (PART_MATCH B matchMpTacPart sth) g
+
+/-- `MATCH_MP_TAC th` with the work on `th` done now (`sth` and PART_MATCH's
+    set-up), as OCaml's partial application does, for a tactic that is kept
+    and applied to many goals.  The same results and messages. -/
+def MATCH_MP_TAC_STAGED (B : BoolThms) (th : thm) : IO tactic := do
+  let sth : Thunk (Except String thm) := Thunk.mk fun _ => matchMpTacSth B th
+  let mf ← PART_MATCH_STAGED B matchMpTacPart (match sth.get with | .ok t => t | .error _ => th)
+  return fun g => match sth.get with
+    | .error _ => pure (.error "MATCH_MP_TAC: Bad theorem")
+    | .ok _ => matchMpTacAt B mf g
 
 /-- Transitivity tactic: reduce `x R z` to `x R tm` and `tm R z` via `th`. -/
 def TRANS_TAC (B : BoolThms) (th : thm) (tm : term) : tactic := fun g => ExceptT.run do

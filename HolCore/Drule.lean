@@ -660,14 +660,10 @@ private partial def match_bvs (t1 t2 : term) (acc : List (String × String)) :
       | .ok (l1, r1), .ok (l2, r2) => match_bvs l1 l2 (match_bvs r1 r2 acc)
       | _, _ => acc
 
-/-- Instantiate `th` by matching `partfn (concl th)` against `tm`. -/
-def PART_MATCH (B : BoolThms) (partfn : term → Except String term) (th : thm) (tm : term) :
-    IO (Except String thm) := ExceptT.run do
-  let sth ← liftExcept (B.SPEC_ALL th)
-  let bod := concl sth
-  let pbod ← liftExcept (partfn bod)
-  let lconsts := if (hyp th).isEmpty then []
-                 else intersect (frees (concl th)) (freesl (hyp th))
+/-- PART_MATCH's work for one term (drule.ml 466-475), given what
+    `PART_MATCH partfn th` computes from `th` alone. -/
+private def partMatchAt (partfn : term → Except String term) (sth : thm) (bod pbod : term)
+    (lconsts : List term) (tm : term) : IO (Except String thm) := ExceptT.run do
   let bvms := match_bvs tm pbod []
   let abod := deep_alpha bvms bod
   let ath ← if bvms.isEmpty then pure sth
@@ -686,15 +682,42 @@ def PART_MATCH (B : BoolThms) (partfn : term → Except String term) (th : thm) 
         | .ok r => return r
         | .error _ => throw "PART_MATCH: Sanity check failure"
 
-/-- Like `PART_MATCH`, but renames free variables to avoid clashes. -/
-def GEN_PART_MATCH (B : BoolThms) (partfn : term → Except String term) (th : thm) (tm : term) :
+/-- `PART_MATCH partfn th` as a conversion, staged as in drule.ml 459-465:
+    `SPEC_ALL th`, `partfn` of its conclusion and the local constants are
+    computed once (OCaml's `let ... in fun tm ->`, here at the first
+    application), not again for every term the conversion is applied to.  A failure there is
+    returned by every application, with the same message as `PART_MATCH`
+    gives (none of it has effects).  It is an `IO` action because Lean's
+    compiler gives a pure definition of function type the arity of the
+    function and would redo the work under `fun tm`. -/
+def PART_MATCH_STAGED (B : BoolThms) (partfn : term → Except String term) (th : thm) :
+    IO (term → IO (Except String thm)) := do
+  -- made at the first application and kept (a `Thunk`): a net element
+  -- that is never applied costs nothing
+  let setup : Thunk (Except String (thm × term × List term)) := Thunk.mk fun _ => do
+    let sth ← B.SPEC_ALL th
+    let pbod ← partfn (concl sth)
+    let lconsts := if (hyp th).isEmpty then []
+                   else intersect (frees (concl th)) (freesl (hyp th))
+    pure (sth, pbod, lconsts)
+  pure fun tm => match setup.get with
+    | .error e => pure (.error e)
+    | .ok (sth, pbod, lconsts) => partMatchAt partfn sth (concl sth) pbod lconsts tm
+
+/-- Instantiate `th` by matching `partfn (concl th)` against `tm`. -/
+def PART_MATCH (B : BoolThms) (partfn : term → Except String term) (th : thm) (tm : term) :
     IO (Except String thm) := ExceptT.run do
   let sth ← liftExcept (B.SPEC_ALL th)
-  let bod := concl sth
-  let pbod ← liftExcept (partfn bod)
+  let pbod ← liftExcept (partfn (concl sth))
   let lconsts := if (hyp th).isEmpty then []
                  else intersect (frees (concl th)) (freesl (hyp th))
-  let fvs := subtract (subtract (frees bod) (frees pbod)) lconsts
+  ExceptT.mk (partMatchAt partfn sth (concl sth) pbod lconsts tm)
+
+/-- GEN_PART_MATCH's work for one term (drule.ml 483-494), given what
+    `GEN_PART_MATCH partfn th` computes from `th` alone. -/
+private def genPartMatchAt (B : BoolThms) (partfn : term → Except String term) (sth : thm)
+    (bod pbod : term) (lconsts fvs : List term) (tm : term) : IO (Except String thm) :=
+  ExceptT.run do
   let bvms := match_bvs tm pbod []
   let abod := deep_alpha bvms bod
   let ath ← if bvms.isEmpty then pure sth
@@ -714,6 +737,33 @@ def GEN_PART_MATCH (B : BoolThms) (partfn : term → Except String term) (th : t
         match ← liftM (Equal.SUBS [a] fth : IO (Except String thm)) with
         | .ok r => return r
         | .error _ => throw "PART_MATCH: Sanity check failure"
+
+/-- GEN_PART_MATCH's set-up from `th` alone (drule.ml 477-482). -/
+private def genPartMatchSetup (B : BoolThms) (partfn : term → Except String term) (th : thm) :
+    Except String (thm × term × List term × List term) := do
+  let sth ← B.SPEC_ALL th
+  let bod := concl sth
+  let pbod ← partfn bod
+  let lconsts := if (hyp th).isEmpty then []
+                 else intersect (frees (concl th)) (freesl (hyp th))
+  let fvs := subtract (subtract (frees bod) (frees pbod)) lconsts
+  pure (sth, pbod, lconsts, fvs)
+
+/-- Like `PART_MATCH`, but renames free variables to avoid clashes. -/
+def GEN_PART_MATCH (B : BoolThms) (partfn : term → Except String term) (th : thm) (tm : term) :
+    IO (Except String thm) :=
+  match genPartMatchSetup B partfn th with
+  | .error e => pure (.error e)
+  | .ok (sth, pbod, lconsts, fvs) => genPartMatchAt B partfn sth (concl sth) pbod lconsts fvs tm
+
+/-- `GEN_PART_MATCH partfn th` staged, as `PART_MATCH_STAGED`. -/
+def GEN_PART_MATCH_STAGED (B : BoolThms) (partfn : term → Except String term) (th : thm) :
+    IO (term → IO (Except String thm)) := do
+  let setup : Thunk (Except String (thm × term × List term × List term)) :=
+    Thunk.mk fun _ => genPartMatchSetup B partfn th
+  pure fun tm => match setup.get with
+    | .error e => pure (.error e)
+    | .ok (sth, pbod, lconsts, fvs) => genPartMatchAt B partfn sth (concl sth) pbod lconsts fvs tm
 
 /- ---------------------------------------------------------------------- -/
 /- Matching modus ponens.                                                 -/

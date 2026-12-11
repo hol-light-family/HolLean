@@ -47,6 +47,15 @@ def REWR_CONV (B : BoolThms) (th : thm) : ioconv :=
 def IMP_REWR_CONV (B : BoolThms) (th : thm) : ioconv :=
   fun tm => PART_MATCH B (fun t => do lhs (← Basics.dest_imp t).2) th tm
 
+/-- `REWR_CONV th` with PART_MATCH's set-up done now (`PART_MATCH_STAGED`),
+    for conversions that are kept and applied many times (net elements). -/
+def REWR_CONV_STAGED (B : BoolThms) (th : thm) : IO ioconv :=
+  PART_MATCH_STAGED B lhs th
+
+/-- `IMP_REWR_CONV th`, staged as `REWR_CONV_STAGED`. -/
+def IMP_REWR_CONV_STAGED (B : BoolThms) (th : thm) : IO ioconv :=
+  PART_MATCH_STAGED B (fun t => do lhs (← Basics.dest_imp t).2) th
+
 /- ---------------------------------------------------------------------- -/
 /- Versions with ordered rewriting. We must have l' > r' for the rewrite  -/
 /- |- l = r (or |- c ==> (l = r)) to apply.                               -/
@@ -77,6 +86,34 @@ def ORDERED_IMP_REWR_CONV (B : BoolThms) (ord : term → term → Bool) (th : th
     | .ok (l, r) =>
       if ord l r then return .ok thm
       else return .error "ORDERED_IMP_REWR_CONV: wrong orientation"
+
+/-- `ORDERED_REWR_CONV ord th` with the rewrite staged. -/
+def ORDERED_REWR_CONV_STAGED (B : BoolThms) (ord : term → term → Bool) (th : thm) :
+    IO ioconv := do
+  let c ← REWR_CONV_STAGED B th
+  return fun tm => do
+    match ← c tm with
+    | .error e => return .error e
+    | .ok thm =>
+      match dest_eq (concl thm) with
+      | .error e => return .error e
+      | .ok (l, r) =>
+        if ord l r then return .ok thm
+        else return .error "ORDERED_REWR_CONV: wrong orientation"
+
+/-- `ORDERED_IMP_REWR_CONV ord th` with the rewrite staged. -/
+def ORDERED_IMP_REWR_CONV_STAGED (B : BoolThms) (ord : term → term → Bool) (th : thm) :
+    IO ioconv := do
+  let c ← IMP_REWR_CONV_STAGED B th
+  return fun tm => do
+    match ← c tm with
+    | .error e => return .error e
+    | .ok thm =>
+      match (do dest_eq (← rand (concl thm)) : Except String (term × term)) with
+      | .error e => return .error e
+      | .ok (l, r) =>
+        if ord l r then return .ok thm
+        else return .error "ORDERED_IMP_REWR_CONV: wrong orientation"
 
 /- ---------------------------------------------------------------------- -/
 /- Standard AC-compatible term ordering: a "dynamic" lexicographic ordering. -/
@@ -159,28 +196,28 @@ def net_of_thm (B : BoolThms) (rep : Bool) (th : thm) (sofar : net gconv) :
         if rep && free_in l v' then
           match B.EQT_INTRO th with
           | .error e => return .error e
-          | .ok th' => enter_gconv lconsts (l, (1, REWR_CONV B th')) sofar
+          | .ok th' => enter_gconv lconsts (l, (1, ← REWR_CONV_STAGED B th')) sofar
         else if ← bothMatch l v' then
-          enter_gconv lconsts (l, (1, ORDERED_REWR_CONV B term_order th)) sofar
-        else enter_gconv lconsts (l, (1, REWR_CONV B th)) sofar
+          enter_gconv lconsts (l, (1, ← ORDERED_REWR_CONV_STAGED B term_order th)) sofar
+        else enter_gconv lconsts (l, (1, ← REWR_CONV_STAGED B th)) sofar
   -- plain equation |- l = r
   | .Comb (.Comb (.Const "=" _) l) r =>
       if rep && free_in l r then
         match B.EQT_INTRO th with
         | .error e => return .error e
-        | .ok th' => enter_gconv lconsts (l, (1, REWR_CONV B th')) sofar
+        | .ok th' => enter_gconv lconsts (l, (1, ← REWR_CONV_STAGED B th')) sofar
       else if ← bothMatch l r then
-        enter_gconv lconsts (l, (1, ORDERED_REWR_CONV B term_order th)) sofar
-      else enter_gconv lconsts (l, (1, REWR_CONV B th)) sofar
+        enter_gconv lconsts (l, (1, ← ORDERED_REWR_CONV_STAGED B term_order th)) sofar
+      else enter_gconv lconsts (l, (1, ← REWR_CONV_STAGED B th)) sofar
   -- conditional |- c ==> (l = r)
   | .Comb (.Comb _ _t) (.Comb (.Comb (.Const "=" _) l) r) =>
       if rep && free_in l r then
         match (do B.DISCH _t (← B.EQT_INTRO (← B.UNDISCH th)) : Except String thm) with
         | .error e => return .error e
-        | .ok th' => enter_gconv lconsts (l, (3, IMP_REWR_CONV B th')) sofar
+        | .ok th' => enter_gconv lconsts (l, (3, ← IMP_REWR_CONV_STAGED B th')) sofar
       else if ← bothMatch l r then
-        enter_gconv lconsts (l, (3, ORDERED_IMP_REWR_CONV B term_order th)) sofar
-      else enter_gconv lconsts (l, (3, IMP_REWR_CONV B th)) sofar
+        enter_gconv lconsts (l, (3, ← ORDERED_IMP_REWR_CONV_STAGED B term_order th)) sofar
+      else enter_gconv lconsts (l, (3, ← IMP_REWR_CONV_STAGED B th)) sofar
   | _ => return .error "net_of_thm"
 
 /-- Create a gconv net for a conversion with a term index. -/
@@ -206,7 +243,7 @@ def net_of_cong (B : BoolThms) (th : thm) (sofar : net gconv) :
         -- `funpow n rand` raises, instead of stopping at a failed `rand`.
         let partfn : term → Except String term :=
           fun x => do lhand (← funpowM n rand x)
-        let conv : ioconv := fun t => GEN_PART_MATCH B partfn th t
+        let conv ← GEN_PART_MATCH_STAGED B partfn th
         enter_gconv [] (pat, (4, conv)) sofar
 
 /- ---------------------------------------------------------------------- -/

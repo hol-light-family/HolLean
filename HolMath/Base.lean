@@ -47,6 +47,20 @@ class HolBase where
   B : BoolThms
   C : HolCore.Classic.ClassThms
   T : HolCore.Theorems.TheoremThms
+  /-- `GEN_REWRITE_CONV c ths` (`true`) or `PURE_REWRITE_CONV ths` (`false`,
+      `c` unused) as a conversion.  The default rebuilds the rewrite net at
+      every application; Session supplies the same conversions with their
+      nets kept (SessionCore/Simp.lean `keptRewriteConv`). -/
+  rewriteConv : Bool → (ioconv → ioconv) → List thm → ioconv :=
+    fun gen c ths => if gen then Simp.GEN_REWRITE_CONV' B c ths else Simp.PURE_REWRITE_CONV' B ths
+  /-- `REWR_CONV th`, `PART_MATCH f th`, `MATCH_MP_TAC th`,
+      `MATCH_ACCEPT_TAC th`; Session supplies them with the work on `th`
+      kept (SessionCore/Simp.lean). -/
+  rewrConv : thm → ioconv := Simp.REWR_CONV B
+  partMatch : (term → Except String term) → thm → term → IO (Except String thm) :=
+    Drule.PART_MATCH B
+  matchMpTac : thm → HolCore.Tactics.tactic := HolCore.Tactics.MATCH_MP_TAC B
+  matchAcceptTac : thm → HolCore.Tactics.tactic := HolCore.Tactics.MATCH_ACCEPT_TAC B
 
 section
 variable [HolBase]
@@ -234,8 +248,8 @@ def HYP (tac : List thm → tactic) (s : String) : List thm → tactic := Tactic
 def LABEL_TAC (s : String) : thm_tactic := Tactics.LABEL_TAC B s
 def MAP_EVERY {α : Type} (f : α → tactic) (l : List α) : tactic := Tactics.MAP_EVERY B f l
 def MAP_FIRST {α : Type} (f : α → tactic) (l : List α) : tactic := Tactics.MAP_FIRST B f l
-def MATCH_ACCEPT_TAC : thm_tactic := Tactics.MATCH_ACCEPT_TAC B
-def MATCH_MP_TAC : thm_tactic := Tactics.MATCH_MP_TAC B
+def MATCH_ACCEPT_TAC : thm_tactic := HolBase.matchAcceptTac
+def MATCH_MP_TAC : thm_tactic := HolBase.matchMpTac
 def MP_TAC : thm_tactic := Tactics.MP_TAC B
 def ONCE_ASM_REWRITE_TAC (ths : List thm) : tactic := Simp.ONCE_ASM_REWRITE_TAC B ths
 def ONCE_REWRITE_TAC (ths : List thm) : tactic := Simp.ONCE_REWRITE_TAC B ths
@@ -352,7 +366,7 @@ def PURE_ONCE_REWRITE_RULE (ths : List thm) (th : thm) : ExceptT String IO thm :
 def PURE_REWRITE_RULE (ths : List thm) (th : thm) : ExceptT String IO thm :=
   io (Simp.PURE_REWRITE_RULE B ths th)
 def PART_MATCH (f : term → Except String term) (th : thm) (t : term) : ExceptT String IO thm :=
-  io (Drule.PART_MATCH B f th t)
+  io (HolBase.partMatch f th t)
 def REWRITE_RULE (ths : List thm) (th : thm) : ExceptT String IO thm :=
   io (Simp.REWRITE_RULE B ths th)
 def SPEC (t : term) (th : thm) : ExceptT String IO thm := ex (B.SPEC t th)
@@ -409,11 +423,11 @@ def CONTRAPOS_CONV : ioconv := fun t =>
 def BETA_CONV : ioconv := fun t => pure (Equal.BETA_CONV t)
 def BETAS_CONV : ioconv := fun t => pure (Drule.BETAS_CONV t)
 def REWRITE_CONV (ths : List thm) : ioconv := Simp.REWRITE_CONV' B ths
-def PURE_REWRITE_CONV (ths : List thm) : ioconv := Simp.PURE_REWRITE_CONV' B ths
+def PURE_REWRITE_CONV (ths : List thm) : ioconv := HolBase.rewriteConv false id ths
 def ONCE_REWRITE_CONV (ths : List thm) : ioconv := Simp.ONCE_REWRITE_CONV' B ths
 def SIMP_CONV (ths : List thm) : ioconv := Simp.SIMP_CONV' B ths
-def GEN_REWRITE_CONV (c : ioconv → ioconv) (ths : List thm) : ioconv := Simp.GEN_REWRITE_CONV' B c ths
-def REWR_CONV (th : thm) : ioconv := Simp.REWR_CONV B th
+def GEN_REWRITE_CONV (c : ioconv → ioconv) (ths : List thm) : ioconv := HolBase.rewriteConv true c ths
+def REWR_CONV (th : thm) : ioconv := HolBase.rewrConv th
 /-- `GEN_REWRITE_CONV c ths` with its net built NOW, for OCaml's partial
     application `let conv = GEN_REWRITE_CONV c ths in fun tm -> ...`.
     (`GEN_REWRITE_CONV` above rebuilds the net at every application.) -/
