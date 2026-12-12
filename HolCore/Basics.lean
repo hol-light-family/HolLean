@@ -359,7 +359,7 @@ def thm_frees (th : thm) : List term :=
 /- ---------------------------------------------------------------------- -/
 
 /-- Is one term free in another? -/
-partial def free_in (tm1 tm2 : term) : Bool :=
+partial def free_in (tm1 tm2 : @& term) : Bool :=
   if aconv tm1 tm2 then true
   else if is_comb tm2 then
     match dest_comb tm2 with

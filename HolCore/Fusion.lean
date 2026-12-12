@@ -149,6 +149,29 @@ def new_type (name : String) (arity : Int) : IO (Except String Unit) := do
 /- Basic type constructors.                                               -/
 /- ---------------------------------------------------------------------- -/
 
+/- The types that `mk_type` has made, so that equal types made by it (by the
+   parser, `mk_finty`, ...) are one object: the same-object shortcuts of
+   `hol_type.decEq`, `orda` and `compare` then answer at once instead of
+   walking two copies of a type such as `:(64)word` to its leaves.  Only the
+   sharing changes, which no result can observe (equality and order are
+   structural).  4096 buckets, each its own `IO.Ref`, so that adding a type
+   copies nothing. -/
+private def typeTableSize : Nat := 4096
+
+/-- The buckets of `mk_type`'s types. -/
+private initialize theTypeTable : Array (IO.Ref (List hol_type)) ←
+  (List.range typeTableSize).toArray.mapM fun _ => IO.mkRef []
+
+/-- `ty`, or the equal type already in `theTypeTable` (adding `ty` if there is
+    none). -/
+private def shareType (ty : hol_type) : IO hol_type := do
+  match theTypeTable[(hash ty).toNat % typeTableSize]? with
+  | none => return ty
+  | some r =>
+    match (← r.get).find? (· == ty) with
+    | some u => return u
+    | none => do r.modify (ty :: ·); return ty
+
 /-- Construct a type from a type operator name and argument list. -/
 def mk_type (tyop : String) (args : List hol_type) : IO (Except String hol_type) := do
   match ← get_type_arity tyop with
@@ -156,7 +179,7 @@ def mk_type (tyop : String) (args : List hol_type) : IO (Except String hol_type)
       return failwith s!"mk_type: type {tyop} has not been defined"
   | .ok arity =>
       if arity == (length args : Int) then
-        return .ok (.Tyapp tyop args)
+        return .ok (← shareType (.Tyapp tyop args))
       else
         return failwith s!"mk_type: wrong number of arguments to {tyop}"
 
@@ -264,17 +287,28 @@ def new_constant (name : String) (ty : hol_type) : IO (Except String Unit) := do
 /- Type of a term, and primitive term discriminators.                     -/
 /- ---------------------------------------------------------------------- -/
 
-/-- Finds the type of a term (assumes it is well-typed). -/
-def type_of (tm : term) : hol_type :=
+/-- `ty` with `n` argument types dropped (`n` ranges of `fun`), panicking as
+    `type_of` does at the first that is not a function type. -/
+private def type_of_drop (ty : @& hol_type) : Nat → hol_type
+  | 0 => ty
+  | n + 1 =>
+    match ty with
+    | .Tyapp "fun" [_, rty] => type_of_drop rty n
+    | _ => panic! "type_of: Comb of non-function"
+
+/-- `type_of tm` with `n` more argument types dropped.  The term is
+    borrowed and the combination spine is walked to its head, so only the
+    result is retained (no reference counting on the way). -/
+private def type_of_go (tm : @& term) (n : Nat) : hol_type :=
   match tm with
-  | .Var _ ty   => ty
-  | .Const _ ty => ty
-  | .Comb s _ =>
-      match type_of s with
-      | .Tyapp "fun" [_, rty] => rty
-      | _ => panic! "type_of: Comb of non-function"
-  | .Abs (.Var _ ty) t => .Tyapp "fun" [ty, type_of t]
+  | .Var _ ty   => type_of_drop ty n
+  | .Const _ ty => type_of_drop ty n
+  | .Comb s _ => type_of_go s (n + 1)
+  | .Abs (.Var _ ty) t => type_of_drop (.Tyapp "fun" [ty, type_of_go t 0]) n
   | .Abs _ _ => panic! "type_of: Abs with non-variable bound var"
+
+/-- Finds the type of a term (assumes it is well-typed). -/
+def type_of (tm : @& term) : hol_type := type_of_go tm 0
 
 /- ---------------------------------------------------------------------- -/
 /- Primitive discriminators.                                              -/
@@ -594,8 +628,8 @@ mutual
     `hid` is true only if `env` pairs each variable with itself (`hinv`); it is
     tracked as the recursion goes under binders.  The answer is the same as
     without the shortcut. -/
-def ordaP (env : List (term × term)) (hid : Bool)
-    (hinv : hid = true → ∀ p ∈ env, p.1 = p.2) (tm1 tm2 : term) :
+def ordaP (env : @& List (term × term)) (hid : Bool)
+    (hinv : hid = true → ∀ p ∈ env, p.1 = p.2) (tm1 tm2 : @& term) :
     {c : Ordering // hid = true → tm1 = tm2 → c = .eq} :=
   if h : hid = true then
     -- `f ()` is both the test's fallback and the answer.  Lean's compiler
@@ -603,7 +637,7 @@ def ordaP (env : List (term × term)) (hid : Bool)
     -- are different objects (no closure or thunk is made; a `Thunk` here
     -- cost several times the comparison itself).
     let f := fun (_ : Unit) => ordaS env hid hinv tm1 tm2
-    if withPtrEq tm1 tm2 (fun _ => (f ()).val == .eq)
+    if withPtrEq tm1 tm2 (fun _ => (f ()).val.isEq)
         (fun he => by simp [(f ()).property h he]) then
       ⟨.eq, fun _ _ => rfl⟩
     else f ()
@@ -612,8 +646,8 @@ termination_by (sizeOf tm1, 1)
 
 /-- `ordaP`'s comparison of the two terms' outermost constructors, recursing
     through `ordaP` for the subterms. -/
-def ordaS (env : List (term × term)) (hid : Bool)
-    (hinv : hid = true → ∀ p ∈ env, p.1 = p.2) (tm1 tm2 : term) :
+def ordaS (env : @& List (term × term)) (hid : Bool)
+    (hinv : hid = true → ∀ p ∈ env, p.1 = p.2) (tm1 tm2 : @& term) :
     {c : Ordering // hid = true → tm1 = tm2 → c = .eq} :=
   match (generalizing := false) h1 : tm1, h2 : tm2 with
   | .Var _ _, .Var _ _ =>
@@ -622,7 +656,7 @@ def ordaS (env : List (term × term)) (hid : Bool)
       ⟨if tm1 == tm2 then .eq else compare tm1 tm2, fun _ he => by rw [h1, h2, he]; simp⟩
   | .Comb s1 t1, .Comb s2 t2 =>
       let c := ordaP env hid hinv s1 s2
-      if hc : c.val != .eq then ⟨c.val, fun h he => by
+      if hc : !c.val.isEq then ⟨c.val, fun h he => by
         have := c.property h (term.Comb.inj he).1; simp [this] at hc⟩
       else
         let d := ordaP env hid hinv t1 t2
@@ -631,7 +665,7 @@ def ordaS (env : List (term × term)) (hid : Bool)
       match (generalizing := false) hx1 : x1, hx2 : x2 with
       | .Var _ ty1, .Var _ ty2 =>
           let c := if ty1 == ty2 then Ordering.eq else compare ty1 ty2
-          if hc : c != .eq then ⟨c, fun _ he => by
+          if hc : !c.isEq then ⟨c, fun _ he => by
             have := (term.Var.inj (term.Abs.inj he).1).2; simp [c, this] at hc⟩
           else
             let hid' := hid && x1 == x2
