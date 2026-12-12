@@ -287,26 +287,32 @@ def BINOP2_CONV (conv1 conv2 : conv) (tm : term) : Except String thm := do
 
 /-- The failures inside the depth conversions: a `Failure`, or
     `Abs_abandon(v, hyps)` (equal.ml 212), which no `Failure` handler
-    catches. -/
+    catches.  A `Failure`'s message is never seen (every handler drops it,
+    and `DEPTH` turns a failure into `REFL`), so `fail` carries none: a
+    failure is then the one shared value `.error .fail`, and the failing
+    nodes of a traversal allocate nothing for it. -/
 inductive DepthErr where
-  | fail (msg : String)
+  | fail
   | abandon (v : term) (hyps : List term)
   deriving Inhabited
 
 private abbrev dconv := term → Except DepthErr thm
 
-private def dlift {α : Type} (x : Except String α) : Except DepthErr α := x.mapError .fail
+@[inline] private def dlift {α : Type} (x : Except String α) : Except DepthErr α :=
+  match x with
+  | .ok a => .ok a
+  | .error _ => .error .fail
 
 /-- `try a with Failure _ -> b`: an abandonment propagates. -/
 @[inline] private def dorelse {α : Type} (a : Except DepthErr α) (b : Unit → Except DepthErr α) :
     Except DepthErr α :=
   match a with
-  | .error (.fail _) => b ()
+  | .error .fail => b ()
   | r => r
 
 private def THENQC (conv1 conv2 : dconv) (tm : term) : Except DepthErr thm :=
   match conv1 tm with
-  | .error (.fail _) => conv2 tm
+  | .error .fail => conv2 tm
   | .error e => .error e
   | .ok th1  =>
       dorelse (do dlift (TRANS th1 (← conv2 (← dlift (rand (concl th1))))))
@@ -324,7 +330,7 @@ private def COMB_QCONV (c : dconv) (tm : term) : Except DepthErr thm :=
         (do let th1 ← c l
             dorelse (do dlift (MK_COMB th1 (← c r))) (fun _ => dlift (AP_THM th1 r)))
         (fun _ => do dlift (AP_TERM l (← c r)))
-  | _ => .error (.fail "COMB_QCONV: Not a combination")
+  | _ => .error .fail
 private partial def REPEATQC (c : dconv) (tm : term) : Except DepthErr thm :=
   THENCQC c (REPEATQC c) tm
 /-- `CHECKQC bvs conv` (equal.ml 243): a result with a hypothesis in which
@@ -343,12 +349,12 @@ private def SUB_QCONV (rec : List term → dconv) (bvs : List term) (tm : term) 
     Except DepthErr thm :=
   match tm with
   | .Abs v bod =>
-      match absConvG .fail (rec (v :: bvs)) tm with
+      match absConvG (fun _ => .fail) (rec (v :: bvs)) tm with
       | .error (.abandon v' hyps) =>
           if v' == v then do
             let gv := mk_genvar (genvar_index (bod :: hyps)) (type_of v)
             let sub ← dlift (vsubst [(gv, v)])
-            let gth ← absConvG .fail (rec bvs) (.Abs gv (sub bod))
+            let gth ← absConvG (fun _ => .fail) (rec bvs) (.Abs gv (sub bod))
             let gtm := concl gth
             let v' ← dlift (variant (frees gtm) v)
             dlift (do
@@ -376,7 +382,7 @@ private partial def TOP_SWEEP_QCONV (c : conv) (bvs : List term) (tm : term) : E
 private def DEPTH (qconv : conv → List term → term → Except DepthErr thm) (c : conv) : conv :=
   fun tm => match qconv c [] tm with
     | .ok th => .ok th
-    | .error (.fail _) => .ok (REFL tm)
+    | .error .fail => .ok (REFL tm)
     | .error (.abandon _ _) => .error "Abs_abandon"
 /-- Apply a conversion to the first (outermost) applicable subterms, going
     top-down and stopping on each branch once it succeeds; results are not

@@ -240,11 +240,16 @@ private def intFindL (n : Int) : List (Int × ν) → List (Int × ν)
     such an edge.  The edge is found without building its key or an
     `Option`. -/
 partial def lookup (tm : term) (nt : net α) : List α :=
-  let rec follow (tms : List term) (nt : net α) : List α :=
-    let (.Netnode r) := nt
+  -- `follow (tm :: rtms) nt` is `follow1 tm rtms nt`, so the first call
+  -- builds no list
+  follow1 tm [] nt
+where
+  follow (tms : List term) (nt : net α) : List α :=
     match tms with
-    | [] => r.tips
-    | tm :: rtms =>
+    | [] => let (.Netnode r) := nt; r.tips
+    | tm :: rtms => follow1 tm rtms nt
+  follow1 (tm : term) (rtms : List term) (nt : net α) : List α :=
+        let (.Netnode r) := nt
         let op := lookupOp tm
         let n := lookupArity tm 0
         let sub (c : net α) : List α :=
@@ -267,7 +272,6 @@ partial def lookup (tm : term) (nt : net α) : List α :=
         match r.vnet with
         | none => collection
         | some vchild => collection ++ follow rtms vchild
-  follow [tm] nt
 
 /- ---------------------------------------------------------------------- -/
 /- Function to merge two nets (code from Don Syme's hol-lite).            -/

@@ -251,11 +251,16 @@ def net_of_cong (B : BoolThms) (th : thm) (sofar : net gconv) :
 /- ---------------------------------------------------------------------- -/
 
 /-- Apply the first applicable conversion found in the net for `tm`. -/
-def REWRITES_CONV (net : net gconv) (tm : term) : IO (Except String thm) := do
-  let pconvs := lookup tm net
-  match ← tryfindM (fun (p : gconv) => p.2 tm) pconvs with
-  | .ok r => return .ok r
-  | .error _ => return .error "REWRITES_CONV"
+def REWRITES_CONV (net : net gconv) (tm : term) : IO (Except String thm) :=
+  -- `tryfind (fun (_,cnv) -> cnv tm) pconvs`, failing with REWRITES_CONV's
+  -- message; a loop over the candidates (no closure per call)
+  let rec go : List gconv → IO (Except String thm)
+    | [] => return .error "REWRITES_CONV"
+    | (_, cnv) :: rest => do
+      match ← cnv tm with
+      | r@(.ok _) => return r
+      | .error _ => go rest
+  go (lookup tm net)
 
 /- ---------------------------------------------------------------------- -/
 /- IO-conversion combinators (the simp layer's convs are IO-valued).      -/
@@ -1402,72 +1407,130 @@ private abbrev dioconv := term → IO (Except HolCore.Equal.DepthErr thm)
 @[inline] private def dorelseIO {α : Type} (a : IO (Except HolCore.Equal.DepthErr α))
     (b : Unit → IO (Except HolCore.Equal.DepthErr α)) : IO (Except HolCore.Equal.DepthErr α) := do
   match ← a with
-  | .error (.fail _) => b ()
+  | .error .fail => b ()
   | r => return r
 
-private def dliftIO {α : Type} (x : Except String α) : IO (Except HolCore.Equal.DepthErr α) :=
-  return x.mapError .fail
+@[inline] private def dliftIO {α : Type} (x : Except String α) :
+    IO (Except HolCore.Equal.DepthErr α) :=
+  return (match x with
+    | .ok a => .ok a
+    | .error _ => .error .fail)
 
-private def dThenqc (c1 c2 : dioconv) : dioconv := fun tm => do
+/- The qconv combinators take the term and are inlined, so that the depth
+   conversions below, which pass them lambdas, build no closure per node
+   (equal.ml's THENQC etc. allocate nothing either). -/
+@[inline] private def dThenqc (c1 c2 : dioconv) (tm : term) :
+    IO (Except HolCore.Equal.DepthErr thm) := do
   match ← c1 tm with
-  | .error (.fail _) => c2 tm
-  | .error e => return .error e
+  | .error .fail => c2 tm
+  | r@(.error _) => return r
   | .ok th1 =>
-    dorelseIO (ExceptT.run do
-        let r ← ExceptT.mk (dliftIO (rand (concl th1)))
-        let th2 ← ExceptT.mk (c2 r)
-        ExceptT.mk (dliftIO (TRANS th1 th2)))
-      (fun _ => return .ok th1)
-private def dThencqc (c1 c2 : dioconv) : dioconv := fun tm => do
+    match rand (concl th1) with
+    | .error _ => return .ok th1
+    | .ok r =>
+      match ← c2 r with
+      | .error .fail => return .ok th1
+      | r@(.error _) => return r
+      | .ok th2 =>
+        match TRANS th1 th2 with
+        | .ok th => return .ok th
+        | .error _ => return .ok th1
+@[inline] private def dThencqc (c1 c2 : dioconv) (tm : term) :
+    IO (Except HolCore.Equal.DepthErr thm) := do
   match ← c1 tm with
-  | .error e => return .error e
+  | r@(.error _) => return r
   | .ok th1 =>
-    dorelseIO (ExceptT.run do
-        let r ← ExceptT.mk (dliftIO (rand (concl th1)))
-        let th2 ← ExceptT.mk (c2 r)
-        ExceptT.mk (dliftIO (TRANS th1 th2)))
-      (fun _ => return .ok th1)
-private def dOrelsec (c1 c2 : dioconv) : dioconv := fun tm =>
-  dorelseIO (c1 tm) (fun _ => c2 tm)
-private def dCombQconv (c : dioconv) : dioconv := fun tm =>
+    match rand (concl th1) with
+    | .error _ => return .ok th1
+    | .ok r =>
+      match ← c2 r with
+      | .error .fail => return .ok th1
+      | r@(.error _) => return r
+      | .ok th2 =>
+        match TRANS th1 th2 with
+        | .ok th => return .ok th
+        | .error _ => return .ok th1
+@[inline] private def dOrelsec (c1 c2 : dioconv) (tm : term) :
+    IO (Except HolCore.Equal.DepthErr thm) := do
+  match ← c1 tm with
+  | .error .fail => c2 tm
+  | r => return r
+/-- `COMB_QCONV` (equal.ml 229-235; see combQconvIO for the nesting of the
+    handlers), its conversion inlined. -/
+@[inline] private def dCombQconv (c : dioconv) (tm : term) :
+    IO (Except HolCore.Equal.DepthErr thm) :=
   match tm with
-  | .Comb l r =>
-      -- equal.ml 229-235 (see combQconvIO for the nesting of the handlers)
-      dorelseIO
-        (do match ← c l with
-            | .error e => return .error e
-            | .ok th1 =>
-              dorelseIO
-                (do match ← c r with
-                    | .error e => return .error e
-                    | .ok th2 => dliftIO (MK_COMB th1 th2))
-                (fun _ => dliftIO (AP_THM th1 r)))
-        (fun _ => do
-          match ← c r with
-          | .error e => return .error e
-          | .ok th2 => dliftIO (AP_TERM l th2))
-  | _ => return .error (.fail "COMB_QCONV: Not a combination")
-private partial def dRepeatqc (c : dioconv) : dioconv := fun tm =>
-  dThencqc c (dRepeatqc c) tm
+  | .Comb l r => do
+      let viaR : IO (Except HolCore.Equal.DepthErr thm) := do
+        match ← c r with
+        | r'@(.error _) => return r'
+        | .ok th2 => dliftIO (AP_TERM l th2)
+      match ← c l with
+      | .error .fail => viaR
+      | r'@(.error _) => return r'
+      | .ok th1 =>
+        match ← c r with
+        | .error .fail =>
+          match AP_THM th1 r with
+          | .ok th => return .ok th
+          | .error _ => viaR
+        | r'@(.error _) => return r'
+        | .ok th2 =>
+          match MK_COMB th1 th2 with
+          | .ok th => return .ok th
+          | .error _ =>
+            match AP_THM th1 r with
+            | .ok th => return .ok th
+            | .error _ => viaR
+  | _ => return .error .fail
 /-- `CHECKQC bvs conv` (equal.ml 243). -/
-private def dCheckqc (bvs : List term) (c : ioconv) : dioconv := fun tm => do
+@[inline] private def dCheckqc (bvs : List term) (c : ioconv) (tm : term) :
+    IO (Except HolCore.Equal.DepthErr thm) := do
   match ← (c tm : IO (Except String thm)) with
-  | .error e => return .error (.fail e)
+  | .error _ => return .error .fail
   | .ok th =>
     if (hyp th).isEmpty then return .ok th
     else match bvs.filter (fun v => (hyp th).any (vfree_in v)) with
       | [] => return .ok th
       | v :: _ => return .error (.abandon v (hyp th))
-/-- `SUB_QCONV bvs conv` (equal.ml 249-266). -/
-private def dSubQconv (rec : List term → dioconv) (bvs : List term) : dioconv := fun tm =>
+/-- `REPEATQC (CHECKQC bvs c)`. -/
+private partial def dRepeatCheck (bvs : List term) (c : ioconv) (tm : term) :
+    IO (Except HolCore.Equal.DepthErr thm) :=
+  dThencqc (fun t => dCheckqc bvs c t) (fun t => dRepeatCheck bvs c t) tm
+
+/-- The depth conversions (equal.ml 268-282). -/
+private inductive DKind where
+  | once | top | depth | redepth | sweep
+
+mutual
+/-- The depth conversion `k` with conversion `c` and bound variables `bvs`. -/
+private partial def dq (k : DKind) (c : ioconv) (bvs : List term) (tm : term) :
+    IO (Except HolCore.Equal.DepthErr thm) :=
+  match k with
+  | .once =>
+    dOrelsec (fun t => dCheckqc bvs c t) (fun t => dSub k c bvs t) tm
+  | .top =>
+    dThenqc (fun t => dRepeatCheck bvs c t)
+      (fun t => dThencqc (fun u => dSub k c bvs u)
+        (fun u => dThencqc (fun w => dCheckqc bvs c w) (fun w => dq k c bvs w) u) t) tm
+  | .depth =>
+    dThenqc (fun t => dSub k c bvs t) (fun t => dRepeatCheck bvs c t) tm
+  | .redepth =>
+    dThenqc (fun t => dSub k c bvs t)
+      (fun t => dThencqc (fun u => dCheckqc bvs c u) (fun u => dq k c bvs u) t) tm
+  | .sweep =>
+    dThenqc (fun t => dRepeatCheck bvs c t) (fun t => dSub k c bvs t) tm
+/-- `SUB_QCONV bvs (k c)` (equal.ml 249-266). -/
+private partial def dSub (k : DKind) (c : ioconv) (bvs : List term) (tm : term) :
+    IO (Except HolCore.Equal.DepthErr thm) :=
   match tm with
   | .Abs v bod => do
-      match ← absConvGIO HolCore.Equal.DepthErr.fail (rec (v :: bvs)) tm with
+      match ← absConvGIO (fun _ => HolCore.Equal.DepthErr.fail) (dq k c (v :: bvs)) tm with
       | .error (.abandon v' hyps) =>
           if v' == v then ExceptT.run do
             let gv := mk_genvar (genvar_index (bod :: hyps)) (type_of v)
             let sub ← ExceptT.mk (dliftIO (vsubst [(gv, v)]))
-            let gth ← ExceptT.mk (absConvGIO HolCore.Equal.DepthErr.fail (rec bvs) (.Abs gv (sub bod)))
+            let gth ← ExceptT.mk (absConvGIO (fun _ => HolCore.Equal.DepthErr.fail) (dq k c bvs) (.Abs gv (sub bod)))
             let gtm := concl gth
             ExceptT.mk (dliftIO (do
               let v' ← variant (frees gtm) v
@@ -1476,35 +1539,26 @@ private def dSubQconv (rec : List term → dioconv) (bvs : List term) : dioconv 
               EQ_MP (← ALPHA gtm (safe_mk_eq l' r')) gth))
           else return .error (.abandon v' hyps)
       | r => return r
-  | _ => dCombQconv (rec bvs) tm
-private partial def dOnceDepth (c : ioconv) (bvs : List term) : dioconv := fun tm =>
-  dOrelsec (dCheckqc bvs c) (dSubQconv (dOnceDepth c) bvs) tm
-private partial def dTopDepth (c : ioconv) (bvs : List term) : dioconv := fun tm =>
-  dThenqc (dRepeatqc (dCheckqc bvs c))
-    (dThencqc (dSubQconv (dTopDepth c) bvs) (dThencqc (dCheckqc bvs c) (dTopDepth c bvs))) tm
-private partial def dDepth (c : ioconv) (bvs : List term) : dioconv := fun tm =>
-  dThenqc (dSubQconv (dDepth c) bvs) (dRepeatqc (dCheckqc bvs c)) tm
-private partial def dRedepth (c : ioconv) (bvs : List term) : dioconv := fun tm =>
-  dThenqc (dSubQconv (dRedepth c) bvs) (dThencqc (dCheckqc bvs c) (dRedepth c bvs)) tm
-private partial def dTopSweep (c : ioconv) (bvs : List term) : dioconv := fun tm =>
-  dThenqc (dRepeatqc (dCheckqc bvs c)) (dSubQconv (dTopSweep c) bvs) tm
+  | _ => dCombQconv (fun t => dq k c bvs t) tm
+end
+
 /-- `DEPTH qconv conv` (equal.ml 284). -/
-private def dRun (q : ioconv → List term → dioconv) (c : ioconv) : ioconv := fun tm => do
-  match ← q c [] tm with
+private def dRun (k : DKind) (c : ioconv) : ioconv := fun tm => do
+  match ← dq k c [] tm with
   | .ok th => return .ok th
-  | .error (.fail _) => return .ok (REFL tm)
+  | .error .fail => return .ok (REFL tm)
   | .error (.abandon _ _) => return .error "Abs_abandon"
 
 /-- `ONCE_DEPTH_CONV` (IO). -/
-def onceDepthConvIO (c : ioconv) : ioconv := dRun dOnceDepth c
+def onceDepthConvIO (c : ioconv) : ioconv := dRun .once c
 /-- `TOP_DEPTH_CONV` (IO). -/
-def topDepthConvIO (c : ioconv) : ioconv := dRun dTopDepth c
+def topDepthConvIO (c : ioconv) : ioconv := dRun .top c
 /-- `DEPTH_CONV` (IO). -/
-def depthConvIO (c : ioconv) : ioconv := dRun dDepth c
+def depthConvIO (c : ioconv) : ioconv := dRun .depth c
 /-- `REDEPTH_CONV` (IO). -/
-def redepthConvIO (c : ioconv) : ioconv := dRun dRedepth c
+def redepthConvIO (c : ioconv) : ioconv := dRun .redepth c
 /-- `TOP_SWEEP_CONV` (IO). -/
-def topSweepConvIO (c : ioconv) : ioconv := dRun dTopSweep c
+def topSweepConvIO (c : ioconv) : ioconv := dRun .sweep c
 
 /-- `TRY_CONV` (IO): apply `c`, or `REFL` on failure. -/
 def tryConvIO (c : ioconv) : ioconv := orelsecIO c allConvIO

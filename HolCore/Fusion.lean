@@ -547,7 +547,8 @@ private def eq_bool_const : term :=
 def safe_mk_eq (l : term) (r : term) : term :=
   let ty := type_of l
   let equalc := match ty with
-    | .Tyapp "bool" [] => eq_bool_const
+    | .Tyapp s [] => if s == "bool" then eq_bool_const
+                     else .Const "=" (.Tyapp "fun" [ty, .Tyapp "fun" [ty, bool_ty]])
     | _ => .Const "=" (.Tyapp "fun" [ty, .Tyapp "fun" [ty, bool_ty]])
   .Comb (.Comb equalc l) r
 /-- Break apart an equation into its two sides. -/
