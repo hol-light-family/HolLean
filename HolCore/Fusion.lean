@@ -172,6 +172,54 @@ private def shareType (ty : hol_type) : IO hol_type := do
     | some u => return u
     | none => do r.modify (ty :: ·); return ty
 
+/- Kernel-built types (`type_subst'`, `safe_mk_eq`, `type_of`) do not go
+   through `mk_type`, so each call builds a fresh copy of a type such as
+   `:num->num->bool`.  Long hypothesis sets (mldsa_pointwise_acc_l7) then
+   compare hundreds of millions of same-named constants whose types are
+   equal but separate objects, walking both to the leaves.  `shareTy`
+   returns the type built last time from the same constructor name and the
+   same child objects, so such types become one object and the same-object
+   shortcuts of `decEq` and `orda` answer at once.
+
+   The cache is direct-mapped (one slot per hash, replaced on a miss) and
+   keyed by object addresses, so a lookup is O(1) and never walks a type.
+   That needs `ptrAddrUnsafe`, `ptrEq` and `unsafeBaseIO`, so `shareTyImpl`
+   is the one `unsafe` declaration in the pure libraries (allowed by name in
+   the Makefile's purity gate).  Logically `shareTy` is the identity, as in
+   fusion.ml: only the sharing changes, which no result can observe. -/
+private def tyCacheSize : Nat := 65536
+
+/-- The slots of `shareTy`'s cache. -/
+private initialize theTyCache : Array (IO.Ref hol_type) ←
+  (List.range tyCacheSize).toArray.mapM fun _ => IO.mkRef (.Tyvar "")
+
+/-- The implementation of `shareTy`: the cached type if it has `t`'s
+    constructor name and the same child objects, else `t` (which replaces
+    the slot). -/
+@[noinline] private unsafe def shareTyImpl (t : hol_type) : hol_type :=
+  let rec key : List hol_type → UInt64 → UInt64
+    | [], h => h
+    | a :: r, h => key r (mixHash h (ptrAddrUnsafe a).toUInt64)
+  let rec same : List hol_type → List hol_type → Bool
+    | [], [] => true
+    | a :: r, b :: q => ptrEq a b && same r q
+    | _, _ => false
+  match t with
+  | .Tyvar _ => t
+  | .Tyapp c args =>
+    match theTyCache[((key args (hash c)) >>> 16).toNat % tyCacheSize]? with
+    | none => t
+    | some r =>
+      unsafeBaseIO do
+        match ← r.get with
+        | u@(.Tyapp c' args') =>
+            if c' == c && same args args' then return u
+            else do r.set t; return t
+        | _ => do r.set t; return t
+
+/-- `t`, possibly as an equal object built earlier (see above). -/
+@[implemented_by shareTyImpl] def shareTy (t : hol_type) : hol_type := t
+
 /-- Construct a type from a type operator name and argument list. -/
 def mk_type (tyop : String) (args : List hol_type) : IO (Except String hol_type) := do
   match ← get_type_arity tyop with
@@ -231,7 +279,7 @@ mutual
 def type_subst' (i : List (hol_type × hol_type)) : hol_type → Option hol_type
   | .Tyapp tycon args =>
       match type_subst_list' i args with
-      | some args' => some (.Tyapp tycon args')
+      | some args' => some (shareTy (.Tyapp tycon args'))
       | none => none
   | ty =>
       let ty' := rev_assocd ty i ty
@@ -319,7 +367,7 @@ private def type_of_go (tm : @& term) (n : Nat) : hol_type :=
   | .Var _ ty   => type_of_drop ty n
   | .Const _ ty => type_of_drop ty n
   | .Comb s _ => type_of_go s (n + 1)
-  | .Abs (.Var _ ty) t => type_of_drop (.Tyapp "fun" [ty, type_of_go t 0]) n
+  | .Abs (.Var _ ty) t => type_of_drop (shareTy (.Tyapp "fun" [ty, type_of_go t 0])) n
   | .Abs _ _ => panic! "type_of: Abs with non-variable bound var"
 
 /-- Finds the type of a term (assumes it is well-typed). -/
@@ -598,8 +646,8 @@ def safe_mk_eq (l : term) (r : term) : term :=
   let ty := type_of l
   let equalc := match ty with
     | .Tyapp s [] => if s == "bool" then eq_bool_const
-                     else .Const "=" (.Tyapp "fun" [ty, .Tyapp "fun" [ty, bool_ty]])
-    | _ => .Const "=" (.Tyapp "fun" [ty, .Tyapp "fun" [ty, bool_ty]])
+                     else .Const "=" (shareTy (.Tyapp "fun" [ty, shareTy (.Tyapp "fun" [ty, bool_ty])]))
+    | _ => .Const "=" (shareTy (.Tyapp "fun" [ty, shareTy (.Tyapp "fun" [ty, bool_ty])]))
   .Comb (.Comb equalc l) r
 /-- Break apart an equation into its two sides. -/
 @[inline] def dest_eq (tm: term) : Except String (term × term) :=

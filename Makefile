@@ -222,6 +222,11 @@ UNSAFE_DECL_RE ?= ^[[:space:]]*(private[[:space:]]+|@\[[^]]*\][[:space:]]*)*unsa
 # and HolToplevel.lean, and the test helpers in HolTest.
 # Measured: HolCore 0, HolMath 0, HolLibrary 0.
 PURE_SRC ?= HolCore HolMath HolLibrary HolMultiLib HolEC HolDivStep HolRQE HolANT
+# The one audited exception: `shareTyImpl` in HolCore/Fusion.lean, the
+# implementation of the identity `shareTy` (a cache that makes equal
+# kernel-built types one object; holtranslation.md 9dl).  It is matched by file
+# and name, so any other `unsafe` declaration, in Fusion or elsewhere, counts.
+PURE_UNSAFE_ALLOW_RE ?= ^HolCore/Fusion\.lean:@\[noinline\] private unsafe def shareTyImpl[[:space:]]
 # Modules whose `initialize` constants the function-type gate checks (with
 # their imports).  Lean compiles a function-typed `initialize` as a function
 # and never runs its initialiser in compiled code (holtranslation.md).
@@ -328,7 +333,7 @@ verify:
 	failed=$$(grep -cF -- '$(FAILED_RE)' $(BUILD_LOG) || true); \
 	panics=$$(grep -c 'PANIC' $(BUILD_LOG) || true); \
 	ok=$$(grep -c -- '-> OK' $(BUILD_LOG) || true); \
-	pure_unsafe=$$(grep -rhE '$(UNSAFE_DECL_RE)' $(PURE_SRC) 2>/dev/null | grep -c . || true); \
+	pure_unsafe=$$(grep -rHE '$(UNSAFE_DECL_RE)' $(PURE_SRC) 2>/dev/null | grep -vE '$(PURE_UNSAFE_ALLOW_RE)' | grep -c . || true); \
 	pure_sorry=$$(grep -rhwE 'sorry' $(PURE_SRC) 2>/dev/null | sed -E 's/"([^"\\]|\\.)*"//g' | grep -cw sorry || true); \
 	initgate_out=$$($(LEAN_ENV) $(LAKE) env lean --run HolTest/InitGate.lean $(INITGATE_MODULES) 2>&1); \
 	fn_init=$$(echo "$$initgate_out" | grep -c 'FUNCTION-TYPED initialize' || true); \
@@ -340,7 +345,7 @@ verify:
 	printf '    %-18s %-6s %s\n' "MISMATCH"        "$$mismatch" "(want 0)"; \
 	printf '    %-18s %-6s %s\n' "failed assertions" "$$failed" "(want 0)"; \
 	printf '    %-18s %-6s %s\n' "panics" "$$panics" "(want 0)"; \
-	printf '    %-18s %-6s %s\n' "pure-lib unsafe" "$$pure_unsafe" "(want 0)"; \
+	printf '    %-18s %-6s %s\n' "pure-lib unsafe" "$$pure_unsafe" "(want 0; shareTyImpl allowed)"; \
 	printf '    %-18s %-6s %s\n' "pure-lib sorry"  "$$pure_sorry" "(want 0)"; \
 	printf '    %-18s %-6s %s\n' "fn-typed initialize" "$$fn_init" "(want 0)"; \
 	printf '    %-18s %-6s %s\n' "assertions OK"   "$$ok"       "(informational)"; \
