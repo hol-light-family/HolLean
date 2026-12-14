@@ -67,6 +67,14 @@ inductive PErr where
     through the combinators. -/
 structure Ctx where
   infixesTbl   : List (String × (Int × String))
+  /-- `infixesTbl` grouped as `mk_precedence` partitions it (parser.ml 342):
+      the names with the head's (precedence, associativity), in order, then
+      the same for the rest.  Computed once per snapshot instead of at every
+      `preterm` (a `Thunk`, so a snapshot that is only lexed pays
+      nothing); the parser built from it is the same. -/
+  infixGroups  : Thunk (List (List String × (Int × String)))
+  /-- The same for the infixes other than ",", for `nocommapreterm`. -/
+  infixGroupsNoComma : Thunk (List (List String × (Int × String)))
   typesTbl     : List (String × Int)
   constantsTbl : List (String × hol_type)
   reswords     : List String
@@ -129,11 +137,22 @@ def delete_parser (key : String) : IO Unit :=
 def installed_parsers : IO (List (String × UserParser)) :=
   theParserList.get
 
+/-- `mk_precedence`'s partition of an infix table into groups of equal
+    (precedence, associativity), as parser.ml 345 does at each level. -/
+partial def infixGroupsOf : List (String × (Int × String)) → List (List String × (Int × String))
+  | [] => []
+  | infxs@((_, pa) :: _) =>
+      let (topins, rest) := infxs.partition (fun (_, pat') => pat' == pa)
+      (topins.map (·.1), pa) :: infixGroupsOf rest
+
 /- Snapshot the live tables into a `Ctx`. -/
 /-- Snapshot the live global tables into a `Ctx`. -/
 def mkCtx : IO Ctx := do
+  let infx ← infixes
   return {
-    infixesTbl   := ← infixes
+    infixesTbl   := infx
+    infixGroups  := Thunk.mk fun _ => infixGroupsOf infx
+    infixGroupsNoComma := Thunk.mk fun _ => infixGroupsOf (infx.filter (fun (s, _) => s != ","))
     typesTbl     := ← types
     constantsTbl := ← constants
     reswords     := ← reserved_words
@@ -789,14 +808,14 @@ private def pmk_binop (op : lexcode) (x y : preterm) : preterm :=
   | .Ident s => .Combp (.Combp (.Varp s dpty) x) y
   | .Resword s => .Combp (.Combp (.Varp s dpty) x) y
 
-/- mk_precedence: parse infixes by descending precedence groups. -/
-private partial def mk_precedence (infxs : List (String × (Int × String)))
+/- mk_precedence: parse infixes by descending precedence groups (parser.ml
+   342-352), over the groups precomputed in the `Ctx`. -/
+private partial def mk_precedence (groups : List (List String × (Int × String)))
     (prs : ParserM preterm) : ParserM preterm :=
-  match infxs with
-  | (_, (p, asc)) :: _ =>
-      let (topins, rest) := infxs.partition (fun (_, pat') => pat' == (p, asc))
+  match groups with
+  | (names, (_, asc)) :: rest =>
       let opParser : ParserM lexcode :=
-        match (end_itlist por (topins.map (fun (s, _) => pa (.Ident s)))).toOption with
+        match (end_itlist por (names.map (fun s => pa (.Ident s)))).toOption with
         | some pr => liftP pr
         | none    => fun _ _ => return .error .noparse
       let sub := mk_precedence rest prs
@@ -909,10 +928,10 @@ private def pmapMEc (prs : ParserM α) (f : Ctx → α → Except String β) : P
 
 mutual
   partial def pretermP : ParserM preterm := fun c inp =>
-    mk_precedence c.infixesTbl typed_appl_pretermP c inp
+    mk_precedence c.infixGroups.get typed_appl_pretermP c inp
 
   partial def nocommapretermP : ParserM preterm := fun c inp =>
-    mk_precedence (c.infixesTbl.filter (fun (s, _) => s != ",")) typed_appl_pretermP c inp
+    mk_precedence c.infixGroupsNoComma.get typed_appl_pretermP c inp
 
   partial def typed_appl_pretermP : ParserM preterm := fun c inp =>
     pmapME

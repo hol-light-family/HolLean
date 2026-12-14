@@ -240,11 +240,11 @@ private def get_var_type (vname : String) : IO (Except String hol_type) := do
   return assoc vname (← the_implicit_types.get)
 
 /- Unravel unifications and apply them to a type. -/
-private partial def solve (env : List (Int × pretype)) (pty : pretype) : pretype :=
+private partial def solve (env : Func Int pretype) (pty : pretype) : pretype :=
   match pty with
   | .Ptycon f args => .Ptycon f (args.map (solve env))
   | .Stv i =>
-    match assoc i env with
+    match apply env i with
     | .ok t    => solve env t
     | .error _ => pty
   | _ => pty
@@ -283,7 +283,7 @@ private partial def string_of_preterm (ptm : preterm) : IO (Except String String
   | .error e => return .error e
   | .ok tm   => return .ok (← string_of_term tm)
 
-private def string_of_ty_error (env : List (Int × pretype))
+private def string_of_ty_error (env : Func Int pretype)
     (err : Option (preterm × pretype × pretype)) : IO (Except String String) :=
   (do
     match err with
@@ -309,11 +309,11 @@ private def string_of_ty_error (env : List (Int × pretype))
 
 /- Unification of types -/
 private partial def istrivial (ptm : Option (preterm × pretype × pretype))
-    (env : List (Int × pretype)) (x : Int) (ty : pretype) : ExceptT String IO Bool := do
+    (env : Func Int pretype) (x : Int) (ty : pretype) : ExceptT String IO Bool := do
   match ty with
   | .Stv y =>
       if y == x then return true
-      else match assoc y env with
+      else match apply env y with
             | .ok t    => istrivial ptm env x t
             | .error _ => return false
   | .Ptycon _ args =>
@@ -325,11 +325,11 @@ private partial def istrivial (ptm : Option (preterm × pretype × pretype))
   | .Utv _ => return false
 
 private partial def unify (ptm : Option preterm)
-    (env : List (Int × pretype)) (ty1 ty2 : pretype) :
-    ExceptT String IO (List (Int × pretype)) := do
-  let rec go (env : List (Int × pretype)) :
+    (env : Func Int pretype) (ty1 ty2 : pretype) :
+    ExceptT String IO (Func Int pretype) := do
+  let rec go (env : Func Int pretype) :
       List (pretype × pretype × Option (preterm × pretype × pretype)) →
-      ExceptT String IO (List (Int × pretype))
+      ExceptT String IO (Func Int pretype)
     | [] => return env
     | (ty1, ty2, ptm) :: oth => do
       if ty1 == ty2 then go env oth
@@ -340,11 +340,11 @@ private partial def unify (ptm : Option preterm)
             go env (pairs ++ oth)
           else throw (← string_of_ty_error env ptm)
       | .Stv x, t =>
-          match assoc x env with
+          match apply env x with
           | .ok bx   => go env ((bx, t, ptm) :: oth)
           | .error _ => do
               if ← istrivial ptm env x t then go env oth
-              else go ((x, t) :: env) oth
+              else go (update x t env) oth
       | t, .Stv x => go env ((.Stv x, t, ptm) :: oth)
       | _, _ => throw (← string_of_ty_error env ptm)
   go env [(ty1, ty2, ptm.map (fun t => (t, ty1, ty2)))]
@@ -372,12 +372,12 @@ private partial def varstruct_consts (ptm : preterm) : IO (List String) := do
 /- ---------------------------------------------------------------------- -/
 
 private partial def typify (ty : pretype)
-    (arg : preterm × List (String × pretype) × List (Int × pretype)) :
-    ExceptT String IO (preterm × List (String × pretype) × List (Int × pretype)) := do
+    (arg : preterm × List (String × pretype) × Func Int pretype) :
+    ExceptT String IO (preterm × List (String × pretype) × Func Int pretype) := do
   let (ptm, venv, uenv) := arg
   -- unify `a`/`b`, returning `(result, vadds, uenv')`
   let unified (result : preterm) (vadds : List (String × pretype)) (a b : pretype) :
-      ExceptT String IO (preterm × List (String × pretype) × List (Int × pretype)) := do
+      ExceptT String IO (preterm × List (String × pretype) × Func Int pretype) := do
     return (result, vadds, ← unify (some ptm) uenv a b)
   match ptm with
     | .Varp s _ =>
@@ -440,8 +440,8 @@ private partial def typify (ty : pretype)
 
 /- Further specialize type constraints by resolving overloadings. -/
 private partial def resolve_interface (ptm : preterm)
-  (cont : List (Int × pretype) → ExceptT String IO α)
-  (env : List (Int × pretype)) : ExceptT String IO α := do
+  (cont : Func Int pretype → ExceptT String IO α)
+  (env : Func Int pretype) : ExceptT String IO α := do
 let rec tryfind (f : (String × (String × hol_type)) → ExceptT String IO α) :
     List (String × (String × hol_type)) → ExceptT String IO α
   | []      => throw "tryfind"
@@ -460,7 +460,7 @@ match ptm with
         cont (← unify (some ptm) env pty ty)) maps
 
 /- Hence apply throughout a preterm. -/
-private partial def solve_preterm (env : List (Int × pretype)) (ptm : preterm) :
+private partial def solve_preterm (env : Func Int pretype) (ptm : preterm) :
     ExceptT String IO preterm := do
   let unifies (ty' : hol_type) (ty : pretype) : ExceptT String IO Bool :=
     tryCatch (do let _ ← unify none env (← pretype_instance ty') ty; pure true)
@@ -557,7 +557,7 @@ partial def term_of_preterm (ptm : preterm) : ExceptT String IO term := do
 def retypecheck (venv : List (String × pretype)) (ptm : preterm) :
     ExceptT String IO preterm := do
   let ty ← new_type_var
-  let (ptm', _, env) ← tryCatch (typify ty (ptm, venv, []))
+  let (ptm', _, env) ← tryCatch (typify ty (ptm, venv, undefined))
     (fun e => throw s!"typechecking error (initial type assignment):{e}")
   let env' ← tryCatch (resolve_interface ptm' pure env)
     (fun _ => throw "typechecking error (overload resolution)")

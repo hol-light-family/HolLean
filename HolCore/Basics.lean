@@ -210,27 +210,59 @@ partial def variables (tm : term) : Except String (List term) :=
 /- General substitution (for any free expression).                        -/
 /- ---------------------------------------------------------------------- -/
 
+/-- `ssubst`'s result on a subterm: unchanged (`same`, not a heap object),
+    a new term, or a failure (`mk_comb`/`mk_abs`). -/
+inductive SubstRes where
+  | same
+  | new (tm : term)
+  | fail (msg : String)
+  deriving Inhabited
+
+/-- The first `a` with `(a, b)` in `ilist` and `aconv tm b`. -/
+private def substFind (tm : @& term) : @& List (term × term) → Option term
+  | [] => none
+  | (a, b) :: rest => if aconv tm b then some a else substFind tm rest
+
 /-- General substitution (for any free expression). -/
 partial def subst (ilist : List (term × term)) :
     IO (Except String (term → IO (Except String term))) := do
-  -- The result, and whether it changed: basics.ml's `f' == f && x' == x` and
-  -- `tm' == tm` are physical tests of whether `ssubst` returned its argument;
-  -- the flag says so in O(1).  (OCaml rebuilds every abstraction; reusing an
-  -- unchanged one gives the same term.)
-  let rec ssubst (ilist : List (term × term)) (tm : term) : Except String (term × Bool) :=
-    if ilist == [] then .ok (tm, false)
-    else match find (fun (_, b) => aconv tm b) ilist with
-      | .ok (a, _) => .ok (a, true)
-      | .error _   => match tm with
-        | .Comb f x => do
-            let (f', cf) ← ssubst ilist f
-            let (x', cx) ← ssubst ilist x
-            if !cf && !cx then .ok (tm, false) else .ok (← mk_comb f' x', true)
-        | .Abs v bod => do
-            let ilist' := filter (fun (_, b) => !(vfree_in v b)) ilist
-            let (bod', cb) ← ssubst ilist' bod
-            if !cb then .ok (tm, false) else .ok (← mk_abs v bod', true)
-        | _ => .ok (tm, false)
+  -- basics.ml's `f' == f && x' == x` and `tm' == tm` are physical tests of
+  -- whether `ssubst` returned its argument; `same` says so in O(1), and an
+  -- unchanged subterm allocates nothing.  (OCaml rebuilds every
+  -- abstraction; reusing an unchanged one gives the same term.)  A match by
+  -- `find` counts as a change, as before.
+  let rec ssubst (ilist : @& List (term × term)) (tm : @& term) : SubstRes :=
+    match ilist with
+    | [] => .same
+    | _ =>
+    match substFind tm ilist with
+    | some a => .new a
+    | none => match tm with
+      | .Comb f x =>
+          match ssubst ilist f with
+          | .fail m => .fail m
+          | rf =>
+            match ssubst ilist x with
+            | .fail m => .fail m
+            | rx =>
+              match rf, rx with
+              | .same, .same => .same
+              | _, _ =>
+                let f' := match rf with | .new t => t | _ => f
+                let x' := match rx with | .new t => t | _ => x
+                match mk_comb f' x' with
+                | .ok t => .new t
+                | .error m => .fail m
+      | .Abs v bod =>
+          let ilist' := filter (fun (_, b) => !(vfree_in v b)) ilist
+          match ssubst ilist' bod with
+          | .same => .same
+          | .fail m => .fail m
+          | .new bod' =>
+            match mk_abs v bod' with
+            | .ok t => .new t
+            | .error m => .fail m
+      | _ => .same
   let theta := filter (fun (s, t) => compare s t != .eq) ilist
   if theta == [] then
     return .ok (fun tm => return .ok tm)
@@ -240,12 +272,13 @@ partial def subst (ilist : List (term × term)) :
     return do
       let gs   := genvars [tm] (xs.map type_of)
       let gsxs ← zip gs xs
-      let (tm', changed) ← ssubst gsxs tm
-      if !changed then .ok tm
-      else
-        let tsgs ← zip ts gs
-        let f ← vsubst tsgs
-        .ok (f tm')
+      let tm' ← match ssubst gsxs tm with
+        | .same => return tm
+        | .new t => pure t
+        | .fail m => throw m
+      let tsgs ← zip ts gs
+      let f ← vsubst tsgs
+      .ok (f tm')
 
 /- ---------------------------------------------------------------------- -/
 /- Alpha conversion term operation.                                       -/

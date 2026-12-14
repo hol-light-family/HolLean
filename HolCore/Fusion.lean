@@ -269,10 +269,23 @@ private initialize theTermConstants : IO.Ref (List (String × hol_type)) ←
 /-- Return all the defined constants with generic types. -/
 def constants : IO (List (String × hol_type)) := theTermConstants.get
 
+/- An index of `theTermConstants` by name hash: 4096 buckets, each its own
+   `IO.Ref`, holding the same (name, type) pairs.  Names are unique (only
+   `new_constant` adds, and it refuses a declared name), so a bucket's
+   `assoc` gives what `assoc` on the whole list gives. -/
+private def constIndexSize : Nat := 4096
+
+private initialize theConstIndex : Array (IO.Ref (List (String × hol_type))) ← do
+  let a ← (List.range constIndexSize).toArray.mapM fun _ => IO.mkRef []
+  for (n, ty) in ← theTermConstants.get do
+    if let some r := a[(hash n).toNat % constIndexSize]? then r.modify ((n, ty) :: ·)
+  return a
+
 /-- Gets type of constant if it succeeds. -/
 def get_const_type (s : String) : IO (Except String hol_type) := do
-  let tbl ← theTermConstants.get
-  return assoc s tbl
+  match theConstIndex[(hash s).toNat % constIndexSize]? with
+  | some r => return assoc s (← r.get)
+  | none => return assoc s (← theTermConstants.get)
 
 /-- Declare a new constant. -/
 def new_constant (name : String) (ty : hol_type) : IO (Except String Unit) := do
@@ -281,6 +294,8 @@ def new_constant (name : String) (ty : hol_type) : IO (Except String Unit) := do
       return failwith s!"new_constant: constant {name} has already been declared"
   | .error _ => do
       theTermConstants.modify (fun tbl => (name, ty) :: tbl)
+      if let some r := theConstIndex[(hash name).toNat % constIndexSize]? then
+        r.modify ((name, ty) :: ·)
       return .ok ()
 
 /- ---------------------------------------------------------------------- -/
@@ -385,7 +400,7 @@ def mk_comb (f a : term) : Except String term :=
 /- ---------------------------------------------------------------------- -/
 
 /-- Finds the variables free in a term. -/
-def frees (tm:term) : List term :=
+def frees (tm : @& term) : List term :=
   match tm with
   | .Var _ _ => [tm]
   | .Const _ _ => []
@@ -395,7 +410,7 @@ def frees (tm:term) : List term :=
 def freesl (tml : List term) := itlist (union o frees) tml []
 
 /-- Whether all free variables in a term appear in a list. -/
-def freesin (acc : List term) (tm : term) : Bool :=
+def freesin (acc : List term) (tm : @& term) : Bool :=
   match tm with
   | .Var _ _ => mem tm acc
   | .Const _ _ => true
@@ -403,14 +418,15 @@ def freesin (acc : List term) (tm : term) : Bool :=
   | .Comb s t => freesin acc s && freesin acc t
 
 /-- Whether a variable (or constant in fact) is free in a term. -/
-def vfree_in (v : term) (tm : term) : Bool :=
+def vfree_in (v : @& term) (tm : @& term) : Bool :=
   match tm with
   | .Abs bv bod => v != bv && vfree_in v bod
   | .Comb s t => vfree_in v s || vfree_in v t
   | _ => tm == v
 
 /-- Finds the type variables (free) in a term. -/
-def type_vars_in_term : term → List hol_type
+def type_vars_in_term (tm : @& term) : List hol_type :=
+  match tm with
   | .Var _ ty => tyvars ty
   | .Const _ ty => tyvars ty
   | .Comb s t => union (type_vars_in_term s) (type_vars_in_term t)
@@ -435,7 +451,7 @@ partial def vsubst (theta : List (term × term)) : Except String (term → term)
   -- The result, or `none` when unchanged: OCaml's `s' == s` (physical) tests
   -- whether the recursive call returned its argument; `none` says so in O(1),
   -- and an unchanged subterm allocates nothing.
-  let rec vsubst' (ilist : List (term × term)) (tm : term) : Option term :=
+  let rec vsubst' (ilist : @& List (term × term)) (tm : @& term) : Option term :=
     match tm with
     | .Var _ _ => let tm' := rev_assocd tm ilist tm; if tm' == tm then none else some tm'
     | .Const _ _ => none
