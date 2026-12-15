@@ -921,11 +921,11 @@ private def apply_listd [Ord α] (d : α → Except String β) :
     | .lt => d x
   | [], x => d x
 
-/-- Apply the finite partial function `f` to `x`, falling back to the
-    default function `d` where `f` is undefined. -/
-partial def applyd [Hashable α] [Ord α] (f : Func α β) (d : α → Except String β) (x : α) :
+/-- `applyd f d x` given `k = (hash x).toNat`, for a caller that looks the
+    same `x` up in many functions and so hashes it once (the result is
+    `applyd`'s; only the hash is not recomputed). -/
+partial def applydKeyed [Ord α] (f : Func α β) (d : α → Except String β) (k : Nat) (x : α) :
     Except String β :=
-  let k := (hash x).toNat
   let rec look : Func α β → Except String β
     | .Leaf h l => if h == k then apply_listd d l x else d x
     | .Branch p b l r =>
@@ -933,6 +933,12 @@ partial def applyd [Hashable α] [Ord α] (f : Func α β) (d : α → Except St
         else d x
     | _ => d x
   look f
+
+/-- Apply the finite partial function `f` to `x`, falling back to the
+    default function `d` where `f` is undefined. -/
+partial def applyd [Hashable α] [Ord α] (f : Func α β) (d : α → Except String β) (x : α) :
+    Except String β :=
+  applydKeyed f d (hash x).toNat x
 
 /-- Apply the finite partial function `f` to `x`, failing with `apply`
     where `f` is undefined. -/
@@ -942,6 +948,12 @@ def apply [Hashable α] [Ord α] (f : Func α β) (x : α) : Except String β :=
 /-- Apply `f` to `a`, returning the default `d` where `f` is undefined. -/
 def tryapplyd [Hashable α] [Ord α] (f : Func α β) (a : α) (d : β) : β :=
   match applyd f (fun _ => pure d) a with
+  | .ok b    => b
+  | .error _ => d
+
+/-- `tryapplyd f a d` given `k = (hash a).toNat` (see `applydKeyed`). -/
+def tryapplydKeyed [Ord α] (f : Func α β) (k : Nat) (a : α) (d : β) : β :=
+  match applydKeyed f (fun _ => pure d) k a with
   | .ok b    => b
   | .error _ => d
 

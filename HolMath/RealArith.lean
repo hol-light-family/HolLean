@@ -732,12 +732,16 @@ partial def linear_ineqs (one_tm : term) (vars : List term)
     .error "linear_ineqs: no contradiction"
   else
     let ineqs := les ++ lts
+    -- Each variable is looked up in every inequality: hash it once per use
+    -- (`tryapplydKeyed`), not once per lookup.  Lean's derived hash walks the
+    -- whole term, and the atoms here can be large word expressions.
     let blowup (v : term) : Nat :=
+      let kv := (hash v).toNat
       (HolCore.Lib.filter
-        (fun (ep : linForm) => HolCore.Lib.tryapplyd ep.1 v num_0 > num_0)
+        (fun (ep : linForm) => HolCore.Lib.tryapplydKeyed ep.1 kv v num_0 > num_0)
         ineqs).length *
       (HolCore.Lib.filter
-        (fun (ep : linForm) => HolCore.Lib.tryapplyd ep.1 v num_0 < num_0)
+        (fun (ep : linForm) => HolCore.Lib.tryapplydKeyed ep.1 kv v num_0 < num_0)
         ineqs).length
     -- v = fst(hd(sort (fun (_,i) (_,j) -> i < j) (map (fun v -> v,blowup v) vars)))
     let scored : List (term × Nat) :=
@@ -748,10 +752,11 @@ partial def linear_ineqs (one_tm : term) (vars : List term)
     | .error e => .error e
     | .ok vpair =>
     let v := vpair.1
+    let kv := (hash v).toNat
     -- addup (e1,p1) (e2,p2) acc
     let addup (ep1 ep2 : linForm) (acc : List linForm) : List linForm :=
-      let c1 := HolCore.Lib.tryapplyd ep1.1 v num_0
-      let c2 := HolCore.Lib.tryapplyd ep2.1 v num_0
+      let c1 := HolCore.Lib.tryapplydKeyed ep1.1 kv v num_0
+      let c2 := HolCore.Lib.tryapplydKeyed ep2.1 kv v num_0
       if c1 * c2 ≥ num_0 then acc
       else
         let e1' := linear_cmul (abs_num c2) ep1.1
@@ -760,13 +765,13 @@ partial def linear_ineqs (one_tm : term) (vars : List term)
         let p2' := positivstellensatz.Product (.Rational_lt (abs_num c1)) ep2.2
         (linear_add e1' e2', positivstellensatz.Sum p1' p2') :: acc
     let (les0, les1) := HolCore.Lib.partition
-      (fun (ep : linForm) => HolCore.Lib.tryapplyd ep.1 v num_0 == num_0) les
+      (fun (ep : linForm) => HolCore.Lib.tryapplydKeyed ep.1 kv v num_0 == num_0) les
     let (lts0, lts1) := HolCore.Lib.partition
-      (fun (ep : linForm) => HolCore.Lib.tryapplyd ep.1 v num_0 == num_0) lts
+      (fun (ep : linForm) => HolCore.Lib.tryapplydKeyed ep.1 kv v num_0 == num_0) lts
     let (lesp, lesn) := HolCore.Lib.partition
-      (fun (ep : linForm) => HolCore.Lib.tryapplyd ep.1 v num_0 > num_0) les1
+      (fun (ep : linForm) => HolCore.Lib.tryapplydKeyed ep.1 kv v num_0 > num_0) les1
     let (ltsp, ltsn) := HolCore.Lib.partition
-      (fun (ep : linForm) => HolCore.Lib.tryapplyd ep.1 v num_0 > num_0) lts1
+      (fun (ep : linForm) => HolCore.Lib.tryapplydKeyed ep.1 kv v num_0 > num_0) lts1
     -- les' = itlist (fun ep1 -> itlist (addup ep1) lesp) lesn les0   (RIGHT fold)
     let les' := HolCore.Lib.itlist
       (fun ep1 acc => HolCore.Lib.itlist (addup ep1) lesp acc) lesn les0
@@ -804,11 +809,12 @@ partial def linear_eqs (RS : HolMath.CalcInt.RatSyntax) (one_tm : term)
         match HolCore.Lib.choose (HolCore.Lib.undefine one_tm e) with
         | .error err => .error err
         | .ok (x, c) =>
+          let kx := (hash x).toNat   -- hashed once (see linear_ineqs)
           -- xform (t,q) : uses term_of_rat, so it is Except-valued.
           let xform (tq : linForm) : Except String linForm :=
             let t := tq.1
             let q := tq.2
-            let d := HolCore.Lib.tryapplyd t x num_0
+            let d := HolCore.Lib.tryapplydKeyed t kx x num_0
             if d == num_0 then .ok tq
             else do
               let k := ((-d) * abs_num c) / c
