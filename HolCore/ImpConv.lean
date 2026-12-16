@@ -1111,12 +1111,12 @@ def IMPCONV_TAC (B : BoolThms) (c : imp_conv) : tactic := fun g => do
     call, and can raise.  So here they are `IO (Except String _)`.  `IO` itself
     cannot appear in the constructor (the kernel does not unfold it in the
     positivity check), so the raw constructor `raw` takes its unfolding
-    `Void IO.RealWorld → EST.Out IO.Error IO.RealWorld _`, which is the same type
+    `ST.Internal.Void IO.RealWorld → EST.Out IO.Error IO.RealWorld _`, which is the same type
     by definition; `WithContext.mk` below takes `IO` functions. -/
 inductive WithContext (α : Type) where
   | raw : α
-      → (Tset.t → Void IO.RealWorld → EST.Out IO.Error IO.RealWorld (Except String (WithContext α)))
-      → (term → Void IO.RealWorld → EST.Out IO.Error IO.RealWorld (Except String (WithContext α)))
+      → (Tset.t → ST.Internal.Void IO.RealWorld → EST.Out IO.Error IO.RealWorld (Except String (WithContext α)))
+      → (term → ST.Internal.Void IO.RealWorld → EST.Out IO.Error IO.RealWorld (Except String (WithContext α)))
       → WithContext α
   | bot : WithContext α   -- base case so the type is trivially `Inhabited`
   deriving Inhabited

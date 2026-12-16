@@ -321,6 +321,11 @@ instance : Inhabited SplitFn := ⟨fun _ _ _ _ _ _ _ => throw "SPLITZERO: bundle
 /-  The main procedure (rqe_main.ml 1-671; its examples are in comments) -/
 /- ---------------------------------------------------------------------- -/
 
+/- Lean 4.37's `deriving Inhabited` gives up on this structure (its instance
+   search for the function-typed fields exceeds the default
+   `synthInstance.maxSize`; 4.36 derived it).  A larger limit for this one
+   declaration restores the derived instance. -/
+set_option synthInstance.maxSize 4096 in
 structure RqeMainFns where
   -- @@FIELDS
   TRAPOUT : MatCont → thm → List (term × thm) → term → ExceptT String IO thm

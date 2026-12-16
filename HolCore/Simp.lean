@@ -397,11 +397,11 @@ partial def mk_rewrites (B : BoolThms) (cf : Bool) (th : thm) (sofar : List thm)
     (satisfy_prover), which here is a memo cell (`LazyFacts`).  `IO` cannot
     appear in the constructor (the kernel does not unfold it in the
     positivity check), so `Prover` takes its unfolding
-    `Void IO.RealWorld → EST.Out IO.Error IO.RealWorld _`, which is the same
+    `ST.Internal.Void IO.RealWorld → EST.Out IO.Error IO.RealWorld _`, which is the same
     type by definition (as `WithContext.raw` in ImpConv). -/
 inductive prover where
   | NoProver : prover
-  | Prover : ioconv → (List thm → Void IO.RealWorld → EST.Out IO.Error IO.RealWorld prover) → prover
+  | Prover : ioconv → (List thm → ST.Internal.Void IO.RealWorld → EST.Out IO.Error IO.RealWorld prover) → prover
 
 instance : Inhabited prover := ⟨.NoProver⟩
 

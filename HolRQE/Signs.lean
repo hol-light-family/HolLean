@@ -202,6 +202,11 @@ def xterm_lt (t1 t2 : term) : Except String Bool :=
 /-  in signs.ml)                                                           -/
 /- ---------------------------------------------------------------------- -/
 
+/- Lean 4.37's `deriving Inhabited` gives up on this structure (its instance
+   search for the six-argument fields exceeds the default
+   `synthInstance.maxSize`; 4.36 derived it).  A larger limit for this one
+   declaration restores the derived instance. -/
+set_option synthInstance.maxSize 4096 in
 structure SignsFns where
   -- @@FIELDS
   FINDSIGN : List term → List thm → term → ExceptT String IO thm
