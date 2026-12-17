@@ -27,7 +27,7 @@ def qtopology : HolMultiLib.Transcendentals.QTopologyThms :=
     EVENTUALLY_AT_POSINFINITY, LIM_CASES_FINITE_SEQUENTIALLY,
     LIM_POSINFINITY_SEQUENTIALLY, RIGHT_POLAR_DECOMPOSITION_INVERTIBLE,
     SERIES_FINITE_SUPPORT, SERIES_RATIO, SERIES_TERMS_TOZERO, sphere, SUMMABLE_EQ,
-    SUMMABLE_FROM_ELSEWHERE }
+    SUMMABLE_FROM_ELSEWHERE, CONTINUOUS_MAP_EUCLIDEAN_EUCLIDEAN }
 
 open SessionMultiLib.Vectors in
 def qvectors : HolMultiLib.Transcendentals.QVectorsThms :=
@@ -46,7 +46,8 @@ def qsession : HolMultiLib.Transcendentals.QSessionThms :=
     REAL_POW_LT2_REV, REAL_POW_POW, REAL_POW_SUB, REAL_SGN_0, REAL_SGN_ABS,
     REAL_SGN_INV, REAL_SGN_NEG, REAL_SGN_POW, REAL_SGN_POW_2, REAL_SGN_REAL_SGN,
     REAL_SUB_RNEG, SQRT_UNIQUE_GEN, SUC_INJ, SUM_ADD_SPLIT, CROSS, FORALL_INT_CASES,
-    HAS_SIZE_FUNSPACE, NPRODUCT_CLAUSES, REAL_ZPOW_POW }
+    HAS_SIZE_FUNSPACE, NPRODUCT_CLAUSES, REAL_ZPOW_POW, ITERATE_EXPAND_CASES,
+    NEUTRAL_REAL_MUL, NUMSEG_LT, product, SQRT_EQ_1 }
 
 open SessionLibrary.Floor in
 def qfloor : HolMultiLib.Transcendentals.QFloorThms :=
@@ -106,6 +107,10 @@ open SessionLibrary.Permutations in
 def qpermutations : HolMultiLib.Transcendentals.QPermutationsThms :=
   { PERMUTES_ID }
 
+open SessionLibrary.Products in
+def qproducts : HolMultiLib.Transcendentals.QProductsThms :=
+  { PRODUCT_LE }
+
 def deps : HolMultiLib.Transcendentals.TranscendentalsDeps where
   cn := SessionMultiLib.Canal.deps
   EXPAND_VSUM_CONV := SessionMultiLib.Vectors.EXPAND_VSUM_CONV
@@ -144,6 +149,7 @@ def deps : HolMultiLib.Transcendentals.TranscendentalsDeps where
   qmeasure := qmeasure
   qintegration := qintegration
   qpermutations := qpermutations
+  qproducts := qproducts
 
 private def ioB {α : Type} [Inhabited α] (name : String) (x : IO (Except String α)) :
     IO α := do
@@ -1062,6 +1068,34 @@ initialize BTSAF : HolMultiLib.Transcendentals.TSAF ←
 -- TSAF (transcendentals.ml 7388-7608)
 def FUBINI_POLAR : thm := BTSAF.FUBINI_POLAR
 def FUBINI_TONELLI_POLAR : thm := BTSAF.FUBINI_TONELLI_POLAR
+
+initialize BTSAG : HolMultiLib.Transcendentals.TSAG ←
+  ioB "setupTSAG" (HolMultiLib.Transcendentals.setupTSAG deps BTSA BTSB BTSC BTSD BTSE BTSF BTSH BTSM BTSN BTSO BTSY BTSAA BTSAB).run
+
+-- TSAG (transcendentals.ml 7577-7893)
+def CONTINUOUS_MAP_CEXP : thm := BTSAG.CONTINUOUS_MAP_CEXP
+def REAL_ABS_SIN_MULTIPLE_LE : thm := BTSAG.REAL_ABS_SIN_MULTIPLE_LE
+def ARG_NEG : thm := BTSAG.ARG_NEG
+def RPOW_LE_MAX : thm := BTSAG.RPOW_LE_MAX
+def RPOW_BETWEEN : thm := BTSAG.RPOW_BETWEEN
+def CX_EXP_CPOW : thm := BTSAG.CX_EXP_CPOW
+def VSUM_ROOT_UNITY_POWERS : thm := BTSAG.VSUM_ROOT_UNITY_POWERS
+def VSUM_COMPLEX_ROOT_UNITY : thm := BTSAG.VSUM_COMPLEX_ROOT_UNITY
+def HOLOMORPHIC_ON_CPOW_NEG : thm := BTSAG.HOLOMORPHIC_ON_CPOW_NEG
+def CONTINUOUS_ON_CPOW_NEG : thm := BTSAG.CONTINUOUS_ON_CPOW_NEG
+def RPOW_LE_EXP_STRONG : thm := BTSAG.RPOW_LE_EXP_STRONG
+def RPOW_LE_EXP : thm := BTSAG.RPOW_LE_EXP
+def RPOW_ZPOW : thm := BTSAG.RPOW_ZPOW
+def SQRT_PRODUCT_GEN : thm := BTSAG.SQRT_PRODUCT_GEN
+def GAUSSIAN_DECAY_POW : thm := BTSAG.GAUSSIAN_DECAY_POW
+def CNJ_CPOW : thm := BTSAG.CNJ_CPOW
+def NORM_CPOW_RE_POS : thm := BTSAG.NORM_CPOW_RE_POS
+def CPOW_CX_INV : thm := BTSAG.CPOW_CX_INV
+def CPOW_CX_POW_2 : thm := BTSAG.CPOW_CX_POW_2
+def CPOW_NEG_HALF : thm := BTSAG.CPOW_NEG_HALF
+def CPOW_NEG_THREE_HALVES : thm := BTSAG.CPOW_NEG_THREE_HALVES
+def REAL_EXP_DOMINATES_POW : thm := BTSAG.REAL_EXP_DOMINATES_POW
+def PRODUCT_ADD_1_LE_EXP : thm := BTSAG.PRODUCT_ADD_1_LE_EXP
 
 -- @@WIRING-END
 

@@ -52,6 +52,7 @@ namespace SessionANT.DedekindCriteria
 
 /-- The core theorems dedekind_criteria.ml uses. -/
 def core1 : HolANT.DedekindCriteria.CoreThms1 where
+  BIJ := Session.BIJ
   DEDEKIND_FRACTIONAL_IDEAL_MUL_INV := SessionANT.FractionalIdeals.«DEDEKIND_FRACTIONAL_IDEAL_MUL_INV»
   DEDEKIND_IDEAL_EQ_VALUATION := SessionANT.Dedekind.«DEDEKIND_IDEAL_EQ_VALUATION»
   DEDEKIND_IDEAL_HAS_PRINCIPAL_MULTIPLE := SessionANT.Dedekind.«DEDEKIND_IDEAL_HAS_PRINCIPAL_MULTIPLE»
@@ -65,11 +66,14 @@ def core1 : HolANT.DedekindCriteria.CoreThms1 where
   EMPTY_GSPEC := Session.EMPTY_GSPEC
   EMPTY_SUBSET := Session.EMPTY_SUBSET
   EQ_TRANS := Session.EQ_TRANS
+  EXTENSION := Session.EXTENSION
+  FIELD_OF_FRACTIONS_FRACTION_RING := SessionLibrary.RingTheory.«FIELD_OF_FRACTIONS_FRACTION_RING»
   FIELD_OF_FRACTIONS_IMP_MONOMORPHISM := SessionLibrary.RingTheory.«FIELD_OF_FRACTIONS_IMP_MONOMORPHISM»
   FINITE_EMPTY := Session.FINITE_EMPTY
   FINITE_IMAGE := Session.FINITE_IMAGE
   FINITE_NUMSEG_LT := Session.FINITE_NUMSEG_LT
   FINITE_SUBSET := Session.FINITE_SUBSET
+  FORALL_IN_GSPEC := Session.FORALL_IN_GSPEC
   FORALL_IN_IMAGE := Session.FORALL_IN_IMAGE
   FRACTIONAL_IDEAL_FRACTIONAL_IDEAL_INV := SessionANT.FractionalIdeals.«FRACTIONAL_IDEAL_FRACTIONAL_IDEAL_INV»
   FRACTIONAL_IDEAL_SCALED_IDEAL := SessionANT.FractionalIdeals.«FRACTIONAL_IDEAL_SCALED_IDEAL»
@@ -93,6 +97,7 @@ def core1 : HolANT.DedekindCriteria.CoreThms1 where
   IMAGE_HOMOMORPHISM_MUL := SessionLibrary.RingTheory.«IMAGE_HOMOMORPHISM_MUL»
   IMAGE_o := Session.IMAGE_o
   IMP_IMP := Session.IMP_IMP
+  INJ := Session.INJ
   INTEGRALLY_CLOSED_ALT := SessionANT.Integral.«INTEGRALLY_CLOSED_ALT»
   INTEGRAL_DOMAIN_MUL_EQ_0 := SessionLibrary.RingTheory.«INTEGRAL_DOMAIN_MUL_EQ_0»
   INTEGRAL_DOMAIN_MUL_LCANCEL := SessionLibrary.RingTheory.«INTEGRAL_DOMAIN_MUL_LCANCEL»
@@ -110,6 +115,7 @@ def core1 : HolANT.DedekindCriteria.CoreThms1 where
   IN_RING_IDEAL_LMUL := SessionLibrary.RingTheory.«IN_RING_IDEAL_LMUL»
   IN_RING_IDEAL_NEG := SessionLibrary.RingTheory.«IN_RING_IDEAL_NEG»
   IN_RING_IDEAL_SUM := SessionLibrary.RingTheory.«IN_RING_IDEAL_SUM»
+  IN_SING := Session.IN_SING
   LEFT_AND_EXISTS_THM := Session.LEFT_AND_EXISTS_THM
   LEFT_IMP_EXISTS_THM := Session.LEFT_IMP_EXISTS_THM
   LE_0 := Session.LE_0
@@ -122,6 +128,7 @@ def core1 : HolANT.DedekindCriteria.CoreThms1 where
   NOT_EXISTS_THM := Session.NOT_EXISTS_THM
   PID := SessionLibrary.RingTheory.«PID»
   PID_IMP_INTEGRALLY_CLOSED := SessionANT.Integral.«PID_IMP_INTEGRALLY_CLOSED»
+  PRIME_IDEAL_IMP_SUBSET := SessionLibrary.RingTheory.«PRIME_IDEAL_IMP_SUBSET»
   PRIME_IDEAL_LOCALIZATION := SessionLibrary.RingTheory.«PRIME_IDEAL_LOCALIZATION»
   PRIME_IMP_PROPER_IDEAL := SessionLibrary.RingTheory.«PRIME_IMP_PROPER_IDEAL»
   PRIME_IMP_RING_IDEAL := SessionLibrary.RingTheory.«PRIME_IMP_RING_IDEAL»
@@ -140,6 +147,7 @@ def core1 : HolANT.DedekindCriteria.CoreThms1 where
   RING_DIVIDES_LMUL := SessionLibrary.RingTheory.«RING_DIVIDES_LMUL»
   RING_DIVIDES_REFL := SessionLibrary.RingTheory.«RING_DIVIDES_REFL»
   RING_DIVIDES_RMUL := SessionLibrary.RingTheory.«RING_DIVIDES_RMUL»
+  RING_FRACTIONATE_EQ_0_GEN := SessionLibrary.RingTheory.«RING_FRACTIONATE_EQ_0_GEN»
   RING_FRACTIONATE_IN_CARRIER := SessionLibrary.RingTheory.«RING_FRACTIONATE_IN_CARRIER»
   RING_HOMOMORPHISM_0 := SessionLibrary.RingTheory.«RING_HOMOMORPHISM_0»
   RING_HOMOMORPHISM_1 := SessionLibrary.RingTheory.«RING_HOMOMORPHISM_1»
@@ -153,6 +161,7 @@ def core1 : HolANT.DedekindCriteria.CoreThms1 where
   RING_LOCALEQUIV := SessionLibrary.RingTheory.«RING_LOCALEQUIV»
   RING_LOCALEQUIV_EQUIV := SessionLibrary.RingTheory.«RING_LOCALEQUIV_EQUIV»
   RING_LOCALEQUIV_IN_LOCALIZED_IDEAL := SessionLibrary.RingTheory.«RING_LOCALEQUIV_IN_LOCALIZED_IDEAL»
+  RING_LOCALIZATION_AT_PRIME_IDEAL_BIJ := SessionLibrary.RingTheory.«RING_LOCALIZATION_AT_PRIME_IDEAL_BIJ»
   RING_LOCALIZATION_CARRIER := SessionLibrary.RingTheory.«RING_LOCALIZATION_CARRIER»
   RING_LOCALIZATION_MUL := SessionLibrary.RingTheory.«RING_LOCALIZATION_MUL»
   RING_MONOMORPHISM_EQ_0 := SessionLibrary.RingTheory.«RING_MONOMORPHISM_EQ_0»
@@ -183,8 +192,11 @@ def core1 : HolANT.DedekindCriteria.CoreThms1 where
   SUBSET_TRANS := Session.SUBSET_TRANS
   SUB_0 := Session.SUB_0
   SUB_REFL := Session.SUB_REFL
+  SURJ := Session.SURJ
   dedekind_domain := SessionANT.Dedekind.«dedekind_domain»
+  field_of_fractions := SessionLibrary.RingTheory.«field_of_fractions»
   finitely_generated_ideal := SessionLibrary.RingTheory.«finitely_generated_ideal»
+  fraction_ring := SessionLibrary.RingTheory.«fraction_ring»
   ideal_prod := SessionANT.IdealArith.«ideal_prod»
   maximal_ideal := SessionLibrary.RingTheory.«maximal_ideal»
   noetherian_ring := SessionLibrary.RingTheory.«noetherian_ring»
@@ -286,6 +298,8 @@ def LOCALLY_DVR_PRIME_IMP_MAXIMAL : thm := BDedekindCriteria01.LOCALLY_DVR_PRIME
 -- DedekindCriteria02
 def LOCALLY_DVR_IMP_INTEGRALLY_CLOSED : thm := BDedekindCriteria02.LOCALLY_DVR_IMP_INTEGRALLY_CLOSED
 def DEDEKIND_EQ_LOCALIZATIONS_DVR : thm := BDedekindCriteria02.DEDEKIND_EQ_LOCALIZATIONS_DVR
+def DOMAIN_DVR_LOCALIZATIONS_ZERO_NOT_MAXIMAL : thm := BDedekindCriteria02.DOMAIN_DVR_LOCALIZATIONS_ZERO_NOT_MAXIMAL
+def DOMAIN_DVR_LOCALIZATIONS_PRIME_MAXIMAL : thm := BDedekindCriteria02.DOMAIN_DVR_LOCALIZATIONS_PRIME_MAXIMAL
 
 /-- `needs "ANT/dedekind_criteria.ml"`: already done by importing this module. -/
 def ensureDedekindCriteria : IO Unit := pure ()

@@ -343,11 +343,11 @@ def setupGaussSum [HolBase] (D : GaussSumDeps) :
     prove
       r"!k:A ring x.
           number_field k /\ x IN ring_carrier k /\
-          ~(x IN ring_carrier(subfield_generated k {ring_0 k})) /\
-          ring_pow k x 2 IN ring_carrier(subfield_generated k {ring_0 k})
-          ==> extension_degree (subfield_generated k {ring_0 k},
+          ~(x IN ring_carrier(subfield_generated k {})) /\
+          ring_pow k x 2 IN ring_carrier(subfield_generated k {})
+          ==> extension_degree (subfield_generated k {},
                                 subfield_generated k {x}) I = 2"
-      (REPEAT STRIP_TAC THEN FIRST_ASSUM (ASSUME_TAC o (MATCH_MP NUMBER_FIELD_IMP_FIELD)) THEN MP_TAC (← ISPECL [(← q r"k:A ring"), (← q r"x:A")] NUMBER_FIELD_ALGEBRAIC) THEN ASM_REWRITE_TAC [] THEN DISCH_TAC THEN ABBREV_TAC (← q r"q = subfield_generated (k:A ring) {ring_0 k}") THEN SUBGOAL_THEN (← q r"field(q:A ring) /\ field_extension(q,k) (I:A->A)") STRIP_ASSUME_TAC THENL [EXPAND_TAC "q" THEN ASM_SIMP_TAC [FIELD_SUBFIELD_GENERATED, FIELD_EXTENSION_SUBFIELD_GENERATED], ALL_TAC] THEN SUBGOAL_THEN (← q r"poly_deg q (minimal_polynomial (q,k) (I:A->A) x) = 2") ASSUME_TAC THENL [MP_TAC (← ISPECL [(← q r"I:A->A"), (← q r"q:A ring"), (← q r"k:A ring"), (← q r"x:A"), (← q r"ring_sub (poly_ring q (:1))
+      (REPEAT STRIP_TAC THEN FIRST_ASSUM (ASSUME_TAC o (MATCH_MP NUMBER_FIELD_IMP_FIELD)) THEN MP_TAC (← ISPECL [(← q r"k:A ring"), (← q r"x:A")] NUMBER_FIELD_ALGEBRAIC) THEN ASM_REWRITE_TAC [] THEN DISCH_TAC THEN ABBREV_TAC (← q r"q = subfield_generated (k:A ring) {}") THEN SUBGOAL_THEN (← q r"field(q:A ring) /\ field_extension(q,k) (I:A->A)") STRIP_ASSUME_TAC THENL [EXPAND_TAC "q" THEN ASM_SIMP_TAC [FIELD_SUBFIELD_GENERATED, FIELD_EXTENSION_SUBFIELD_GENERATED], ALL_TAC] THEN SUBGOAL_THEN (← q r"poly_deg q (minimal_polynomial (q,k) (I:A->A) x) = 2") ASSUME_TAC THENL [MP_TAC (← ISPECL [(← q r"I:A->A"), (← q r"q:A ring"), (← q r"k:A ring"), (← q r"x:A"), (← q r"ring_sub (poly_ring q (:1))
            (ring_pow (poly_ring q (:1)) (poly_var q one) 2)
            (ring_add (poly_ring q (:1))
              (ring_mul (poly_ring q (:1)) (poly_const q (ring_0 q))
@@ -362,20 +362,20 @@ def setupGaussSum [HolBase] (D : GaussSumDeps) :
           prime p /\ ~(p = 2) /\ subfield_generated k {z} = k /\
           y IN ring_carrier k /\
           ring_pow k y 2 = ring_of_int k (--(&1) pow ((p - 1) DIV 2) * &p)
-          ==> extension_degree (subfield_generated k {ring_0 k},
+          ==> extension_degree (subfield_generated k {},
                                 subfield_generated k {y}) I = 2 /\
               !s. s subfield_of k /\
-                  extension_degree (subfield_generated k {ring_0 k},
+                  extension_degree (subfield_generated k {},
                                     subfield_generated k s) I = 2
                   ==> s = ring_carrier(subfield_generated k {y})"
-      (REPEAT GEN_TAC THEN STRIP_TAC THEN FIRST_ASSUM (ASSUME_TAC o (MATCH_MP NUMBER_FIELD_IMP_FIELD)) THEN FIRST_ASSUM (ASSUME_TAC o (MATCH_MP PRIME_IMP_NZ)) THEN SUBGOAL_THEN (← q r"~((y:A) IN ring_carrier(subfield_generated k {ring_0 k}))") ASSUME_TAC THENL [MP_TAC (← ISPECL [(← q r"k:A ring"), (← q r"y:A"), (← q r"--(&1) pow ((p - 1) DIV 2) * &p:int")] SQRT_SQUAREFREE_NOT_IN_PRIME_SUBFIELD) THEN MATCH_MP_TAC (← TAUT (← q r"p ==> (p ==> q) ==> q")) THEN ASM_REWRITE_TAC [INT_ABS_MUL, INT_ABS_POW, INT_ABS_NEG, INT_ABS_NUM, INT_POW_ONE, INT_MUL_LID, NUM_OF_INT_OF_NUM] THEN ASM_SIMP_TAC [PRIME_IMP_SQUAREFREE] THEN CONJ_TAC THENL [ASM_MESON_TAC [number_field], ALL_TAC] THEN DISCH_THEN (MP_TAC o (AP_TERM (← q r"abs:int->int"))) THEN REWRITE_TAC [INT_ABS_MUL, INT_ABS_POW, INT_ABS_NEG, INT_ABS_NUM, INT_POW_ONE, INT_MUL_LID, INT_OF_NUM_EQ] THEN ASM_MESON_TAC [PRIME_1], ALL_TAC] THEN MATCH_MP_TAC (← TAUT (← q r"p /\ (p ==> q) ==> p /\ q")) THEN CONJ_TAC THENL [MATCH_MP_TAC NUMBER_FIELD_SQRT_DEGREE THEN ASM_REWRITE_TAC [RING_OF_INT_IN_SUBFIELD_GENERATED], DISCH_TAC] THEN X_GEN_TAC (← q r"s:A->bool") THEN STRIP_TAC THEN MATCH_MP_TAC CYCLOTOMIC_FIELD_SUBFIELD_UNIQUE THEN MAP_EVERY EXISTS_TAC [(← q r"k:A ring"), (← q r"z:A"), (← q r"p:num")] THEN ASM_REWRITE_TAC [SUBFIELD_GENERATED_BY_SUBFIELD_GENERATED] THEN ASM_SIMP_TAC [SUBFIELD_SUBFIELD_GENERATED_EQ, FIELD_SUBFIELD_GENERATED] THEN REWRITE_TAC [CYCLIC_MODMUL_GROUP] THEN REPEAT DISJ2_TAC THEN MAP_EVERY EXISTS_TAC [(← q r"p:num"), (← q r"1")] THEN ASM_REWRITE_TAC [EXP_1] THEN MP_TAC (← SPEC (← q r"p:num") PRIME_GE_2) THEN ASM_REWRITE_TAC [] THEN ASM_ARITH_TAC)
+      (REPEAT GEN_TAC THEN STRIP_TAC THEN FIRST_ASSUM (ASSUME_TAC o (MATCH_MP NUMBER_FIELD_IMP_FIELD)) THEN FIRST_ASSUM (ASSUME_TAC o (MATCH_MP PRIME_IMP_NZ)) THEN SUBGOAL_THEN (← q r"~((y:A) IN ring_carrier(subfield_generated k {}))") ASSUME_TAC THENL [MP_TAC (← ISPECL [(← q r"k:A ring"), (← q r"y:A"), (← q r"--(&1) pow ((p - 1) DIV 2) * &p:int")] SQRT_SQUAREFREE_NOT_IN_PRIME_SUBFIELD) THEN MATCH_MP_TAC (← TAUT (← q r"p ==> (p ==> q) ==> q")) THEN ASM_REWRITE_TAC [INT_ABS_MUL, INT_ABS_POW, INT_ABS_NEG, INT_ABS_NUM, INT_POW_ONE, INT_MUL_LID, NUM_OF_INT_OF_NUM] THEN ASM_SIMP_TAC [PRIME_IMP_SQUAREFREE] THEN CONJ_TAC THENL [ASM_MESON_TAC [number_field], ALL_TAC] THEN DISCH_THEN (MP_TAC o (AP_TERM (← q r"abs:int->int"))) THEN REWRITE_TAC [INT_ABS_MUL, INT_ABS_POW, INT_ABS_NEG, INT_ABS_NUM, INT_POW_ONE, INT_MUL_LID, INT_OF_NUM_EQ] THEN ASM_MESON_TAC [PRIME_1], ALL_TAC] THEN MATCH_MP_TAC (← TAUT (← q r"p /\ (p ==> q) ==> p /\ q")) THEN CONJ_TAC THENL [MATCH_MP_TAC NUMBER_FIELD_SQRT_DEGREE THEN ASM_REWRITE_TAC [RING_OF_INT_IN_SUBFIELD_GENERATED], DISCH_TAC] THEN X_GEN_TAC (← q r"s:A->bool") THEN STRIP_TAC THEN MATCH_MP_TAC CYCLOTOMIC_FIELD_SUBFIELD_UNIQUE THEN MAP_EVERY EXISTS_TAC [(← q r"k:A ring"), (← q r"z:A"), (← q r"p:num")] THEN ASM_REWRITE_TAC [SUBFIELD_GENERATED_BY_SUBFIELD_GENERATED] THEN ASM_SIMP_TAC [SUBFIELD_SUBFIELD_GENERATED_EQ, FIELD_SUBFIELD_GENERATED] THEN REWRITE_TAC [CYCLIC_MODMUL_GROUP] THEN REPEAT DISJ2_TAC THEN MAP_EVERY EXISTS_TAC [(← q r"p:num"), (← q r"1")] THEN ASM_REWRITE_TAC [EXP_1] THEN MP_TAC (← SPEC (← q r"p:num") PRIME_GE_2) THEN ASM_REWRITE_TAC [] THEN ASM_ARITH_TAC)
 
   let CYCLOTOMIC_FIELD_QUADRATIC_SUBFIELD_GAUSS_SUM ← prove
     r"!(k:A ring) z p s.
         number_field k /\ z IN ring_carrier k /\ ring_order k z = p /\
         prime p /\ ~(p = 2) /\ subfield_generated k {z} = k
         ==> (s subfield_of k /\
-             extension_degree (subfield_generated k {ring_0 k},
+             extension_degree (subfield_generated k {},
                                subfield_generated k s) I = 2 <=>
              s = ring_carrier
                    (subfield_generated k

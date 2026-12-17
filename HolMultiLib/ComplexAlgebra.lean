@@ -40,19 +40,25 @@ namespace HolMultiLib.ComplexAlgebra
     MATRIX_COMPONENT convex), which HolMultiLib/Complexes.lean reads from
     here. -/
 structure CpxThms where
-  (ADD_CLAUSES EQ_ADD_RCANCEL EVEN INFINITE ITERATE_CLAUSES ITERATE_EQ ITERATE_EQ_NEUTRAL
-   ITERATE_IMAGE ITERATE_PAIR ITERATE_REFLECT ITERATE_SUPERSET ITERATE_UNION LE_0 NOT_SUC
-   NUMSEG_LREC NUMSEG_RREC POW_2_SQRT_ABS PRODUCT_CLAUSES REAL_ABS_ZERO REAL_ADD_SUB
+  (ADD_CLAUSES COND_SWAP EQ_ADD_RCANCEL EVEN EVEN_EXISTS FINITE_NUMSEG_LT FORALL_INT_CASES
+   INFINITE INT_ADD_SYM INT_MUL_LNEG INT_MUL_RNEG INT_NEG_0 INT_NEG_ADD INT_NEG_EQ_0
+   INT_NEG_NEG INT_OF_NUM_MUL INT_SUB ITERATE_CLAUSES ITERATE_CLOSED ITERATE_DELTA
+   ITERATE_DIFF_GEN ITERATE_EQ ITERATE_EQ_NEUTRAL ITERATE_EXPAND_CASES ITERATE_IMAGE
+   ITERATE_IMAGE_GEN ITERATE_OP_GEN ITERATE_PAIR ITERATE_REFLECT ITERATE_SUPERSET
+   ITERATE_SUPPORT ITERATE_UNION LE_0 LE_EXISTS LT NEUTRAL_REAL_MUL NOT_SUC NUMSEG_LREC
+   NUMSEG_RREC NUM_OF_INT_OF_NUM POW_2_SQRT_ABS PRODUCT_CLAUSES REAL_ABS_ZERO REAL_ADD_SUB
    REAL_DIFFSQ REAL_LE_LCANCEL_IMP REAL_LE_SQUARE REAL_LE_SUB_RADD REAL_LT_RMUL_EQ
    REAL_MUL_RINV_UNIQ REAL_POW_1 REAL_POW_ADD REAL_POW_EQ_1 REAL_POW_MONO REAL_SGN_DIV
-   REAL_SOS_EQ_0 REAL_SUB_LZERO SELECT_UNIQUE SQRT_MONO_LE SQRT_MONO_LT SQRT_POS_LT SUB_0
-   SUB_ADD SUB_REFL SUC_SUB1 SUM_SUBSET monoidal neutral num_WF real_sgn real_sub
+   REAL_SOS_EQ_0 REAL_SUB_LZERO REAL_ZPOW_POW SELECT_UNIQUE SQRT_MONO_LE SQRT_MONO_LT
+   SQRT_POS_LT SUB_0 SUB_ADD SUB_REFL SUC_SUB1 SUM_SUBSET divides monoidal neutral num_WF
+   num_divides product real_sgn real_sub
    DET_2 ORTHOGONAL_MATRIX_2 EVENTUALLY_AT_INFINITY
    EUCLIDEAN_SPACE_INFINITE FORALL_2 L1_LE_NORM MATRIX_COMPONENT MATRIX_VECTOR_MUL
    MATRIX_VECTOR_MUL_COMPONENT SUM_2 VECTOR_2 VSUM_CLAUSES_LEFT VSUM_COMPONENT
    VSUM_CONST_NUMSEG VSUM_DIFFS_ALT VSUM_EQ_GENERAL_INVERSES VSUM_EQ_NUMSEG VSUM_NORM
-   VSUM_OFFSET_0 VSUM_SUB_NUMSEG VSUM_TRIV_NUMSEG VSUM_VSUM_PRODUCT matrix vector_norm
-   convex : thm)
+   VSUM_NORM_LE VSUM_OFFSET_0 VSUM_SUB_NUMSEG VSUM_TRIV_NUMSEG VSUM_VSUM_PRODUCT matrix
+   vector_norm
+   INTEGER_SUM convex : thm)
   deriving Inhabited
 
 structure ComplexAlgebraDeps where
@@ -63,6 +69,8 @@ structure ComplexAlgebraDeps where
   new_type_abbrev : String → hol_type → IO Unit
   overload_interface : String → term → ExceptT String IO Unit
   extend_basic_congs : List thm → IO Unit
+  -- decision procedures
+  INTEGER_RULE : term → ExceptT String IO thm
   -- conversions
   REAL_RAT_ADD_CONV : ioconv
   REAL_RAT_EQ_CONV : ioconv
@@ -2676,6 +2684,7 @@ structure CXK where
   NORM_CPRODUCT : thm
   CPRODUCT_EQ : thm
   CPRODUCT_SING : thm
+  CPRODUCT_DELTA : thm
   CPRODUCT_CLAUSES_NUMSEG : thm
   CPRODUCT_CLAUSES_RIGHT : thm
   CPRODUCT_CLAUSES_LEFT : thm
@@ -2705,7 +2714,8 @@ def setupCXK [HolBase] (D : ComplexAlgebraDeps) (BCXA : CXA) (BCXB : CXB) (BCXC 
   let { SWAP_FORALL_THM, o_DEF, .. } := D.cvx.core6
   let { ITERATE_CLAUSES, ITERATE_EQ, ITERATE_EQ_NEUTRAL, ITERATE_IMAGE,
         ITERATE_PAIR, ITERATE_REFLECT, ITERATE_SUPERSET, ITERATE_UNION, NUMSEG_LREC,
-        PRODUCT_CLAUSES, SELECT_UNIQUE, SUC_SUB1, monoidal, neutral, .. } := D.cpx
+        PRODUCT_CLAUSES, SELECT_UNIQUE, SUC_SUB1, monoidal, neutral, ITERATE_DELTA,
+        .. } := D.cpx
   let { complex_pow, SIMPLE_COMPLEX_ARITH_TAC, .. } := BCXA
   let { COMPLEX_MUL_LID, COMPLEX_MUL_AC, COMPLEX_MUL_RID, .. } := BCXB
   let { COMPLEX_ENTIRE, CX_INJ, CX_MUL, COMPLEX_NORM_CX, .. } := BCXC
@@ -2783,6 +2793,13 @@ def setupCXK [HolBase] (D : ComplexAlgebraDeps) (BCXA : CXA) (BCXB : CXB) (BCXC 
   let CPRODUCT_SING ← prove
    r"!f x. cproduct {x} f = f(x)"
    (SIMP_TAC [CPRODUCT_CLAUSES, FINITE_RULES, NOT_IN_EMPTY, COMPLEX_MUL_RID])
+
+  let CPRODUCT_DELTA ← prove
+   r"!(s:A->bool) a b.
+          cproduct s (\x. if x = a then b else Cx(&1)) =
+          (if a IN s then b else Cx(&1))"
+   (REWRITE_TAC [cproduct, ← GSYM NEUTRAL_COMPLEX_MUL] THEN
+    SIMP_TAC [ITERATE_DELTA, MONOIDAL_COMPLEX_MUL])
 
   let CPRODUCT_CLAUSES_NUMSEG ← prove
    r"(!m. cproduct(m..0) f = if m = 0 then f(0) else Cx(&1)) /\
@@ -2872,9 +2889,432 @@ def setupCXK [HolBase] (D : ComplexAlgebraDeps) (BCXA : CXA) (BCXB : CXB) (BCXC 
 
   return { cproduct, NEUTRAL_COMPLEX_MUL, MONOIDAL_COMPLEX_MUL, CPRODUCT_CLAUSES,
            CPRODUCT_EQ_0, CPRODUCT_INV, CPRODUCT_MUL, CPRODUCT_EQ_1, CPRODUCT_1, CPRODUCT_POW,
-           NORM_CPRODUCT, CPRODUCT_EQ, CPRODUCT_SING, CPRODUCT_CLAUSES_NUMSEG,
+           NORM_CPRODUCT, CPRODUCT_EQ, CPRODUCT_SING, CPRODUCT_DELTA, CPRODUCT_CLAUSES_NUMSEG,
            CPRODUCT_CLAUSES_RIGHT, CPRODUCT_CLAUSES_LEFT, CPRODUCT_IMAGE, CPRODUCT_OFFSET,
            CPRODUCT_CONST, CPRODUCT_CONST_NUMSEG, CPRODUCT_PAIR, CPRODUCT_REFLECT,
            CNJ_CPRODUCT, CX_PRODUCT, CPRODUCT_SUPERSET, CPRODUCT_UNION }
+
+/- ------------------------------------------------------------------------- -/
+/- A complex product regrouped along a function; the root bound for monic   -/
+/- polynomials; integer powers of complex numbers (complex_zpow); complex    -/
+/- products of finite support; the unimodular phase multiplier; a primitive  -/
+/- cube root of unity is not real; |prod (1 + f i) - 1| bounds.              -/
+/- (complex_algebra.ml 2076-2430)                                          -/
+/- ------------------------------------------------------------------------- -/
+
+structure CXO where
+  CPRODUCT_IMAGE_GEN : thm
+  COMPLEX_MONIC_ROOT_BOUND : thm
+  complex_zpow : thm
+  COMPLEX_POW_ZPOW : thm
+  COMPLEX_ZPOW_NUM : thm
+  COMPLEX_ZPOW_0 : thm
+  COMPLEX_ZPOW_1 : thm
+  COMPLEX_ZPOW_2 : thm
+  COMPLEX_ZPOW_ONE : thm
+  COMPLEX_ZPOW_NEG : thm
+  COMPLEX_ZPOW_MINUS1 : thm
+  COMPLEX_ZPOW_POW : thm
+  COMPLEX_ZPOW_ZERO : thm
+  COMPLEX_INV_ZPOW : thm
+  COMPLEX_ZPOW_INV : thm
+  COMPLEX_ZPOW_ZPOW : thm
+  COMPLEX_ZPOW_MUL : thm
+  COMPLEX_ZPOW_DIV : thm
+  COMPLEX_ZPOW_EQ_0 : thm
+  COMPLEX_ZPOW_ADD : thm
+  COMPLEX_ZPOW_SUB : thm
+  COMPLEX_NORM_ZPOW : thm
+  CX_ZPOW : thm
+  CNJ_ZPOW : thm
+  COMPLEX_ZPOW_MINUS_ONE : thm
+  CPRODUCT_SUPPORT : thm
+  CPRODUCT_CLOSED : thm
+  CPRODUCT_MUL_GEN : thm
+  CPRODUCT_DIFF_GEN : thm
+  CPRODUCT_DIFF : thm
+  CPRODUCT_DELETE_GEN : thm
+  CPRODUCT_EQ_0_GEN : thm
+  CPRODUCT_INDICATOR : thm
+  CX_PRODUCT_GEN : thm
+  COMPLEX_PHASE_EXISTS : thm
+  COMPLEX_PRIMITIVE_CUBE_ROOT_OF_UNITY_NOT_REAL : thm
+  CPRODUCT_SING_NUMSEG : thm
+  NORM_CPRODUCT_SUB_1_LE : thm
+  deriving Inhabited
+
+@[nospecialize]
+def setupCXO [HolBase] (D : ComplexAlgebraDeps) (BCXA : CXA) (BCXB : CXB) (BCXC : CXC)
+    (BCXD : CXD) (BCXE : CXE) (BCXF : CXF) (BCXG : CXG) (BCXI : CXI) (BCXK : CXK) :
+    ExceptT String IO CXO := do
+  -- @@SCOPE BEGIN
+  let { new_definition, ASM_ARITH_TAC, ASM_MESON_TAC, ASM_REAL_ARITH_TAC, INT_ARITH,
+        MESON_TAC, NORM_ARITH, REAL_ARITH, REAL_ARITH_TAC, SET_RULE, SET_TAC, .. } := D.cvx
+  let { INTEGER_RULE, .. } := D
+  let { COND_ID, EMPTY_GSPEC, FINITE_EMPTY, FINITE_INDUCT_STRONG, FINITE_RESTRICT,
+        FINITE_SUBSET, .. } := D.cvx.core1
+  let { IMP_CONJ, INT_OF_NUM_ADD, INT_OF_NUM_EQ, INT_POS, .. } := D.cvx.core2
+  let { IN_ELIM_THM, LEFT_IMP_EXISTS_THM, NOT_IN_EMPTY, NUMSEG_SING, REAL_ABS_NUM,
+        REAL_DIV_REFL, .. } := D.cvx.core3
+  let { REAL_LE_LMUL, REAL_LE_REFL, REAL_LE_RMUL, REAL_LE_RMUL_EQ, REAL_LE_TRANS,
+        .. } := D.cvx.core4
+  let { REAL_POW_LT, REAL_SUB_REFL, RIGHT_FORALL_IMP_THM, SING_SUBSET, SUBSET,
+        .. } := D.cvx.core5
+  let { SUM_RMUL, SWAP_FORALL_THM, WLOG_LE, real_pow, support, .. } := D.cvx.core6
+  let { NORM_NEG, NORM_POS_LE, NORM_TRIANGLE, REAL_ABS_NORM, .. } := D.cvx.vec3
+  let { VSUM_CLAUSES, .. } := D.cvx.vec4
+  let { COND_SWAP, EVEN_EXISTS, FINITE_NUMSEG_LT, FORALL_INT_CASES, INT_ADD_SYM,
+        INT_MUL_LNEG, INT_MUL_RNEG, INT_NEG_0, INT_NEG_ADD, INT_NEG_EQ_0, INT_NEG_NEG,
+        INT_OF_NUM_MUL, INT_SUB, ITERATE_CLOSED, ITERATE_DIFF_GEN, ITERATE_EXPAND_CASES,
+        ITERATE_IMAGE_GEN, ITERATE_OP_GEN, ITERATE_SUPPORT, LE_EXISTS, LT, NEUTRAL_REAL_MUL,
+        NUM_OF_INT_OF_NUM, PRODUCT_CLAUSES, REAL_LE_SQUARE, REAL_POW_MONO, REAL_ZPOW_POW,
+        VSUM_NORM_LE, divides, num_divides, product, .. } := D.cpx
+  let { complex_div, complex_pow, .. } := BCXA
+  let { COMPLEX_ADD_RID, COMPLEX_MUL_AC, COMPLEX_MUL_ASSOC, COMPLEX_MUL_LID, COMPLEX_MUL_RID,
+        COMPLEX_MUL_RZERO, COMPLEX_MUL_SYM, COMPLEX_SUB_REFL, .. } := BCXB
+  let { COMPLEX_MUL_LINV, COMPLEX_NORM_CX, COMPLEX_POW_1, COMPLEX_POW_2, COMPLEX_POW_ADD,
+        COMPLEX_POW_EQ_0, COMPLEX_POW_MUL, COMPLEX_POW_NEG, COMPLEX_POW_ONE, COMPLEX_POW_POW,
+        COMPLEX_POW_ZERO, COMPLEX_VEC_0, CX_ADD, CX_INJ, CX_INV, CX_POW, .. } := BCXC
+  let { COMPLEX_RING, .. } := BCXD
+  let { COMPLEX_EQ_INV2, COMPLEX_INV_0, COMPLEX_INV_1, COMPLEX_INV_INV, COMPLEX_INV_MUL,
+        COMPLEX_POW_INV, .. } := BCXE
+  let { COMPLEX_DIV_RMUL, COMPLEX_INV_EQ_0, COMPLEX_INV_NEG, COMPLEX_NORM_0, COMPLEX_NORM_DIV,
+        COMPLEX_NORM_INV, COMPLEX_NORM_MUL, COMPLEX_NORM_POW, COMPLEX_NORM_ZERO, .. } := BCXF
+  let { CNJ_INV, CNJ_POW, .. } := BCXG
+  let { REAL, .. } := BCXI
+  let { CPRODUCT_CLAUSES, CPRODUCT_EQ_0, CPRODUCT_EQ_1, CPRODUCT_SING, CX_PRODUCT,
+        MONOIDAL_COMPLEX_MUL, NEUTRAL_COMPLEX_MUL, cproduct, .. } := BCXK
+  -- @@SCOPE END
+
+  let CPRODUCT_IMAGE_GEN ← prove
+   r"!(f:B->C) (g:B->complex) s.
+          FINITE s
+          ==> cproduct s g =
+              cproduct (IMAGE f s) (\y. cproduct {x | x IN s /\ f x = y} g)"
+   (REWRITE_TAC [cproduct] THEN MATCH_MP_TAC ITERATE_IMAGE_GEN THEN
+    REWRITE_TAC [MONOIDAL_COMPLEX_MUL])
+
+  let COMPLEX_MONIC_ROOT_BOUND ← prove
+   r"!n (b:num->complex) (w:complex).
+         w pow n + vsum {k | k < n} (\k. b k * w pow k) = Cx(&0)
+         ==> norm w <= max (&1) (sum {k | k < n} (\k. norm(b k)))"
+   (REPEAT GEN_TAC THEN DISCH_TAC THEN
+    ASM_CASES_TAC (← q r"norm(w:complex) <= &1") THENL
+     [ASM_REAL_ARITH_TAC, ALL_TAC] THEN
+    MATCH_MP_TAC (← REAL_ARITH (← q r"(x:real) <= s ==> x <= max (&1) s")) THEN
+    SUBGOAL_THEN (← q r"~((n:num) = 0)") ASSUME_TAC THENL
+     [DISCH_THEN SUBST_ALL_TAC THEN
+      UNDISCH_TAC
+       (← q r"(w:complex) pow 0 +
+        vsum {k:num | k < 0} (\k. (b:num->complex) k * w pow k) = Cx(&0)") THEN
+      REWRITE_TAC [complex_pow, LT, EMPTY_GSPEC, VSUM_CLAUSES, COMPLEX_VEC_0,
+                   COMPLEX_ADD_RID, CX_INJ] THEN REAL_ARITH_TAC,
+      ALL_TAC] THEN
+    SUBGOAL_THEN
+     (← q r"norm(w:complex) pow n <=
+      sum {k | k < n} (\k. norm((b:num->complex) k)) * norm w pow (n - 1)")
+    MP_TAC THENL
+     [FIRST_X_ASSUM (MP_TAC o MATCH_MP (← ExceptT.mk (COMPLEX_RING
+        (← q r"(a:complex) + b = Cx(&0) ==> a = --b"))) o
+        check (is_eq o concl)) THEN
+      DISCH_THEN (MP_TAC o AP_TERM (← q r"norm:complex->real")) THEN
+      REWRITE_TAC [NORM_NEG, COMPLEX_NORM_POW] THEN
+      DISCH_THEN SUBST1_TAC THEN REWRITE_TAC [← GSYM SUM_RMUL] THEN
+      MATCH_MP_TAC VSUM_NORM_LE THEN
+      REWRITE_TAC [FINITE_NUMSEG_LT, IN_ELIM_THM] THEN
+      X_GEN_TAC (← q r"k:num") THEN DISCH_TAC THEN
+      REWRITE_TAC [COMPLEX_NORM_MUL, COMPLEX_NORM_POW] THEN
+      MATCH_MP_TAC REAL_LE_LMUL THEN REWRITE_TAC [NORM_POS_LE] THEN
+      MATCH_MP_TAC REAL_POW_MONO THEN
+      CONJ_TAC THENL [ASM_REAL_ARITH_TAC, ASM_ARITH_TAC],
+      ALL_TAC] THEN
+    SUBGOAL_THEN (← q r"n = SUC(n - 1)")
+     (fun th => GEN_REWRITE_TAC (LAND_CONV o LAND_CONV o RAND_CONV) [th]) THENL
+     [ASM_ARITH_TAC, ALL_TAC] THEN
+    REWRITE_TAC [real_pow] THEN
+    SUBGOAL_THEN (← q r"&0 < norm(w:complex) pow (n - 1)") ASSUME_TAC THENL
+     [MATCH_MP_TAC REAL_POW_LT THEN ASM_REAL_ARITH_TAC, ALL_TAC] THEN
+    ASM_SIMP_TAC [REAL_LE_RMUL_EQ])
+
+  let complex_zpow ← new_definition
+   r"complex_zpow (z:complex) (i:int) =
+          if &0 <= i then z pow (num_of_int i)
+          else inv(z pow (num_of_int(--i)))"
+
+  let COMPLEX_POW_ZPOW ← prove
+   r"!z n. z pow n = complex_zpow z (&n)"
+   (REWRITE_TAC [complex_zpow, INT_POS, NUM_OF_INT_OF_NUM])
+
+  let COMPLEX_ZPOW_NUM ← prove
+   r"!z n. complex_zpow z (&n) = z pow n"
+   (REWRITE_TAC [complex_zpow, INT_POS, NUM_OF_INT_OF_NUM])
+
+  let COMPLEX_ZPOW_0 ← prove
+   r"!z. complex_zpow z (&0) = Cx(&1)"
+   (REWRITE_TAC [COMPLEX_ZPOW_NUM, complex_pow])
+
+  let COMPLEX_ZPOW_1 ← prove
+   r"!z. complex_zpow z (&1) = z"
+   (REWRITE_TAC [COMPLEX_ZPOW_NUM, COMPLEX_POW_1])
+
+  let COMPLEX_ZPOW_2 ← prove
+   r"!z. complex_zpow z (&2) = z * z"
+   (REWRITE_TAC [COMPLEX_ZPOW_NUM, COMPLEX_POW_2])
+
+  let COMPLEX_ZPOW_ONE ← prove
+   r"!n. complex_zpow (Cx(&1)) n = Cx(&1)"
+   (REWRITE_TAC [complex_zpow, COMPLEX_POW_ONE, COMPLEX_INV_1, COND_ID])
+
+  let COMPLEX_ZPOW_NEG ← prove
+   r"!z n. complex_zpow z (--n) = inv(complex_zpow z n)"
+   (REPEAT GEN_TAC THEN ASM_CASES_TAC (← q r"n:int = &0") THEN
+    ASM_REWRITE_TAC [INT_NEG_0, COMPLEX_ZPOW_0, COMPLEX_INV_1] THEN
+    ASM_SIMP_TAC [complex_zpow, COND_SWAP, INT_NEG_NEG, ← INT_ARITH
+     (← q r"~(n:int = &0) ==> (&0 <= --n <=> ~(&0 <= n))")] THEN
+    MESON_TAC [COMPLEX_INV_INV])
+
+  let COMPLEX_ZPOW_MINUS1 ← prove
+   r"!z. complex_zpow z (-- &1) = inv z"
+   (REWRITE_TAC [COMPLEX_ZPOW_NEG, COMPLEX_ZPOW_1])
+
+  let COMPLEX_ZPOW_POW ← prove
+   r"(!z n. complex_zpow z (&n) = z pow n) /\
+     (!z n. complex_zpow z (-- &n) = inv(z pow n))"
+   (REWRITE_TAC [COMPLEX_ZPOW_NEG, COMPLEX_ZPOW_NUM])
+
+  let COMPLEX_ZPOW_ZERO ← prove
+   r"!n. complex_zpow (Cx(&0)) n = if n = &0 then Cx(&1) else Cx(&0)"
+   (REWRITE_TAC [FORALL_INT_CASES, COMPLEX_ZPOW_POW] THEN
+    REWRITE_TAC [COMPLEX_POW_ZERO, INT_NEG_EQ_0, INT_OF_NUM_EQ] THEN
+    MESON_TAC [COMPLEX_INV_0, COMPLEX_INV_1])
+
+  let COMPLEX_INV_ZPOW ← prove
+   r"!z n. inv(complex_zpow z n) = complex_zpow (inv z) n"
+   (REWRITE_TAC [FORALL_INT_CASES, COMPLEX_ZPOW_POW] THEN
+    REWRITE_TAC [COMPLEX_POW_INV, COMPLEX_INV_INV])
+
+  let COMPLEX_ZPOW_INV ← prove
+   r"!z n. complex_zpow (inv z) n = inv(complex_zpow z n)"
+   (REWRITE_TAC [COMPLEX_INV_ZPOW])
+
+  let COMPLEX_ZPOW_ZPOW ← prove
+   r"!z m n. complex_zpow (complex_zpow z m) n = complex_zpow z (m * n)"
+   (REWRITE_TAC [FORALL_INT_CASES, INT_MUL_LNEG, INT_MUL_RNEG, INT_NEG_NEG] THEN
+    REWRITE_TAC [COMPLEX_ZPOW_POW, COMPLEX_POW_INV, INT_OF_NUM_MUL,
+                 COMPLEX_INV_INV] THEN
+    REWRITE_TAC [COMPLEX_POW_POW])
+
+  let COMPLEX_ZPOW_MUL ← prove
+   r"!w z n. complex_zpow (w * z) n = complex_zpow w n * complex_zpow z n"
+   (REWRITE_TAC [FORALL_INT_CASES, COMPLEX_ZPOW_POW, COMPLEX_POW_MUL,
+                 COMPLEX_INV_MUL])
+
+  let COMPLEX_ZPOW_DIV ← prove
+   r"!w z n. complex_zpow (w / z) n = complex_zpow w n / complex_zpow z n"
+   (REWRITE_TAC [complex_div, COMPLEX_INV_ZPOW, COMPLEX_ZPOW_MUL])
+
+  let COMPLEX_ZPOW_EQ_0 ← prove
+   r"!z n. complex_zpow z n = Cx(&0) <=> z = Cx(&0) /\ ~(n = &0)"
+   (REWRITE_TAC [FORALL_INT_CASES, COMPLEX_ZPOW_POW, COMPLEX_INV_EQ_0] THEN
+    REWRITE_TAC [INT_NEG_EQ_0, COMPLEX_POW_EQ_0, INT_OF_NUM_EQ])
+
+  let COMPLEX_ZPOW_ADD ← prove
+   r"!z m n.
+          ~(z = Cx(&0))
+          ==> complex_zpow z (m + n) = complex_zpow z m * complex_zpow z n"
+   (REWRITE_TAC [FORALL_INT_CASES, ← GSYM INT_NEG_ADD, INT_OF_NUM_ADD] THEN
+    REWRITE_TAC [COMPLEX_ZPOW_POW, COMPLEX_POW_ADD, COMPLEX_INV_MUL] THEN
+    X_GEN_TAC (← q r"z:complex") THEN GEN_REWRITE_TAC LAND_CONV [SWAP_FORALL_THM] THEN
+    GEN_REWRITE_TAC (LAND_CONV o ONCE_DEPTH_CONV)
+      [COMPLEX_MUL_SYM, INT_ADD_SYM] THEN
+    REWRITE_TAC [RIGHT_FORALL_IMP_THM] THEN DISCH_TAC THEN
+    MATCH_MP_TAC WLOG_LE THEN CONJ_TAC THENL
+     [REPEAT GEN_TAC THEN
+      GEN_REWRITE_TAC LAND_CONV [← GSYM COMPLEX_EQ_INV2] THEN
+      REWRITE_TAC [COMPLEX_INV_MUL, COMPLEX_INV_INV, ← GSYM COMPLEX_ZPOW_NEG] THEN
+      REWRITE_TAC [← INT_ARITH (← q r"--(--x + y):int = --y + x")] THEN
+      REWRITE_TAC [COMPLEX_MUL_AC],
+      MAP_EVERY X_GEN_TAC [← q r"n:num", ← q r"p:num"] THEN
+      REWRITE_TAC [LE_EXISTS, LEFT_IMP_EXISTS_THM] THEN
+      SIMP_TAC [← GSYM INT_OF_NUM_ADD, ← INT_ARITH (← q r"--n + (n + m):int = m")] THEN
+      REWRITE_TAC [COMPLEX_POW_ADD, COMPLEX_ZPOW_NUM, COMPLEX_MUL_ASSOC] THEN
+      ASM_SIMP_TAC [COMPLEX_MUL_LINV, COMPLEX_POW_EQ_0, COMPLEX_MUL_LID]])
+
+  let COMPLEX_ZPOW_SUB ← prove
+   r"!z m n.
+          ~(z = Cx(&0))
+          ==> complex_zpow z (m - n) = complex_zpow z m / complex_zpow z n"
+   (SIMP_TAC [INT_SUB, COMPLEX_ZPOW_ADD, COMPLEX_ZPOW_NEG, complex_div])
+
+  let COMPLEX_NORM_ZPOW ← prove
+   r"!z n. norm(complex_zpow z n) = norm(z) zpow n"
+   (REWRITE_TAC [FORALL_INT_CASES, COMPLEX_ZPOW_POW, REAL_ZPOW_POW,
+                 COMPLEX_NORM_INV, COMPLEX_NORM_POW])
+
+  let CX_ZPOW ← prove
+   r"!x n. Cx(x zpow n) = complex_zpow (Cx x) n"
+   (REWRITE_TAC [FORALL_INT_CASES, COMPLEX_ZPOW_POW, REAL_ZPOW_POW,
+                 CX_INV, CX_POW])
+
+  let CNJ_ZPOW ← prove
+   r"!z n. cnj(complex_zpow z n) = complex_zpow (cnj z) n"
+   (REWRITE_TAC [FORALL_INT_CASES, COMPLEX_ZPOW_POW, CNJ_INV, CNJ_POW])
+
+  let COMPLEX_ZPOW_MINUS_ONE ← prove
+   r"!n. complex_zpow (--Cx(&1)) n =
+         if (&2:int) divides n then Cx(&1) else --Cx(&1)"
+   (REWRITE_TAC [FORALL_INT_CASES, COMPLEX_ZPOW_POW,
+                 ← INTEGER_RULE (← q r"(d:int) divides --x <=> d divides x")] THEN
+    REWRITE_TAC [← GSYM num_divides, divides, ← GSYM EVEN_EXISTS, COMPLEX_POW_NEG,
+                 COMPLEX_POW_ONE] THEN
+    GEN_TAC THEN COND_CASES_TAC THEN
+    REWRITE_TAC [COMPLEX_INV_1, COMPLEX_INV_NEG])
+
+  let CPRODUCT_SUPPORT ← prove
+   r"!(f:A->complex) s. cproduct (support ( * ) f s) f = cproduct s f"
+   (REWRITE_TAC [cproduct, ITERATE_SUPPORT])
+
+  let CPRODUCT_CLOSED ← prove
+   r"!P (f:A->complex) s.
+          P(Cx(&1)) /\ (!x y. P x /\ P y ==> P(x * y)) /\
+          (!a. a IN s ==> P(f a))
+          ==> P(cproduct s f)"
+   (REPEAT STRIP_TAC THEN
+    MP_TAC (← MATCH_MP ITERATE_CLOSED MONOIDAL_COMPLEX_MUL) THEN
+    DISCH_THEN (MP_TAC o SPEC (← q r"P:complex->bool")) THEN
+    ASM_SIMP_TAC [NEUTRAL_COMPLEX_MUL, ← GSYM cproduct])
+
+  let CPRODUCT_MUL_GEN ← prove
+   r"!(f:A->complex) g s.
+          FINITE {x | x IN s /\ ~(f x = Cx(&1))} /\
+          FINITE {x | x IN s /\ ~(g x = Cx(&1))}
+          ==> cproduct s (\x. f x * g x) = cproduct s f * cproduct s g"
+   (REWRITE_TAC [← GSYM NEUTRAL_COMPLEX_MUL, ← GSYM support, cproduct] THEN
+    MATCH_MP_TAC ITERATE_OP_GEN THEN ACCEPT_TAC MONOIDAL_COMPLEX_MUL)
+
+  let CPRODUCT_DIFF_GEN ← prove
+   r"!(f:A->complex) s t.
+          FINITE {x | x IN s /\ ~(f x = Cx(&1))} /\ t SUBSET s
+          ==> cproduct (s DIFF t) f * cproduct t f = cproduct s f"
+   (REPEAT STRIP_TAC THEN REWRITE_TAC [cproduct] THEN
+    MATCH_MP_TAC (← MATCH_MP ITERATE_DIFF_GEN MONOIDAL_COMPLEX_MUL) THEN
+    ASM_REWRITE_TAC [support, NEUTRAL_COMPLEX_MUL] THEN ASM SET_TAC [])
+
+  let CPRODUCT_DIFF ← prove
+   r"!(f:A->complex) s t.
+          FINITE s /\ t SUBSET s
+          ==> cproduct (s DIFF t) f * cproduct t f = cproduct s f"
+   (REPEAT STRIP_TAC THEN MATCH_MP_TAC CPRODUCT_DIFF_GEN THEN
+    ASM_SIMP_TAC [FINITE_RESTRICT])
+
+  let CPRODUCT_DELETE_GEN ← prove
+   r"!(f:A->complex) s a.
+          FINITE {x | x IN s /\ ~(f x = Cx(&1))} /\ a IN s
+          ==> f a * cproduct (s DELETE a) f = cproduct s f"
+   (REPEAT STRIP_TAC THEN
+    MP_TAC (← ISPECL [← q r"f:A->complex", ← q r"s:A->bool", ← q r"{a:A}"] CPRODUCT_DIFF_GEN) THEN
+    ASM_REWRITE_TAC [SING_SUBSET, CPRODUCT_SING] THEN
+    REWRITE_TAC [← SET_RULE (← q r"s DIFF {a:A} = s DELETE a"), COMPLEX_MUL_SYM])
+
+  let CPRODUCT_EQ_0_GEN ← prove
+   r"!(f:A->complex) s.
+          FINITE {x | x IN s /\ ~(f x = Cx(&1))}
+          ==> (cproduct s f = Cx(&0) <=> ?x. x IN s /\ f x = Cx(&0))"
+   (REPEAT STRIP_TAC THEN ONCE_REWRITE_TAC [← GSYM CPRODUCT_SUPPORT] THEN
+    REWRITE_TAC [support, NEUTRAL_COMPLEX_MUL] THEN
+    ASM_SIMP_TAC [CPRODUCT_EQ_0, IN_ELIM_THM] THEN
+    MESON_TAC [CX_INJ, ← REAL_ARITH (← q r"~(&0:real = &1)")])
+
+  let CPRODUCT_INDICATOR ← prove
+   r"!P (s:A->bool).
+          FINITE {x | x IN s /\ ~P x}
+          ==> cproduct s (\x. if P x then Cx(&1) else Cx(&0)) =
+              if !x. x IN s ==> P x then Cx(&1) else Cx(&0)"
+   (REPEAT STRIP_TAC THEN COND_CASES_TAC THENL
+     [MATCH_MP_TAC CPRODUCT_EQ_1 THEN ASM_SIMP_TAC [],
+      W (MP_TAC o PART_MATCH (lhand o rand) CPRODUCT_EQ_0_GEN o snd) THEN
+      REWRITE_TAC [] THEN ANTS_TAC THENL
+       [FIRST_X_ASSUM (MATCH_MP_TAC o MATCH_MP (← REWRITE_RULE [IMP_CONJ]
+          FINITE_SUBSET)) THEN
+        REWRITE_TAC [SUBSET, IN_ELIM_THM] THEN MESON_TAC [],
+        DISCH_THEN SUBST1_TAC THEN ASM_MESON_TAC [CX_INJ,
+          ← REAL_ARITH (← q r"~(&1:real = &0)")]]])
+
+  let CX_PRODUCT_GEN ← prove
+   r"!(f:A->real) s. Cx(product s f) = cproduct s (\x. Cx(f x))"
+   (REPEAT GEN_TAC THEN REWRITE_TAC [product, cproduct] THEN
+    ONCE_REWRITE_TAC [ITERATE_EXPAND_CASES] THEN
+    SUBGOAL_THEN
+     (← q r"support ( * ) (\x:A. Cx(f x)) s = support ( * ) f s")
+    SUBST1_TAC THENL
+     [REWRITE_TAC [support, NEUTRAL_COMPLEX_MUL, NEUTRAL_REAL_MUL, CX_INJ],
+      ALL_TAC] THEN
+    COND_CASES_TAC THEN
+    REWRITE_TAC [NEUTRAL_COMPLEX_MUL, NEUTRAL_REAL_MUL] THEN
+    ASM_SIMP_TAC [← GSYM product, ← GSYM cproduct, CX_PRODUCT])
+
+  let COMPLEX_PHASE_EXISTS ← prove
+   r"!z:complex. ?w. norm w = &1 /\ w * z = Cx(norm z)"
+   (GEN_TAC THEN ASM_CASES_TAC (← q r"z = Cx(&0)") THENL
+     [EXISTS_TAC (← q r"Cx(&1)") THEN
+      ASM_REWRITE_TAC [COMPLEX_NORM_CX, COMPLEX_MUL_RZERO, COMPLEX_NORM_0,
+                       REAL_ABS_NUM],
+      EXISTS_TAC (← q r"Cx(norm(z:complex)) / z") THEN
+      ASM_SIMP_TAC [COMPLEX_DIV_RMUL, COMPLEX_NORM_DIV, COMPLEX_NORM_CX,
+                    REAL_ABS_NORM, REAL_DIV_REFL, COMPLEX_NORM_ZERO]])
+
+  let COMPLEX_PRIMITIVE_CUBE_ROOT_OF_UNITY_NOT_REAL ← prove
+   r"!w. w pow 2 + w + Cx(&1) = Cx(&0) ==> ~real w"
+   (GEN_TAC THEN REWRITE_TAC [REAL] THEN DISCH_TAC THEN
+    DISCH_THEN (SUBST_ALL_TAC o SYM) THEN POP_ASSUM MP_TAC THEN
+    REWRITE_TAC [← GSYM CX_POW, ← GSYM CX_ADD, CX_INJ] THEN
+    MP_TAC (← SPEC (← q r"&2 * Re w + &1") REAL_LE_SQUARE) THEN REAL_ARITH_TAC)
+
+  let CPRODUCT_SING_NUMSEG ← prove
+   r"!f n. cproduct(n..n) f = f n"
+   (SIMP_TAC [NUMSEG_SING, CPRODUCT_CLAUSES, FINITE_EMPTY, NOT_IN_EMPTY,
+              COMPLEX_MUL_RID])
+
+  let NORM_CPRODUCT_SUB_1_LE ← prove
+   r"!f:A->complex s.
+          FINITE s
+          ==> norm(cproduct s (\i. Cx(&1) + f i) - Cx(&1)) <=
+              product s (\i. &1 + norm(f i)) - &1"
+   (GEN_TAC THEN MATCH_MP_TAC FINITE_INDUCT_STRONG THEN
+    SIMP_TAC [CPRODUCT_CLAUSES, PRODUCT_CLAUSES] THEN
+    REWRITE_TAC [COMPLEX_SUB_REFL, COMPLEX_NORM_0, REAL_SUB_REFL,
+                 REAL_LE_REFL] THEN
+    MAP_EVERY X_GEN_TAC [← q r"a:A", ← q r"s:A->bool"] THEN STRIP_TAC THEN
+    ABBREV_TAC (← q r"p = cproduct s (\i. Cx(&1) + (f:A->complex) i)") THEN
+    ABBREV_TAC (← q r"q = product s (\i. &1 + norm((f:A->complex) i))") THEN
+    REWRITE_TAC [← ExceptT.mk (COMPLEX_RING
+     (← q r"(Cx(&1) + w) * p - Cx(&1) = (Cx(&1) + w) * (p - Cx(&1)) + w"))] THEN
+    MATCH_MP_TAC REAL_LE_TRANS THEN
+    EXISTS_TAC (← q r"(&1 + norm((f:A->complex) a)) * norm(p - Cx(&1)) +
+                norm((f:A->complex) a)") THEN
+    CONJ_TAC THENL
+     [MATCH_MP_TAC (← NORM_ARITH
+       (← q r"norm(x:complex) <= a ==> norm(x + y) <= a + norm y")) THEN
+      REWRITE_TAC [COMPLEX_NORM_MUL] THEN MATCH_MP_TAC REAL_LE_RMUL THEN
+      REWRITE_TAC [NORM_POS_LE] THEN
+      MP_TAC (← ISPECL [← q r"Cx(&1)", ← q r"(f:A->complex) a"] NORM_TRIANGLE) THEN
+      REWRITE_TAC [COMPLEX_NORM_CX, REAL_ABS_NUM],
+      MATCH_MP_TAC (← REAL_ARITH
+       (← q r"(&1 + x) * u <= (&1 + x) * (q - &1)
+        ==> (&1 + x) * u + x <= (&1 + x) * (q:real) - &1")) THEN
+      MATCH_MP_TAC REAL_LE_LMUL THEN ASM_REWRITE_TAC [] THEN
+      MP_TAC (← ISPEC (← q r"(f:A->complex) a") NORM_POS_LE) THEN REAL_ARITH_TAC])
+
+  return { CPRODUCT_IMAGE_GEN, COMPLEX_MONIC_ROOT_BOUND, complex_zpow, COMPLEX_POW_ZPOW,
+           COMPLEX_ZPOW_NUM, COMPLEX_ZPOW_0, COMPLEX_ZPOW_1, COMPLEX_ZPOW_2,
+           COMPLEX_ZPOW_ONE, COMPLEX_ZPOW_NEG, COMPLEX_ZPOW_MINUS1, COMPLEX_ZPOW_POW,
+           COMPLEX_ZPOW_ZERO, COMPLEX_INV_ZPOW, COMPLEX_ZPOW_INV, COMPLEX_ZPOW_ZPOW,
+           COMPLEX_ZPOW_MUL, COMPLEX_ZPOW_DIV, COMPLEX_ZPOW_EQ_0, COMPLEX_ZPOW_ADD,
+           COMPLEX_ZPOW_SUB, COMPLEX_NORM_ZPOW, CX_ZPOW, CNJ_ZPOW, COMPLEX_ZPOW_MINUS_ONE,
+           CPRODUCT_SUPPORT, CPRODUCT_CLOSED, CPRODUCT_MUL_GEN, CPRODUCT_DIFF_GEN,
+           CPRODUCT_DIFF, CPRODUCT_DELETE_GEN, CPRODUCT_EQ_0_GEN, CPRODUCT_INDICATOR,
+           CX_PRODUCT_GEN, COMPLEX_PHASE_EXISTS,
+           COMPLEX_PRIMITIVE_CUBE_ROOT_OF_UNITY_NOT_REAL, CPRODUCT_SING_NUMSEG,
+           NORM_CPRODUCT_SUB_1_LE }
 
 end HolMultiLib.ComplexAlgebra

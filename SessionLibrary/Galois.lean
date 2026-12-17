@@ -24,6 +24,7 @@ namespace SessionLibrary.Galois
 
 /-- The core theorems galois.ml uses. -/
 def core1 : HolLibrary.Galois.CoreThms1 where
+  ABELIAN_GROUP_EPIMORPHIC_IMAGE := SessionLibrary.GroupTheory.«ABELIAN_GROUP_EPIMORPHIC_IMAGE»
   ABELIAN_SUBGROUP_GENERATED := SessionLibrary.GroupTheory.«ABELIAN_SUBGROUP_GENERATED»
   ADD1 := Session.ADD1
   ADD_CLAUSES := Session.ADD_CLAUSES
@@ -31,9 +32,13 @@ def core1 : HolLibrary.Galois.CoreThms1 where
   ALGEBRAICALLY_CLOSED_FIELD_IMP_FIELD := SessionLibrary.FieldTheory.«ALGEBRAICALLY_CLOSED_FIELD_IMP_FIELD»
   ALGEBRAICALLY_CLOSED_FIELD_POLY_SPLITS := SessionLibrary.FieldTheory.«ALGEBRAICALLY_CLOSED_FIELD_POLY_SPLITS»
   ALGEBRAICALLY_CLOSED_FIELD_PRIMITIVE_ROOT_OF_UNITY := SessionLibrary.FieldTheory.«ALGEBRAICALLY_CLOSED_FIELD_PRIMITIVE_ROOT_OF_UNITY»
+  ALGEBRAICALLY_CLOSED_IMP_NORMAL_EXTENSION := SessionLibrary.FieldTheory.«ALGEBRAICALLY_CLOSED_IMP_NORMAL_EXTENSION»
   ALGEBRAIC_CLOSURE_EXISTS_BIGENOUGH := SessionLibrary.FieldTheory.«ALGEBRAIC_CLOSURE_EXISTS_BIGENOUGH»
   ALGEBRAIC_CLOSURE_EXTEND_HOMOMORPHISM := SessionLibrary.FieldTheory.«ALGEBRAIC_CLOSURE_EXTEND_HOMOMORPHISM»
   ALGEBRAIC_CLOSURE_EXTEND_HOMOMORPHISM_ROOT := SessionLibrary.FieldTheory.«ALGEBRAIC_CLOSURE_EXTEND_HOMOMORPHISM_ROOT»
+  ALGEBRAIC_CLOSURE_UNIQUE_EXPLICIT := SessionLibrary.FieldTheory.«ALGEBRAIC_CLOSURE_UNIQUE_EXPLICIT»
+  ALGEBRAIC_EXTENSION_ISOMORPHISM := SessionLibrary.FieldTheory.«ALGEBRAIC_EXTENSION_ISOMORPHISM»
+  ALGEBRAIC_EXTENSION_TRANS := SessionLibrary.FieldTheory.«ALGEBRAIC_EXTENSION_TRANS»
   ALGEBRAIC_EXTENSION_TRANS_EQ := SessionLibrary.FieldTheory.«ALGEBRAIC_EXTENSION_TRANS_EQ»
   ALGEBRAIC_IMP_FIELD_EXTENSION := SessionLibrary.FieldTheory.«ALGEBRAIC_IMP_FIELD_EXTENSION»
   ALGEBRAIC_OVER_MONOMORPHIC_IMAGE := SessionLibrary.FieldTheory.«ALGEBRAIC_OVER_MONOMORPHIC_IMAGE»
@@ -55,6 +60,7 @@ def core1 : HolLibrary.Galois.CoreThms1 where
   CARD_IMAGE_INJ := Session.CARD_IMAGE_INJ
   CARD_IMAGE_LE := Session.CARD_IMAGE_LE
   CARD_LE_1 := Session.CARD_LE_1
+  CARD_NUMSEG_LT := Session.CARD_NUMSEG_LT
   CARD_RING_HOMOMORPHISM_EXTENSIONS_LE := SessionLibrary.FieldTheory.«CARD_RING_HOMOMORPHISM_EXTENSIONS_LE»
   CARD_SING := Session.CARD_SING
   CARD_SUBSET := Session.CARD_SUBSET
@@ -70,6 +76,7 @@ def core1 : HolLibrary.Galois.CoreThms1 where
   CONJ_ASSOC := Session.CONJ_ASSOC
   COUNT_FINITE_CYCLIC_GROUP_SUBGROUPS := SessionLibrary.GroupTheory.«COUNT_FINITE_CYCLIC_GROUP_SUBGROUPS»
   CYCLIC_GROUP_ALT := SessionLibrary.GroupTheory.«CYCLIC_GROUP_ALT»
+  DERIVED_SUBGROUP_SUBSET_KERNEL := SessionLibrary.GroupTheory.«DERIVED_SUBGROUP_SUBSET_KERNEL»
   DE_MORGAN_THM := Session.DE_MORGAN_THM
   DIVIDES_0 := SessionLibrary.Prime.«DIVIDES_0»
   DIVIDES_1 := SessionLibrary.Prime.«DIVIDES_1»
@@ -91,6 +98,7 @@ def core1 : HolLibrary.Galois.CoreThms1 where
   EVENPERM_GROUP_POW := SessionLibrary.SymmetricGroup.«EVENPERM_GROUP_POW»
   EVENPERM_ID := SessionLibrary.Permutations.«EVENPERM_ID»
   EVENPERM_SWAP := SessionLibrary.Permutations.«EVENPERM_SWAP»
+  EXISTS_ALGEBRAIC_CLOSURE := SessionLibrary.FieldTheory.«EXISTS_ALGEBRAIC_CLOSURE»
   EXISTS_IN_GSPEC := Session.EXISTS_IN_GSPEC
   EXISTS_IN_IMAGE := Session.EXISTS_IN_IMAGE
   EXISTS_UNIQUE_THM := Session.EXISTS_UNIQUE_THM
@@ -113,6 +121,7 @@ def core1 : HolLibrary.Galois.CoreThms1 where
   FIELD_EXTENSION_REFL := SessionLibrary.FieldTheory.«FIELD_EXTENSION_REFL»
   FIELD_EXTENSION_SUBFIELD_GENERATED := SessionLibrary.FieldTheory.«FIELD_EXTENSION_SUBFIELD_GENERATED»
   FIELD_EXTENSION_TRANS := SessionLibrary.FieldTheory.«FIELD_EXTENSION_TRANS»
+  FIELD_HOMOMORPHISM_IMP_MONOMORPHISM := SessionLibrary.RingTheory.«FIELD_HOMOMORPHISM_IMP_MONOMORPHISM»
   FIELD_HOMOMORPHISM_INV := SessionLibrary.RingTheory.«FIELD_HOMOMORPHISM_INV»
   FIELD_IMP_INTEGRAL_DOMAIN := SessionLibrary.RingTheory.«FIELD_IMP_INTEGRAL_DOMAIN»
   FIELD_IMP_NONTRIVIAL_RING := SessionLibrary.RingTheory.«FIELD_IMP_NONTRIVIAL_RING»
@@ -120,6 +129,8 @@ def core1 : HolLibrary.Galois.CoreThms1 where
   FIELD_MUL_LINV := SessionLibrary.RingTheory.«FIELD_MUL_LINV»
   FIELD_MUL_RINV := SessionLibrary.RingTheory.«FIELD_MUL_RINV»
   FIELD_NONTRIVIAL := SessionLibrary.RingTheory.«FIELD_NONTRIVIAL»
+  FIELD_OF_FRACTIONS_FRACTION_RING := SessionLibrary.RingTheory.«FIELD_OF_FRACTIONS_FRACTION_RING»
+  FIELD_OF_FRACTIONS_IMP_INTEGRAL_DOMAIN := SessionLibrary.RingTheory.«FIELD_OF_FRACTIONS_IMP_INTEGRAL_DOMAIN»
   FIELD_RING_HOMOMORPHISM_MONOMORPHISM := SessionLibrary.RingTheory.«FIELD_RING_HOMOMORPHISM_MONOMORPHISM»
   FIELD_SUBFIELD_GENERATED := SessionLibrary.FieldTheory.«FIELD_SUBFIELD_GENERATED»
   FINITE_CROSS := Session.FINITE_CROSS
@@ -130,13 +141,16 @@ def core1 : HolLibrary.Galois.CoreThms1 where
   FINITE_EMPTY := Session.FINITE_EMPTY
   FINITE_EQ_FIELD_EXTENSION := SessionLibrary.FieldTheory.«FINITE_EQ_FIELD_EXTENSION»
   FINITE_EQ_FINITELY_GENERATED_ALGEBRAIC_EXTENSION := SessionLibrary.FieldTheory.«FINITE_EQ_FINITELY_GENERATED_ALGEBRAIC_EXTENSION»
+  FINITE_EXTENSION_EQ_IMAGE := SessionLibrary.FieldTheory.«FINITE_EXTENSION_EQ_IMAGE»
   FINITE_EXTENSION_HOMOMORPHIC_IMAGE := SessionLibrary.FieldTheory.«FINITE_EXTENSION_HOMOMORPHIC_IMAGE»
   FINITE_EXTENSION_NORMAL_CLOSURE := SessionLibrary.FieldTheory.«FINITE_EXTENSION_NORMAL_CLOSURE»
   FINITE_EXTENSION_SUBFIELD_GENERATED := SessionLibrary.FieldTheory.«FINITE_EXTENSION_SUBFIELD_GENERATED»
   FINITE_EXTENSION_TRANS := SessionLibrary.FieldTheory.«FINITE_EXTENSION_TRANS»
+  FINITE_EXTENSION_TRANS_EQ := SessionLibrary.FieldTheory.«FINITE_EXTENSION_TRANS_EQ»
   FINITE_FIELD_CARD_GE_2 := SessionLibrary.RingTheory.«FINITE_FIELD_CARD_GE_2»
   FINITE_FIELD_INTERMEDIATE_FIELD_EXPLICIT := SessionLibrary.FieldTheory.«FINITE_FIELD_INTERMEDIATE_FIELD_EXPLICIT»
   FINITE_FIELD_SPLITTING_EXTENSION := SessionLibrary.FieldTheory.«FINITE_FIELD_SPLITTING_EXTENSION»
+  FINITE_FINITELY_GENERATED_ALGEBRAIC_EXTENSION := SessionLibrary.FieldTheory.«FINITE_FINITELY_GENERATED_ALGEBRAIC_EXTENSION»
   FINITE_IMAGE := Session.FINITE_IMAGE
   FINITE_IMAGE_INJ_EQ := Session.FINITE_IMAGE_INJ_EQ
   FINITE_IMP_ALGEBRAIC_EXTENSION := SessionLibrary.FieldTheory.«FINITE_IMP_ALGEBRAIC_EXTENSION»
@@ -145,6 +159,7 @@ def core1 : HolLibrary.Galois.CoreThms1 where
   FINITE_INDUCT_STRONG := Session.FINITE_INDUCT_STRONG
   FINITE_INSERT := Session.FINITE_INSERT
   FINITE_NUMSEG_LT := Session.FINITE_NUMSEG_LT
+  FINITE_PERMUTATIONS := SessionLibrary.Permutations.«FINITE_PERMUTATIONS»
   FINITE_POWERSET := Session.FINITE_POWERSET
   FINITE_RING_MONOMORPHIC_PREIMAGE := SessionLibrary.RingTheory.«FINITE_RING_MONOMORPHIC_PREIMAGE»
   FINITE_RING_MULTSYS_CYCLIC := SessionLibrary.RingTheory.«FINITE_RING_MULTSYS_CYCLIC»
@@ -157,7 +172,11 @@ def core1 : HolLibrary.Galois.CoreThms1 where
   FORALL_IN_IMAGE := Session.FORALL_IN_IMAGE
   FORALL_IN_INSERT := Session.FORALL_IN_INSERT
   FORALL_IN_UNIONS := Session.FORALL_IN_UNIONS
+  FORALL_PAIR_THM := Session.FORALL_PAIR_THM
   FORALL_UNWIND_THM2 := Session.FORALL_UNWIND_THM2
+  FRACTION_FIELD := SessionLibrary.RingTheory.«FRACTION_FIELD»
+  FRACTION_FIELD_MAP := SessionLibrary.RingTheory.«FRACTION_FIELD_MAP»
+  FRACTION_FIELD_MAP_ISOMORPHISM := SessionLibrary.RingTheory.«FRACTION_FIELD_MAP_ISOMORPHISM»
   FROBENIUS_FIXED := SessionLibrary.RingTheory.«FROBENIUS_FIXED»
   FUN_EQ_THM := Session.FUN_EQ_THM
   FUN_IN_IMAGE := Session.FUN_IN_IMAGE
@@ -184,6 +203,7 @@ def core1 : HolLibrary.Galois.CoreThms1 where
 /-- The core theorems galois.ml uses. -/
 def core2 : HolLibrary.Galois.CoreThms2 where
   GROUP_POW_ADD := SessionLibrary.GroupTheory.«GROUP_POW_ADD»
+  GROUP_POW_EQ := SessionLibrary.GroupTheory.«GROUP_POW_EQ»
   GROUP_POW_EQ_ID := SessionLibrary.GroupTheory.«GROUP_POW_EQ_ID»
   GROUP_POW_GROUP_ORDER := SessionLibrary.GroupTheory.«GROUP_POW_GROUP_ORDER»
   GROUP_POW_PERIODIC := SessionLibrary.GroupTheory.«GROUP_POW_PERIODIC»
@@ -216,8 +236,10 @@ def core2 : HolLibrary.Galois.CoreThms2 where
   INTEGRAL_DOMAIN_SQUARE_EQ := SessionLibrary.RingTheory.«INTEGRAL_DOMAIN_SQUARE_EQ»
   INTER := Session.INTER
   INTER_SUBSET := Session.INTER_SUBSET
+  IN_CROSS := Session.IN_CROSS
   IN_DIFF := Session.IN_DIFF
   IN_ELIM_THM := Session.IN_ELIM_THM
+  IN_EXTENSIONAL := Session.IN_EXTENSIONAL
   IN_GROUP_ORBIT := SessionLibrary.GroupTheory.«IN_GROUP_ORBIT»
   IN_IMAGE := Session.IN_IMAGE
   IN_INSERT := Session.IN_INSERT
@@ -240,6 +262,8 @@ def core2 : HolLibrary.Galois.CoreThms2 where
   ISOMORPHIC_GROUP_CARD_EQ := SessionLibrary.GroupTheory.«ISOMORPHIC_GROUP_CARD_EQ»
   ISOMORPHIC_GROUP_CYCLICITY := SessionLibrary.GroupTheory.«ISOMORPHIC_GROUP_CYCLICITY»
   ISOMORPHIC_GROUP_SOLVABILITY := SessionLibrary.GroupTheory.«ISOMORPHIC_GROUP_SOLVABILITY»
+  ISOMORPHIC_RING_ALGEBRAICALLY_CLOSED_FIELD := SessionLibrary.FieldTheory.«ISOMORPHIC_RING_ALGEBRAICALLY_CLOSED_FIELD»
+  ISOMORPHIC_RING_FIELDNESS := SessionLibrary.RingTheory.«ISOMORPHIC_RING_FIELDNESS»
   I_O_ID := Session.I_O_ID
   I_THM := Session.I_THM
   LAGRANGE_THEOREM := SessionLibrary.GroupTheory.«LAGRANGE_THEOREM»
@@ -303,6 +327,7 @@ def core2 : HolLibrary.Galois.CoreThms2 where
   PERFECT_FIELD_CHAR_0 := SessionLibrary.FieldTheory.«PERFECT_FIELD_CHAR_0»
   PERFECT_FIELD_IMP_SEPARABLE := SessionLibrary.FieldTheory.«PERFECT_FIELD_IMP_SEPARABLE»
   PERMUTATION_PERMUTES := SessionLibrary.Permutations.«PERMUTATION_PERMUTES»
+  PERMUTES_BIJECTIONS := SessionLibrary.Permutations.«PERMUTES_BIJECTIONS»
   PERMUTES_COMPOSE := SessionLibrary.Permutations.«PERMUTES_COMPOSE»
   PERMUTES_DOUBLETON := SessionLibrary.Permutations.«PERMUTES_DOUBLETON»
   PERMUTES_EQ := SessionLibrary.Permutations.«PERMUTES_EQ»
@@ -311,6 +336,7 @@ def core2 : HolLibrary.Galois.CoreThms2 where
   PERMUTES_INJECTIVE := SessionLibrary.Permutations.«PERMUTES_INJECTIVE»
   PERMUTES_INVERSE := SessionLibrary.Permutations.«PERMUTES_INVERSE»
   PERMUTES_INVERSES := SessionLibrary.Permutations.«PERMUTES_INVERSES»
+  PERMUTES_INVERSES_o := SessionLibrary.Permutations.«PERMUTES_INVERSES_o»
   PERMUTES_INVERSE_INVERSE := SessionLibrary.Permutations.«PERMUTES_INVERSE_INVERSE»
   PERMUTES_IN_IMAGE := SessionLibrary.Permutations.«PERMUTES_IN_IMAGE»
   PERMUTES_SUPERSET := SessionLibrary.Permutations.«PERMUTES_SUPERSET»
@@ -360,6 +386,7 @@ def core3 : HolLibrary.Galois.CoreThms3 where
   PRIME_ORDER_IMP_CYCLIC_GROUP := SessionLibrary.GroupTheory.«PRIME_ORDER_IMP_CYCLIC_GROUP»
   PRIMITIVE_ELEMENT_THEOREM := SessionLibrary.FieldTheory.«PRIMITIVE_ELEMENT_THEOREM»
   PROD_GROUP := SessionLibrary.GroupTheory.«PROD_GROUP»
+  QUADRATIC_IMP_NORMAL_EXTENSION := SessionLibrary.FieldTheory.«QUADRATIC_IMP_NORMAL_EXTENSION»
   RESTRICTION := Session.RESTRICTION
   RESTRICTION_IN_EXTENSIONAL := Session.RESTRICTION_IN_EXTENSIONAL
   RESTRICTION_IN_RING_HOMOMORPHISM_EXTENSIONS := SessionLibrary.FieldTheory.«RESTRICTION_IN_RING_HOMOMORPHISM_EXTENSIONS»
@@ -367,6 +394,7 @@ def core3 : HolLibrary.Galois.CoreThms3 where
   RESTRICT_PERMUTES_EQ := SessionLibrary.Permutations.«RESTRICT_PERMUTES_EQ»
   RIGHT_EXISTS_AND_THM := Session.RIGHT_EXISTS_AND_THM
   RIGHT_FORALL_IMP_THM := Session.RIGHT_FORALL_IMP_THM
+  RIGHT_IMP_EXISTS_THM := Session.RIGHT_IMP_EXISTS_THM
   RING_0 := SessionLibrary.RingTheory.«RING_0»
   RING_1 := SessionLibrary.RingTheory.«RING_1»
   RING_ADD := SessionLibrary.RingTheory.«RING_ADD»
@@ -400,6 +428,7 @@ def core3 : HolLibrary.Galois.CoreThms3 where
   RING_HOMOMORPHISM_ADD := SessionLibrary.RingTheory.«RING_HOMOMORPHISM_ADD»
   RING_HOMOMORPHISM_COMPOSE := SessionLibrary.RingTheory.«RING_HOMOMORPHISM_COMPOSE»
   RING_HOMOMORPHISM_EQ := SessionLibrary.RingTheory.«RING_HOMOMORPHISM_EQ»
+  RING_HOMOMORPHISM_EXTENSIONS_NONEMPTY := SessionLibrary.FieldTheory.«RING_HOMOMORPHISM_EXTENSIONS_NONEMPTY»
   RING_HOMOMORPHISM_EXTENSIONS_ROOT := SessionLibrary.FieldTheory.«RING_HOMOMORPHISM_EXTENSIONS_ROOT»
   RING_HOMOMORPHISM_FROM_SUBFIELD_GENERATED := SessionLibrary.FieldTheory.«RING_HOMOMORPHISM_FROM_SUBFIELD_GENERATED»
   RING_HOMOMORPHISM_I := SessionLibrary.RingTheory.«RING_HOMOMORPHISM_I»
@@ -420,10 +449,12 @@ def core3 : HolLibrary.Galois.CoreThms3 where
   RING_INV_1 := SessionLibrary.RingTheory.«RING_INV_1»
   RING_IRREDUCIBLE_IN_CARRIER := SessionLibrary.RingTheory.«RING_IRREDUCIBLE_IN_CARRIER»
   RING_ISOMORPHISM := SessionLibrary.RingTheory.«RING_ISOMORPHISM»
+  RING_ISOMORPHISMS_IMP_ISOMORPHISM := SessionLibrary.RingTheory.«RING_ISOMORPHISMS_IMP_ISOMORPHISM»
   RING_ISOMORPHISMS_SYM := SessionLibrary.RingTheory.«RING_ISOMORPHISMS_SYM»
   RING_ISOMORPHISM_COMPOSE := SessionLibrary.RingTheory.«RING_ISOMORPHISM_COMPOSE»
   RING_ISOMORPHISM_EQ_MONOMORPHISM_FINITE := SessionLibrary.RingTheory.«RING_ISOMORPHISM_EQ_MONOMORPHISM_FINITE»
   RING_ISOMORPHISM_I := SessionLibrary.RingTheory.«RING_ISOMORPHISM_I»
+  RING_ISOMORPHISM_IMP_EPIMORPHISM := SessionLibrary.RingTheory.«RING_ISOMORPHISM_IMP_EPIMORPHISM»
   RING_ISOMORPHISM_IMP_HOMOMORPHISM := SessionLibrary.RingTheory.«RING_ISOMORPHISM_IMP_HOMOMORPHISM»
   RING_ISOMORPHISM_IMP_MONOMORPHISM := SessionLibrary.RingTheory.«RING_ISOMORPHISM_IMP_MONOMORPHISM»
   RING_ISOMORPHISM_INVERSE := SessionLibrary.RingTheory.«RING_ISOMORPHISM_INVERSE»
@@ -470,6 +501,7 @@ def core3 : HolLibrary.Galois.CoreThms3 where
   RING_POW_EQ_1 := SessionLibrary.RingTheory.«RING_POW_EQ_1»
   RING_POW_FIXPOINTS_BOUND := SessionLibrary.FieldTheory.«RING_POW_FIXPOINTS_BOUND»
   RING_POW_INV := SessionLibrary.RingTheory.«RING_POW_INV»
+  RING_POW_MUL := SessionLibrary.RingTheory.«RING_POW_MUL»
   RING_POW_ONE := SessionLibrary.RingTheory.«RING_POW_ONE»
   RING_POW_POW := SessionLibrary.RingTheory.«RING_POW_POW»
   RING_POW_RING_ORDER := SessionLibrary.RingTheory.«RING_POW_RING_ORDER»
@@ -518,6 +550,7 @@ def core4 : HolLibrary.Galois.CoreThms4 where
   SIMPLE_IMAGE := Session.SIMPLE_IMAGE
   SING_GSPEC := Session.SING_GSPEC
   SING_SUBSET := Session.SING_SUBSET
+  SKOLEM_THM := Session.SKOLEM_THM
   SOLVABLE_GROUP_CYCLIC_CHAIN := SessionLibrary.GroupTheory.«SOLVABLE_GROUP_CYCLIC_CHAIN»
   SOLVABLE_GROUP_EPIMORPHIC_IMAGE := SessionLibrary.GroupTheory.«SOLVABLE_GROUP_EPIMORPHIC_IMAGE»
   SOLVABLE_GROUP_SUBGROUP := SessionLibrary.GroupTheory.«SOLVABLE_GROUP_SUBGROUP»
@@ -549,6 +582,7 @@ def core4 : HolLibrary.Galois.CoreThms4 where
   SUBFIELD_GENERATED_SIMPLE_ALGEBRAIC := SessionLibrary.FieldTheory.«SUBFIELD_GENERATED_SIMPLE_ALGEBRAIC»
   SUBFIELD_GENERATED_SUBSET_CARRIER := SessionLibrary.FieldTheory.«SUBFIELD_GENERATED_SUBSET_CARRIER»
   SUBFIELD_GENERATED_SUBSET_CARRIER_SUBSET := SessionLibrary.FieldTheory.«SUBFIELD_GENERATED_SUBSET_CARRIER_SUBSET»
+  SUBFIELD_GENERATED_SUBSET_EQ := SessionLibrary.FieldTheory.«SUBFIELD_GENERATED_SUBSET_EQ»
   SUBFIELD_GENERATED_SUPERSET := SessionLibrary.FieldTheory.«SUBFIELD_GENERATED_SUPERSET»
   SUBFIELD_GENERATED_UNION := SessionLibrary.FieldTheory.«SUBFIELD_GENERATED_UNION»
   SUBFIELD_GENERATED_UNION_LEFT := SessionLibrary.FieldTheory.«SUBFIELD_GENERATED_UNION_LEFT»
@@ -600,13 +634,17 @@ def core4 : HolLibrary.Galois.CoreThms4 where
   UNION_EMPTY := Session.UNION_EMPTY
   UNION_SUBSET := Session.UNION_SUBSET
   abelian_group := SessionLibrary.GroupTheory.«abelian_group»
+  algebraic_closure := SessionLibrary.FieldTheory.«algebraic_closure»
   algebraic_extension := SessionLibrary.FieldTheory.«algebraic_extension»
   algebraic_over := SessionLibrary.FieldTheory.«algebraic_over»
   algebraically_closed_field := SessionLibrary.FieldTheory.«algebraically_closed_field»
   coeff := SessionLibrary.RingTheory.«coeff»
   cyclic_group := SessionLibrary.GroupTheory.«cyclic_group»
+  derived_subgroup := SessionLibrary.GroupTheory.«derived_subgroup»
   divides := Session.divides
   field_extension := SessionLibrary.FieldTheory.«field_extension»
+  field_of_fractions := SessionLibrary.RingTheory.«field_of_fractions»
+  finite_extension := SessionLibrary.FieldTheory.«finite_extension»
   finitely_generated_extension := SessionLibrary.FieldTheory.«finitely_generated_extension»
   group_action := SessionLibrary.GroupTheory.«group_action»
   group_conjugation := SessionLibrary.GroupTheory.«group_conjugation»
@@ -618,6 +656,7 @@ def core4 : HolLibrary.Galois.CoreThms4 where
   group_monomorphism := SessionLibrary.GroupTheory.«group_monomorphism»
   group_pow := SessionLibrary.GroupTheory.«group_pow»
   isomorphic_group := SessionLibrary.GroupTheory.«isomorphic_group»
+  isomorphic_ring := SessionLibrary.RingTheory.«isomorphic_ring»
   normal_extension := SessionLibrary.FieldTheory.«normal_extension»
   num_INDUCTION := Session.num_INDUCTION
   num_WF := Session.num_WF
@@ -631,6 +670,7 @@ def core4 : HolLibrary.Galois.CoreThms4 where
   ring_automorphism := SessionLibrary.RingTheory.«ring_automorphism»
   ring_div := SessionLibrary.RingTheory.«ring_div»
   ring_endomorphism := SessionLibrary.RingTheory.«ring_endomorphism»
+  ring_epimorphism := SessionLibrary.RingTheory.«ring_epimorphism»
   ring_homomorphism := SessionLibrary.RingTheory.«ring_homomorphism»
   ring_homomorphism_extensions := SessionLibrary.FieldTheory.«ring_homomorphism_extensions»
   ring_irreducible := SessionLibrary.RingTheory.«ring_irreducible»
@@ -756,6 +796,10 @@ initialize BSolvableRadicals : HolLibrary.Galois.SolvableRadicals ←
   ioB "setupSolvableRadicals" (HolLibrary.Galois.setupSolvableRadicals deps BGaloisGroup BGaloisExtensions BGaloisExtension BFixedFields BArtin BGaloisCorrespondence BGaloisRestriction BNaturalIrrationalities BRadicalExtensions BRadicalExtensions2 BKummerTheory).run
 initialize BSolvableRadicals2 : HolLibrary.Galois.SolvableRadicals2 ←
   ioB "setupSolvableRadicals2" (HolLibrary.Galois.setupSolvableRadicals2 deps BGaloisExtension BGaloisIsomorphic BRadicalExtensions BRadicalExtensions2 BRadicalElements BRadicalGaloisGroups BSolvableRadicals).run
+initialize BGaloisClosures : HolLibrary.Galois.GaloisClosures ←
+  ioB "setupGaloisClosures" (HolLibrary.Galois.setupGaloisClosures deps BGaloisGroup BGaloisExtensions BGaloisExtension BFixedFields BArtin BGaloisIsomorphic BGaloisCorrespondence BNormalIntermediate BGaloisComposita BFiniteGaloisSubfields BFiniteFieldGalois).run
+initialize BGaloisComposita2 : HolLibrary.Galois.GaloisComposita2 ←
+  ioB "setupGaloisComposita2" (HolLibrary.Galois.setupGaloisComposita2 deps BGaloisGroup BGaloisExtension BGaloisIsomorphic BGaloisCorrespondence BNormalIntermediate BGaloisRestriction BNaturalIrrationalities BGaloisComposita BCyclotomicKummer BGaloisClosures).run
 
 -- GaloisGroup
 def galois_group : thm := BGaloisGroup.galois_group
@@ -1057,6 +1101,41 @@ def SOLVABLE_IMP_RADICAL : thm := BSolvableRadicals2.SOLVABLE_IMP_RADICAL
 def GALOIS_SOLVABLE_EQ_RADICAL : thm := BSolvableRadicals2.GALOIS_SOLVABLE_EQ_RADICAL
 def SOLVABLE_BY_RADICALS_EQ : thm := BSolvableRadicals2.SOLVABLE_BY_RADICALS_EQ
 def SOLVABLE_BY_RADICALS_IRREDUCIBLE_EQ : thm := BSolvableRadicals2.SOLVABLE_BY_RADICALS_IRREDUCIBLE_EQ
+
+-- GaloisClosures
+def ALGEBRAICALLY_CLOSED_IMP_GALOIS_EXTENSION : thm := BGaloisClosures.ALGEBRAICALLY_CLOSED_IMP_GALOIS_EXTENSION
+def ALGEBRAIC_CLOSURE_IMP_GALOIS_EXTENSION : thm := BGaloisClosures.ALGEBRAIC_CLOSURE_IMP_GALOIS_EXTENSION
+def ALGEBRAIC_CLOSURE_ISOMORPHIC : thm := BGaloisClosures.ALGEBRAIC_CLOSURE_ISOMORPHIC
+def ALGEBRAIC_CLOSURE_TRANSPORT : thm := BGaloisClosures.ALGEBRAIC_CLOSURE_TRANSPORT
+def FINITE_GALOIS_SUBFIELDS_TRANSPORT : thm := BGaloisClosures.FINITE_GALOIS_SUBFIELDS_TRANSPORT
+def FINITE_GALOIS_SUBFIELDS_INTERMEDIATE : thm := BGaloisClosures.FINITE_GALOIS_SUBFIELDS_INTERMEDIATE
+def ALGEBRA_NORM_GALOIS_TRANSVERSAL : thm := BGaloisClosures.ALGEBRA_NORM_GALOIS_TRANSVERSAL
+def FINITE_GALOIS_SUBFIELD_GENERATED_SEPARABLE : thm := BGaloisClosures.FINITE_GALOIS_SUBFIELD_GENERATED_SEPARABLE
+def GALOIS_FIXED_FIELD_ADJOIN : thm := BGaloisClosures.GALOIS_FIXED_FIELD_ADJOIN
+def FINITE_GALOIS_SUBFIELDS_ORBIT_COMPOSITUM : thm := BGaloisClosures.FINITE_GALOIS_SUBFIELDS_ORBIT_COMPOSITUM
+def GALOIS_GROUP_ROOTS_OF_UNITY_EXPONENT : thm := BGaloisClosures.GALOIS_GROUP_ROOTS_OF_UNITY_EXPONENT
+def FIELD_EXTENSION_ROOTS_OF_UNITY : thm := BGaloisClosures.FIELD_EXTENSION_ROOTS_OF_UNITY
+def GALOIS_EXTENSION_EQ_IMAGE : thm := BGaloisClosures.GALOIS_EXTENSION_EQ_IMAGE
+def FIELD_OF_FRACTIONS_BASE_EXTENSION : thm := BGaloisClosures.FIELD_OF_FRACTIONS_BASE_EXTENSION
+def GALOIS_GROUP_FINITE_FIELD_FROBENIUS_POW : thm := BGaloisClosures.GALOIS_GROUP_FINITE_FIELD_FROBENIUS_POW
+def GALOIS_GROUP_EQ : thm := BGaloisClosures.GALOIS_GROUP_EQ
+def GALOIS_GROUP_CONJUGATE_GEN : thm := BGaloisClosures.GALOIS_GROUP_CONJUGATE_GEN
+def GALOIS_GROUP_POINTWISE_STABILIZER_NORMAL_SUBGROUP : thm := BGaloisClosures.GALOIS_GROUP_POINTWISE_STABILIZER_NORMAL_SUBGROUP
+def QUADRATIC_IMP_GALOIS_EXTENSION : thm := BGaloisClosures.QUADRATIC_IMP_GALOIS_EXTENSION
+def GALOIS_GROUP_QUADRATIC : thm := BGaloisClosures.GALOIS_GROUP_QUADRATIC
+-- GaloisComposita2
+def NORMAL_EXTENSION_INTER : thm := BGaloisComposita2.NORMAL_EXTENSION_INTER
+def GALOIS_EXTENSION_INTER : thm := BGaloisComposita2.GALOIS_EXTENSION_INTER
+def GALOIS_COMPOSITUM_COMMON_EXTENSION : thm := BGaloisComposita2.GALOIS_COMPOSITUM_COMMON_EXTENSION
+def GALOIS_COMPOSITUM_PROD_GROUP_IMAGE : thm := BGaloisComposita2.GALOIS_COMPOSITUM_PROD_GROUP_IMAGE
+def GALOIS_GROUP_DERIVED_SUBGROUP_ABELIAN : thm := BGaloisComposita2.GALOIS_GROUP_DERIVED_SUBGROUP_ABELIAN
+def GALOIS_COMPOSITUM_DERIVED_SUBGROUP : thm := BGaloisComposita2.GALOIS_COMPOSITUM_DERIVED_SUBGROUP
+def GALOIS_GROUP_RESTRICT_OVERFIELD : thm := BGaloisComposita2.GALOIS_GROUP_RESTRICT_OVERFIELD
+def GALOIS_GROUP_EQ_OVERFIELD : thm := BGaloisComposita2.GALOIS_GROUP_EQ_OVERFIELD
+def GALOIS_GROUP_RESTRICTION_OVERFIELD : thm := BGaloisComposita2.GALOIS_GROUP_RESTRICTION_OVERFIELD
+def GALOIS_EXTENSION_ADJOIN_ROOT_OF_UNITY : thm := BGaloisComposita2.GALOIS_EXTENSION_ADJOIN_ROOT_OF_UNITY
+def GALOIS_GROUP_COMMUTE_ROOT_OF_UNITY : thm := BGaloisComposita2.GALOIS_GROUP_COMMUTE_ROOT_OF_UNITY
+def GALOIS_GROUP_DERIVED_SUBGROUP_ROOT_OF_UNITY : thm := BGaloisComposita2.GALOIS_GROUP_DERIVED_SUBGROUP_ROOT_OF_UNITY
 /-- `needs "Library/galois.ml"`: already done by importing this module. -/
 def ensureGalois : IO Unit := pure ()
 

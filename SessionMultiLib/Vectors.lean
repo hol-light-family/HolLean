@@ -129,6 +129,11 @@ def core5 : HolMultiLib.Vectors.CoreThms5 :=
     MAP_REVERSE := listThms2.MAP_REVERSE, MEM_MAP := listThms1.MEM_MAP,
     SURJECTIVE_MAP := listThms2.SURJECTIVE_MAP }
 
+open Session in
+/-- The core theorems the 18bf208 additions to vectors.ml use. -/
+def core6 : HolMultiLib.Vectors.CoreThms6 :=
+  { DIV_MULT, DIV_ZERO, EQ_MULT_LCANCEL, LE_RDIV_EQ, divides }
+
 open SessionMultiLib.Misc in
 /-- The theorems vectors.ml uses from Multivariate/misc.ml. -/
 def misc : HolMultiLib.Vectors.MiscThms :=
@@ -188,6 +193,9 @@ def deps : HolMultiLib.Vectors.VectorsDeps where
   REAL_RING t := ExceptT.mk (Session.REAL_RING t)
   SET_RULE t := ExceptT.mk (Session.SET_RULE t)
   SET_TAC := Session.SET_TAC
+  NUMBER_RULE t := ExceptT.mk (Session.NUMBER_RULE t)
+  distinctness s := ExceptT.mk (Session.distinctness s)
+  injectivity s := ExceptT.mk (Session.injectivity s)
   GEN_REAL_ARITH prover t := ExceptT.mk (Session.GEN_REAL_ARITH3 prover t)
   REAL_LINEAR_PROVER := Session.REAL_LINEAR_PROVER
   GEN_NNF_CONV cf c1 c2 := HolCore.Canon.GEN_NNF_CONV Session.B Session.nnfPths cf c1 c2
@@ -212,6 +220,7 @@ def deps : HolMultiLib.Vectors.VectorsDeps where
   core3 := core3
   core4 := core4
   core5 := core5
+  core6 := core6
   misc := misc
   lib := lib
 
@@ -456,6 +465,9 @@ initialize BInvariance3 : HolMultiLib.Vectors.Invariance3 ←
   ioB "setupInvariance3"
     (HolMultiLib.Vectors.setupInvariance3 deps BVectorArith BDotProps BNorm1 BMetric BOrth
       BInvariance1).run
+
+initialize BVSum4 : HolMultiLib.Vectors.VSum4 ←
+  ioB "setupVSum4" (HolMultiLib.Vectors.setupVSum4 deps BVSum1 BVSum2 BVSum3).run
 
 /- The theorems, by name. -/
 -- Basics (vectors.ml 16-117)
@@ -1760,6 +1772,11 @@ def PARTIAL_EXPAND_QUANTS_CONV (avoid : List String) (th : thm) :
   BInvariance3.PARTIAL_EXPAND_QUANTS_CONV avoid th
 def EXPAND_QUANTS_CONV (th : thm) : ExceptT String IO HolCore.Equal.ioconv :=
   BInvariance3.EXPAND_QUANTS_CONV th
+-- VSum4 (vectors.ml 10677-10753)
+def VSUM_CROSS : thm := BVSum4.VSUM_CROSS
+def VSUM_DILATION : thm := BVSum4.VSUM_DILATION
+def VSUM_SING_GEN : thm := BVSum4.VSUM_SING_GEN
+def VSUM_INL_INR : thm := BVSum4.VSUM_INL_INR
 
 /-- `needs "Multivariate/vectors.ml"`: already done by importing this module. -/
 def ensureVectors : IO Unit := pure ()

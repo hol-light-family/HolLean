@@ -21,25 +21,40 @@ namespace SessionLibrary.Iter
 def core1 : HolLibrary.Iter.CoreThms1 where
   ADD := Session.ADD
   ADD_AC := Session.ADD_AC
+  ADD_CLAUSES := Session.ADD_CLAUSES
   ADD_SYM := Session.ADD_SYM
   CARD_IMAGE_EQ_INJ := Session.CARD_IMAGE_EQ_INJ
+  CARD_IMAGE_INJ := Session.CARD_IMAGE_INJ
   CARD_NUMSEG := Session.CARD_NUMSEG
+  CARD_NUMSEG_LE := Session.CARD_NUMSEG_LE
   CARD_SUBSET := Session.CARD_SUBSET
   DIVIDES_LE := Session.DIVIDES_LE
+  EQ_TRANS := Session.EQ_TRANS
+  FINITE_FUNSPACE := Session.FINITE_FUNSPACE
   FINITE_NUMSEG := Session.FINITE_NUMSEG
+  FINITE_NUMSEG_LE := Session.FINITE_NUMSEG_LE
+  FORALL_IN_IMAGE := Session.FORALL_IN_IMAGE
   FUN_EQ_THM := Session.FUN_EQ_THM
   IMP_CONJ_ALT := Session.IMP_CONJ_ALT
+  IN_ELIM_THM := Session.IN_ELIM_THM
   IN_NUMSEG := Session.IN_NUMSEG
   I_THM := Session.I_THM
   LEFT_IMP_EXISTS_THM := Session.LEFT_IMP_EXISTS_THM
   LE_1 := Session.LE_1
+  LE_MULT_LCANCEL := Session.LE_MULT_LCANCEL
   LE_REFL := Session.LE_REFL
+  LE_TRANS := Session.LE_TRANS
+  LT_NZ := Session.LT_NZ
   MONO_EXISTS := Session.MONO_EXISTS
   MULT := Session.MULT
+  MULT_CLAUSES := Session.MULT_CLAUSES
+  MULT_EQ_0 := Session.MULT_EQ_0
   NOT_FORALL_THM := Session.NOT_FORALL_THM
   NOT_IMP := Session.NOT_IMP
   NOT_LT := Session.NOT_LT
+  RESTRICTION := Session.RESTRICTION
   RIGHT_FORALL_IMP_THM := Session.RIGHT_FORALL_IMP_THM
+  SUBSET := Session.SUBSET
   SUB_0 := Session.SUB_0
   SUB_REFL := Session.SUB_REFL
   WLOG_LT := Session.WLOG_LT
@@ -60,6 +75,8 @@ def deps : HolLibrary.Iter.IterDeps where
   MESON_TAC := Session.MESON_TAC
   NUMBER_RULE t := ExceptT.mk (Session.NUMBER_RULE t)
   SET_TAC := Session.SET_TAC
+  TAUT t := ExceptT.mk (Session.TAUT t)
+  ARITH_TAC := Session.ARITH_TAC
   core1 := core1
 
 /-- iter.ml, run when this module is loaded. -/
@@ -84,6 +101,8 @@ def ORDER_EXISTENCE_GEN : thm := BIter.ORDER_EXISTENCE_GEN
 def ORDER_EXISTENCE_ITER : thm := BIter.ORDER_EXISTENCE_ITER
 def ORDER_EXISTENCE_CARD : thm := BIter.ORDER_EXISTENCE_CARD
 def ORDER_EXISTENCE_FINITE : thm := BIter.ORDER_EXISTENCE_FINITE
+def ITER_IDEMPOTENT_POWER : thm := BIter.ITER_IDEMPOTENT_POWER
+def ITER_COMPOSE_RIGHT : thm := BIter.ITER_COMPOSE_RIGHT
 
 /-- `needs "Library/iter.ml"`: already done by importing this module. -/
 def ensureIter : IO Unit := pure ()

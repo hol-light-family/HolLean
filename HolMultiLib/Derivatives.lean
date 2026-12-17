@@ -6497,6 +6497,8 @@ structure DVN where
   CONVEX_ON_DERIVATIVE_SECANT : thm
   CONVEX_ON_DERIVATIVES : thm
   CONVEX_ON_SECANT_DERIVATIVE : thm
+  HAS_VECTOR_DERIVATIVE_DIFF_CHAIN_WITHIN : thm
+  HAS_VECTOR_DERIVATIVE_DIFF_CHAIN_AT : thm
   deriving Inhabited
 
 set_option maxHeartbeats 32000000 in
@@ -6506,9 +6508,9 @@ def setupDVN [HolBase] (D : DerivativesDeps) (BDVA : DVA) (BDVB : DVB) (BDVD : D
   -- @@SCOPE BEGIN
   let { has_derivative, HAS_DERIVATIVE_ADD, HAS_DERIVATIVE_CONST, HAS_DERIVATIVE_LINEAR,
         has_derivative_within, .. } := BDVA
-  let { DIFF_CHAIN_WITHIN, HAS_DERIVATIVE_WITHIN_SUBSET, .. } := BDVB
+  let { DIFF_CHAIN_AT, DIFF_CHAIN_WITHIN, HAS_DERIVATIVE_WITHIN_SUBSET, .. } := BDVB
   let { MVT_VERY_SIMPLE, .. } := BDVD
-  let { HAS_VECTOR_DERIVATIVE_WITHIN_1D, .. } := BDVM
+  let { has_vector_derivative, HAS_VECTOR_DERIVATIVE_WITHIN_1D, .. } := BDVM
   let { AND_FORALL_THM, DE_MORGAN_THM, ETA_AX, .. } := D.dg.pt.cvx.core1
   let { FORALL_IN_IMAGE, FORALL_UNWIND_THM2, FUN_EQ_THM, IMP_CONJ, IMP_CONJ_ALT, IMP_IMP,
         IN_DIFF, .. } := D.dg.pt.cvx.core2
@@ -6836,9 +6838,37 @@ def setupDVN [HolBase] (D : DerivativesDeps) (BDVA : DVA) (BDVB : DVB) (BDVD : D
     REWRITE_TAC [← GSYM o_DEF] THEN
     REWRITE_TAC [← GSYM I_DEF, I_O_ID] THEN ASM_MESON_TAC [has_derivative])
 
+  let HAS_VECTOR_DERIVATIVE_DIFF_CHAIN_WITHIN ← prove
+   r"!(f:real^M->real^N) f' (g:real^1->real^M) g' x s.
+        (g has_vector_derivative g') (at x within s) /\
+        (f has_derivative f') (at (g x) within IMAGE g s)
+        ==> ((f o g) has_vector_derivative f' g') (at x within s)"
+   (REPEAT GEN_TAC THEN REWRITE_TAC [has_vector_derivative] THEN STRIP_TAC THEN
+    SUBGOAL_THEN
+     (← q r"(\x:real^1. drop x % (f':real^M->real^N) g') = f' o (\x. drop x % g')")
+    SUBST1_TAC THENL
+     [REWRITE_TAC [FUN_EQ_THM, o_THM] THEN GEN_TAC THEN
+      CONV_TAC SYM_CONV THEN MATCH_MP_TAC LINEAR_CMUL THEN
+      ASM_MESON_TAC [has_derivative],
+      MATCH_MP_TAC DIFF_CHAIN_WITHIN THEN ASM_REWRITE_TAC []])
+
+  let HAS_VECTOR_DERIVATIVE_DIFF_CHAIN_AT ← prove
+   r"!(f:real^M->real^N) f' (g:real^1->real^M) g' x.
+        (g has_vector_derivative g') (at x) /\
+        (f has_derivative f') (at (g x))
+        ==> ((f o g) has_vector_derivative f' g') (at x)"
+   (REPEAT GEN_TAC THEN REWRITE_TAC [has_vector_derivative] THEN STRIP_TAC THEN
+    SUBGOAL_THEN
+     (← q r"(\x:real^1. drop x % (f':real^M->real^N) g') = f' o (\x. drop x % g')")
+    SUBST1_TAC THENL
+     [REWRITE_TAC [FUN_EQ_THM, o_THM] THEN GEN_TAC THEN
+      CONV_TAC SYM_CONV THEN MATCH_MP_TAC LINEAR_CMUL THEN
+      ASM_MESON_TAC [has_derivative],
+      MATCH_MP_TAC DIFF_CHAIN_AT THEN ASM_REWRITE_TAC []])
+
   pure { VECTOR_DERIVATIVE_INCREASING_WITHIN, NORM_VECTOR_DERIVATIVES_LE_WITHIN,
          NORM_VECTOR_DERIVATIVES_LE_AT, CONVEX_ON_DERIVATIVE_SECANT_IMP,
          CONVEX_ON_SECANT_DERIVATIVE_IMP, CONVEX_ON_DERIVATIVES_IMP,
-         CONVEX_ON_DERIVATIVE_SECANT, CONVEX_ON_DERIVATIVES, CONVEX_ON_SECANT_DERIVATIVE }
+         CONVEX_ON_DERIVATIVE_SECANT, CONVEX_ON_DERIVATIVES, CONVEX_ON_SECANT_DERIVATIVE, HAS_VECTOR_DERIVATIVE_DIFF_CHAIN_WITHIN, HAS_VECTOR_DERIVATIVE_DIFF_CHAIN_AT }
 
 end HolMultiLib.Derivatives

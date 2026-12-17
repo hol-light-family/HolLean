@@ -312,4 +312,92 @@ def setupCXN [HolBase] (D : ComplexAlgebraDeps) (BCXB : CXB) (BCXF : CXF) (BCXJ 
 
   return { COMPLEX_POLYFUN_EXTREMAL }
 
+/- ------------------------------------------------------------------------- -/
+/- Lagrange's identity for two pairs of complex numbers and its bound; a     -/
+/- complex number with real nonnegative square is real; the determinant of  -/
+/- multiplication by c is |c|^2; a sum of integer complex numbers is an     -/
+/- integer.  (complexes.ml 202-270)                                         -/
+/- ------------------------------------------------------------------------- -/
+
+structure CXP where
+  COMPLEX_NORM_POW_2_CROSS : thm
+  COMPLEX_NORM_POW_2_CROSS_LE : thm
+  COMPLEX_POW_2_POS_REAL : thm
+  DET_MATRIX_COMPLEX_MUL : thm
+  INTEGER_VSUM_CX : thm
+  deriving Inhabited
+
+@[nospecialize]
+def setupCXP [HolBase] (D : ComplexAlgebraDeps) (BCXA : CXA) (BCXB : CXB) (BCXC : CXC)
+    (BCXG : CXG) (BCXH : CXH) (BCXI : CXI) : ExceptT String IO CXP := do
+  -- @@SCOPE BEGIN
+  let { DET_2, INTEGER_SUM, REAL_LE_SQUARE, matrix, .. } := D.cpx
+  let { ASM_MESON_TAC, ASM_REAL_ARITH_TAC, REAL_ARITH, REAL_ARITH_TAC, REAL_RING, .. } := D.cvx
+  let { ARITH, DIMINDEX_2, .. } := D.cvx.core1
+  let { LAMBDA_BETA, .. } := D.cvx.core3
+  let { REAL_ENTIRE, REAL_LE_POW_2, .. } := D.cvx.core4
+  let { REAL_MUL_LZERO, .. } := D.cvx.core5
+  let { VSUM_EQ, .. } := D.cvx.vec4
+  let { COMPLEX_EQ, COMPLEX_SQNORM, IM, IM_DEF, RE, RE_DEF, complex_mul, .. } := BCXA
+  let { COMPLEX_MUL_RID, .. } := BCXB
+  let { COMPLEX_POW_2, IM_ADD, IM_CX, IM_II, IM_MUL_II, IM_SUB, RE_ADD, RE_CX, RE_II,
+        RE_MUL_II, RE_SUB, .. } := BCXC
+  let { IM_CNJ, RE_CNJ, .. } := BCXG
+  let { COMPLEX_BASIS, .. } := BCXH
+  let { VSUM_CX, real, .. } := BCXI
+  -- @@SCOPE END
+
+  let COMPLEX_NORM_POW_2_CROSS ← prove
+   r"!u1 u2 v1 v2:complex.
+          norm(u1 * v2 - u2 * v1) pow 2 =
+          (norm u1 pow 2 + norm u2 pow 2) * (norm v1 pow 2 + norm v2 pow 2) -
+          norm(u1 * cnj v1 + u2 * cnj v2) pow 2"
+   (REPEAT GEN_TAC THEN
+    REWRITE_TAC [COMPLEX_SQNORM, RE_SUB, IM_SUB, RE_ADD, IM_ADD, complex_mul,
+                 RE, IM, RE_CNJ, IM_CNJ] THEN
+    CONV_TAC (fun t => REAL_RING t))
+
+  let COMPLEX_NORM_POW_2_CROSS_LE ← prove
+   r"!u1 u2 v1 v2:complex.
+          norm(u1 * v2 - u2 * v1) pow 2 <=
+          (norm u1 pow 2 + norm u2 pow 2) * (norm v1 pow 2 + norm v2 pow 2)"
+   (REPEAT GEN_TAC THEN REWRITE_TAC [COMPLEX_NORM_POW_2_CROSS] THEN
+    MATCH_MP_TAC (← REAL_ARITH (← q r"&0 <= y ==> x - y <= x")) THEN
+    REWRITE_TAC [REAL_LE_POW_2])
+
+  let COMPLEX_POW_2_POS_REAL ← prove
+   r"!z r. z pow 2 = Cx r /\ &0 <= r ==> real z"
+   (REPEAT GEN_TAC THEN
+    REWRITE_TAC [COMPLEX_POW_2, COMPLEX_EQ, real, complex_mul, RE, IM,
+                 RE_CX, IM_CX] THEN
+    STRIP_TAC THEN ASM_CASES_TAC (← q r"Re z = &0") THENL
+     [UNDISCH_TAC (← q r"Re z * Re z - Im z * Im z = r") THEN
+      ASM_REWRITE_TAC [REAL_MUL_LZERO] THEN DISCH_TAC THEN
+      SUBGOAL_THEN (← q r"Im z * Im z = &0") MP_TAC THENL
+       [MP_TAC (← SPEC (← q r"Im z") REAL_LE_SQUARE) THEN ASM_REAL_ARITH_TAC,
+        REWRITE_TAC [REAL_ENTIRE]],
+      UNDISCH_TAC (← q r"Re z * Im z + Im z * Re z = &0") THEN
+      REWRITE_TAC [← REAL_ARITH (← q r"(a:real) * b + b * a = &0 <=> a * b = &0"),
+                   REAL_ENTIRE] THEN
+      ASM_REWRITE_TAC []])
+
+  let DET_MATRIX_COMPLEX_MUL ← prove
+   r"!c. det(matrix(\h:complex. c * h)) = norm c pow 2"
+   (GEN_TAC THEN
+    SIMP_TAC [matrix, DET_2, LAMBDA_BETA, DIMINDEX_2, ARITH, COMPLEX_BASIS] THEN
+    REWRITE_TAC [← GSYM RE_DEF, ← GSYM IM_DEF, COMPLEX_MUL_RID, RE_MUL_II,
+                 IM_MUL_II, COMPLEX_SQNORM] THEN
+    REWRITE_TAC [complex_mul, RE, IM, RE_II, IM_II] THEN REAL_ARITH_TAC)
+
+  let INTEGER_VSUM_CX ← prove
+   r"!(f:A->complex) s.
+          (!i. i IN s ==> ?x. integer x /\ f i = Cx x)
+          ==> ?x. integer x /\ vsum s f = Cx x"
+   (REPEAT STRIP_TAC THEN EXISTS_TAC (← q r"sum s (\i:A. Re(f i))") THEN CONJ_TAC THENL
+     [MATCH_MP_TAC INTEGER_SUM THEN ASM_MESON_TAC [RE_CX],
+      REWRITE_TAC [← GSYM VSUM_CX] THEN MATCH_MP_TAC VSUM_EQ THEN
+      ASM_MESON_TAC [RE_CX]])
+
+  return { COMPLEX_NORM_POW_2_CROSS, COMPLEX_NORM_POW_2_CROSS_LE, COMPLEX_POW_2_POS_REAL, DET_MATRIX_COMPLEX_MUL, INTEGER_VSUM_CX }
+
 end HolMultiLib.Complexes

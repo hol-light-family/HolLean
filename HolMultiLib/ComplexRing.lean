@@ -2,7 +2,8 @@
 /- The complex numbers as a ring: complex_ring, a field of characteristic 0, -/
 /- and its ring operations, sums, products, powers and polynomial            -/
 /- evaluation in the complex notation; complex conjugation as a ring         -/
-/- automorphism. Needs only the algebra of the complex numbers               -/
+/- automorphism, the embedding Cx of the reals and the binomial theorem.     -/
+/- Needs only the algebra of the complex numbers                             -/
 /- (Multivariate/complex_algebra.ml) and Library/ringtheory.ml.              -/
 /- ========================================================================= -/
 /- File: HolMultiLib/ComplexRing.lean
@@ -40,7 +41,8 @@ structure CrThms where
    FIELD_IMP_INTEGRAL_DOMAIN FIELD_UNIT POLY_EVAL_EXPAND RING_CHAR_EQ_0 RING_OF_INT_CASES
    RING_PRODUCT_CLAUSES RING_SUM_CLAUSES field ring_0 ring_1 ring_add ring_automorphism
    ring_carrier ring_div ring_homomorphism ring_inv ring_isomorphism ring_isomorphisms
-   ring_mul ring_neg ring_of_num ring_pow ring_sub ring_tybij : thm)
+   ring_mul ring_neg ring_of_num ring_pow ring_sub ring_tybij
+   REAL_RING_CLAUSES RING_BINOMIAL_THEOREM ring_monomorphism : thm)
   deriving Inhabited
 
 structure ComplexRingDeps where
@@ -49,7 +51,7 @@ structure ComplexRingDeps where
   cr : CrThms
 
 /- ------------------------------------------------------------------------- -/
-/- The ring complex_ring and its operations.  (complex_ring.ml 9-109)       -/
+/- The ring complex_ring and its operations.  (complex_ring.ml 9-135)       -/
 /- ------------------------------------------------------------------------- -/
 
 structure CR where
@@ -69,6 +71,9 @@ structure CR where
   POLY_EVAL_COMPLEX_RING : thm
   RING_HOMOMORPHISM_CNJ : thm
   RING_AUTOMORPHISM_CNJ : thm
+  COMPLEX_BINOMIAL_THEOREM : thm
+  RING_HOMOMORPHISM_CX : thm
+  RING_MONOMORPHISM_CX : thm
   deriving Inhabited
 
 @[nospecialize]
@@ -83,9 +88,11 @@ def setupCR [HolBase] (D : ComplexRingDeps) (BCXA : CXA) (BCXC : CXC) (BCXD : CX
         ring_carrier, RING_CHAR_EQ_0, ring_div, ring_homomorphism, ring_inv,
         ring_isomorphism, ring_isomorphisms, ring_mul, ring_neg, ring_of_num,
         RING_OF_INT_CASES, ring_pow, RING_PRODUCT_CLAUSES, ring_sub, RING_SUM_CLAUSES,
-        ring_tybij, SELECT_UNIQUE, SUBSET_UNIV, VSUM_CLAUSES, .. } := D.cr
+        ring_tybij, SELECT_UNIQUE, SUBSET_UNIV, VSUM_CLAUSES, REAL_RING_CLAUSES,
+        RING_BINOMIAL_THEOREM, ring_monomorphism, .. } := D.cr
+  let { SUBSET, .. } := D.ca.cvx.core5
   let { complex_div, complex_pow, complex_sub, prioritize_complex, .. } := BCXA
-  let { COMPLEX_MUL_RINV, COMPLEX_VEC_0, CX_ADD, CX_INJ, CX_NEG, .. } := BCXC
+  let { COMPLEX_MUL_RINV, COMPLEX_VEC_0, CX_ADD, CX_INJ, CX_MUL, CX_NEG, .. } := BCXC
   let { COMPLEX_RING, .. } := BCXD
   let { COMPLEX_FIELD, COMPLEX_INV_0, .. } := BCXE
   let { CNJ_ADD, CNJ_CNJ, CNJ_CX, CNJ_MUL, CNJ_NEG, .. } := BCXG
@@ -194,10 +201,32 @@ def setupCR [HolBase] (D : ComplexRingDeps) (BCXA : CXA) (BCXC : CXC) (BCXD : CX
     EXISTS_TAC (← q r"cnj") THEN
     REWRITE_TAC [RING_HOMOMORPHISM_CNJ, COMPLEX_RING_CLAUSES, IN_UNIV, CNJ_CNJ])
 
+  let COMPLEX_BINOMIAL_THEOREM ← prove
+   r"!n x y.
+       (x + y) pow n =
+       vsum(0..n) (\k. Cx(&(binom(n,k))) * x pow k * y pow (n - k))"
+   (REPEAT GEN_TAC THEN
+    MP_TAC (← ISPECL [← q r"complex_ring", ← q r"n:num", ← q r"x:complex", ← q r"y:complex"]
+      RING_BINOMIAL_THEOREM) THEN
+    REWRITE_TAC [COMPLEX_RING_CLAUSES, COMPLEX_RING_POW, COMPLEX_RING_OF_NUM,
+                 IN_UNIV] THEN
+    SIMP_TAC [COMPLEX_RING_SUM, FINITE_NUMSEG])
+
+  let RING_HOMOMORPHISM_CX ← prove
+   r"ring_homomorphism(real_ring,complex_ring) Cx"
+   (REWRITE_TAC [ring_homomorphism, REAL_RING_CLAUSES, COMPLEX_RING_CLAUSES,
+                 IN_UNIV, SUBSET, CX_ADD, CX_MUL, CX_NEG])
+
+  let RING_MONOMORPHISM_CX ← prove
+   r"ring_monomorphism(real_ring,complex_ring) Cx"
+   (REWRITE_TAC [ring_monomorphism, RING_HOMOMORPHISM_CX, CX_INJ] THEN
+    SIMP_TAC [])
+
   return { complex_ring, COMPLEX_RING_CLAUSES, FIELD_COMPLEX_RING,
            INTEGRAL_DOMAIN_COMPLEX_RING, COMPLEX_RING_OF_NUM, COMPLEX_RING_OF_INT,
            RING_CHAR_COMPLEX_RING, COMPLEX_RING_SUB, COMPLEX_RING_INV, COMPLEX_RING_DIV,
            COMPLEX_RING_POW, COMPLEX_RING_SUM, COMPLEX_RING_PRODUCT,
-           POLY_EVAL_COMPLEX_RING, RING_HOMOMORPHISM_CNJ, RING_AUTOMORPHISM_CNJ }
+           POLY_EVAL_COMPLEX_RING, RING_HOMOMORPHISM_CNJ, RING_AUTOMORPHISM_CNJ,
+           COMPLEX_BINOMIAL_THEOREM, RING_HOMOMORPHISM_CX, RING_MONOMORPHISM_CX }
 
 end HolMultiLib.ComplexRing

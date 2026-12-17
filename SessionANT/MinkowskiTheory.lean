@@ -125,6 +125,7 @@ def core1 : HolANT.MinkowskiTheory.CoreThms1 where
   CX_MUL := SessionMultiLib.ComplexAlgebra.«CX_MUL»
   CX_NEG := SessionMultiLib.ComplexAlgebra.«CX_NEG»
   CX_POW := SessionMultiLib.ComplexAlgebra.«CX_POW»
+  DEDEKIND_IDEAL_CLASS_IN_SUBGROUP_PRIMES := SessionANT.ClassgroupGroup.«DEDEKIND_IDEAL_CLASS_IN_SUBGROUP_PRIMES»
   DEDEKIND_IDEAL_HAS_PRINCIPAL_MULTIPLE := SessionANT.Dedekind.«DEDEKIND_IDEAL_HAS_PRINCIPAL_MULTIPLE»
   DEDEKIND_IDEAL_PROD_CANCEL := SessionANT.Dedekind.«DEDEKIND_IDEAL_PROD_CANCEL»
   DEDEKIND_IDEAL_SUBSET_IFF_DIVIDES := SessionANT.Dedekind.«DEDEKIND_IDEAL_SUBSET_IFF_DIVIDES»
@@ -467,6 +468,8 @@ def NUMBER_FIELD_DISCRIMINANT_DEGREE_1 : thm := BMinkowskiTheory02.NUMBER_FIELD_
 def NUMBER_FIELD_DISCRIMINANT_ABS_GT_1 : thm := BMinkowskiTheory02.NUMBER_FIELD_DISCRIMINANT_ABS_GT_1
 def NUMBER_FIELD_RAMIFIED_PRIME_EXISTS : thm := BMinkowskiTheory02.NUMBER_FIELD_RAMIFIED_PRIME_EXISTS
 def COMPLEX_NORM_POW_2_VSUM_FORM : thm := BMinkowskiTheory02.COMPLEX_NORM_POW_2_VSUM_FORM
+def NUMBER_FIELD_CLASS_GROUP_BOUND : thm := BMinkowskiTheory02.NUMBER_FIELD_CLASS_GROUP_BOUND
+def NUMBER_FIELD_PID_BOUND : thm := BMinkowskiTheory02.NUMBER_FIELD_PID_BOUND
 
 /-- `needs "ANT/minkowski_theory.ml"`: already done by importing this module. -/
 def ensureMinkowskiTheory : IO Unit := pure ()

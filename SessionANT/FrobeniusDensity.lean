@@ -129,6 +129,7 @@ def core1 : HolANT.FrobeniusDensity.CoreThms1 where
   FINITE_SUBSET := Session.FINITE_SUBSET
   FORALL_PAIR_THM := Session.FORALL_PAIR_THM
   FUN_EQ_THM := Session.FUN_EQ_THM
+  FUN_IN_IMAGE := Session.FUN_IN_IMAGE
   GALOIS_EXTENSION_EQ_CARD := SessionLibrary.Galois.«GALOIS_EXTENSION_EQ_CARD»
   GALOIS_EXTENSION_SUBFIELD_GENERATED := SessionLibrary.Galois.«GALOIS_EXTENSION_SUBFIELD_GENERATED»
   GALOIS_GROUP := SessionLibrary.Galois.«GALOIS_GROUP»
@@ -140,6 +141,7 @@ def core1 : HolANT.FrobeniusDensity.CoreThms1 where
   GROUP_CONJUGATION_BY_ID := SessionLibrary.GroupTheory.«GROUP_CONJUGATION_BY_ID»
   GROUP_CONJUGATION_CONJUGATION := SessionLibrary.GroupTheory.«GROUP_CONJUGATION_CONJUGATION»
   GROUP_CONJUGATION_EQ_ID := SessionLibrary.GroupTheory.«GROUP_CONJUGATION_EQ_ID»
+  GROUP_CONJUGATION_LINV := SessionLibrary.GroupTheory.«GROUP_CONJUGATION_LINV»
   GROUP_ID := SessionLibrary.GroupTheory.«GROUP_ID»
   GROUP_INV := SessionLibrary.GroupTheory.«GROUP_INV»
   GROUP_MUL := SessionLibrary.GroupTheory.«GROUP_MUL»
@@ -151,7 +153,10 @@ def core1 : HolANT.FrobeniusDensity.CoreThms1 where
   IMAGE_I := Session.IMAGE_I
   IMAGE_o := Session.IMAGE_o
   IMP_CONJ := Session.IMP_CONJ
+  INFINITE_DIFF_FINITE := Session.INFINITE_DIFF_FINITE
+  INFINITE_NONEMPTY := Session.INFINITE_NONEMPTY
   IN_CROSS := Session.IN_CROSS
+  IN_DIFF := Session.IN_DIFF
   IN_ELIM_THM := Session.IN_ELIM_THM
   IN_FIXED_FIELD := SessionLibrary.Galois.«IN_FIXED_FIELD»
   IN_IMAGE := Session.IN_IMAGE
@@ -167,6 +172,7 @@ def core1 : HolANT.FrobeniusDensity.CoreThms1 where
   MONO_EXISTS := Session.MONO_EXISTS
   MULT_CLAUSES := Session.MULT_CLAUSES
   MULT_SYM := Session.MULT_SYM
+  NORMAL_SUBGROUP_CONJUGATION := SessionLibrary.GroupTheory.«NORMAL_SUBGROUP_CONJUGATION»
   NOT_IN_EMPTY := Session.NOT_IN_EMPTY
   NSUM_CASES := Session.NSUM_CASES
   NSUM_CLAUSES := Session.NSUM_CLAUSES
@@ -244,6 +250,7 @@ def core2 : HolANT.FrobeniusDensity.CoreThms2 where
   SKOLEM_THM := Session.SKOLEM_THM
   SUBFIELD_GENERATED := SessionLibrary.FieldTheory.«SUBFIELD_GENERATED»
   SUBGROUP_GENERATED_INC := SessionLibrary.GroupTheory.«SUBGROUP_GENERATED_INC»
+  SUBGROUP_GENERATED_MINIMAL := SessionLibrary.GroupTheory.«SUBGROUP_GENERATED_MINIMAL»
   SUBGROUP_OF_IMP_SUBSET := SessionLibrary.GroupTheory.«SUBGROUP_OF_IMP_SUBSET»
   SUBSET := Session.SUBSET
   SUM_ABS := Session.SUM_ABS
@@ -256,11 +263,13 @@ def core2 : HolANT.FrobeniusDensity.CoreThms2 where
   TRIVIAL_SUBGROUP_OF := SessionLibrary.GroupTheory.«TRIVIAL_SUBGROUP_OF»
   UNRAMIFIED_IMP_WEAKLY_UNRAMIFIED := SessionANT.SplittingTypes.«UNRAMIFIED_IMP_WEAKLY_UNRAMIFIED»
   field_extension := SessionLibrary.FieldTheory.«field_extension»
+  normal_subgroup_of := SessionLibrary.GroupTheory.«normal_subgroup_of»
   num_WF := Session.num_WF
   real_div := Session.real_div
   real_summable := SessionMultiLib.RealAnalysis.«real_summable»
   subgroup_of := SessionLibrary.GroupTheory.«subgroup_of»
   totally_split := SessionANT.SplittingTypes.«totally_split»
+  unramified := SessionANT.SplittingTypes.«unramified»
   weakly_unramified := SessionANT.SplittingTypes.«weakly_unramified»
 
 /-- What frobenius_density.ml uses from Session. -/
@@ -358,6 +367,7 @@ def NUMBER_FIELD_FROBENIUS_DENSITY_LOG : thm := BFrobeniusDensity03.NUMBER_FIELD
 def NUMBER_FIELD_FROBENIUS_DENSITY : thm := BFrobeniusDensity03.NUMBER_FIELD_FROBENIUS_DENSITY
 def NUMBER_FIELD_FROBENIUS_INFINITE : thm := BFrobeniusDensity03.NUMBER_FIELD_FROBENIUS_INFINITE
 def NUMBER_FIELD_TOTALLY_SPLIT_DENSITY : thm := BFrobeniusDensity03.NUMBER_FIELD_TOTALLY_SPLIT_DENSITY
+def NUMBER_FIELD_FROBENIUS_NORMAL_SUBGROUPS_SUBSET : thm := BFrobeniusDensity03.NUMBER_FIELD_FROBENIUS_NORMAL_SUBGROUPS_SUBSET
 
 /-- `needs "ANT/frobenius_density.ml"`: already done by importing this module. -/
 def ensureFrobeniusDensity : IO Unit := pure ()

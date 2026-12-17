@@ -90,7 +90,7 @@ structure CoreThms1 where
    DEDEKIND_KRULL_DIMENSION_ONE DEDEKIND_MAXIMAL_IDEAL_INVERSE
    DEDEKIND_NONZERO_PRIME_IMP_MAXIMAL DEDEKIND_RING_OF_INTEGERS
    DEDEKIND_UNIFORMIZER_CRITERION DEDEKIND_VALUATION DE_MORGAN_THM DIVIDES_ZERO
-   EMPTY_GSPEC EQ_EXP EQ_TRANS ETA_AX EXISTS_UNIQUE EXISTS_UNIQUE_DEF
+   EMPTY_GSPEC EMPTY_SUBSET EQ_EXP EQ_TRANS ETA_AX EXISTS_UNIQUE EXISTS_UNIQUE_DEF
    EXISTS_UNIQUE_THM EXP_1 EXP_EXP EXTENSION EXTENSION_DEGREE_EQ_IMAGE
    EXTENSION_DEGREE_SUBFIELD_TOWER FIELD_DIVIDES FIELD_FRACTION_NONZERO
    FIELD_IMP_INTEGRAL_DOMAIN FIELD_IMP_NONTRIVIAL_RING FIELD_NONTRIVIAL
@@ -114,7 +114,7 @@ structure CoreThms1 where
    INTEGRAL_DOMAIN_CHAR INTEGRAL_DOMAIN_MUL_EQ_0 INTEGRAL_DOMAIN_MUL_LCANCEL
    INTEGRAL_DOMAIN_POW_EQ_0 INTEGRAL_DOMAIN_QUOTIENT_RING
    INTEGRAL_ELEMENT_HOMOMORPHIC_IMAGE INTEGRAL_ELEMENT_MONOMORPHIC_PREIMAGE
-   INTEGRAL_ELEMENT_SUBRING_GENERATED INT_OF_NUM_MUL IN_ELIM_THM
+   INTEGRAL_ELEMENT_SUBRING_GENERATED INT_OF_NUM_EQ INT_OF_NUM_MUL IN_ELIM_THM
    IN_IDEAL_GENERATED_SING IN_IDEAL_GENERATED_SING_EQ IN_IMAGE IN_INSERT
    IN_RING_IDEAL_0 IN_RING_IDEAL_ADD IN_RING_IDEAL_LMUL IN_RING_IDEAL_RMUL
    IN_RING_IDEAL_SUB IN_RING_IDEAL_SUM IN_SING IN_UNIV I_DEF I_O_ID I_THM
@@ -135,9 +135,10 @@ structure CoreThms2 where
    PRIME_SUBFIELD_SUBFIELD_GENERATED PRIME_SUBFIELD_TOWER_LAW PSUBSET
    QUOTIENT_RING_0 QUOTIENT_RING_CARRIER QUOTIENT_RING_UNIVERSAL_EXPLICIT
    REAL_RING_CLAUSES REAL_RING_OF_INT RIGHT_EXISTS_IMP_THM RIGHT_FORALL_IMP_THM
-   RING_0 RING_1 RING_ADD RING_ADD_LZERO RING_COSET_EQ RING_COSET_EQ_IDEAL
+   RING_0 RING_1 RING_ADD
+   RING_ADD_LZERO RING_CHAR_SUBRING_GENERATED RING_COSET_EQ RING_COSET_EQ_IDEAL
    RING_HOMOMORPHISM_0 RING_HOMOMORPHISM_ADD RING_HOMOMORPHISM_COMPOSE
-   RING_HOMOMORPHISM_FROM_SUBFIELD_GENERATED
+   RING_HOMOMORPHISM_FROM_SUBFIELD_GENERATED RING_HOMOMORPHISM_I
    RING_HOMOMORPHISM_INTEGER_RING_OF_INT RING_HOMOMORPHISM_IN_CARRIER
    RING_HOMOMORPHISM_MUL RING_HOMOMORPHISM_RING_COSET
    RING_HOMOMORPHISM_RING_OF_INT RING_HOMOMORPHISM_RING_OF_INTEGERS
@@ -147,7 +148,8 @@ structure CoreThms2 where
    RING_IDEAL_IDEAL_POW RING_IDEAL_IDEAL_PROD RING_IDEAL_IMP_SUBSET
    RING_IDEAL_SETADD RING_ISOMORPHISM_ONTO_SUBFIELD_IMAGE RING_MATROID_SPANNING
    RING_MONOMORPHISM_EQ_0 RING_MONOMORPHISM_IMP_HOMOMORPHISM
-   RING_MONOMORPHISM_INCLUSION RING_MONOMORPHISM_RING_OF_INTEGERS RING_MUL
+   RING_MONOMORPHISM_INCLUSION RING_MONOMORPHISM_INTEGER_RING_OF_INT
+   RING_MONOMORPHISM_RING_OF_INTEGERS RING_MUL
    RING_MUL_IN_IDEAL_POW RING_OF_INT RING_OF_INTEGERS RING_OF_INTEGERS_CARRIER
    RING_OF_INTEGERS_DENOMINATOR RING_OF_INTEGERS_FINITE_QUOTIENT
    RING_OF_INTEGERS_IDEAL_INTEGER RING_OF_INTEGERS_PRIME_IDEAL_ABOVE
@@ -281,7 +283,7 @@ def setupRelativeSplit01 [HolBase] (D : RelativeSplitDeps) :
         DEDEKIND_IDEAL_FACTORIZATION, DEDEKIND_IDEAL_PRODUCT_PRIME_POW_UNIQUE,
         DEDEKIND_KRULL_DIMENSION_ONE, DEDEKIND_MAXIMAL_IDEAL_INVERSE,
         DEDEKIND_NONZERO_PRIME_IMP_MAXIMAL, DEDEKIND_RING_OF_INTEGERS, DE_MORGAN_THM,
-        EXISTS_UNIQUE_THM, EXTENSION, EXTENSION_DEGREE_EQ_IMAGE,
+        EMPTY_SUBSET, EXISTS_UNIQUE_THM, EXTENSION, EXTENSION_DEGREE_EQ_IMAGE,
         EXTENSION_DEGREE_SUBFIELD_TOWER, FIELD_DIVIDES, FIELD_IMP_INTEGRAL_DOMAIN,
         FIELD_IMP_NONTRIVIAL_RING, FIELD_NONTRIVIAL,
         FIELD_RING_HOMOMORPHISM_MONOMORPHISM, FIELD_SUBFIELD_GENERATED,
@@ -363,8 +365,8 @@ def setupRelativeSplit01 [HolBase] (D : RelativeSplitDeps) :
     r"!k:A ring l:B ring h.
         field k /\ number_field l /\ ring_homomorphism(k,l) h
         ==> finite_extension(k,l) h /\
-            extension_degree(subfield_generated l {ring_0 l},l) I =
-            extension_degree(subfield_generated k {ring_0 k},k) I *
+            extension_degree(subfield_generated l {},l) I =
+            extension_degree(subfield_generated k {},k) I *
             extension_degree(k,l) h"
     (REPEAT STRIP_TAC THEN MP_TAC (← ISPECL [(← q r"h:A->B"), (← q r"k:A ring"), (← q r"l:B ring")] PRIME_SUBFIELD_TOWER_LAW) THEN FIRST_X_ASSUM (fun th => tactic_of do pure (REWRITE_TAC [(← MATCH_MP NUMBER_FIELD_IMP_FIELD th)] THEN MP_TAC (← REWRITE_RULE [number_field] th))) THEN ASM_SIMP_TAC [])
 
@@ -377,15 +379,15 @@ def setupRelativeSplit01 [HolBase] (D : RelativeSplitDeps) :
           ring_carrier(subfield_generated m t)
           ==> 1 <= extension_degree(subfield_generated m s,
                                     subfield_generated m t) I"
-      (REPEAT STRIP_TAC THEN FIRST_ASSUM (ASSUME_TAC o (MATCH_MP NUMBER_FIELD_IMP_FIELD)) THEN MP_TAC (← ISPEC (← q r"subfield_generated m (t:A->bool)") NUMBER_FIELD_DEGREE_POS) THEN ASM_SIMP_TAC [NUMBER_FIELD_SUBFIELD_GENERATED, PRIME_SUBFIELD_SUBFIELD_GENERATED] THEN MP_TAC (← ISPECL [(← q r"m:A ring"), (← q r"{ring_0 m:A}"), (← q r"s:A->bool"), (← q r"t:A->bool")] EXTENSION_DEGREE_SUBFIELD_TOWER) THEN ANTS_TAC THENL [ASM_REWRITE_TAC [] THEN MATCH_MP_TAC SUBFIELD_GENERATED_MINIMAL THEN ASM_SIMP_TAC [SUBFIELD_SUBFIELD_GENERATED, SING_SUBSET] THEN ASM_MESON_TAC [RING_0, SUBFIELD_GENERATED, SUBSET], DISCH_THEN SUBST1_TAC] THEN REWRITE_TAC [(← ARITH_RULE (← q r"1 <= n <=> ~(n:num = 0)")), MULT_EQ_0, DE_MORGAN_THM] THEN SIMP_TAC [])
+      (REPEAT STRIP_TAC THEN FIRST_ASSUM (ASSUME_TAC o (MATCH_MP NUMBER_FIELD_IMP_FIELD)) THEN MP_TAC (← ISPEC (← q r"subfield_generated m (t:A->bool)") NUMBER_FIELD_DEGREE_POS) THEN ASM_SIMP_TAC [NUMBER_FIELD_SUBFIELD_GENERATED, PRIME_SUBFIELD_SUBFIELD_GENERATED] THEN MP_TAC (← ISPECL [(← q r"m:A ring"), (← q r"{}:A->bool"), (← q r"s:A->bool"), (← q r"t:A->bool")] EXTENSION_DEGREE_SUBFIELD_TOWER) THEN ANTS_TAC THENL [ASM_REWRITE_TAC [] THEN MATCH_MP_TAC SUBFIELD_GENERATED_MINIMAL THEN ASM_SIMP_TAC [SUBFIELD_SUBFIELD_GENERATED, SING_SUBSET, EMPTY_SUBSET] THEN ASM_MESON_TAC [RING_0, SUBFIELD_GENERATED, SUBSET], DISCH_THEN SUBST1_TAC] THEN REWRITE_TAC [(← ARITH_RULE (← q r"1 <= n <=> ~(n:num = 0)")), MULT_EQ_0, DE_MORGAN_THM] THEN SIMP_TAC [])
 
   let NUMBER_FIELD_SUBFIELD_HOMOMORPHIC_IMAGE ← prove
     r"!(k:A ring) (m:B ring) j X.
         number_field k /\ field m /\ ring_homomorphism(k,m) j /\
         X SUBSET ring_carrier k
-        ==> extension_degree(subfield_generated m {ring_0 m},
+        ==> extension_degree(subfield_generated m {},
                              subfield_generated m (IMAGE j X)) I =
-            extension_degree(subfield_generated k {ring_0 k},
+            extension_degree(subfield_generated k {},
                              subfield_generated k X) I /\
             number_field_discriminant(subfield_generated m (IMAGE j X)) =
             number_field_discriminant(subfield_generated k X)"
@@ -1116,6 +1118,8 @@ structure RelativeSplit04 where
   RESIDUE_DEGREE_PRIME_SUBFIELD : thm
   NUMBER_FIELD_RAMIFICATION_INDEX_TOWER_Q : thm
   NUMBER_FIELD_RESIDUE_DEGREE_TOWER_Q : thm
+  NUMBER_FIELD_RAMIFICATION_INDEX_INTEGER_NONZERO : thm
+  RING_OF_INTEGERS_PRIME_SUBFIELD_IDEAL_BELOW : thm
   deriving Inhabited
 
 set_option maxHeartbeats 64000000 in
@@ -1126,25 +1130,28 @@ def setupRelativeSplit04 [HolBase] (D : RelativeSplitDeps) (BRelativeSplit01 : R
   -- @@SCOPE BEGIN
   let { ARITH_RULE, ARITH_TAC, ASM_MESON_TAC, INDUCT_TAC, MESON_TAC, RING_TAC,
         SET_RULE, SET_TAC, .. } := D
-  let { ADD1, CONJ_ASSOC, DEDEKIND_UNIFORMIZER_CRITERION, DIVIDES_ZERO, EQ_TRANS,
-        ETA_AX, EXISTS_UNIQUE_THM, FIELD_IMP_INTEGRAL_DOMAIN, FIELD_REAL_RING,
-        FIELD_SUBFIELD_GENERATED, FORALL_IN_GSPEC, FORALL_IN_IMAGE, FUN_EQ_THM,
+  let { ADD1, CONJ_ASSOC, DEDEKIND_RING_OF_INTEGERS, DEDEKIND_UNIFORMIZER_CRITERION,
+        DIVIDES_ZERO, EQ_TRANS, ETA_AX, EXISTS_UNIQUE_THM, EXTENSION,
+        FIELD_IMP_INTEGRAL_DOMAIN, FIELD_REAL_RING, FIELD_SUBFIELD_GENERATED,
+        FORALL_IN_GSPEC, FORALL_IN_IMAGE, FUN_EQ_THM,
         IDEAL_GENERATED_IMAGE_IDEAL_GENERATED, IDEAL_GENERATED_MINIMAL,
         IDEAL_GENERATED_MINIMAL_EQ, IDEAL_GENERATED_SUBSET, IDEAL_POW_0, IDEAL_POW_1,
         IDEAL_POW_ANTIMONO, IMAGE_CLAUSES, IMAGE_I, IMAGE_o, INTEGER_RING,
-        INTEGRAL_DOMAIN_CHAR, INTEGRAL_ELEMENT_SUBRING_GENERATED, IN_ELIM_THM,
-        IN_IDEAL_GENERATED_SING, IN_RING_IDEAL_ADD, IN_RING_IDEAL_LMUL,
-        IN_RING_IDEAL_RMUL, IN_RING_IDEAL_SUB, IN_RING_IDEAL_SUM, IN_UNIV, I_O_ID,
-        I_THM, LE_MULT_LCANCEL, .. } := D.core1
+        INTEGRAL_DOMAIN_CHAR, INTEGRAL_ELEMENT_SUBRING_GENERATED, INT_OF_NUM_EQ,
+        IN_ELIM_THM, IN_IDEAL_GENERATED_SING, IN_RING_IDEAL_ADD, IN_RING_IDEAL_LMUL,
+        IN_RING_IDEAL_RMUL, IN_RING_IDEAL_SUB, IN_RING_IDEAL_SUM, IN_SING, IN_UNIV,
+        I_O_ID, I_THM, LE_MULT_LCANCEL, .. } := D.core1
   let { MEMBER_NOT_EMPTY, MONO_EXISTS, MULT_CLAUSES, NUMBER_FIELD_IMP_FIELD,
         NUMBER_FIELD_PRIME_IDEALS_ABOVE_Q, NUMBER_FIELD_PRIME_SUBFIELD,
         PRIME_IDEAL_HOMOMORPHIC_PREIMAGE, PRIME_IDEAL_IMP_SUBSET, PRIME_IMP_NZ,
         PRIME_IMP_RING_IDEAL, PRIME_SUBFIELD_EQ_SUBRING, REAL_RING_CLAUSES,
-        REAL_RING_OF_INT, RING_0, RING_ADD, RING_HOMOMORPHISM_INTEGER_RING_OF_INT,
-        RING_HOMOMORPHISM_IN_CARRIER, RING_HOMOMORPHISM_RING_OF_INT,
-        RING_HOMOMORPHISM_RING_OF_INTEGERS, RING_HOMOMORPHISM_SUBFIELD_INCLUSION,
-        RING_IDEAL_IDEAL_POW, RING_IDEAL_IMP_SUBSET,
-        RING_MONOMORPHISM_IMP_HOMOMORPHISM, RING_MUL, RING_MUL_IN_IDEAL_POW,
+        REAL_RING_OF_INT, RING_0, RING_ADD, RING_CHAR_SUBRING_GENERATED,
+        RING_HOMOMORPHISM_FROM_SUBFIELD_GENERATED, RING_HOMOMORPHISM_I,
+        RING_HOMOMORPHISM_INTEGER_RING_OF_INT, RING_HOMOMORPHISM_IN_CARRIER,
+        RING_HOMOMORPHISM_RING_OF_INT, RING_HOMOMORPHISM_RING_OF_INTEGERS,
+        RING_HOMOMORPHISM_SUBFIELD_INCLUSION, RING_IDEAL_IDEAL_POW,
+        RING_IDEAL_IMP_SUBSET, RING_MONOMORPHISM_IMP_HOMOMORPHISM,
+        RING_MONOMORPHISM_INTEGER_RING_OF_INT, RING_MUL, RING_MUL_IN_IDEAL_POW,
         RING_OF_INT, RING_OF_INTEGERS, RING_OF_INTEGERS_CARRIER,
         RING_OF_INTEGERS_PRIME_IDEAL_ABOVE, RING_OF_INTEGERS_PRIME_SUBFIELD,
         RING_OF_INTEGERS_SUBSET, RING_OF_INT_IN_PRIME_IDEAL,
@@ -1155,9 +1162,11 @@ def setupRelativeSplit04 [HolBase] (D : RelativeSplitDeps) (BRelativeSplit01 : R
         SKOLEM_THM, SUBFIELD_GENERATED, SUBRING_GENERATED_BY_SUBFIELD_GENERATED,
         SUBRING_SUBFIELD_GENERATED, SUBSET, SUBSET_ANTISYM, SUBSET_REFL, SUBSET_TRANS,
         int_divides, int_tybij, number_field, o_THM, ramification_index,
-        residue_degree, ring_divides, ring_homomorphism, .. } := D.core2
-  let { NUMBER_FIELD_HOMOMORPHIC_PREIMAGE, .. } := BRelativeSplit01
-  let { NUMBER_FIELD_RAMIFICATION_INDEX_TOWER, NUMBER_FIELD_RESIDUE_DEGREE_TOWER, .. } := BRelativeSplit02
+        residue_degree, ring_divides, ring_homomorphism, ring_of_integers, .. } := D.core2
+  let { NUMBER_FIELD_HOMOMORPHIC_PREIMAGE, NUMBER_FIELD_PRIME_IDEAL_ABOVE,
+        RING_OF_INTEGERS_PRIME_IDEAL_BELOW, .. } := BRelativeSplit01
+  let { DEDEKIND_RAMIFICATION_INDEX_NONZERO, NUMBER_FIELD_RAMIFICATION_INDEX_TOWER,
+        NUMBER_FIELD_RESIDUE_DEGREE_TOWER, .. } := BRelativeSplit02
   let { DEDEKIND_EXTENSION_DIGITS_LINEAR, DEDEKIND_EXTENSION_UNIFORMIZER_CRITERION,
         DEDEKIND_UNIFORMIZER_DIGITS_INDEPENDENT, DEDEKIND_UNIFORMIZER_DIGITS_SPAN,
         RAMIFICATION_INDEX_IMAGE_POW_SUBSET, RAMIFICATION_INDEX_IMAGE_SUBSET, .. } := BRelativeSplit03
@@ -1279,13 +1288,13 @@ def setupRelativeSplit04 [HolBase] (D : RelativeSplitDeps) (BRelativeSplit01 : R
   let RING_OF_INTEGERS_PRIME_SUBFIELD_CARRIER ← prove
     r"!k:A ring.
         field k
-        ==> ring_carrier(ring_of_integers(subfield_generated k {ring_0 k})) =
+        ==> ring_carrier(ring_of_integers(subfield_generated k {})) =
             {ring_of_int k n | n IN (:int)}"
-    (REPEAT STRIP_TAC THEN MATCH_MP_TAC SUBSET_ANTISYM THEN CONJ_TAC THENL [ALL_TAC, REWRITE_TAC [SUBSET, FORALL_IN_GSPEC, IN_UNIV] THEN MESON_TAC [RING_OF_INT_IN_RING_OF_INTEGERS, RING_OF_INT_SUBFIELD_GENERATED]] THEN FIRST_ASSUM (DISJ_CASES_TAC o ((MATCH_MP INTEGRAL_DOMAIN_CHAR) o (MATCH_MP FIELD_IMP_INTEGRAL_DOMAIN))) THENL [ALL_TAC, TRANS_TAC SUBSET_TRANS (← q r"ring_carrier(subfield_generated k {ring_0 k:A})") THEN ASM_SIMP_TAC [RING_OF_INTEGERS_SUBSET, PRIME_SUBFIELD_EQ_SUBRING, SUBSET_REFL]] THEN MP_TAC (← ISPEC (← q r"k:A ring") RING_OF_INTEGERS_PRIME_SUBFIELD) THEN ASM_REWRITE_TAC [] THEN DISCH_THEN (SUBST1_TAC o SYM) THEN REWRITE_TAC [RING_OF_INTEGERS_CARRIER, RING_OF_INT_SUBFIELD_GENERATED] THEN GEN_REWRITE_TAC (LAND_CONV o ONCE_DEPTH_CONV) [(← GSYM SUBRING_GENERATED_BY_SUBFIELD_GENERATED)] THEN MP_TAC (← ISPECL [(← q r"integer_ring"), (← q r"k:A ring"), (← q r"ring_of_int k:int->A"), (← q r"ring_carrier(subfield_generated k {ring_0 k:A})")] INTEGRAL_ELEMENT_SUBRING_GENERATED) THEN REWRITE_TAC [RING_HOMOMORPHISM_INTEGER_RING_OF_INT, SUBRING_SUBFIELD_GENERATED, SUBSET, FORALL_IN_IMAGE, RING_OF_INT_IN_SUBFIELD_GENERATED] THEN DISCH_THEN (fun th => REWRITE_TAC [th]) THEN SET_TAC [])
+    (REPEAT STRIP_TAC THEN MATCH_MP_TAC SUBSET_ANTISYM THEN CONJ_TAC THENL [ALL_TAC, REWRITE_TAC [SUBSET, FORALL_IN_GSPEC, IN_UNIV] THEN MESON_TAC [RING_OF_INT_IN_RING_OF_INTEGERS, RING_OF_INT_SUBFIELD_GENERATED]] THEN FIRST_ASSUM (DISJ_CASES_TAC o ((MATCH_MP INTEGRAL_DOMAIN_CHAR) o (MATCH_MP FIELD_IMP_INTEGRAL_DOMAIN))) THENL [ALL_TAC, TRANS_TAC SUBSET_TRANS (← q r"ring_carrier(subfield_generated (k:A ring) {})") THEN ASM_SIMP_TAC [RING_OF_INTEGERS_SUBSET, PRIME_SUBFIELD_EQ_SUBRING, SUBSET_REFL]] THEN MP_TAC (← ISPEC (← q r"k:A ring") RING_OF_INTEGERS_PRIME_SUBFIELD) THEN ASM_REWRITE_TAC [] THEN DISCH_THEN (SUBST1_TAC o SYM) THEN REWRITE_TAC [RING_OF_INTEGERS_CARRIER, RING_OF_INT_SUBFIELD_GENERATED] THEN GEN_REWRITE_TAC (LAND_CONV o ONCE_DEPTH_CONV) [(← GSYM SUBRING_GENERATED_BY_SUBFIELD_GENERATED)] THEN MP_TAC (← ISPECL [(← q r"integer_ring"), (← q r"k:A ring"), (← q r"ring_of_int k:int->A"), (← q r"ring_carrier(subfield_generated (k:A ring) {})")] INTEGRAL_ELEMENT_SUBRING_GENERATED) THEN REWRITE_TAC [RING_HOMOMORPHISM_INTEGER_RING_OF_INT, SUBRING_SUBFIELD_GENERATED, SUBSET, FORALL_IN_IMAGE, RING_OF_INT_IN_SUBFIELD_GENERATED] THEN DISCH_THEN (fun th => REWRITE_TAC [th]) THEN SET_TAC [])
 
   let RING_OF_INTEGERS_RATIONAL_FIELD ← prove
     r"!x. x IN ring_carrier
-             (ring_of_integers(subfield_generated real_ring {&0})) <=>
+             (ring_of_integers(subfield_generated real_ring {})) <=>
        integer x"
     (MP_TAC (← ISPEC (← q r"real_ring") RING_OF_INTEGERS_PRIME_SUBFIELD_CARRIER) THEN REWRITE_TAC [FIELD_REAL_RING, REAL_RING_CLAUSES] THEN DISCH_THEN SUBST1_TAC THEN REWRITE_TAC [REAL_RING_OF_INT, IN_ELIM_THM, IN_UNIV] THEN MESON_TAC [int_tybij])
 
@@ -1293,51 +1302,51 @@ def setupRelativeSplit04 [HolBase] (D : RelativeSplitDeps) (BRelativeSplit01 : R
     -- every quotation and rule built with the tactics, in OCaml's order
     let lemma := (← prove r"!k:A ring P p.
         field k /\
-        prime_ideal (ring_of_integers(subfield_generated k {ring_0 k})) P /\
+        prime_ideal (ring_of_integers(subfield_generated k {})) P /\
         prime p /\ ring_of_num k p IN P
         ==> P = ideal_generated
-                  (ring_of_integers(subfield_generated k {ring_0 k}))
-                  {ring_of_num k p}" (REPEAT STRIP_TAC THEN ABBREV_TAC (← q r"O = ring_of_integers(subfield_generated k {ring_0 k:A})") THEN SUBGOAL_THEN (← q r"ring_of_int (O:A ring) = ring_of_int k /\
+                  (ring_of_integers(subfield_generated k {}))
+                  {ring_of_num k p}" (REPEAT STRIP_TAC THEN ABBREV_TAC (← q r"O = ring_of_integers(subfield_generated (k:A ring) {})") THEN SUBGOAL_THEN (← q r"ring_of_int (O:A ring) = ring_of_int k /\
                   ring_of_num O = ring_of_num k /\ ring_mul O = ring_mul k") STRIP_ASSUME_TAC THENL [EXPAND_TAC "O" THEN REWRITE_TAC [RING_OF_INTEGERS, RING_OF_INT_SUBFIELD_GENERATED, RING_OF_NUM_SUBFIELD_GENERATED, SUBFIELD_GENERATED], ALL_TAC] THEN MATCH_MP_TAC SUBSET_ANTISYM THEN CONJ_TAC THENL [ALL_TAC, MATCH_MP_TAC IDEAL_GENERATED_MINIMAL THEN ASM_SIMP_TAC [SING_SUBSET, PRIME_IMP_RING_IDEAL]] THEN MP_TAC (← ISPECL [(← q r"O:A ring"), (← q r"P:A->bool"), (← q r"p:num")] RING_OF_INT_IN_PRIME_IDEAL) THEN ASM_REWRITE_TAC [] THEN DISCH_TAC THEN REWRITE_TAC [SUBSET] THEN X_GEN_TAC (← q r"x:A") THEN DISCH_TAC THEN SUBGOAL_THEN (← q r"?n. x = ring_of_int k n:A") STRIP_ASSUME_TAC THENL [MP_TAC (← ISPEC (← q r"k:A ring") RING_OF_INTEGERS_PRIME_SUBFIELD_CARRIER) THEN ASM_REWRITE_TAC [] THEN FIRST_ASSUM (MP_TAC o (MATCH_MP PRIME_IDEAL_IMP_SUBSET)) THEN ASM SET_TAC [], ALL_TAC] THEN UNDISCH_TAC (← q r"(x:A) IN P") THEN ASM_REWRITE_TAC [int_divides] THEN DISCH_THEN (X_CHOOSE_THEN (← q r"m:int") SUBST1_TAC) THEN MATCH_MP_TAC IN_IDEAL_GENERATED_SING THEN REWRITE_TAC [ring_divides, RING_OF_INT_MUL, RING_OF_INT_OF_NUM] THEN ASM_MESON_TAC [RING_OF_INT, RING_OF_NUM, RING_MUL]))
     prove
       r"!k:A ring P.
           field k /\ ring_char k = 0
-          ==> (prime_ideal (ring_of_integers(subfield_generated k {ring_0 k}))
+          ==> (prime_ideal (ring_of_integers(subfield_generated k {}))
                            P /\
                ~(P = {ring_0 k}) <=>
                ?p. prime p /\
                    P = ideal_generated
-                         (ring_of_integers(subfield_generated k {ring_0 k}))
+                         (ring_of_integers(subfield_generated k {}))
                          {ring_of_num k p})"
-      (REPEAT STRIP_TAC THEN MP_TAC (← ISPEC (← q r"k:A ring") NUMBER_FIELD_PRIME_SUBFIELD) THEN ASM_REWRITE_TAC [] THEN DISCH_THEN (ASSUME_TAC o CONJUNCT1) THEN EQ_TAC THENL [STRIP_TAC THEN MP_TAC (← ISPECL [(← q r"subfield_generated k {ring_0 k:A}"), (← q r"P:A->bool")] RING_OF_INTEGERS_PRIME_IDEAL_ABOVE) THEN ASM_REWRITE_TAC [SUBFIELD_GENERATED, RING_OF_NUM_SUBFIELD_GENERATED, EXISTS_UNIQUE_THM] THEN DISCH_THEN (MP_TAC o CONJUNCT1) THEN MATCH_MP_TAC MONO_EXISTS THEN ASM_MESON_TAC [lemma], DISCH_THEN (X_CHOOSE_THEN (← q r"p:num") STRIP_ASSUME_TAC)] THEN MP_TAC (← ISPECL [(← q r"subfield_generated k {ring_0 k:A}"), (← q r"p:num")] NUMBER_FIELD_PRIME_IDEALS_ABOVE_Q) THEN ASM_REWRITE_TAC [RING_OF_NUM_SUBFIELD_GENERATED, (← GSYM MEMBER_NOT_EMPTY), IN_ELIM_THM] THEN DISCH_THEN ((X_CHOOSE_THEN (← q r"Q:A->bool") STRIP_ASSUME_TAC) o (CONJUNCT1 o CONJUNCT2)) THEN MP_TAC (← ISPECL [(← q r"k:A ring"), (← q r"Q:A->bool"), (← q r"p:num")] lemma) THEN ASM_REWRITE_TAC [] THEN DISCH_THEN (SUBST_ALL_TAC o SYM) THEN ASM_REWRITE_TAC [] THEN MATCH_MP_TAC (← SET_RULE (← q r"!x:A. x IN s /\ ~(x = a) ==> ~(s = {a})")) THEN EXISTS_TAC (← q r"ring_of_num k p:A") THEN ASM_SIMP_TAC [RING_OF_NUM_EQ_0, DIVIDES_ZERO, PRIME_IMP_NZ])
+      (REPEAT STRIP_TAC THEN MP_TAC (← ISPEC (← q r"k:A ring") NUMBER_FIELD_PRIME_SUBFIELD) THEN ASM_REWRITE_TAC [] THEN DISCH_THEN (ASSUME_TAC o CONJUNCT1) THEN EQ_TAC THENL [STRIP_TAC THEN MP_TAC (← ISPECL [(← q r"subfield_generated (k:A ring) {}"), (← q r"P:A->bool")] RING_OF_INTEGERS_PRIME_IDEAL_ABOVE) THEN ASM_REWRITE_TAC [SUBFIELD_GENERATED, RING_OF_NUM_SUBFIELD_GENERATED, EXISTS_UNIQUE_THM] THEN DISCH_THEN (MP_TAC o CONJUNCT1) THEN MATCH_MP_TAC MONO_EXISTS THEN ASM_MESON_TAC [lemma], DISCH_THEN (X_CHOOSE_THEN (← q r"p:num") STRIP_ASSUME_TAC)] THEN MP_TAC (← ISPECL [(← q r"subfield_generated (k:A ring) {}"), (← q r"p:num")] NUMBER_FIELD_PRIME_IDEALS_ABOVE_Q) THEN ASM_REWRITE_TAC [RING_OF_NUM_SUBFIELD_GENERATED, (← GSYM MEMBER_NOT_EMPTY), IN_ELIM_THM] THEN DISCH_THEN ((X_CHOOSE_THEN (← q r"Q:A->bool") STRIP_ASSUME_TAC) o (CONJUNCT1 o CONJUNCT2)) THEN MP_TAC (← ISPECL [(← q r"k:A ring"), (← q r"Q:A->bool"), (← q r"p:num")] lemma) THEN ASM_REWRITE_TAC [] THEN DISCH_THEN (SUBST_ALL_TAC o SYM) THEN ASM_REWRITE_TAC [] THEN MATCH_MP_TAC (← SET_RULE (← q r"!x:A. x IN s /\ ~(x = a) ==> ~(s = {a})")) THEN EXISTS_TAC (← q r"ring_of_num k p:A") THEN ASM_SIMP_TAC [RING_OF_NUM_EQ_0, DIVIDES_ZERO, PRIME_IMP_NZ])
 
   let RING_OF_INTEGERS_PRIME_SUBFIELD_IDEAL ← do
     -- the rules of the tactics, in OCaml's order (right to left)
     prove
       r"!(k:A ring) p.
           number_field k /\ prime p
-          ==> prime_ideal (ring_of_integers(subfield_generated k {ring_0 k}))
+          ==> prime_ideal (ring_of_integers(subfield_generated k {}))
                 (ideal_generated
-                   (ring_of_integers(subfield_generated k {ring_0 k}))
+                   (ring_of_integers(subfield_generated k {}))
                    {ring_of_num k p}) /\
               ~(ideal_generated
-                  (ring_of_integers(subfield_generated k {ring_0 k}))
+                  (ring_of_integers(subfield_generated k {}))
                   {ring_of_num k p} = {ring_0 k}) /\
               (!P. ring_ideal (ring_of_integers k) P
                    ==> (IMAGE I
                          (ideal_generated
-                           (ring_of_integers(subfield_generated k {ring_0 k}))
+                           (ring_of_integers(subfield_generated k {}))
                            {ring_of_num k p}) SUBSET P <=>
                         ring_of_num k p IN P))"
-      (REPEAT GEN_TAC THEN STRIP_TAC THEN FIRST_ASSUM (ASSUME_TAC o (MATCH_MP NUMBER_FIELD_IMP_FIELD)) THEN ABBREV_TAC (← q r"q = ring_of_integers(subfield_generated k {ring_0 k:A})") THEN SUBGOAL_THEN (← q r"ring_homomorphism(q,ring_of_integers k) (I:A->A) /\
-      ring_of_num k p IN ring_carrier q") STRIP_ASSUME_TAC THENL [EXPAND_TAC "q" THEN REWRITE_TAC [(← REWRITE_RULE [RING_OF_INTEGERS, RING_OF_NUM_SUBFIELD_GENERATED] (← ISPEC (← q r"ring_of_integers(subfield_generated k {ring_0 k:A})") RING_OF_NUM))] THEN MATCH_MP_TAC RING_HOMOMORPHISM_RING_OF_INTEGERS THEN REWRITE_TAC [RING_HOMOMORPHISM_SUBFIELD_INCLUSION], ALL_TAC] THEN REWRITE_TAC [CONJ_ASSOC] THEN CONJ_TAC THENL [MP_TAC (← ISPECL [(← q r"k:A ring"), (← q r"ideal_generated q {ring_of_num k p:A}")] RING_OF_INTEGERS_PRIME_SUBFIELD_PRIME_IDEAL) THEN ASM_REWRITE_TAC [] THEN ANTS_TAC THENL [ASM_MESON_TAC [number_field], ALL_TAC] THEN DISCH_THEN (fun z2 => tactic_of do pure (MP_TAC (← (do pure (Prod.snd (← (do pure (← EQ_IMP_RULE z2)))))))) THEN ANTS_TAC THENL [EXISTS_TAC (← q r"p:num") THEN ASM_REWRITE_TAC [], SIMP_TAC []], ALL_TAC] THEN X_GEN_TAC (← q r"P:A->bool") THEN DISCH_TAC THEN TRANS_TAC EQ_TRANS (← q r"ideal_generated (ring_of_integers k)
+      (REPEAT GEN_TAC THEN STRIP_TAC THEN FIRST_ASSUM (ASSUME_TAC o (MATCH_MP NUMBER_FIELD_IMP_FIELD)) THEN ABBREV_TAC (← q r"q = ring_of_integers(subfield_generated (k:A ring) {})") THEN SUBGOAL_THEN (← q r"ring_homomorphism(q,ring_of_integers k) (I:A->A) /\
+      ring_of_num k p IN ring_carrier q") STRIP_ASSUME_TAC THENL [EXPAND_TAC "q" THEN REWRITE_TAC [(← REWRITE_RULE [RING_OF_INTEGERS, RING_OF_NUM_SUBFIELD_GENERATED] (← ISPEC (← q r"ring_of_integers(subfield_generated (k:A ring) {})") RING_OF_NUM))] THEN MATCH_MP_TAC RING_HOMOMORPHISM_RING_OF_INTEGERS THEN REWRITE_TAC [RING_HOMOMORPHISM_SUBFIELD_INCLUSION], ALL_TAC] THEN REWRITE_TAC [CONJ_ASSOC] THEN CONJ_TAC THENL [MP_TAC (← ISPECL [(← q r"k:A ring"), (← q r"ideal_generated q {ring_of_num k p:A}")] RING_OF_INTEGERS_PRIME_SUBFIELD_PRIME_IDEAL) THEN ASM_REWRITE_TAC [] THEN ANTS_TAC THENL [ASM_MESON_TAC [number_field], ALL_TAC] THEN DISCH_THEN (fun z2 => tactic_of do pure (MP_TAC (← (do pure (Prod.snd (← (do pure (← EQ_IMP_RULE z2)))))))) THEN ANTS_TAC THENL [EXISTS_TAC (← q r"p:num") THEN ASM_REWRITE_TAC [], SIMP_TAC []], ALL_TAC] THEN X_GEN_TAC (← q r"P:A->bool") THEN DISCH_TAC THEN TRANS_TAC EQ_TRANS (← q r"ideal_generated (ring_of_integers k)
         (IMAGE (I:A->A) (ideal_generated q {ring_of_num k p})) SUBSET P") THEN CONJ_TAC THENL [ASM_SIMP_TAC [IDEAL_GENERATED_MINIMAL_EQ] THEN MATCH_MP_TAC (← SET_RULE (← q r"(t:A->bool) SUBSET s ==> (t SUBSET q <=> s INTER t SUBSET q)")) THEN MP_TAC (← CONJUNCT1 (← REWRITE_RULE [ring_homomorphism] (← ASSUME (← q r"ring_homomorphism(q,ring_of_integers k) (I:A->A)")))) THEN REWRITE_TAC [IMAGE_I] THEN MESON_TAC [IDEAL_GENERATED_SUBSET, SUBSET_TRANS], ASM_SIMP_TAC [IDEAL_GENERATED_IMAGE_IDEAL_GENERATED, SING_SUBSET] THEN ASM_SIMP_TAC [IDEAL_GENERATED_MINIMAL_EQ, IMAGE_CLAUSES, I_THM] THEN MP_TAC (← ISPECL [(← q r"ring_of_integers k:A ring"), (← q r"p:num")] RING_OF_NUM) THEN REWRITE_TAC [RING_OF_INTEGERS] THEN SET_TAC []])
 
   let RAMIFICATION_INDEX_PRIME_SUBFIELD ← prove
     r"!k:A ring P.
         field k /\ ring_ideal (ring_of_integers k) P
         ==> ramification_index
-              (ring_of_integers(subfield_generated k {ring_0 k}),
+              (ring_of_integers(subfield_generated k {}),
                ring_of_integers k) I P =
             ramification_index (integer_ring,ring_of_integers k)
               (ring_of_int k) P"
@@ -1348,7 +1357,7 @@ def setupRelativeSplit04 [HolBase] (D : RelativeSplitDeps) (BRelativeSplit01 : R
         number_field k /\ prime_ideal (ring_of_integers k) P /\
         ~(P = {ring_0 k})
         ==> residue_degree
-              (ring_of_integers(subfield_generated k {ring_0 k}),
+              (ring_of_integers(subfield_generated k {}),
                ring_of_integers k) I P =
             residue_degree (integer_ring,ring_of_integers k) (ring_of_int k) P"
     (REPEAT STRIP_TAC THEN ASM_SIMP_TAC [residue_degree, RING_OF_INTEGERS, INTEGER_RING, RING_OF_INTEGERS_PRIME_SUBFIELD_CARRIER, I_O_ID, NUMBER_FIELD_IMP_FIELD] THEN REWRITE_TAC [SIMPLE_IMAGE, IMAGE_o, ETA_AX])
@@ -1364,7 +1373,7 @@ def setupRelativeSplit04 [HolBase] (D : RelativeSplitDeps) (BRelativeSplit01 : R
               (ring_of_integers k,ring_of_integers l) h P *
             ramification_index (integer_ring,ring_of_integers k)
               (ring_of_int k) p"
-    (REPEAT STRIP_TAC THEN MP_TAC (← ISPECL [(← q r"subfield_generated k {ring_0 k}:A ring"), (← q r"k:A ring"), (← q r"l:B ring"), (← q r"I:A->A"), (← q r"h:A->B"), (← q r"p:A->bool"), (← q r"P:B->bool")] NUMBER_FIELD_RAMIFICATION_INDEX_TOWER) THEN ASM_SIMP_TAC [FIELD_SUBFIELD_GENERATED, RING_HOMOMORPHISM_SUBFIELD_INCLUSION, I_O_ID, RAMIFICATION_INDEX_PRIME_SUBFIELD, PRIME_IMP_RING_IDEAL] THEN DISCH_THEN (SUBST1_TAC o SYM) THEN FIRST_ASSUM (ASSUME_TAC o (MATCH_MP RING_HOMOMORPHISM_RING_OF_INT)) THEN ASM_SIMP_TAC [ramification_index, RING_OF_INTEGERS, INTEGER_RING, RING_OF_INTEGERS_PRIME_SUBFIELD_CARRIER] THEN REPEAT AP_TERM_TAC THEN ASM SET_TAC [])
+    (REPEAT STRIP_TAC THEN MP_TAC (← ISPECL [(← q r"subfield_generated k {}:A ring"), (← q r"k:A ring"), (← q r"l:B ring"), (← q r"I:A->A"), (← q r"h:A->B"), (← q r"p:A->bool"), (← q r"P:B->bool")] NUMBER_FIELD_RAMIFICATION_INDEX_TOWER) THEN ASM_SIMP_TAC [FIELD_SUBFIELD_GENERATED, RING_HOMOMORPHISM_SUBFIELD_INCLUSION, I_O_ID, RAMIFICATION_INDEX_PRIME_SUBFIELD, PRIME_IMP_RING_IDEAL] THEN DISCH_THEN (SUBST1_TAC o SYM) THEN FIRST_ASSUM (ASSUME_TAC o (MATCH_MP RING_HOMOMORPHISM_RING_OF_INT)) THEN ASM_SIMP_TAC [ramification_index, RING_OF_INTEGERS, INTEGER_RING, RING_OF_INTEGERS_PRIME_SUBFIELD_CARRIER] THEN REPEAT AP_TERM_TAC THEN ASM SET_TAC [])
 
   let NUMBER_FIELD_RESIDUE_DEGREE_TOWER_Q ← prove
     r"!k:A ring l:B ring h p P.
@@ -1375,7 +1384,28 @@ def setupRelativeSplit04 [HolBase] (D : RelativeSplitDeps) (BRelativeSplit01 : R
             residue_degree
               (ring_of_integers k,ring_of_integers l) h P *
             residue_degree (integer_ring,ring_of_integers k) (ring_of_int k) p"
-    (REPEAT STRIP_TAC THEN MP_TAC (← ISPECL [(← q r"subfield_generated k {ring_0 k}:A ring"), (← q r"k:A ring"), (← q r"l:B ring"), (← q r"I:A->A"), (← q r"h:A->B"), (← q r"p:A->bool"), (← q r"P:B->bool")] NUMBER_FIELD_RESIDUE_DEGREE_TOWER) THEN MP_TAC (← ISPECL [(← q r"k:A ring"), (← q r"l:B ring"), (← q r"h:A->B")] NUMBER_FIELD_HOMOMORPHIC_PREIMAGE) THEN ASM_REWRITE_TAC [] THEN DISCH_TAC THEN ASM_SIMP_TAC [FIELD_SUBFIELD_GENERATED, RING_HOMOMORPHISM_SUBFIELD_INCLUSION, I_O_ID, RESIDUE_DEGREE_PRIME_SUBFIELD] THEN DISCH_THEN (SUBST1_TAC o SYM) THEN FIRST_ASSUM (ASSUME_TAC o (MATCH_MP RING_HOMOMORPHISM_RING_OF_INT)) THEN ASM_SIMP_TAC [residue_degree, RING_OF_INTEGERS, INTEGER_RING, RING_OF_INTEGERS_PRIME_SUBFIELD_CARRIER] THEN REWRITE_TAC [SIMPLE_IMAGE, (← GSYM IMAGE_o)] THEN REPEAT (AP_THM_TAC ORELSE AP_TERM_TAC) THEN ASM_REWRITE_TAC [FUN_EQ_THM, o_THM])
+    (REPEAT STRIP_TAC THEN MP_TAC (← ISPECL [(← q r"subfield_generated k {}:A ring"), (← q r"k:A ring"), (← q r"l:B ring"), (← q r"I:A->A"), (← q r"h:A->B"), (← q r"p:A->bool"), (← q r"P:B->bool")] NUMBER_FIELD_RESIDUE_DEGREE_TOWER) THEN MP_TAC (← ISPECL [(← q r"k:A ring"), (← q r"l:B ring"), (← q r"h:A->B")] NUMBER_FIELD_HOMOMORPHIC_PREIMAGE) THEN ASM_REWRITE_TAC [] THEN DISCH_TAC THEN ASM_SIMP_TAC [FIELD_SUBFIELD_GENERATED, RING_HOMOMORPHISM_SUBFIELD_INCLUSION, I_O_ID, RESIDUE_DEGREE_PRIME_SUBFIELD] THEN DISCH_THEN (SUBST1_TAC o SYM) THEN FIRST_ASSUM (ASSUME_TAC o (MATCH_MP RING_HOMOMORPHISM_RING_OF_INT)) THEN ASM_SIMP_TAC [residue_degree, RING_OF_INTEGERS, INTEGER_RING, RING_OF_INTEGERS_PRIME_SUBFIELD_CARRIER] THEN REWRITE_TAC [SIMPLE_IMAGE, (← GSYM IMAGE_o)] THEN REPEAT (AP_THM_TAC ORELSE AP_TERM_TAC) THEN ASM_REWRITE_TAC [FUN_EQ_THM, o_THM])
+
+  let NUMBER_FIELD_RAMIFICATION_INDEX_INTEGER_NONZERO ← prove
+    r"!(k:A ring) P.
+        number_field k /\ prime_ideal (ring_of_integers k) P /\
+        ~(P = {ring_0 k})
+        ==> ~(ramification_index (integer_ring,ring_of_integers k)
+                (ring_of_int k) P = 0)"
+    (REPEAT GEN_TAC THEN STRIP_TAC THEN MP_TAC (← ISPECL [(← q r"k:A ring"), (← q r"P:A->bool")] RING_OF_INTEGERS_PRIME_IDEAL_ABOVE) THEN ASM_REWRITE_TAC [EXISTS_UNIQUE_THM] THEN DISCH_THEN ((X_CHOOSE_THEN (← q r"q:num") STRIP_ASSUME_TAC) o CONJUNCT1) THEN MP_TAC (← ISPECL [(← q r"integer_ring"), (← q r"ring_of_integers(k:A ring)"), (← q r"ring_of_int(k:A ring)"), (← q r"P:A->bool")] DEDEKIND_RAMIFICATION_INDEX_NONZERO) THEN ASM_REWRITE_TAC [RING_OF_INTEGERS] THEN ANTS_TAC THENL [ALL_TAC, REWRITE_TAC []] THEN ASM_SIMP_TAC [DEDEKIND_RING_OF_INTEGERS] THEN CONJ_TAC THENL [MP_TAC (← ISPEC (← q r"ring_of_integers(k:A ring)") RING_MONOMORPHISM_INTEGER_RING_OF_INT) THEN REWRITE_TAC [RING_OF_INTEGERS] THEN DISCH_THEN SUBST1_TAC THEN REWRITE_TAC [ring_of_integers, RING_CHAR_SUBRING_GENERATED] THEN ASM_MESON_TAC [number_field], REWRITE_TAC [INTEGER_RING, EXTENSION, IN_ELIM_THM, IN_SING, IN_UNIV] THEN DISCH_THEN (MP_TAC o (SPEC (← q r"&q:int"))) THEN ASM_REWRITE_TAC [RING_OF_INT_OF_NUM, INT_OF_NUM_EQ] THEN ASM_MESON_TAC [PRIME_IMP_NZ]])
+
+  let RING_OF_INTEGERS_PRIME_SUBFIELD_IDEAL_BELOW ← prove
+    r"!(k:A ring) q p Q.
+        number_field k /\ prime q /\
+        prime_ideal (ring_of_integers(subfield_generated k {})) p /\
+        ~(p = {ring_0 k}) /\
+        prime_ideal (ring_of_integers k) Q /\ IMAGE I p SUBSET Q
+        ==> (ring_of_num k q IN Q <=>
+             p = ideal_generated (ring_of_integers(subfield_generated k {}))
+                   {ring_of_num k q})"
+    (REPEAT STRIP_TAC THEN FIRST_ASSUM (ASSUME_TAC o (MATCH_MP NUMBER_FIELD_IMP_FIELD)) THEN SUBGOAL_THEN (← q r"field(subfield_generated (k:A ring) {}) /\
+    ring_homomorphism(subfield_generated k {},k) (I:A->A)") STRIP_ASSUME_TAC THENL [ASM_SIMP_TAC [FIELD_SUBFIELD_GENERATED, RING_HOMOMORPHISM_FROM_SUBFIELD_GENERATED, RING_HOMOMORPHISM_I], ALL_TAC] THEN MP_TAC (← ISPECL [(← q r"k:A ring"), (← q r"q:num")] RING_OF_INTEGERS_PRIME_SUBFIELD_IDEAL) THEN ASM_REWRITE_TAC [] THEN ABBREV_TAC (← q r"p0 = ideal_generated (ring_of_integers(subfield_generated k {}))
+           {ring_of_num k q:A}") THEN DISCH_THEN (CONJUNCTS_THEN2 ASSUME_TAC (CONJUNCTS_THEN2 ASSUME_TAC (MP_TAC o (SPEC (← q r"Q:A->bool"))))) THEN ASM_SIMP_TAC [PRIME_IMP_RING_IDEAL] THEN DISCH_THEN (SUBST1_TAC o SYM) THEN EQ_TAC THENL [DISCH_TAC, ASM_MESON_TAC []] THEN MP_TAC (← ISPECL [(← q r"I:A->A"), (← q r"subfield_generated k {}:A ring"), (← q r"k:A ring"), (← q r"p:A->bool"), (← q r"Q:A->bool")] NUMBER_FIELD_PRIME_IDEAL_ABOVE) THEN ASM_REWRITE_TAC [(← CONJUNCT1 (← CONJUNCT2 SUBFIELD_GENERATED))] THEN STRIP_TAC THEN MP_TAC (← ISPECL [(← q r"subfield_generated k {}:A ring"), (← q r"k:A ring"), (← q r"I:A->A"), (← q r"Q:A->bool")] RING_OF_INTEGERS_PRIME_IDEAL_BELOW) THEN ASM_REWRITE_TAC [(← CONJUNCT1 (← CONJUNCT2 SUBFIELD_GENERATED)), EXISTS_UNIQUE_THM] THEN DISCH_THEN (MATCH_MP_TAC o CONJUNCT2) THEN ASM_REWRITE_TAC [])
 
   -- @@RETURN BEGIN
   return { DEDEKIND_EXTENSION_DIGITS_IN_IDEAL_POW, DEDEKIND_EXTENSION_DIGITS_SPAN,
@@ -1384,7 +1414,9 @@ def setupRelativeSplit04 [HolBase] (D : RelativeSplitDeps) (BRelativeSplit01 : R
            RING_OF_INTEGERS_PRIME_SUBFIELD_PRIME_IDEAL,
            RING_OF_INTEGERS_PRIME_SUBFIELD_IDEAL, RAMIFICATION_INDEX_PRIME_SUBFIELD,
            RESIDUE_DEGREE_PRIME_SUBFIELD, NUMBER_FIELD_RAMIFICATION_INDEX_TOWER_Q,
-           NUMBER_FIELD_RESIDUE_DEGREE_TOWER_Q }
+           NUMBER_FIELD_RESIDUE_DEGREE_TOWER_Q,
+           NUMBER_FIELD_RAMIFICATION_INDEX_INTEGER_NONZERO,
+           RING_OF_INTEGERS_PRIME_SUBFIELD_IDEAL_BELOW }
   -- @@RETURN END
 
 end HolANT.RelativeSplit

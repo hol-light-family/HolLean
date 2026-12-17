@@ -38,7 +38,7 @@ structure CoreThms1 where
    DELETE DEPENDENT_CHOICE DEPENDENT_CHOICE_FIXED DE_MORGAN_THM DIFF_EMPTY DIFF_INTERS
    DIFF_UNIONS DIFF_UNIONS_PAIRWISE_DISJOINT DIMINDEX_1 DIMINDEX_2 DIMINDEX_FINITE_PROD
    DIMINDEX_FINITE_SUM DIMINDEX_GE_1 DIMINDEX_NONZERO DISJOINT DISJOINT_SYM DISJ_ACI DISJ_ASSOC
-   DISJ_SYM DIVISION EMPTY EMPTY_DIFF EMPTY_GSPEC EMPTY_SUBSET EMPTY_UNION EMPTY_UNIONS
+   DISJ_SYM DIVISION DIV_MULT EMPTY EMPTY_DIFF EMPTY_GSPEC EMPTY_SUBSET EMPTY_UNION EMPTY_UNIONS
    EQ_ADD_RCANCEL EQ_IMP EQ_SYM_EQ EQ_TRANS ETA_AX EVEN_ADD EVEN_EXISTS EVEN_MULT
    EXISTS_FINITE_SUBSET_IMAGE EXISTS_IN_GSPEC EXISTS_IN_IMAGE EXISTS_IN_INSERT EXISTS_IN_UNION
    EXISTS_IN_UNIONS EXISTS_OR_THM EXISTS_PAIR_THM EXISTS_PASTECART EXISTS_REFL
@@ -291,7 +291,7 @@ structure VecThms4 where
    VECTOR_SUB_LDISTRIB VECTOR_SUB_LZERO VECTOR_SUB_RDISTRIB VECTOR_SUB_REFL VECTOR_SUB_RZERO
    VEC_COMPONENT VEC_EQ VSUM_0 VSUM_ADD VSUM_CLAUSES VSUM_CLAUSES_NUMSEG VSUM_CLAUSES_RIGHT
    VSUM_COMBINE_L VSUM_COMBINE_R VSUM_COMPONENT VSUM_CONST_NUMSEG VSUM_DELETE VSUM_DELTA
-   VSUM_DIFF VSUM_DIFFS VSUM_DIFFS_ALT VSUM_EQ VSUM_EQ_GENERAL_INVERSES VSUM_EQ_NUMSEG
+   VSUM_DIFF VSUM_DIFFS VSUM_DIFFS_ALT VSUM_DILATION VSUM_EQ VSUM_EQ_GENERAL_INVERSES VSUM_EQ_NUMSEG
    VSUM_EQ_SUPERSET VSUM_IMAGE VSUM_LMUL VSUM_NEG VSUM_NORM VSUM_NORM_LE VSUM_NORM_TRIANGLE
    VSUM_OFFSET VSUM_PAIR VSUM_REAL VSUM_REFLECT VSUM_RESTRICT_SET VSUM_SING VSUM_SUB
    VSUM_SUB_NUMSEG VSUM_SUPERSET VSUM_TRIV_NUMSEG VSUM_UNION basis between bilinear column dist
@@ -335,7 +335,8 @@ structure DetThms where
 /-- MetThms1: metric.ml, ALWAYS_EVENTUALLY to CONTINUOUS_MAP_SQUARE_ROOT. -/
 structure MetThms1 where
   (ALWAYS_EVENTUALLY ARCH_EVENTUALLY_INV1 ARCH_EVENTUALLY_LE ARCH_EVENTUALLY_POW_INV ATPOINTOF
-   BAIRE_CATEGORY BOREL_IN_COMPLEMENT BOREL_IN_SUBTOPOLOGY_EQ BOREL_IN_UNIONS
+   BAIRE_CATEGORY BOREL_IN_COMPLEMENT BOREL_IN_INTER BOREL_IN_SUBTOPOLOGY_EQ BOREL_IN_UNIONS
+   BOREL_MEASURABLE_MAP_OPEN_IN
    CAUCHY_CONTINUOUS_MAP_COMPOSE CAUCHY_CONTINUOUS_MAP_EXTENDS_TO_CONTINUOUS_CLOSURE_OF
    CAUCHY_CONTINUOUS_MAP_PAIRWISE CAUCHY_IN_IMP_MBOUNDED CAUCHY_IN_SUBMETRIC CLOSED_COMPACT_IN
    CLOSED_IN_CLOSURE_OF CLOSED_IN_DERIVED_SET CLOSED_IN_DIFF CLOSED_IN_EMPTY
@@ -28977,6 +28978,7 @@ structure SUM1 where
   SERIES_SUB : thm
   SERIES_CMUL : thm
   SERIES_NEG : thm
+  SERIES_VSUM_FINITE : thm
   SUMS_IFF : thm
   SUMS_EQ : thm
   SUMS_0 : thm
@@ -28994,8 +28996,10 @@ def setupSUM1 [HolBase] (D : TopologyDeps) (BLIM1 : LIM1) (BLIM2 : LIM2) (BARI :
   -- @@SCOPE BEGIN
   let { new_definition, parse_as_infix, ARITH_TAC, ASM_ARITH_TAC, ASM_MESON_TAC, MESON,
         MESON_TAC, SET_TAC, NORM_ARITH_TAC, .. } := D
-  let { EXTENSION, FINITE_INTER, FINITE_NUMSEG, .. } := D.core1
-  let { FUN_EQ_THM, INTER_EMPTY, INTER_UNIV, IN_ELIM_THM, IN_INTER, IN_NUMSEG, .. } := D.core2
+  let { ETA_AX, EXTENSION, FINITE_INDUCT_STRONG, FINITE_INTER, FINITE_NUMSEG, .. } :=
+    D.core1
+  let { FUN_EQ_THM, IMP_CONJ, INTER_EMPTY, INTER_UNIV, IN_ELIM_THM, IN_INSERT, IN_INTER,
+        IN_NUMSEG, .. } := D.core2
   let { LEFT_IMP_EXISTS_THM, LE_0, LE_TRANS, MONO_EXISTS, .. } := D.core3
   let { SUBSET, .. } := D.core5
   let { num_FINITE, numseg, o_DEF, .. } := D.core6
@@ -29113,6 +29117,17 @@ def setupSUM1 [HolBase] (D : TopologyDeps) (BLIM1 : LIM1) (BLIM2 : LIM2) (BARI :
    r"!x x0 s. (x sums x0) s ==> ((\n. --(x n)) sums (--x0)) s"
    (SIMP_TAC [sums, FINITE_INTER_NUMSEG, VSUM_NEG, LIM_NEG])
 
+  let SERIES_VSUM_FINITE ← prove
+   r"!f:A->num->real^N l k s.
+        FINITE s /\ (!a. a IN s ==> ((f a) sums (l a)) k)
+        ==> ((\n. vsum s (\a. f a n)) sums vsum s l) k"
+   (REPEAT GEN_TAC THEN REWRITE_TAC [IMP_CONJ] THEN
+    SPEC_TAC (← q r"s:A->bool", ← q r"s:A->bool") THEN
+    MATCH_MP_TAC FINITE_INDUCT_STRONG THEN
+    SIMP_TAC [VSUM_CLAUSES, SERIES_0, IN_INSERT] THEN
+    REPEAT STRIP_TAC THEN MATCH_MP_TAC SERIES_ADD THEN
+    ASM_SIMP_TAC [ETA_AX])
+
   let SUMS_IFF ← prove
    r"!f g k. (!x. x IN k ==> f x = g x) ==> ((f sums l) k <=> (g sums l) k)"
    (REPEAT STRIP_TAC THEN REWRITE_TAC [sums] THEN
@@ -29190,7 +29205,7 @@ def setupSUM1 [HolBase] (D : TopologyDeps) (BLIM1 : LIM1) (BLIM2 : LIM2) (BARI :
 
   return { sums, infsum, summable, SUMS_SUMMABLE, SUMS_INFSUM, SUMS_LIM, SERIES_FROM,
            SERIES_UNIQUE, INFSUM_UNIQUE, SERIES_TERMS_TOZERO, SERIES_FINITE, SERIES_FINITE_EQ,
-           SERIES_LINEAR, SERIES_0, SERIES_ADD, SERIES_SUB, SERIES_CMUL, SERIES_NEG, SUMS_IFF,
+           SERIES_LINEAR, SERIES_0, SERIES_ADD, SERIES_SUB, SERIES_CMUL, SERIES_NEG, SERIES_VSUM_FINITE, SUMS_IFF,
            SUMS_EQ, SUMS_0, SERIES_FINITE_SUPPORT, SERIES_COMPONENT, SERIES_DIFFS,
            SERIES_TRIVIAL, SERIES_RESTRICT, SERIES_VSUM }
 
@@ -47985,5 +48000,219 @@ def setupPCU [HolBase] (D : TopologyDeps) (BEUC : EUC) (BCWL : CWL) (BLOC : LOC)
 
   return { PARACOMPACT_SPACE_EUCLIDEAN, PARACOMPACT_SPACE_EUCLIDEAN_SUBTOPOLOGY, PARACOMPACT,
            SUBORDINATE_PARTITION_OF_UNITY }
+
+/- ------------------------------------------------------------------------- -/
+/- The product of two open intervals (compare PCROSS_INTERVAL), and Borel    -/
+/- measurability of a pair of Borel measurable maps; a series whose terms    -/
+/- vanish off the multiples of d; functions that are eventually bounded      -/
+/- along a net.  (topology.ml 36015-36189)                                   -/
+/- ------------------------------------------------------------------------- -/
+
+structure EVB where
+  PCROSS_INTERVAL_OPEN : thm
+  BOREL_MEASURABLE_MAP_PASTECART : thm
+  SERIES_DILATION : thm
+  LIM_IMP_EVENTUALLY_BOUNDED : thm
+  EVENTUALLY_BOUNDED_CONST : thm
+  EVENTUALLY_BOUNDED_EQ : thm
+  EVENTUALLY_BOUNDED_ADD : thm
+  EVENTUALLY_BOUNDED_SUB : thm
+  EVENTUALLY_BOUNDED_NEG : thm
+  EVENTUALLY_BOUNDED_CMUL : thm
+  EVENTUALLY_BOUNDED_VSUM : thm
+  deriving Inhabited
+
+@[nospecialize]
+def setupEVB [HolBase] (D : TopologyDeps) (BEUC : EUC) (BLIM1 : LIM1) (BLIM2 : LIM2)
+    (BITV1 : ITV1) (BSUM1 : SUM1) (BLND : LND) : ExceptT String IO EVB := do
+  -- @@SCOPE BEGIN
+  let { ARITH_RULE, ASM_ARITH_TAC, ASM_MESON_TAC, MESON_TAC, SET_RULE, NORM_ARITH, .. } := D
+  let { ADD_SUB, DIMINDEX_FINITE_SUM, DIV_MULT, EXTENSION, FINITE_INDUCT_STRONG, .. } :=
+    D.core1
+  let { FORALL_IN_IMAGE, FORALL_IN_INSERT, FORALL_PASTECART, IMP_CONJ, IMP_CONJ_ALT,
+        IMP_IMP, IN_ELIM_PASTECART_THM, IN_ELIM_THM, .. } := D.core2
+  let { IN_UNIONS, IN_UNIV, LAMBDA_BETA, LEFT_IMP_EXISTS_THM, LE_MULT_RCANCEL, LE_RDIV_EQ,
+        LE_TRANS, PASTECART_FST_SND, PASTECART_IN_PCROSS, PCROSS, REAL_ABS_POS, .. } := D.core3
+  let { REAL_LE_LMUL, REAL_LE_REFL, REAL_LT_01, .. } := D.core4
+  let { UNIONS_IMAGE, pastecart, .. } := D.core6
+  let { COUNTABLE_IMAGE, .. } := D.lib1
+  let { FROM_INTER_NUMSEG, .. } := D.misc
+  let { IN_INTERVAL, .. } := D.vec2
+  let { NORM_MUL, NORM_NEG, .. } := D.vec3
+  let { VSUM_CLAUSES, VSUM_DILATION, .. } := D.vec4
+  let { BOREL_IN_INTER, BOREL_IN_UNIONS, BOREL_MEASURABLE_MAP_OPEN_IN, .. } := D.met1
+  let { EVENTUALLY_AND, EVENTUALLY_MONO, EVENTUALLY_TRUE, .. } := D.met2
+  let { OPEN_IN, TOPSPACE_EUCLIDEAN, .. } := BEUC
+  let { tendsto, .. } := BLIM1
+  let { LIM_SEQUENTIALLY, .. } := BLIM2
+  let { OPEN_INTERVAL, .. } := BITV1
+  let { sums, .. } := BSUM1
+  let { OPEN_COUNTABLE_UNION_OPEN_INTERVALS, .. } := BLND
+  -- @@SCOPE END
+
+  let PCROSS_INTERVAL_OPEN ← prove
+   r"!a b:real^M c d:real^N.
+        interval(a,b) PCROSS interval(c,d) =
+        interval(pastecart a c,pastecart b d)"
+   (REPEAT GEN_TAC THEN REWRITE_TAC [PCROSS] THEN
+    REWRITE_TAC [EXTENSION, FORALL_PASTECART, IN_ELIM_PASTECART_THM] THEN
+    SIMP_TAC [IN_INTERVAL, pastecart, LAMBDA_BETA, DIMINDEX_FINITE_SUM] THEN
+    MAP_EVERY X_GEN_TAC [← q r"x:real^M", ← q r"y:real^N"] THEN
+    EQ_TAC THEN STRIP_TAC THENL
+     [X_GEN_TAC (← q r"i:num") THEN STRIP_TAC THEN
+      COND_CASES_TAC THEN ASM_SIMP_TAC [] THEN
+      FIRST_X_ASSUM MATCH_MP_TAC THEN ASM_ARITH_TAC,
+      CONJ_TAC THEN X_GEN_TAC (← q r"i:num") THEN STRIP_TAC THENL
+       [FIRST_X_ASSUM (MP_TAC o SPEC (← q r"i:num")) THEN ASM_REWRITE_TAC [] THEN
+        DISCH_THEN MATCH_MP_TAC THEN ASM_ARITH_TAC,
+        FIRST_X_ASSUM (MP_TAC o SPEC (← q r"i + dimindex(:M)")) THEN
+        COND_CASES_TAC THEN ASM_REWRITE_TAC [ADD_SUB] THENL
+         [ASM_ARITH_TAC,
+          DISCH_THEN MATCH_MP_TAC THEN ASM_ARITH_TAC]]])
+
+  let BOREL_MEASURABLE_MAP_PASTECART ← prove
+   r"!(top:A topology) (f:A->real^M) (g:A->real^N).
+       borel_measurable_map (top,euclidean) f /\
+       borel_measurable_map (top,euclidean) g
+       ==> borel_measurable_map (top,euclidean) (\x. pastecart (f x) (g x))"
+   (REPEAT GEN_TAC THEN
+    REWRITE_TAC [BOREL_MEASURABLE_MAP_OPEN_IN, TOPSPACE_EUCLIDEAN, IN_UNIV,
+                 ← GSYM OPEN_IN] THEN
+    STRIP_TAC THEN X_GEN_TAC (← q r"u:real^(M,N)finite_sum->bool") THEN DISCH_TAC THEN
+    FIRST_X_ASSUM (MP_TAC o MATCH_MP OPEN_COUNTABLE_UNION_OPEN_INTERVALS) THEN
+    DISCH_THEN (X_CHOOSE_THEN (← q r"D:(real^(M,N)finite_sum->bool)->bool")
+      STRIP_ASSUME_TAC) THEN
+    SUBGOAL_THEN
+     (← q r"{x | x IN topspace top /\
+         pastecart ((f:A->real^M) x) ((g:A->real^N) x) IN u} =
+    UNIONS (IMAGE (\i:real^(M,N)finite_sum->bool.
+                     {x | x IN topspace top /\ pastecart (f x) (g x) IN i})
+           D)")
+    SUBST1_TAC THENL
+     [FIRST_X_ASSUM (SUBST1_TAC o SYM) THEN
+      REWRITE_TAC [UNIONS_IMAGE] THEN
+      REWRITE_TAC [EXTENSION, IN_ELIM_THM, IN_UNIONS] THEN
+      MESON_TAC [],
+      ALL_TAC] THEN
+    MATCH_MP_TAC BOREL_IN_UNIONS THEN
+    ASM_SIMP_TAC [COUNTABLE_IMAGE, FORALL_IN_IMAGE] THEN
+    X_GEN_TAC (← q r"i:real^(M,N)finite_sum->bool") THEN DISCH_TAC THEN
+    SUBGOAL_THEN (← q r"?a b. i = interval(a:real^(M,N)finite_sum,b)") MP_TAC THENL
+     [ASM_MESON_TAC [], REWRITE_TAC [LEFT_IMP_EXISTS_THM]] THEN
+    MAP_EVERY X_GEN_TAC [← q r"a:real^(M,N)finite_sum",
+                         ← q r"b:real^(M,N)finite_sum"] THEN
+    DISCH_THEN SUBST1_TAC THEN
+    SUBGOAL_THEN
+     (← q r"interval(a:real^(M,N)finite_sum,b) =
+    interval(fstcart a,fstcart b) PCROSS interval(sndcart a,sndcart b)")
+    SUBST1_TAC THENL
+     [REWRITE_TAC [PCROSS_INTERVAL_OPEN, PASTECART_FST_SND], ALL_TAC] THEN
+    REWRITE_TAC [PASTECART_IN_PCROSS] THEN
+    ONCE_REWRITE_TAC [← SET_RULE (← q
+     r"{x:A | P x /\ Q x /\ R x} = {x | P x /\ Q x} INTER {x | P x /\ R x}")] THEN
+    MATCH_MP_TAC BOREL_IN_INTER THEN ASM_SIMP_TAC [OPEN_INTERVAL])
+
+  let SERIES_DILATION ← prove
+   r"!(f:num->real^N) l d.
+        ~(d = 0)
+        ==> (((\m. if d divides m then f(m DIV d) else vec 0) sums l)
+             (from 0) <=>
+             (f sums l) (from 0))"
+   (REPEAT STRIP_TAC THEN REWRITE_TAC [sums, FROM_INTER_NUMSEG] THEN
+    ASM_SIMP_TAC [VSUM_DILATION] THEN REWRITE_TAC [LIM_SEQUENTIALLY] THEN
+    EQ_TAC THEN DISCH_TAC THEN X_GEN_TAC (← q r"e:real") THEN DISCH_TAC THEN
+    FIRST_X_ASSUM (X_CHOOSE_TAC (← q r"N:num") o
+      C MATCH_MP (← ASSUME (← q r"&0 < (e:real)"))) THENL
+     [EXISTS_TAC (← q r"N:num") THEN X_GEN_TAC (← q r"j:num") THEN DISCH_TAC THEN
+      FIRST_X_ASSUM (MP_TAC o SPEC (← q r"d * j:num")) THEN ASM_SIMP_TAC [DIV_MULT] THEN
+      DISCH_THEN MATCH_MP_TAC THEN MATCH_MP_TAC LE_TRANS THEN
+      EXISTS_TAC (← q r"j:num") THEN ASM_REWRITE_TAC [] THEN
+      GEN_REWRITE_TAC LAND_CONV [← ARITH_RULE (← q r"j = 1 * j")] THEN
+      REWRITE_TAC [LE_MULT_RCANCEL] THEN ASM_ARITH_TAC,
+      EXISTS_TAC (← q r"d * N:num") THEN X_GEN_TAC (← q r"m:num") THEN DISCH_TAC THEN
+      FIRST_X_ASSUM MATCH_MP_TAC THEN ASM_SIMP_TAC [LE_RDIV_EQ]])
+
+  let LIM_IMP_EVENTUALLY_BOUNDED ← prove
+   r"!net:(A)net (f:A->real^N) l.
+        (f --> l) net ==> ?B. eventually (\x. norm(f x) <= B) net"
+   (REPEAT GEN_TAC THEN REWRITE_TAC [tendsto] THEN
+    DISCH_THEN (MP_TAC o SPEC (← q r"&1:real")) THEN REWRITE_TAC [REAL_LT_01] THEN
+    DISCH_TAC THEN EXISTS_TAC (← q r"norm(l:real^N) + &1") THEN
+    FIRST_X_ASSUM (MATCH_MP_TAC o MATCH_MP
+     (← REWRITE_RULE [IMP_CONJ_ALT] EVENTUALLY_MONO)) THEN
+    REWRITE_TAC [] THEN GEN_TAC THEN CONV_TAC NORM_ARITH)
+
+  let EVENTUALLY_BOUNDED_CONST ← prove
+   r"!net:(A)net c:real^N. ?B. eventually (\x. norm(c) <= B) net"
+   (REPEAT GEN_TAC THEN EXISTS_TAC (← q r"norm(c:real^N)") THEN
+    REWRITE_TAC [REAL_LE_REFL, EVENTUALLY_TRUE])
+
+  let EVENTUALLY_BOUNDED_EQ ← prove
+   r"!net:(A)net (f:A->real^N) g.
+        eventually (\x. f x = g x) net
+        ==> ((?B. eventually (\x. norm(f x) <= B) net) <=>
+             (?B. eventually (\x. norm(g x) <= B) net))"
+   (REPEAT STRIP_TAC THEN AP_TERM_TAC THEN ABS_TAC THEN EQ_TAC THEN
+    POP_ASSUM MP_TAC THEN REWRITE_TAC [IMP_IMP, ← GSYM EVENTUALLY_AND] THEN
+    MATCH_MP_TAC (← REWRITE_RULE [IMP_CONJ] EVENTUALLY_MONO) THEN
+    REWRITE_TAC [] THEN MESON_TAC [])
+
+  let EVENTUALLY_BOUNDED_ADD ← prove
+   r"!net:(A)net (f:A->real^N) g.
+        (?B. eventually (\x. norm(f x) <= B) net) /\
+        (?B. eventually (\x. norm(g x) <= B) net)
+        ==> ?B. eventually (\x. norm(f x + g x) <= B) net"
+   (REPEAT GEN_TAC THEN
+    DISCH_THEN (CONJUNCTS_THEN2
+     (X_CHOOSE_TAC (← q r"B1:real")) (X_CHOOSE_TAC (← q r"B2:real"))) THEN
+    EXISTS_TAC (← q r"B1 + B2:real") THEN POP_ASSUM MP_TAC THEN POP_ASSUM MP_TAC THEN
+    REWRITE_TAC [IMP_IMP, ← GSYM EVENTUALLY_AND] THEN
+    MATCH_MP_TAC (← REWRITE_RULE [IMP_CONJ] EVENTUALLY_MONO) THEN
+    REWRITE_TAC [] THEN GEN_TAC THEN CONV_TAC NORM_ARITH)
+
+  let EVENTUALLY_BOUNDED_SUB ← prove
+   r"!net:(A)net (f:A->real^N) g.
+        (?B. eventually (\x. norm(f x) <= B) net) /\
+        (?B. eventually (\x. norm(g x) <= B) net)
+        ==> ?B. eventually (\x. norm(f x - g x) <= B) net"
+   (REPEAT GEN_TAC THEN
+    DISCH_THEN (CONJUNCTS_THEN2
+     (X_CHOOSE_TAC (← q r"B1:real")) (X_CHOOSE_TAC (← q r"B2:real"))) THEN
+    EXISTS_TAC (← q r"B1 + B2:real") THEN POP_ASSUM MP_TAC THEN POP_ASSUM MP_TAC THEN
+    REWRITE_TAC [IMP_IMP, ← GSYM EVENTUALLY_AND] THEN
+    MATCH_MP_TAC (← REWRITE_RULE [IMP_CONJ] EVENTUALLY_MONO) THEN
+    REWRITE_TAC [] THEN GEN_TAC THEN CONV_TAC NORM_ARITH)
+
+  let EVENTUALLY_BOUNDED_NEG ← prove
+   r"!net:(A)net (f:A->real^N).
+        (?B. eventually (\x. norm(f x) <= B) net)
+        ==> ?B. eventually (\x. norm(--(f x)) <= B) net"
+   (REWRITE_TAC [NORM_NEG])
+
+  let EVENTUALLY_BOUNDED_CMUL ← prove
+   r"!net:(A)net (f:A->real^N) c.
+        (?B. eventually (\x. norm(f x) <= B) net)
+        ==> ?B. eventually (\x. norm(c % f x) <= B) net"
+   (REPEAT GEN_TAC THEN DISCH_THEN (X_CHOOSE_TAC (← q r"B:real")) THEN
+    EXISTS_TAC (← q r"abs c * B") THEN
+    FIRST_X_ASSUM (MATCH_MP_TAC o MATCH_MP
+     (← REWRITE_RULE [IMP_CONJ_ALT] EVENTUALLY_MONO)) THEN
+    SIMP_TAC [NORM_MUL, REAL_LE_LMUL, REAL_ABS_POS])
+
+  let EVENTUALLY_BOUNDED_VSUM ← prove
+   r"!net:(A)net (f:B->A->real^N) s.
+        FINITE s /\
+        (!i. i IN s ==> ?B. eventually (\x. norm(f i x) <= B) net)
+        ==> ?B. eventually (\x. norm(vsum s (\i. f i x)) <= B) net"
+   (GEN_TAC THEN GEN_TAC THEN REWRITE_TAC [IMP_CONJ] THEN
+    MATCH_MP_TAC FINITE_INDUCT_STRONG THEN
+    SIMP_TAC [VSUM_CLAUSES, FORALL_IN_INSERT, EVENTUALLY_BOUNDED_CONST] THEN
+    REPEAT STRIP_TAC THEN MATCH_MP_TAC EVENTUALLY_BOUNDED_ADD THEN
+    ASM_SIMP_TAC [] THEN ASM_MESON_TAC [])
+
+  return { PCROSS_INTERVAL_OPEN, BOREL_MEASURABLE_MAP_PASTECART, SERIES_DILATION,
+           LIM_IMP_EVENTUALLY_BOUNDED, EVENTUALLY_BOUNDED_CONST, EVENTUALLY_BOUNDED_EQ,
+           EVENTUALLY_BOUNDED_ADD, EVENTUALLY_BOUNDED_SUB, EVENTUALLY_BOUNDED_NEG,
+           EVENTUALLY_BOUNDED_CMUL, EVENTUALLY_BOUNDED_VSUM }
 
 end HolMultiLib.Topology

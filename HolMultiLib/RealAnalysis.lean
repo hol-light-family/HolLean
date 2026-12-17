@@ -31,11 +31,11 @@ structure QMetricThms where
   (ATPOINTOF eventually EVENTUALLY_ATPOINTOF_METRIC EVENTUALLY_HAPPENS EVENTUALLY_IFF
    EVENTUALLY_LBOUND_LE_SEQUENTIALLY EVENTUALLY_SEQUENTIALLY_WITHIN
    EVENTUALLY_TRIVIAL EVENTUALLY_UBOUND_LE_SEQUENTIALLY IMAGE_COMPACT_IN
-   MTOPOLOGY_REAL_EUCLIDEAN_METRIC NET_WITHIN_UNIV netlimit NETLIMIT_ATPOINTOF
+   METRIC_CONTINUOUS_MAP MTOPOLOGY_REAL_EUCLIDEAN_METRIC NET_WITHIN_UNIV netlimit NETLIMIT_ATPOINTOF
    NETLIMITS_WITHIN real_bounded REAL_BOUNDED_POS real_closed
    REAL_CLOSED_HALFSPACE_LE real_compact_def REAL_COMPACT_IMP_BOUNDED
    REAL_COMPACT_INTERVAL REAL_EUCLIDEAN_METRIC real_open REAL_OPEN_HALFSPACE_LT
-   REAL_OPEN_IN REAL_OPEN_REAL_INTERVAL tendsto_real_def trivial_limit
+   REAL_OPEN_IN REAL_OPEN_REAL_INTERVAL REAL_OPEN_UNIV tendsto_real_def trivial_limit
    TRIVIAL_LIMIT_SEQUENTIALLY_WITHIN WITHIN WITHIN_WITHIN : thm)
   deriving Inhabited
 
@@ -188,7 +188,7 @@ structure QIntegrationThms where
    HAS_BOUNDED_VARIATION_TRANSLATION_EQ HAS_BOUNDED_VECTOR_VARIATION_LEFT_LIMIT
    HAS_BOUNDED_VECTOR_VARIATION_RIGHT_LIMIT HAS_DERIVATIVE_ZERO_UNIQUE_STRONG_CONVEX
    HAS_DERIVATIVE_ZERO_UNIQUE_STRONG_INTERVAL HAS_INTEGRAL_BOUND HAS_INTEGRAL_COMBINE
-   HAS_INTEGRAL_COMPONENT_LE HAS_INTEGRAL_IS_0 HAS_INTEGRAL_NEG HAS_INTEGRAL_NULL
+   HAS_INTEGRAL_COMPONENT_LE HAS_INTEGRAL_DERIVATIVE_UNIV HAS_INTEGRAL_IS_0 HAS_INTEGRAL_NEG HAS_INTEGRAL_NULL
    HAS_INTEGRAL_REFLECT_LEMMA HAS_INTEGRAL_RESTRICT INCREASING_LEFT_LIMIT_1
    INCREASING_RIGHT_LIMIT_1 INCREASING_VECTOR_VARIATION
    INDEFINITE_INTEGRAL_CONTINUOUS_LEFT INTEGRABLE_BOUNDED_VARIATION_PRODUCT
@@ -246,6 +246,7 @@ structure RealAnalysisDeps where
   tsad : HolMultiLib.Transcendentals.TSAD
   tsae : HolMultiLib.Transcendentals.TSAE
   tsaf : HolMultiLib.Transcendentals.TSAF
+  tsag : HolMultiLib.Transcendentals.TSAG
   -- procedures added by hand (not reachable through the chain)
   CONJ_LIST : List thm → ExceptT String IO thm
   make_overloadable : String → hol_type → ExceptT String IO Unit
@@ -23682,5 +23683,249 @@ def setupRZCD [HolBase] (D : RealAnalysisDeps) (BRZF : RZF) (BRZH : RZH) (BRZL :
          REAL_LEBESGUE_DIFFERENTIATION_THEOREM, REAL_LEBESGUE_DIFFERENTIATION_THEOREM_ALT,
          REAL_LEBESGUE_DIFFERENTIATION_THEOREM_INCREASING,
          REAL_LEBESGUE_DIFFERENTIATION_THEOREM_DECREASING, LEBESGUE_DENSITY_THEOREM }
+
+/- ------------------------------------------------------------------------- -/
+/- New in 18bf208: a continuous function of period 2 pi composed with Arg; -/
+/- real_continuous_on as continuity of a map between topologies.           -/
+/- (realanalysis.ml 17797-17895)                                           -/
+/- ------------------------------------------------------------------------- -/
+
+structure RZCE where
+  REAL_CONTINUOUS_AT_PERIODIC_ARG : thm
+  REAL_CONTINUOUS_ON_EQ_CONTINUOUS_MAP : thm
+  deriving Inhabited
+
+set_option maxHeartbeats 64000000 in
+set_option maxRecDepth 16384 in
+@[nospecialize]
+def setupRZCE [HolBase] (D : RealAnalysisDeps) (BRZH : RZH) (BRZI : RZI) (BRZJ : RZJ) (BRZN : RZN) : ExceptT String IO RZCE := do
+  -- @@SCOPE BEGIN
+  let { REAL_CONTINUOUS_ADD, REAL_CONTINUOUS_ATREAL_WITHINREAL, REAL_CONTINUOUS_CONST,
+        REAL_CONTINUOUS_TRANSFORM_AT, .. } := BRZH
+  let { REAL_CONTINUOUS_AT_COMPOSE, .. } := BRZI
+  let { real_continuous_on, REAL_CONTINUOUS_ON_EQ_REAL_CONTINUOUS_AT, .. } := BRZJ
+  let { REAL_CONTINUOUS_CONTINUOUS, .. } := BRZN
+  let { CONTINUOUS_AT_ARG, .. } := D.tsz
+  let { ARG_NEG, .. } := D.tsag
+  let { METRIC_CONTINUOUS_MAP, MTOPOLOGY_REAL_EUCLIDEAN_METRIC, REAL_EUCLIDEAN_METRIC,
+        REAL_OPEN_UNIV, .. } := D.qmetric
+  let { CONTINUOUS_AT_COMPOSE, .. } := D.ts.qtopology
+  let { COMPLEX_EQ, .. } := D.ts.cn.cxa
+  let { COMPLEX_SUB_LZERO, .. } := D.ts.cn.cxb
+  let { IM_CX, IM_NEG, RE_CX, RE_NEG, .. } := D.ts.cn.cxc
+  let { COMPLEX_NORM_NZ, .. } := D.ts.cn.cxf
+  let { real, .. } := D.ts.cn.cxi
+  let { REAL_ARITH, REAL_ARITH_TAC, .. } := D.ts.cn.cx.cvx
+  let { MTOPOLOGY_SUBMETRIC, SUBMETRIC, .. } := D.ts.cn.ms.ig.qmetric
+  let { CONTINUOUS_NEG, .. } := D.ts.cn.ms.ig.qtopology
+  let { FUN_EQ_THM, .. } := D.ts.cn.cx.cvx.core2
+  let { IN_INTER, IN_UNIV, REAL_ABS_SUB, .. } := D.ts.cn.cx.cvx.core3
+  let { REAL_LT_REFL, .. } := D.ts.cn.cx.cvx.core4
+  let { o_THM, .. } := D.ts.cn.cx.cvx.core6
+  let { NORM_NEG, .. } := D.ts.cn.cx.cvx.vec3
+  let { dist, .. } := D.ts.cn.cx.cvx.vec4
+  let { CONTINUOUS_AT_ID, .. } := D.ts.cn.cx.cvx.top2
+  -- @@SCOPE END
+
+  let REAL_CONTINUOUS_AT_PERIODIC_ARG ← prove
+   r"!(r:real->real) (z:complex).
+        r real_continuous_on (:real) /\ (!x:real. r(x + &2 * pi) = r x) /\
+        ~(z = Cx(&0))
+        ==> (\w:complex. r(Arg w)) real_continuous (at z)"
+   (REPEAT STRIP_TAC THEN
+    SUBGOAL_THEN (← q r"!y:real. (r:real->real) real_continuous (atreal y)")
+    ASSUME_TAC THENL
+     [X_GEN_TAC (← q r"y:real") THEN
+      MP_TAC (← ISPECL [← q r"r:real->real", ← q r"(:real)"]
+        REAL_CONTINUOUS_ON_EQ_REAL_CONTINUOUS_AT) THEN
+      ASM_REWRITE_TAC [REAL_OPEN_UNIV, IN_UNIV] THEN SIMP_TAC [],
+      ALL_TAC] THEN
+    ASM_CASES_TAC (← q r"real z /\ &0 <= Re z") THENL
+     [MATCH_MP_TAC REAL_CONTINUOUS_TRANSFORM_AT THEN
+      EXISTS_TAC (← q r"\w:complex. (r:real->real)(Arg(--w) + pi)") THEN
+      EXISTS_TAC (← q r"norm(z:complex)") THEN
+      ASM_REWRITE_TAC [COMPLEX_NORM_NZ] THEN CONJ_TAC THENL
+       [X_GEN_TAC (← q r"w:complex") THEN DISCH_TAC THEN
+        SUBGOAL_THEN (← q r"~(w = Cx(&0))") ASSUME_TAC THENL
+         [DISCH_TAC THEN UNDISCH_TAC (← q r"dist(w:complex,z) < norm z") THEN
+          ASM_REWRITE_TAC [dist, COMPLEX_SUB_LZERO, NORM_NEG, REAL_LT_REFL],
+          ALL_TAC] THEN
+        BETA_TAC THEN ASM_SIMP_TAC [ARG_NEG] THEN COND_CASES_TAC THEN
+        ASM_REWRITE_TAC [← REAL_ARITH (← q r"((a:real) + pi) + pi = a + &2 * pi"),
+                         ← REAL_ARITH (← q r"((a:real) - pi) + pi = a")],
+        SUBGOAL_THEN
+         (← q r"(\w:complex. (r:real->real)(Arg(--w) + pi)) =
+          r o (\w:complex. Arg(--w) + pi)")
+        SUBST1_TAC THENL [REWRITE_TAC [FUN_EQ_THM, o_THM], ALL_TAC] THEN
+        MATCH_MP_TAC REAL_CONTINUOUS_AT_COMPOSE THEN CONJ_TAC THENL
+         [MATCH_MP_TAC REAL_CONTINUOUS_ADD THEN
+          REWRITE_TAC [REAL_CONTINUOUS_CONST] THEN
+          REWRITE_TAC [REAL_CONTINUOUS_CONTINUOUS] THEN
+          SUBGOAL_THEN
+           (← q r"Cx o (\w:complex. Arg(--w)) = (Cx o Arg) o (\w:complex. --w)")
+          SUBST1_TAC THENL [REWRITE_TAC [FUN_EQ_THM, o_THM], ALL_TAC] THEN
+          MATCH_MP_TAC CONTINUOUS_AT_COMPOSE THEN CONJ_TAC THENL
+           [MATCH_MP_TAC CONTINUOUS_NEG THEN REWRITE_TAC [CONTINUOUS_AT_ID],
+            BETA_TAC THEN MATCH_MP_TAC CONTINUOUS_AT_ARG THEN
+            UNDISCH_TAC (← q r"real z /\ &0 <= Re z") THEN
+            UNDISCH_TAC (← q r"~(z = Cx(&0))") THEN
+            REWRITE_TAC [real, RE_NEG, IM_NEG, COMPLEX_EQ, RE_CX, IM_CX] THEN
+            REAL_ARITH_TAC],
+          MATCH_MP_TAC REAL_CONTINUOUS_ATREAL_WITHINREAL THEN
+          ASM_REWRITE_TAC []]],
+      SUBGOAL_THEN (← q r"(\w:complex. (r:real->real)(Arg w)) = r o Arg")
+      SUBST1_TAC THENL [REWRITE_TAC [FUN_EQ_THM, o_THM], ALL_TAC] THEN
+      MATCH_MP_TAC REAL_CONTINUOUS_AT_COMPOSE THEN CONJ_TAC THENL
+       [ASM_SIMP_TAC [REAL_CONTINUOUS_CONTINUOUS, CONTINUOUS_AT_ARG],
+        MATCH_MP_TAC REAL_CONTINUOUS_ATREAL_WITHINREAL THEN
+        ASM_REWRITE_TAC []]])
+
+  let REAL_CONTINUOUS_ON_EQ_CONTINUOUS_MAP ← prove
+   r"!f s.
+        f real_continuous_on s <=>
+        continuous_map
+         (subtopology euclideanreal s,euclideanreal) f"
+   (REWRITE_TAC [← GSYM MTOPOLOGY_REAL_EUCLIDEAN_METRIC,
+                 ← GSYM MTOPOLOGY_SUBMETRIC] THEN
+    REWRITE_TAC [METRIC_CONTINUOUS_MAP, real_continuous_on] THEN
+    REWRITE_TAC [SUBMETRIC, REAL_EUCLIDEAN_METRIC, IN_UNIV, IN_INTER] THEN
+    REPEAT GEN_TAC THEN
+    GEN_REWRITE_TAC (RAND_CONV o ONCE_DEPTH_CONV) [REAL_ABS_SUB] THEN
+    EQ_TAC THENL
+     [DISCH_TAC THEN MAP_EVERY X_GEN_TAC [← q r"a:real", ← q r"e:real"] THEN
+      STRIP_TAC THEN FIRST_X_ASSUM (MP_TAC o SPEC (← q r"a:real")) THEN
+      ASM_REWRITE_TAC [] THEN DISCH_THEN (MP_TAC o SPEC (← q r"e:real")) THEN
+      ASM_REWRITE_TAC [REAL_ABS_SUB],
+      DISCH_TAC THEN X_GEN_TAC (← q r"a:real") THEN DISCH_TAC THEN
+      X_GEN_TAC (← q r"e:real") THEN DISCH_TAC THEN
+      FIRST_X_ASSUM (MP_TAC o SPECL [← q r"a:real", ← q r"e:real"]) THEN
+      ASM_REWRITE_TAC [REAL_ABS_SUB]])
+
+  pure { REAL_CONTINUOUS_AT_PERIODIC_ARG, REAL_CONTINUOUS_ON_EQ_CONTINUOUS_MAP }
+
+/- ------------------------------------------------------------------------- -/
+/- New in 18bf208: the integral over the line of a derivative with limits  -/
+/- at both ends; atn at both ends and the integral of 1 / (1 + x^2); a      -/
+/- uniform limit of real continuous functions; real and imaginary parts of -/
+/- an integral.  (realanalysis.ml 17896-17969)                             -/
+/- ------------------------------------------------------------------------- -/
+
+structure RZCF where
+  HAS_REAL_INTEGRAL_DERIVATIVE_UNIV : thm
+  REALLIM_ATN_AT_POSINFINITY : thm
+  REALLIM_ATN_AT_NEGINFINITY : thm
+  HAS_REAL_INTEGRAL_INV_ONE_PLUS_SQUARE : thm
+  REAL_CONTINUOUS_UNIFORM_LIMIT : thm
+  HAS_REAL_INTEGRAL_RE_IM : thm
+  deriving Inhabited
+
+set_option maxHeartbeats 64000000 in
+set_option maxRecDepth 16384 in
+@[nospecialize]
+def setupRZCF [HolBase] (D : RealAnalysisDeps) (BRZA : RZA) (BRZF : RZF) (BRZJ : RZJ) (BRZL : RZL) (BRZP : RZP) (BRZAK : RZAK) : ExceptT String IO RZCF := do
+  -- @@SCOPE BEGIN
+  let { TENDSTO_REAL, .. } := BRZA
+  let { REALLIM_AT_NEGINFINITY, REALLIM_AT_POSINFINITY, .. } := BRZF
+  let { REAL_CONTINUOUS_ON, .. } := BRZJ
+  let { HAS_REAL_VECTOR_DERIVATIVE_AT, .. } := BRZL
+  let { HAS_REAL_DERIVATIVE_ATN, .. } := BRZP
+  let { has_real_integral, .. } := BRZAK
+  let { PI_POS, .. } := D.tse
+  let { ATN_BOUNDS, ATN_MONO_LE_EQ, ATN_NEG, TAN_ATN, .. } := D.tsq
+  let { HAS_INTEGRAL_DERIVATIVE_UNIV, .. } := D.qintegration
+  let { IM_ADD, IM_CMUL, RE_ADD, RE_CMUL, .. } := D.ts.cn.cxc
+  let { HAS_INTEGRAL_LINEAR, .. } := D.ts.cn.ms.qintegration2
+  let { IMAGE_LIFT_UNIV, .. } := D.ts.cn.ms.qvec
+  let { ASM_REAL_ARITH_TAC, REAL_ARITH, .. } := D.ts.cn.cx.cvx
+  let { CONTINUOUS_UNIFORM_LIMIT, .. } := D.ts.cn.ms.ig.qtopology
+  let { FORALL_IN_IMAGE, IMP_CONJ, .. } := D.ts.cn.cx.cvx.core2
+  let { o_DEF, o_THM, real_ge, .. } := D.ts.cn.cx.cvx.core6
+  let { LIFT_ADD, LIFT_CMUL, LIFT_DROP, LIFT_SUB, .. } := D.ts.cn.cx.cvx.vec2
+  let { NORM_LIFT, .. } := D.ts.cn.cx.cvx.vec3
+  let { linear, .. } := D.ts.cn.cx.cvx.vec4
+  -- @@SCOPE END
+
+  let HAS_REAL_INTEGRAL_DERIVATIVE_UNIV ← prove
+   r"!f f' l m.
+        (!x. (f has_real_derivative f' x) (atreal x)) /\
+        (f ---> l) at_posinfinity /\
+        (f ---> m) at_neginfinity
+        ==> (f' has_real_integral (l - m)) (:real)"
+   (REPEAT GEN_TAC THEN
+    REWRITE_TAC [TENDSTO_REAL, has_real_integral, IMAGE_LIFT_UNIV, LIFT_SUB] THEN
+    REWRITE_TAC [o_DEF] THEN STRIP_TAC THEN
+    MATCH_MP_TAC HAS_INTEGRAL_DERIVATIVE_UNIV THEN
+    EXISTS_TAC (← q r"\x. lift((f:real->real)(drop x))") THEN
+    ASM_REWRITE_TAC [LIFT_DROP] THEN
+    X_GEN_TAC (← q r"x:real^1") THEN FIRST_X_ASSUM (MP_TAC o SPEC (← q r"drop x")) THEN
+    REWRITE_TAC [HAS_REAL_VECTOR_DERIVATIVE_AT, LIFT_DROP, o_DEF])
+
+  let REALLIM_ATN_AT_POSINFINITY ← prove
+   r"(atn ---> pi / &2) at_posinfinity"
+   (REWRITE_TAC [REALLIM_AT_POSINFINITY] THEN X_GEN_TAC (← q r"e:real") THEN
+    DISCH_TAC THEN EXISTS_TAC (← q r"tan(pi / &2 - min e (pi / &2) / &2)") THEN
+    X_GEN_TAC (← q r"x:real") THEN REWRITE_TAC [real_ge] THEN
+    GEN_REWRITE_TAC LAND_CONV [← GSYM ATN_MONO_LE_EQ] THEN
+    MP_TAC (← SPEC (← q r"pi / &2 - min e (pi / &2) / &2") TAN_ATN) THEN
+    ANTS_TAC THENL
+     [MP_TAC PI_POS THEN ASM_REAL_ARITH_TAC, DISCH_THEN SUBST1_TAC] THEN
+    MP_TAC (← SPEC (← q r"x:real") ATN_BOUNDS) THEN MP_TAC PI_POS THEN
+    ASM_REAL_ARITH_TAC)
+
+  let REALLIM_ATN_AT_NEGINFINITY ← prove
+   r"(atn ---> --(pi / &2)) at_neginfinity"
+   (REWRITE_TAC [REALLIM_AT_NEGINFINITY] THEN X_GEN_TAC (← q r"e:real") THEN
+    DISCH_TAC THEN EXISTS_TAC (← q r"--tan(pi / &2 - min e (pi / &2) / &2)") THEN
+    X_GEN_TAC (← q r"x:real") THEN
+    GEN_REWRITE_TAC LAND_CONV [← REAL_ARITH (← q r"x <= --t <=> t <= --x")] THEN
+    GEN_REWRITE_TAC LAND_CONV [← GSYM ATN_MONO_LE_EQ] THEN
+    REWRITE_TAC [ATN_NEG] THEN
+    MP_TAC (← SPEC (← q r"pi / &2 - min e (pi / &2) / &2") TAN_ATN) THEN
+    ANTS_TAC THENL
+     [MP_TAC PI_POS THEN ASM_REAL_ARITH_TAC, DISCH_THEN SUBST1_TAC] THEN
+    MP_TAC (← SPEC (← q r"x:real") ATN_BOUNDS) THEN MP_TAC PI_POS THEN
+    ASM_REAL_ARITH_TAC)
+
+  let HAS_REAL_INTEGRAL_INV_ONE_PLUS_SQUARE ← prove
+   r"((\x. inv(&1 + x pow 2)) has_real_integral pi) (:real)"
+   (MP_TAC (← SPECL [← q r"atn", ← q r"\x. inv(&1 + x pow 2)", ← q r"pi / &2",
+                    ← q r"--(pi / &2)"]
+      HAS_REAL_INTEGRAL_DERIVATIVE_UNIV) THEN
+    REWRITE_TAC [HAS_REAL_DERIVATIVE_ATN, REALLIM_ATN_AT_POSINFINITY,
+                 REALLIM_ATN_AT_NEGINFINITY] THEN
+    REWRITE_TAC [← REAL_ARITH (← q r"p / &2 - --(p / &2) = p")])
+
+  let REAL_CONTINUOUS_UNIFORM_LIMIT ← prove
+   r"!net f:A->real->real g s.
+        ~(trivial_limit net) /\
+        eventually (\n. (f n) real_continuous_on s) net /\
+        (!e. &0 < e
+             ==> eventually (\n. !x. x IN s ==> abs(f n x - g x) < e) net)
+        ==> g real_continuous_on s"
+   (REWRITE_TAC [REAL_CONTINUOUS_ON] THEN REPEAT STRIP_TAC THEN
+    MATCH_MP_TAC CONTINUOUS_UNIFORM_LIMIT THEN
+    MAP_EVERY EXISTS_TAC
+     [← q r"net:A net", ← q r"\n:A. lift o (f n:real->real) o drop"] THEN
+    ASM_REWRITE_TAC [FORALL_IN_IMAGE, o_THM, LIFT_DROP, ← GSYM LIFT_SUB,
+                     NORM_LIFT])
+
+  let HAS_REAL_INTEGRAL_RE_IM ← prove
+   r"!f:real^1->complex l s.
+        (f has_integral l) (IMAGE lift s)
+        ==> ((\x. Re(f(lift x))) has_real_integral Re l) s /\
+            ((\x. Im(f(lift x))) has_real_integral Im l) s"
+   (REPEAT GEN_TAC THEN DISCH_TAC THEN
+    REWRITE_TAC [has_real_integral, o_DEF, LIFT_DROP] THEN
+    CONJ_TAC THENL
+     [FIRST_ASSUM (MP_TAC o ISPEC (← q r"\z:complex. lift(Re z)") o
+        MATCH_MP (← REWRITE_RULE [IMP_CONJ] HAS_INTEGRAL_LINEAR)),
+      FIRST_ASSUM (MP_TAC o ISPEC (← q r"\z:complex. lift(Im z)") o
+        MATCH_MP (← REWRITE_RULE [IMP_CONJ] HAS_INTEGRAL_LINEAR))] THEN
+    REWRITE_TAC [o_DEF] THEN DISCH_THEN MATCH_MP_TAC THEN
+    REWRITE_TAC [linear, RE_ADD, RE_CMUL, IM_ADD, IM_CMUL, LIFT_ADD, LIFT_CMUL])
+
+  pure { HAS_REAL_INTEGRAL_DERIVATIVE_UNIV, REALLIM_ATN_AT_POSINFINITY,
+         REALLIM_ATN_AT_NEGINFINITY, HAS_REAL_INTEGRAL_INV_ONE_PLUS_SQUARE,
+         REAL_CONTINUOUS_UNIFORM_LIMIT, HAS_REAL_INTEGRAL_RE_IM }
 
 end HolMultiLib.RealAnalysis

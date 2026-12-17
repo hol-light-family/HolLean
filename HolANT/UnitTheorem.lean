@@ -170,11 +170,13 @@ structure CoreThms2 where
    REAL_POS REAL_POW_1 REAL_POW_1_LT REAL_POW_LE_1 REAL_POW_MONO REAL_POW_ROOT
    RIGHT_FORALL_IMP_THM RIGHT_IMP_EXISTS_THM RING_1 RING_HOMOMORPHISM_MUL
    RING_IDEAL_CARRIER RING_IDEAL_IDEAL_GENERATED RING_MUL_RID RING_OF_INTEGERS
-   RING_OF_INTEGERS_BOUNDED_CONJUGATES_FINITE RING_OF_INTEGERS_SUBSET
+   RING_OF_INTEGERS_BOUNDED_CONJUGATES_FINITE
+   RING_OF_INTEGERS_SUBSET RING_OF_INTEGERS_UNIT_INV
    RING_OF_INTEGERS_UNIT_NORM_PRODUCT RING_POW_MUL RING_POW_ONE RING_UNIT_0
    RING_UNIT_IN_CARRIER ROOT_POS_LT SING_SUBSET SKOLEM_THM SQRT_POS_LT SUBSET
-   SUB_REFL TRANSITIVE_STEPWISE_LT UNIT_GROUP UNIT_GROUP_POW complex_embeddings
-   group_pow group_zpow infinite_places lemma num_INFINITE o_DEF product : thm)
+   SUB_REFL TRANSITIVE_STEPWISE_LT UNIT_GROUP
+   UNIT_GROUP_POW complex_embeddings group_div
+   group_pow group_zpow infinite_places lemma num_INFINITE o_DEF product ring_div : thm)
   deriving Inhabited
 
 /-- What unit_theorem.ml uses from Session besides theorems. -/
@@ -478,6 +480,7 @@ def setupUnitTheorem01 [HolBase] (D : UnitTheoremDeps) :
 structure UnitTheorem02 where
   -- @@FIELDS
   NUMBER_FIELD_UNITS_ROOTS_OF_UNITY : thm
+  UNIT_GROUP_RING_OF_INTEGERS_DIV : thm
   deriving Inhabited
 
 set_option maxHeartbeats 64000000 in
@@ -491,8 +494,8 @@ def setupUnitTheorem02 [HolBase] (D : UnitTheoremDeps) (BUnitTheorem01 : UnitThe
         EQ_TRANS, FINITE_INFINITE_PLACES, GROUP_NPOW, GROUP_SUM_CLAUSES_EXISTS,
         GROUP_SUM_SING, GROUP_SUM_SUPERSET, GROUP_ZPOW_0, HAS_SIZE, HAS_SIZE_0,
         IMAGE_EQ_EMPTY, INT_OF_NUM_EQ, IN_SING, MEMBER_NOT_EMPTY, .. } := D.core1
-  let { RING_MUL_RID, RING_OF_INTEGERS, SING_SUBSET, SUB_REFL, UNIT_GROUP,
-        UNIT_GROUP_POW, infinite_places, .. } := D.core2
+  let { RING_MUL_RID, RING_OF_INTEGERS, RING_OF_INTEGERS_UNIT_INV, SING_SUBSET,
+        SUB_REFL, UNIT_GROUP, UNIT_GROUP_POW, group_div, infinite_places, ring_div, .. } := D.core2
   let { NUMBER_FIELD_FUNDAMENTAL_UNITS, .. } := BUnitTheorem01
   -- @@SCOPE END
 
@@ -506,8 +509,14 @@ def setupUnitTheorem02 [HolBase] (D : UnitTheoremDeps) (BUnitTheorem01 : UnitThe
        (\x. group_zpow (unit_group(ring_of_integers k)) x
               (if x = v then &m else &0))") THEN CONJ_TAC THENL [MATCH_MP_TAC GROUP_SUM_SUPERSET THEN ASM_SIMP_TAC [SING_SUBSET, IN_SING, GROUP_ZPOW_0], ASM_REWRITE_TAC [GROUP_SUM_SING, GROUP_NPOW, UNIT_GROUP_POW, UNIT_GROUP, RING_OF_INTEGERS, COND_ID]], DISCH_THEN (MP_TAC o (SPEC (← q r"v:A"))) THEN ASM_REWRITE_TAC [INT_OF_NUM_EQ] THEN ASM_ARITH_TAC])
 
+  let UNIT_GROUP_RING_OF_INTEGERS_DIV ← prove
+    r"!(l:B ring) x y.
+        ring_unit (ring_of_integers l) x /\ ring_unit (ring_of_integers l) y
+        ==> group_div (unit_group(ring_of_integers l)) x y = ring_div l x y"
+    (SIMP_TAC [group_div, ring_div, UNIT_GROUP, RING_OF_INTEGERS, RING_OF_INTEGERS_UNIT_INV])
+
   -- @@RETURN BEGIN
-  return { NUMBER_FIELD_UNITS_ROOTS_OF_UNITY }
+  return { NUMBER_FIELD_UNITS_ROOTS_OF_UNITY, UNIT_GROUP_RING_OF_INTEGERS_DIV }
   -- @@RETURN END
 
 end HolANT.UnitTheorem

@@ -188,7 +188,8 @@ structure CoreThms2 where
    RING_HOMOMORPHISM_SUM_MUL RING_IDEAL_IDEAL_GENERATED
    RING_ISOMORPHISM_ONTO_SUBFIELD_IMAGE RING_OF_INT RING_OF_INTEGERS
    RING_OF_INTEGERS_FINITE_QUOTIENT RING_OF_INTEGERS_FREE
-   RING_OF_INTEGERS_INTEGER_MINIMAL_POLYNOMIAL RING_OF_INTEGERS_SUBSET
+   RING_OF_INTEGERS_INTEGER_MINIMAL_POLYNOMIAL RING_OF_INTEGERS_NORM_PRODUCT_GE_1
+   RING_OF_INTEGERS_SUBSET
    RING_OF_INT_SUBFIELD_GENERATED RING_POLYNOMIAL RING_SUM ROOT_1 ROOT_MONO_LE
    SEPARABLE_EXTENSION_CHAR0 SING_SUBSET SQRT_MONO_LE SQRT_POS_LE
    SUBFIELD_GENERATED SUBFIELD_GENERATED_BY_MONOMORPHIC_IMAGE
@@ -279,7 +280,6 @@ def wPart [HolBase] (g : term → Except String term) (f : term → Except Strin
 
 structure Hermite01 where
   -- @@FIELDS
-  RING_OF_INTEGERS_NORM_PRODUCT_GE_1 : thm
   RING_OF_INTEGERS_SUM_NORM_POW_2 : thm
   NUMBER_FIELD_DISCRIMINANT_HERMITE_BOUND : thm
   NUMBER_FIELD_GENERATOR_CONJUGATES : thm
@@ -311,67 +311,55 @@ def setupHermite01 [HolBase] (D : HermiteDeps) :
         FINITE_NUMSEG, FINITE_NUMSEG_LT, FINITE_SING, FORALL_IN_IMAGE,
         FREE_BASIS_IN_CARRIER, FUN_EQ_THM, HAS_SIZE, HAS_SIZE_INDEX,
         HAS_SIZE_RING_HOMOMORPHISM_EXTENSIONS, HERMITE_INEQUALITY, IDEAL_NORM_CARRIER,
-        IDEAL_NORM_POS, IMAGE_I, IM_CNJ, INSERT_SUBSET, INTEGER_RING,
-        INTEGRAL_DOMAIN_RING_OF_INTEGERS, INTEGRAL_DOMAIN_UNIT_IDEAL, IN_DELETE,
-        IN_ELIM_THM, IN_IDEAL_GENERATED_SELF, IN_IMAGE, IN_INSERT, IN_NUMSEG, IN_SING,
-        IN_UNIV, I_THM, LE_0, LE_1, LE_REFL, MEMBER_NOT_EMPTY,
+        IMAGE_I, IM_CNJ, INSERT_SUBSET, INTEGER_RING, INTEGRAL_DOMAIN_RING_OF_INTEGERS,
+        INTEGRAL_DOMAIN_UNIT_IDEAL, IN_DELETE, IN_ELIM_THM, IN_IMAGE, IN_INSERT,
+        IN_NUMSEG, IN_SING, IN_UNIV, I_THM, LE_0, LE_1, LE_REFL, MEMBER_NOT_EMPTY,
         MINIMAL_POLYNOMIAL_DEG_LE_EXTENSION_DEGREE, NORM_POS_LE,
         NUMBER_FIELD_DEGREE_POS, NUMBER_FIELD_DISCRIMINANT_EMBEDDINGS,
         NUMBER_FIELD_DISCRIMINANT_NONZERO, NUMBER_FIELD_EMBEDDING_GRAM_DET,
-        NUMBER_FIELD_IDEAL_MINKOWSKI_LINEAR_FORMS,
-        NUMBER_FIELD_IDEAL_NORM_PRINCIPAL_EMBEDDINGS, NUMBER_FIELD_IMP_FIELD, .. } := D.core1
+        NUMBER_FIELD_IDEAL_MINKOWSKI_LINEAR_FORMS, NUMBER_FIELD_IMP_FIELD, .. } := D.core1
   let { POLY_EXTEND_HOMOMORPHIC_IMAGE, POLY_EXTEND_UNIVARIATE, PRIME_SUBFIELD_MINIMAL,
         PRODUCT_CONST, PRODUCT_DELETE, PRODUCT_EQ, PRODUCT_LE, PRODUCT_MUL, REAL_ABS_0,
         REAL_ABS_POS, REAL_LET_TRANS, REAL_LE_MUL, REAL_LE_MUL2, REAL_LE_POW_2,
         REAL_LE_RDIV_EQ, REAL_LE_REFL, REAL_LE_RSQRT, REAL_LE_TRANS, REAL_MUL_LID,
-        REAL_MUL_RID, REAL_NOT_LE, REAL_OF_NUM_LE, REAL_OF_NUM_LT, REAL_POS,
-        REAL_POW_1_LT, REAL_POW_2, REAL_POW_EQ_0, REAL_POW_LE, REAL_POW_LE2,
-        REAL_POW_LE_1, REAL_POW_MUL, REAL_POW_ONE, RESTRICTION, RE_CNJ,
-        RING_CHAR_SUBFIELD_GENERATED, RING_DET_DEPENDENT_COLUMNS,
-        RING_HOMOMORPHISMS_EQ_FROM_SUBFIELD_GENERATED, RING_HOMOMORPHISM_0,
-        RING_HOMOMORPHISM_FROM_SUBFIELD_GENERATED,
+        REAL_MUL_RID, REAL_NOT_LE, REAL_OF_NUM_LT, REAL_POS, REAL_POW_1_LT, REAL_POW_2,
+        REAL_POW_EQ_0, REAL_POW_LE, REAL_POW_LE2, REAL_POW_LE_1, REAL_POW_MUL,
+        REAL_POW_ONE, RESTRICTION, RE_CNJ, RING_CHAR_SUBFIELD_GENERATED,
+        RING_DET_DEPENDENT_COLUMNS, RING_HOMOMORPHISMS_EQ_FROM_SUBFIELD_GENERATED,
+        RING_HOMOMORPHISM_0, RING_HOMOMORPHISM_FROM_SUBFIELD_GENERATED,
         RING_HOMOMORPHISM_FROM_SUBRING_GENERATED,
         RING_HOMOMORPHISM_INTEGER_RING_OF_INT, RING_HOMOMORPHISM_RING_OF_INT,
-        RING_HOMOMORPHISM_SUM_MUL, RING_IDEAL_IDEAL_GENERATED, RING_OF_INT,
-        RING_OF_INTEGERS, RING_OF_INTEGERS_FINITE_QUOTIENT, RING_OF_INTEGERS_FREE,
-        RING_OF_INTEGERS_INTEGER_MINIMAL_POLYNOMIAL, RING_OF_INTEGERS_SUBSET,
-        RING_POLYNOMIAL, RING_SUM, ROOT_1, ROOT_MONO_LE, SEPARABLE_EXTENSION_CHAR0,
-        SQRT_POS_LE, SUBFIELD_GENERATED_INC_GEN, SUBFIELD_GENERATED_MINIMAL,
+        RING_HOMOMORPHISM_SUM_MUL, RING_OF_INT, RING_OF_INTEGERS,
+        RING_OF_INTEGERS_FREE, RING_OF_INTEGERS_INTEGER_MINIMAL_POLYNOMIAL,
+        RING_OF_INTEGERS_NORM_PRODUCT_GE_1, RING_OF_INTEGERS_SUBSET, RING_POLYNOMIAL,
+        RING_SUM, ROOT_1, ROOT_MONO_LE, SEPARABLE_EXTENSION_CHAR0, SQRT_POS_LE,
+        SUBFIELD_GENERATED_INC_GEN, SUBFIELD_GENERATED_MINIMAL,
         SUBFIELD_GENERATED_SUPERSET, SUBFIELD_SUBFIELD_GENERATED, SUBSET, SUM_EQ,
         SUM_IMAGE, SUM_POS_EQ_0, SUM_POS_LE, VSUM_EQ, complex_embeddings, free_basis,
         int_abs_th, int_eq, int_le, int_of_num_th, monic, number_field, o_DEF, o_THM,
         ring_homomorphism_extensions, ring_of_integers, .. } := D.core2
   -- @@SCOPE END
 
-  let RING_OF_INTEGERS_NORM_PRODUCT_GE_1 ← do
-    -- the rules of the tactics, in OCaml's order (right to left)
-    prove
-      r"!k x:A.
-          number_field k /\ x IN ring_carrier(ring_of_integers k) /\
-          ~(x = ring_0 k)
-          ==> &1 <= product (complex_embeddings k) (\g. norm(g x))"
-      (REPEAT STRIP_TAC THEN ASM_SIMP_TAC [(← GSYM NUMBER_FIELD_IDEAL_NORM_PRINCIPAL_EMBEDDINGS)] THEN REWRITE_TAC [REAL_OF_NUM_LE] THEN MATCH_MP_TAC IDEAL_NORM_POS THEN MATCH_MP_TAC RING_OF_INTEGERS_FINITE_QUOTIENT THEN ASM_REWRITE_TAC [RING_IDEAL_IDEAL_GENERATED] THEN MATCH_MP_TAC (← SET_RULE (← q r"!x:A s z. x IN s /\ ~(x = z) ==> ~(s = {z})")) THEN EXISTS_TAC (← q r"x:A") THEN ASM_REWRITE_TAC [IN_IDEAL_GENERATED_SELF])
-
   let RING_OF_INTEGERS_SUM_NORM_POW_2 ← prove
     r"!k x:A.
         number_field k /\ x IN ring_carrier(ring_of_integers k) /\
         ~(x = ring_0 k)
-        ==> &(extension_degree (subfield_generated k {ring_0 k},k) I) <=
+        ==> &(extension_degree (subfield_generated k {},k) I) <=
             sum (complex_embeddings k) (\g. norm(g x) pow 2)"
-    (REPEAT STRIP_TAC THEN FIRST_ASSUM (ASSUME_TAC o (MATCH_MP NUMBER_FIELD_DEGREE_POS)) THEN FIRST_ASSUM (ASSUME_TAC o (MATCH_MP COMPLEX_EMBEDDINGS_HAS_SIZE)) THEN FIRST_ASSUM (ASSUME_TAC o (MATCH_MP FINITE_COMPLEX_EMBEDDINGS)) THEN MP_TAC (← ISPECL [(← q r"k:A ring"), (← q r"x:A")] RING_OF_INTEGERS_NORM_PRODUCT_GE_1) THEN ASM_REWRITE_TAC [] THEN DISCH_TAC THEN ABBREV_TAC (← q r"n = extension_degree (subfield_generated k {ring_0 k},k:A ring) I") THEN SUBGOAL_THEN (← q r"&1 <= product (complex_embeddings k) (\g. norm((g:A->complex) x) pow 2)") ASSUME_TAC THENL [ASM_SIMP_TAC [REAL_POW_2, PRODUCT_MUL] THEN GEN_REWRITE_TAC LAND_CONV [(← GSYM REAL_MUL_LID)] THEN MATCH_MP_TAC REAL_LE_MUL2 THEN ASM_REWRITE_TAC [REAL_POS], ALL_TAC] THEN MP_TAC (← ISPECL [(← q r"complex_embeddings(k:A ring)"), (← q r"\g:A->complex. norm(g x) pow 2"), (← q r"n:num")] AGM_ROOT) THEN ASM_REWRITE_TAC [REAL_LE_POW_2] THEN ANTS_TAC THENL [ASM_ARITH_TAC, DISCH_TAC] THEN MP_TAC (← SPECL [(← q r"n:num"), (← q r"(&1:real)"), (← q r"product (complex_embeddings k) (\g. norm((g:A->complex) x) pow 2)")] ROOT_MONO_LE) THEN ASM_REWRITE_TAC [ROOT_1] THEN DISCH_TAC THEN SUBGOAL_THEN (← q r"&1 <= sum (complex_embeddings k) (\g. norm((g:A->complex) x) pow 2) / &n") MP_TAC THENL [ASM_MESON_TAC [REAL_LE_TRANS], ALL_TAC] THEN ASM_SIMP_TAC [REAL_LE_RDIV_EQ, REAL_OF_NUM_LT, LE_1, REAL_MUL_LID])
+    (REPEAT STRIP_TAC THEN FIRST_ASSUM (ASSUME_TAC o (MATCH_MP NUMBER_FIELD_DEGREE_POS)) THEN FIRST_ASSUM (ASSUME_TAC o (MATCH_MP COMPLEX_EMBEDDINGS_HAS_SIZE)) THEN FIRST_ASSUM (ASSUME_TAC o (MATCH_MP FINITE_COMPLEX_EMBEDDINGS)) THEN MP_TAC (← ISPECL [(← q r"k:A ring"), (← q r"x:A")] RING_OF_INTEGERS_NORM_PRODUCT_GE_1) THEN ASM_REWRITE_TAC [] THEN DISCH_TAC THEN ABBREV_TAC (← q r"n = extension_degree (subfield_generated k {},k:A ring) I") THEN SUBGOAL_THEN (← q r"&1 <= product (complex_embeddings k) (\g. norm((g:A->complex) x) pow 2)") ASSUME_TAC THENL [ASM_SIMP_TAC [REAL_POW_2, PRODUCT_MUL] THEN GEN_REWRITE_TAC LAND_CONV [(← GSYM REAL_MUL_LID)] THEN MATCH_MP_TAC REAL_LE_MUL2 THEN ASM_REWRITE_TAC [REAL_POS], ALL_TAC] THEN MP_TAC (← ISPECL [(← q r"complex_embeddings(k:A ring)"), (← q r"\g:A->complex. norm(g x) pow 2"), (← q r"n:num")] AGM_ROOT) THEN ASM_REWRITE_TAC [REAL_LE_POW_2] THEN ANTS_TAC THENL [ASM_ARITH_TAC, DISCH_TAC] THEN MP_TAC (← SPECL [(← q r"n:num"), (← q r"(&1:real)"), (← q r"product (complex_embeddings k) (\g. norm((g:A->complex) x) pow 2)")] ROOT_MONO_LE) THEN ASM_REWRITE_TAC [ROOT_1] THEN DISCH_TAC THEN SUBGOAL_THEN (← q r"&1 <= sum (complex_embeddings k) (\g. norm((g:A->complex) x) pow 2) / &n") MP_TAC THENL [ASM_MESON_TAC [REAL_LE_TRANS], ALL_TAC] THEN ASM_SIMP_TAC [REAL_LE_RDIV_EQ, REAL_OF_NUM_LT, LE_1, REAL_MUL_LID])
 
   let NUMBER_FIELD_DISCRIMINANT_HERMITE_BOUND ← do
     -- the rules of the tactics, in OCaml's order (right to left)
     prove
       r"!k:A ring.
           number_field k
-          ==> &(extension_degree (subfield_generated k {ring_0 k},k) I) pow
-              (2 * extension_degree (subfield_generated k {ring_0 k},k) I) <=
+          ==> &(extension_degree (subfield_generated k {},k) I) pow
+              (2 * extension_degree (subfield_generated k {},k) I) <=
               (&4 / &3) pow
-              (extension_degree (subfield_generated k {ring_0 k},k) I *
-               (extension_degree (subfield_generated k {ring_0 k},k) I - 1)) *
+              (extension_degree (subfield_generated k {},k) I *
+               (extension_degree (subfield_generated k {},k) I - 1)) *
               real_of_int(number_field_discriminant k) pow 2"
-      (REPEAT STRIP_TAC THEN FIRST_ASSUM ((X_CHOOSE_TAC (← q r"w:num->A")) o (MATCH_MP RING_OF_INTEGERS_FREE)) THEN FIRST_ASSUM (ASSUME_TAC o (MATCH_MP NUMBER_FIELD_DEGREE_POS)) THEN MP_TAC (← ISPEC (← q r"k:A ring") COMPLEX_EMBEDDINGS_HAS_SIZE) THEN ASM_REWRITE_TAC [] THEN ABBREV_TAC (← q r"n = extension_degree (subfield_generated k {ring_0 k},k:A ring) I") THEN DISCH_THEN (MP_TAC o (MATCH_MP HAS_SIZE_INDEX)) THEN DISCH_THEN (X_CHOOSE_THEN (← q r"e:num->A->complex") STRIP_ASSUME_TAC) THEN SUBGOAL_THEN (← q r"!i j. i < n /\ j < n /\ (e:num->A->complex) i = e j ==> i = j") ASSUME_TAC THENL [ASM_MESON_TAC [], ALL_TAC] THEN SUBGOAL_THEN (← q r"!i. i < n ==> (w:num->A) i IN ring_carrier k") ASSUME_TAC THENL [FIRST_X_ASSUM (MP_TAC o ((MATCH_MP FREE_BASIS_IN_CARRIER) o (checkM (fun th => (do if ← (do let z15 ← (do let z16 ← (pure th); pure (concl z16)); let z14 ← (q r"w:num->A"); pure (free_in z14 z15)) then (do pure !(← (do let z17 ← (do let z18 ← (pure th); pure (concl z18)); pure (is_forall z17)))) else pure false))))) THEN MESON_TAC [RING_OF_INTEGERS_SUBSET, SUBSET], ALL_TAC] THEN MP_TAC (← ISPECL [(← q r"{i:num | i < n}"), (← q r"\i j. Re(vsum {l | l < n}
+      (REPEAT STRIP_TAC THEN FIRST_ASSUM ((X_CHOOSE_TAC (← q r"w:num->A")) o (MATCH_MP RING_OF_INTEGERS_FREE)) THEN FIRST_ASSUM (ASSUME_TAC o (MATCH_MP NUMBER_FIELD_DEGREE_POS)) THEN MP_TAC (← ISPEC (← q r"k:A ring") COMPLEX_EMBEDDINGS_HAS_SIZE) THEN ASM_REWRITE_TAC [] THEN ABBREV_TAC (← q r"n = extension_degree (subfield_generated k {},k:A ring) I") THEN DISCH_THEN (MP_TAC o (MATCH_MP HAS_SIZE_INDEX)) THEN DISCH_THEN (X_CHOOSE_THEN (← q r"e:num->A->complex") STRIP_ASSUME_TAC) THEN SUBGOAL_THEN (← q r"!i j. i < n /\ j < n /\ (e:num->A->complex) i = e j ==> i = j") ASSUME_TAC THENL [ASM_MESON_TAC [], ALL_TAC] THEN SUBGOAL_THEN (← q r"!i. i < n ==> (w:num->A) i IN ring_carrier k") ASSUME_TAC THENL [FIRST_X_ASSUM (MP_TAC o ((MATCH_MP FREE_BASIS_IN_CARRIER) o (checkM (fun th => (do if ← (do let z15 ← (do let z16 ← (pure th); pure (concl z16)); let z14 ← (q r"w:num->A"); pure (free_in z14 z15)) then (do pure !(← (do let z17 ← (do let z18 ← (pure th); pure (concl z18)); pure (is_forall z17)))) else pure false))))) THEN MESON_TAC [RING_OF_INTEGERS_SUBSET, SUBSET], ALL_TAC] THEN MP_TAC (← ISPECL [(← q r"{i:num | i < n}"), (← q r"\i j. Re(vsum {l | l < n}
                  (\l. cnj((e:num->A->complex) l ((w:num->A) i)) * e l (w j)))")] HERMITE_INEQUALITY) THEN REWRITE_TAC [FINITE_NUMSEG_LT, CARD_NUMSEG_LT] THEN ANTS_TAC THENL [REPEAT CONJ_TAC THENL [REWRITE_TAC [(← GSYM MEMBER_NOT_EMPTY), IN_ELIM_THM] THEN EXISTS_TAC (← q r"0") THEN ASM_ARITH_TAC, REWRITE_TAC [IN_ELIM_THM] THEN REPEAT STRIP_TAC THEN GEN_REWRITE_TAC RAND_CONV [(← GSYM RE_CNJ)] THEN AP_TERM_TAC THEN SIMP_TAC [CNJ_VSUM, FINITE_NUMSEG_LT, CNJ_MUL, CNJ_CNJ] THEN MATCH_MP_TAC VSUM_EQ THEN SIMP_TAC [COMPLEX_MUL_SYM], X_GEN_TAC (← q r"c:num->real") THEN REWRITE_TAC [IN_ELIM_THM] THEN STRIP_TAC THEN MP_TAC (← BETA_RULE (← ISPECL [(← q r"{l:num | l < n}"), (← q r"{j:num | j < n}"), (← q r"\l j. (e:num->A->complex) l ((w:num->A) j)"), (← q r"c:num->real")] COMPLEX_NORM_POW_2_VSUM_FORM)) THEN REWRITE_TAC [FINITE_NUMSEG_LT] THEN DISCH_THEN (SUBST1_TAC o SYM) THEN MATCH_MP_TAC (← REAL_ARITH (← q r"&0 <= x /\ ~(x = &0) ==> &0 < x:real")) THEN SIMP_TAC [SUM_POS_LE, FINITE_NUMSEG_LT, REAL_LE_POW_2] THEN DISCH_TAC THEN MP_TAC (← ISPECL [(← q r"\l. norm(vsum {j | j < n}
                      (\j. Cx(c j) * (e:num->A->complex) l ((w:num->A) j))) pow 2"), (← q r"{l:num | l < n}")] SUM_POS_EQ_0) THEN ASM_REWRITE_TAC [FINITE_NUMSEG_LT, REAL_LE_POW_2, IN_ELIM_THM] THEN REWRITE_TAC [REAL_POW_EQ_0, COMPLEX_NORM_ZERO] THEN CONV_TAC NUM_REDUCE_CONV THEN DISCH_TAC THEN MP_TAC (← ISPEC (← q r"k:A ring") NUMBER_FIELD_DISCRIMINANT_NONZERO) THEN ASM_REWRITE_TAC [] THEN MP_TAC (← ISPECL [(← q r"k:A ring"), (← q r"n:num"), (← q r"w:num->A"), (← q r"e:num->A->complex")] NUMBER_FIELD_DISCRIMINANT_EMBEDDINGS) THEN ASM_REWRITE_TAC [] THEN SUBGOAL_THEN (← q r"ring_det complex_ring {i | i < n}
             (\i j. (e:num->A->complex) i ((w:num->A) j)) = Cx(&0)") SUBST1_TAC THENL [MP_TAC (← ISPECL [(← q r"complex_ring"), (← q r"{i:num | i < n}"), (← q r"\l j. (e:num->A->complex) l ((w:num->A) j)"), (← q r"\j. Cx((c:num->real) j)")] RING_DET_DEPENDENT_COLUMNS) THEN SIMP_TAC [FIELD_IMP_INTEGRAL_DOMAIN, FIELD_COMPLEX_RING, FINITE_NUMSEG_LT, COMPLEX_RING_CLAUSES, IN_UNIV, COMPLEX_RING_SUM] THEN DISCH_THEN MATCH_MP_TAC THEN REWRITE_TAC [IN_ELIM_THM, CX_INJ] THEN CONJ_TAC THENL [ASM_MESON_TAC [], ALL_TAC] THEN X_GEN_TAC (← q r"l:num") THEN DISCH_TAC THEN FIRST_X_ASSUM (MP_TAC o ((SPEC (← q r"l:num")) o (checkM (fun th => (do if ← (do let z8 ← (do let z9 ← (pure th); pure (concl z9)); pure (is_forall z8)) then (do let z11 ← (do let z12 ← (pure th); pure (concl z12)); let z10 ← (q r"c:num->real"); pure (free_in z10 z11)) else pure false))))) THEN ASM_REWRITE_TAC [] THEN DISCH_THEN (SUBST1_TAC o SYM) THEN MATCH_MP_TAC VSUM_EQ THEN SIMP_TAC [COMPLEX_MUL_SYM], REWRITE_TAC [COMPLEX_POW_ZERO] THEN CONV_TAC NUM_REDUCE_CONV THEN REWRITE_TAC [CX_INJ] THEN DISCH_THEN (MP_TAC o SYM) THEN REWRITE_TAC [int_eq, int_of_num_th]]], ALL_TAC] THEN DISCH_THEN (X_CHOOSE_THEN (← q r"c:num->int") STRIP_ASSUME_TAC) THEN MP_TAC (← ISPECL [(← q r"k:A ring"), (← q r"n:num"), (← q r"w:num->A"), (← q r"e:num->A->complex")] NUMBER_FIELD_EMBEDDING_GRAM_DET) THEN ASM_REWRITE_TAC [] THEN DISCH_THEN (fun th => RULE_ASSUM_TAC (REWRITE_RULE [th])) THEN ABBREV_TAC (← q r"x = ring_sum (ring_of_integers k) {j | j < n}
@@ -396,7 +384,7 @@ def setupHermite01 [HolBase] (D : HermiteDeps) :
           number_field k /\ x IN ring_carrier k /\ g IN complex_embeddings k /\
           (!h. h IN complex_embeddings k /\ h x = g x ==> h = g)
           ==> subfield_generated k {x} = k" (REPEAT STRIP_TAC THEN FIRST_ASSUM (STRIP_ASSUME_TAC o (GEN_REWRITE_RULE id [number_field])) THEN FIRST_ASSUM (ASSUME_TAC o (MATCH_MP NUMBER_FIELD_IMP_FIELD)) THEN ABBREV_TAC (← q r"L = subfield_generated k
-           ((x:A) INSERT ring_carrier(subfield_generated k {ring_0 k}))") THEN SUBGOAL_THEN (← q r"finite_extension (L,k) (I:A->A)") ASSUME_TAC THENL [EXPAND_TAC "L" THEN MP_TAC (← ISPECL [(← q r"I:A->A"), (← q r"subfield_generated k {ring_0 k}:A ring"), (← q r"k:A ring"), (← q r"(x:A) INSERT ring_carrier(subfield_generated k {ring_0 k})")] FINITE_EXTENSION_SUBFIELD_GENERATED) THEN ASM_SIMP_TAC [IMAGE_I, (← SET_RULE (← q r"s SUBSET (x:A) INSERT s"))], ALL_TAC] THEN SUBGOAL_THEN (← q r"(x:A) IN ring_carrier L") ASSUME_TAC THENL [EXPAND_TAC "L" THEN MATCH_MP_TAC SUBFIELD_GENERATED_INC_GEN THEN ASM_REWRITE_TAC [IN_INSERT], ALL_TAC] THEN SUBGOAL_THEN (← q r"ring_homomorphism(k,complex_ring) (g:A->complex)") ASSUME_TAC THENL [ASM_MESON_TAC [complex_embeddings, IN_ELIM_THM], ALL_TAC] THEN MP_TAC (← ISPECL [(← q r"I:A->A"), (← q r"g:A->complex"), (← q r"L:A ring"), (← q r"k:A ring"), (← q r"complex_ring")] HAS_SIZE_RING_HOMOMORPHISM_EXTENSIONS) THEN ANTS_TAC THENL [ASM_REWRITE_TAC [ALGEBRAICALLY_CLOSED_FIELD_COMPLEX_RING] THEN CONJ_TAC THENL [MATCH_MP_TAC SEPARABLE_EXTENSION_CHAR0 THEN ASM_SIMP_TAC [FINITE_IMP_ALGEBRAIC_EXTENSION] THEN EXPAND_TAC "L" THEN ASM_REWRITE_TAC [RING_CHAR_SUBFIELD_GENERATED], EXPAND_TAC "L" THEN ASM_SIMP_TAC [RING_HOMOMORPHISM_FROM_SUBFIELD_GENERATED]], ALL_TAC] THEN SUBGOAL_THEN (← q r"ring_homomorphism_extensions (L,k,complex_ring) (I,g:A->complex) = {g}") SUBST1_TAC THENL [REWRITE_TAC [ring_homomorphism_extensions, EXTENSION, IN_ELIM_THM, IN_SING, I_THM] THEN X_GEN_TAC (← q r"f:A->complex") THEN EQ_TAC THENL [STRIP_TAC THEN FIRST_X_ASSUM MATCH_MP_TAC THEN ASM_SIMP_TAC [complex_embeddings, IN_ELIM_THM], DISCH_THEN SUBST1_TAC THEN ASM_MESON_TAC [complex_embeddings, IN_ELIM_THM]], ALL_TAC] THEN REWRITE_TAC [HAS_SIZE, FINITE_SING, CARD_SING] THEN DISCH_THEN (ASSUME_TAC o SYM) THEN MP_TAC (← ISPECL [(← q r"I:A->A"), (← q r"L:A ring"), (← q r"k:A ring")] EXTENSION_DEGREE_EQ_1) THEN ANTS_TAC THENL [EXPAND_TAC "L" THEN ASM_REWRITE_TAC [FIELD_EXTENSION_SUBFIELD_GENERATED], ASM_REWRITE_TAC [IMAGE_I]] THEN DISCH_TAC THEN REWRITE_TAC [SUBFIELD_GENERATED_SUPERSET] THEN FIRST_X_ASSUM (SUBST1_TAC o SYM) THEN EXPAND_TAC "L" THEN MATCH_MP_TAC SUBFIELD_GENERATED_MINIMAL THEN ASM_SIMP_TAC [SUBFIELD_SUBFIELD_GENERATED, INSERT_SUBSET] THEN ASM_SIMP_TAC [SUBFIELD_GENERATED_INC_GEN, IN_SING] THEN MATCH_MP_TAC PRIME_SUBFIELD_MINIMAL THEN ASM_SIMP_TAC [SUBFIELD_SUBFIELD_GENERATED]))
+           ((x:A) INSERT ring_carrier(subfield_generated k {}))") THEN SUBGOAL_THEN (← q r"finite_extension (L,k) (I:A->A)") ASSUME_TAC THENL [EXPAND_TAC "L" THEN MP_TAC (← ISPECL [(← q r"I:A->A"), (← q r"subfield_generated k {}:A ring"), (← q r"k:A ring"), (← q r"(x:A) INSERT ring_carrier(subfield_generated k {})")] FINITE_EXTENSION_SUBFIELD_GENERATED) THEN ASM_SIMP_TAC [IMAGE_I, (← SET_RULE (← q r"s SUBSET (x:A) INSERT s"))], ALL_TAC] THEN SUBGOAL_THEN (← q r"(x:A) IN ring_carrier L") ASSUME_TAC THENL [EXPAND_TAC "L" THEN MATCH_MP_TAC SUBFIELD_GENERATED_INC_GEN THEN ASM_REWRITE_TAC [IN_INSERT], ALL_TAC] THEN SUBGOAL_THEN (← q r"ring_homomorphism(k,complex_ring) (g:A->complex)") ASSUME_TAC THENL [ASM_MESON_TAC [complex_embeddings, IN_ELIM_THM], ALL_TAC] THEN MP_TAC (← ISPECL [(← q r"I:A->A"), (← q r"g:A->complex"), (← q r"L:A ring"), (← q r"k:A ring"), (← q r"complex_ring")] HAS_SIZE_RING_HOMOMORPHISM_EXTENSIONS) THEN ANTS_TAC THENL [ASM_REWRITE_TAC [ALGEBRAICALLY_CLOSED_FIELD_COMPLEX_RING] THEN CONJ_TAC THENL [MATCH_MP_TAC SEPARABLE_EXTENSION_CHAR0 THEN ASM_SIMP_TAC [FINITE_IMP_ALGEBRAIC_EXTENSION] THEN EXPAND_TAC "L" THEN ASM_REWRITE_TAC [RING_CHAR_SUBFIELD_GENERATED], EXPAND_TAC "L" THEN ASM_SIMP_TAC [RING_HOMOMORPHISM_FROM_SUBFIELD_GENERATED]], ALL_TAC] THEN SUBGOAL_THEN (← q r"ring_homomorphism_extensions (L,k,complex_ring) (I,g:A->complex) = {g}") SUBST1_TAC THENL [REWRITE_TAC [ring_homomorphism_extensions, EXTENSION, IN_ELIM_THM, IN_SING, I_THM] THEN X_GEN_TAC (← q r"f:A->complex") THEN EQ_TAC THENL [STRIP_TAC THEN FIRST_X_ASSUM MATCH_MP_TAC THEN ASM_SIMP_TAC [complex_embeddings, IN_ELIM_THM], DISCH_THEN SUBST1_TAC THEN ASM_MESON_TAC [complex_embeddings, IN_ELIM_THM]], ALL_TAC] THEN REWRITE_TAC [HAS_SIZE, FINITE_SING, CARD_SING] THEN DISCH_THEN (ASSUME_TAC o SYM) THEN MP_TAC (← ISPECL [(← q r"I:A->A"), (← q r"L:A ring"), (← q r"k:A ring")] EXTENSION_DEGREE_EQ_1) THEN ANTS_TAC THENL [EXPAND_TAC "L" THEN ASM_REWRITE_TAC [FIELD_EXTENSION_SUBFIELD_GENERATED], ASM_REWRITE_TAC [IMAGE_I]] THEN DISCH_TAC THEN REWRITE_TAC [SUBFIELD_GENERATED_SUPERSET] THEN FIRST_X_ASSUM (SUBST1_TAC o SYM) THEN EXPAND_TAC "L" THEN MATCH_MP_TAC SUBFIELD_GENERATED_MINIMAL THEN ASM_SIMP_TAC [SUBFIELD_SUBFIELD_GENERATED, INSERT_SUBSET] THEN ASM_SIMP_TAC [SUBFIELD_GENERATED_INC_GEN, IN_SING] THEN MATCH_MP_TAC PRIME_SUBFIELD_MINIMAL THEN ASM_SIMP_TAC [SUBFIELD_SUBFIELD_GENERATED]))
     prove
       r"!k x:A.
           number_field k /\ x IN ring_carrier k
@@ -419,10 +407,10 @@ def setupHermite01 [HolBase] (D : HermiteDeps) :
                   !g. g IN complex_embeddings k
                       ==> norm(g x) <=
                           &2 pow
-                          (extension_degree (subfield_generated k {ring_0 k},k) I
+                          (extension_degree (subfield_generated k {},k) I
                            - 1) *
                           sqrt(abs(real_of_int(number_field_discriminant k)))"
-      (REPEAT STRIP_TAC THEN FIRST_ASSUM (ASSUME_TAC o (MATCH_MP NUMBER_FIELD_IMP_FIELD)) THEN FIRST_ASSUM (ASSUME_TAC o (MATCH_MP NUMBER_FIELD_DEGREE_POS)) THEN FIRST_ASSUM (ASSUME_TAC o (MATCH_MP COMPLEX_EMBEDDINGS_HAS_SIZE)) THEN FIRST_ASSUM (ASSUME_TAC o (MATCH_MP FINITE_COMPLEX_EMBEDDINGS)) THEN ABBREV_TAC (← q r"n = extension_degree (subfield_generated k {ring_0 k},k:A ring) I") THEN ABBREV_TAC (← q r"D = sqrt(abs(real_of_int(number_field_discriminant(k:A ring))))") THEN SUBGOAL_THEN (← q r"&1 <= (D:real)") ASSUME_TAC THENL [EXPAND_TAC "D" THEN MATCH_MP_TAC REAL_LE_RSQRT THEN REWRITE_TAC [REAL_POW_ONE] THEN MP_TAC (← ISPEC (← q r"k:A ring") NUMBER_FIELD_DISCRIMINANT_NONZERO) THEN ASM_REWRITE_TAC [] THEN REWRITE_TAC [(← GSYM int_of_num_th), (← GSYM int_abs_th), (← GSYM int_le)] THEN INT_ARITH_TAC, ALL_TAC] THEN FIRST_ASSUM ((X_CHOOSE_TAC (← q r"g0:A->complex")) o ((REWRITE_RULE [(← GSYM MEMBER_NOT_EMPTY)]) o (MATCH_MP COMPLEX_EMBEDDINGS_NONEMPTY))) THEN ABBREV_TAC (← q r"(C:real) = &2 pow (n - 1) * D") THEN SUBGOAL_THEN (← q r"&1 <= (C:real)") ASSUME_TAC THENL [EXPAND_TAC "C" THEN GEN_REWRITE_TAC LAND_CONV [(← GSYM REAL_MUL_LID)] THEN MATCH_MP_TAC REAL_LE_MUL2 THEN ASM_REWRITE_TAC [REAL_POS] THEN MATCH_MP_TAC REAL_POW_LE_1 THEN REAL_ARITH_TAC, ALL_TAC] THEN MP_TAC (← ISPECL [(← q r"k:A ring"), (← q r"ring_carrier(ring_of_integers k):A->bool"), (← q r"\g:A->complex. if g = g0 then C else &1 / &2")] NUMBER_FIELD_IDEAL_MINKOWSKI_LINEAR_FORMS) THEN ASM_REWRITE_TAC [IDEAL_NORM_CARRIER, REAL_MUL_RID] THEN ANTS_TAC THENL [REPEAT CONJ_TAC THENL [MP_TAC (← ISPEC (← q r"ring_of_integers k:A ring") INTEGRAL_DOMAIN_UNIT_IDEAL) THEN ASM_SIMP_TAC [INTEGRAL_DOMAIN_RING_OF_INTEGERS, RING_OF_INTEGERS], MP_TAC (← ISPEC (← q r"ring_of_integers k:A ring") INTEGRAL_DOMAIN_UNIT_IDEAL) THEN ASM_SIMP_TAC [INTEGRAL_DOMAIN_RING_OF_INTEGERS, RING_OF_INTEGERS], GEN_TAC THEN COND_CASES_TAC THEN ASM_REAL_ARITH_TAC, ALL_TAC] THEN MP_TAC (← ISPECL [(← q r"\g:A->complex. if g = g0 then C else &1 / &2"), (← q r"complex_embeddings(k:A ring)"), (← q r"g0:A->complex")] PRODUCT_DELETE) THEN ASM_REWRITE_TAC [] THEN DISCH_THEN (SUBST1_TAC o SYM) THEN SUBGOAL_THEN (← q r"product (complex_embeddings k DELETE g0)
+      (REPEAT STRIP_TAC THEN FIRST_ASSUM (ASSUME_TAC o (MATCH_MP NUMBER_FIELD_IMP_FIELD)) THEN FIRST_ASSUM (ASSUME_TAC o (MATCH_MP NUMBER_FIELD_DEGREE_POS)) THEN FIRST_ASSUM (ASSUME_TAC o (MATCH_MP COMPLEX_EMBEDDINGS_HAS_SIZE)) THEN FIRST_ASSUM (ASSUME_TAC o (MATCH_MP FINITE_COMPLEX_EMBEDDINGS)) THEN ABBREV_TAC (← q r"n = extension_degree (subfield_generated k {},k:A ring) I") THEN ABBREV_TAC (← q r"D = sqrt(abs(real_of_int(number_field_discriminant(k:A ring))))") THEN SUBGOAL_THEN (← q r"&1 <= (D:real)") ASSUME_TAC THENL [EXPAND_TAC "D" THEN MATCH_MP_TAC REAL_LE_RSQRT THEN REWRITE_TAC [REAL_POW_ONE] THEN MP_TAC (← ISPEC (← q r"k:A ring") NUMBER_FIELD_DISCRIMINANT_NONZERO) THEN ASM_REWRITE_TAC [] THEN REWRITE_TAC [(← GSYM int_of_num_th), (← GSYM int_abs_th), (← GSYM int_le)] THEN INT_ARITH_TAC, ALL_TAC] THEN FIRST_ASSUM ((X_CHOOSE_TAC (← q r"g0:A->complex")) o ((REWRITE_RULE [(← GSYM MEMBER_NOT_EMPTY)]) o (MATCH_MP COMPLEX_EMBEDDINGS_NONEMPTY))) THEN ABBREV_TAC (← q r"(C:real) = &2 pow (n - 1) * D") THEN SUBGOAL_THEN (← q r"&1 <= (C:real)") ASSUME_TAC THENL [EXPAND_TAC "C" THEN GEN_REWRITE_TAC LAND_CONV [(← GSYM REAL_MUL_LID)] THEN MATCH_MP_TAC REAL_LE_MUL2 THEN ASM_REWRITE_TAC [REAL_POS] THEN MATCH_MP_TAC REAL_POW_LE_1 THEN REAL_ARITH_TAC, ALL_TAC] THEN MP_TAC (← ISPECL [(← q r"k:A ring"), (← q r"ring_carrier(ring_of_integers k):A->bool"), (← q r"\g:A->complex. if g = g0 then C else &1 / &2")] NUMBER_FIELD_IDEAL_MINKOWSKI_LINEAR_FORMS) THEN ASM_REWRITE_TAC [IDEAL_NORM_CARRIER, REAL_MUL_RID] THEN ANTS_TAC THENL [REPEAT CONJ_TAC THENL [MP_TAC (← ISPEC (← q r"ring_of_integers k:A ring") INTEGRAL_DOMAIN_UNIT_IDEAL) THEN ASM_SIMP_TAC [INTEGRAL_DOMAIN_RING_OF_INTEGERS, RING_OF_INTEGERS], MP_TAC (← ISPEC (← q r"ring_of_integers k:A ring") INTEGRAL_DOMAIN_UNIT_IDEAL) THEN ASM_SIMP_TAC [INTEGRAL_DOMAIN_RING_OF_INTEGERS, RING_OF_INTEGERS], GEN_TAC THEN COND_CASES_TAC THEN ASM_REAL_ARITH_TAC, ALL_TAC] THEN MP_TAC (← ISPECL [(← q r"\g:A->complex. if g = g0 then C else &1 / &2"), (← q r"complex_embeddings(k:A ring)"), (← q r"g0:A->complex")] PRODUCT_DELETE) THEN ASM_REWRITE_TAC [] THEN DISCH_THEN (SUBST1_TAC o SYM) THEN SUBGOAL_THEN (← q r"product (complex_embeddings k DELETE g0)
           (\g:A->complex. if g = g0 then C else &1 / &2) =
         (&1 / &2) pow (n - 1)") SUBST1_TAC THENL [TRANS_TAC EQ_TRANS (← q r"product (complex_embeddings k DELETE (g0:A->complex)) (\g. &1 / &2)") THEN CONJ_TAC THENL [MATCH_MP_TAC PRODUCT_EQ THEN SIMP_TAC [IN_DELETE], ASM_SIMP_TAC [PRODUCT_CONST, FINITE_DELETE, CARD_DELETE] THEN RULE_ASSUM_TAC (REWRITE_RULE [HAS_SIZE]) THEN ASM_REWRITE_TAC []], ALL_TAC] THEN SUBGOAL_THEN (← q r"&2 pow (n - 1) * (&1 / &2) pow (n - 1) = &1") MP_TAC THENL [REWRITE_TAC [(← GSYM REAL_POW_MUL)] THEN CONV_TAC REAL_RAT_REDUCE_CONV THEN REWRITE_TAC [REAL_POW_ONE], EXPAND_TAC "C" THEN REWRITE_TAC [(← REAL_ARITH (← q r"(a * d) * b:real = d * (a * b)"))] THEN SIMP_TAC [REAL_MUL_RID, REAL_LE_REFL]], ALL_TAC] THEN DISCH_THEN (X_CHOOSE_THEN (← q r"x:A") (CONJUNCTS_THEN2 ASSUME_TAC (CONJUNCTS_THEN2 ASSUME_TAC (LABEL_TAC "bd")))) THEN EXISTS_TAC (← q r"x:A") THEN ASM_REWRITE_TAC [] THEN SUBGOAL_THEN (← q r"(x:A) IN ring_carrier k") ASSUME_TAC THENL [ASM_MESON_TAC [RING_OF_INTEGERS_SUBSET, SUBSET], ALL_TAC] THEN SUBGOAL_THEN (← q r"!g. g IN complex_embeddings k
           ==> RESTRICTION (ring_carrier k) (cnj o g) IN complex_embeddings k /\
@@ -438,7 +426,7 @@ def setupHermite01 [HolBase] (D : HermiteDeps) :
     prove
       r"!(k:A ring) n.
           number_field k /\
-          extension_degree (subfield_generated k {ring_0 k},k) I = n
+          extension_degree (subfield_generated k {},k) I = n
           ==> ?x p. x IN ring_carrier(ring_of_integers k) /\
                     subfield_generated k {x} = k /\
                     p IN ring_carrier(poly_ring integer_ring (:1)) /\
@@ -465,9 +453,9 @@ def setupHermite01 [HolBase] (D : HermiteDeps) :
                          z pow i) = Cx(&0)}") ASSUME_TAC THENL [MATCH_MP_TAC CARD_SUBSET_EQ THEN ASM_REWRITE_TAC [] THEN ASM_ARITH_TAC, ALL_TAC] THEN MP_TAC (← ISPECL [(← q r"n:num"), (← q r"\i. Cx(real_of_int(coeff i (p:(1->num)->int)))"), (← q r"R:real")] COMPLEX_POLYFUN_MONIC_COEFF_BOUND) THEN ASM_REWRITE_TAC [int_of_num_th] THEN ANTS_TAC THENL [X_GEN_TAC (← q r"w:complex") THEN DISCH_TAC THEN SUBGOAL_THEN (← q r"(w:complex) IN IMAGE (\g:A->complex. g x) (complex_embeddings k)") MP_TAC THENL [ASM_REWRITE_TAC [IN_ELIM_THM], ALL_TAC] THEN REWRITE_TAC [IN_IMAGE] THEN DISCH_THEN (X_CHOOSE_THEN (← q r"g:A->complex") (CONJUNCTS_THEN2 SUBST1_TAC ASSUME_TAC)) THEN ASM_SIMP_TAC [], ALL_TAC] THEN REWRITE_TAC [COMPLEX_NORM_CX] THEN DISCH_TAC THEN X_GEN_TAC (← q r"i:num") THEN ASM_CASES_TAC (← q r"i:num <= n") THEN ASM_SIMP_TAC [] THEN SUBGOAL_THEN (← q r"coeff i (p:(1->num)->int) = &0") SUBST1_TAC THENL [MP_TAC (← ISPECL [(← q r"integer_ring"), (← q r"p:(1->num)->int"), (← q r"i:num")] COEFF_ABOVE_DEG) THEN ASM_REWRITE_TAC [RING_POLYNOMIAL, INTEGER_RING] THEN DISCH_THEN MATCH_MP_TAC THEN ASM_ARITH_TAC, REWRITE_TAC [int_of_num_th, REAL_ABS_0] THEN MATCH_MP_TAC REAL_POW_LE THEN EXPAND_TAC "R" THEN MATCH_MP_TAC (← REAL_ARITH (← q r"&0 <= (x:real) ==> &0 <= &1 + x")) THEN MATCH_MP_TAC REAL_LE_MUL THEN SIMP_TAC [REAL_POW_LE, REAL_POS, SQRT_POS_LE, REAL_ABS_POS]])
 
   -- @@RETURN BEGIN
-  return { RING_OF_INTEGERS_NORM_PRODUCT_GE_1, RING_OF_INTEGERS_SUM_NORM_POW_2,
-           NUMBER_FIELD_DISCRIMINANT_HERMITE_BOUND, NUMBER_FIELD_GENERATOR_CONJUGATES,
-           NUMBER_FIELD_HERMITE_GENERATOR, NUMBER_FIELD_HERMITE_POLYNOMIAL }
+  return { RING_OF_INTEGERS_SUM_NORM_POW_2, NUMBER_FIELD_DISCRIMINANT_HERMITE_BOUND,
+           NUMBER_FIELD_GENERATOR_CONJUGATES, NUMBER_FIELD_HERMITE_GENERATOR,
+           NUMBER_FIELD_HERMITE_POLYNOMIAL }
   -- @@RETURN END
 
 
@@ -526,7 +514,7 @@ def setupHermite02 [HolBase] (D : HermiteDeps) (BHermite01 : Hermite01) :
                         monic integer_ring p /\ poly_deg integer_ring p = n) /\
                !k:A ring.
                   number_field k /\
-                  extension_degree (subfield_generated k {ring_0 k},k) I = n /\
+                  extension_degree (subfield_generated k {},k) I = n /\
                   abs(real_of_int(number_field_discriminant k)) <= X
                   ==> ?p x. p IN P /\ x IN ring_carrier(ring_of_integers k) /\
                             subfield_generated k {x} = k /\
@@ -544,7 +532,7 @@ def setupHermite02 [HolBase] (D : HermiteDeps) (BHermite01 : Hermite01) :
         integral_domain l
         ==> FINITE {s | s subfield_of l /\
                         number_field(subfield_generated l s) /\
-                        extension_degree (subfield_generated l {ring_0 l},
+                        extension_degree (subfield_generated l {},
                                           subfield_generated l s) I = n /\
                         abs(real_of_int(number_field_discriminant
                                          (subfield_generated l s))) <= X}"
@@ -559,7 +547,7 @@ def setupHermite02 [HolBase] (D : HermiteDeps) (BHermite01 : Hermite01) :
       r"!n X. ?F. FINITE F /\ (!s. s IN F ==> s subfield_of complex_ring) /\
                !k:A ring.
                   number_field k /\
-                  extension_degree (subfield_generated k {ring_0 k},k) I = n /\
+                  extension_degree (subfield_generated k {},k) I = n /\
                   abs(real_of_int(number_field_discriminant k)) <= X
                   ==> ?s. s IN F /\
                           k isomorphic_ring subfield_generated complex_ring s"

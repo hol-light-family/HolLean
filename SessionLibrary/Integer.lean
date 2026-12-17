@@ -20,15 +20,21 @@ namespace SessionLibrary.Integer
 
 /-- The core theorems integer.ml uses. -/
 def core1 : HolLibrary.Integer.CoreThms1 where
+  ARITH_EQ := Session.ARITH_EQ
+  CARD_CLAUSES := Session.CARD_CLAUSES
   CONJ_ASSOC := Session.CONJ_ASSOC
   CONTRAPOS_THM := Session.CONTRAPOS_THM
   DE_MORGAN_THM := Session.DE_MORGAN_THM
   DISJ_ACI := Session.DISJ_ACI
   EQ_ADD_RCANCEL_0 := Session.EQ_ADD_RCANCEL_0
   EXISTS_OR_THM := Session.EXISTS_OR_THM
+  EXP_EQ_0 := Session.EXP_EQ_0
+  EXTENSION := Session.EXTENSION
   FACT := Session.FACT
   FACT_NZ := Session.FACT_NZ
+  FINITE_EMPTY := Session.FINITE_EMPTY
   FINITE_IMAGE_INJ := Session.FINITE_IMAGE_INJ
+  FINITE_INSERT := Session.FINITE_INSERT
   INFINITE := Session.INFINITE
   INT_ABS := Session.INT_ABS
   INT_ABS_ABS := Session.INT_ABS_ABS
@@ -42,6 +48,7 @@ def core1 : HolLibrary.Integer.CoreThms1 where
   INT_CONG_DIV2 := Session.INT_CONG_DIV2
   INT_CONG_RREM := Session.INT_CONG_RREM
   INT_DIVIDES_ABS := Session.INT_DIVIDES_ABS
+  INT_DIVIDES_DIV_DIVIDES := Session.INT_DIVIDES_DIV_DIVIDES
   INT_DIVIDES_LABS := Session.INT_DIVIDES_LABS
   INT_DIVIDES_LCM_GCD := Session.INT_DIVIDES_LCM_GCD
   INT_DIVIDES_RABS := Session.INT_DIVIDES_RABS
@@ -56,6 +63,7 @@ def core1 : HolLibrary.Integer.CoreThms1 where
   INT_LCM_POS := Session.INT_LCM_POS
   INT_LE_LMUL := Session.INT_LE_LMUL
   INT_LE_MUL := Session.INT_LE_MUL
+  INT_LE_POW_2 := Session.INT_LE_POW_2
   INT_LT_LE := Session.INT_LT_LE
   INT_LT_MUL := Session.INT_LT_MUL
   INT_MUL_AC := Session.INT_MUL_AC
@@ -74,9 +82,13 @@ def core1 : HolLibrary.Integer.CoreThms1 where
   INT_OF_NUM_EQ := Session.INT_OF_NUM_EQ
   INT_OF_NUM_LT := Session.INT_OF_NUM_LT
   INT_OF_NUM_MUL := Session.INT_OF_NUM_MUL
+  INT_OF_NUM_OF_INT := Session.INT_OF_NUM_OF_INT
+  INT_OF_NUM_POW := Session.INT_OF_NUM_POW
   INT_OF_NUM_SUC := Session.INT_OF_NUM_SUC
   INT_POS := Session.INT_POS
   INT_POW := Session.INT_POW
+  INT_POW2_ABS := Session.INT_POW2_ABS
+  INT_POW_2 := Session.INT_POW_2
   INT_POW_ADD := Session.INT_POW_ADD
   INT_POW_EQ_0 := Session.INT_POW_EQ_0
   INT_POW_MONO_LT := Session.INT_POW_MONO_LT
@@ -84,8 +96,10 @@ def core1 : HolLibrary.Integer.CoreThms1 where
   INT_POW_NEG := Session.INT_POW_NEG
   INT_POW_ONE := Session.INT_POW_ONE
   INT_POW_ZERO := Session.INT_POW_ZERO
+  INT_REM_POS := Session.INT_REM_POS
   INT_SUB_0 := Session.INT_SUB_0
   IN_ELIM_THM := Session.IN_ELIM_THM
+  IN_INSERT := Session.IN_INSERT
   LEFT_EXISTS_AND_THM := Session.LEFT_EXISTS_AND_THM
   LEFT_IMP_EXISTS_THM := Session.LEFT_IMP_EXISTS_THM
   LE_EXISTS := Session.LE_EXISTS
@@ -97,6 +111,7 @@ def core2 : HolLibrary.Integer.CoreThms2 where
   NOT_EXISTS_THM := Session.NOT_EXISTS_THM
   NOT_FORALL_THM := Session.NOT_FORALL_THM
   NOT_IMP := Session.NOT_IMP
+  NOT_IN_EMPTY := Session.NOT_IN_EMPTY
   NOT_LE := Session.NOT_LE
   NOT_ODD := Session.NOT_ODD
   NOT_SUC := Session.NOT_SUC
@@ -136,6 +151,7 @@ def deps : HolLibrary.Integer.IntegerDeps where
   INT_RING t := ExceptT.mk (Session.INT_RING t)
   INT_REDUCE_CONV := Session.INT_REDUCE_CONV
   METIS_TAC := Session.METIS_TAC
+  NUM_REDUCE_CONV := Session.NUM_REDUCE_CONV
   core1 := core1
   core2 := core2
   core3 := core3
@@ -401,6 +417,18 @@ def INT_DIVIDES_PRIME_POW_LE : thm := BIntPrime2.INT_DIVIDES_PRIME_POW_LE
 def INT_EQ_PRIME_POW_ABS : thm := BIntPrime2.INT_EQ_PRIME_POW_ABS
 def INT_EQ_PRIME_POW_POS : thm := BIntPrime2.INT_EQ_PRIME_POW_POS
 def INT_DIVIDES_FACT_PRIME : thm := BIntPrime2.INT_DIVIDES_FACT_PRIME
+
+initialize BIntForms : HolLibrary.Integer.IntForms ←
+  ioB "setupIntForms" (HolLibrary.Integer.setupIntForms deps BGcd).run
+def INT_ABS_LE_POW_2 : thm := BIntForms.INT_ABS_LE_POW_2
+def INT_SUM_SQUARES_EQ_1 : thm := BIntForms.INT_SUM_SQUARES_EQ_1
+def INT_SUM_SQUARES_GE_1 : thm := BIntForms.INT_SUM_SQUARES_GE_1
+def INT_QUADRATIC_FORM_EQ_1 : thm := BIntForms.INT_QUADRATIC_FORM_EQ_1
+def INT_QUADRATIC_FORM_GE_1 : thm := BIntForms.INT_QUADRATIC_FORM_GE_1
+def INT_DIVIDES_MUL_DIV_GCD : thm := BIntForms.INT_DIVIDES_MUL_DIV_GCD
+def INT_OF_NUM_OF_INT_REM : thm := BIntForms.INT_OF_NUM_OF_INT_REM
+def INT_SQUARE_EQ_NUM : thm := BIntForms.INT_SQUARE_EQ_NUM
+def CARD_INT_SQUARE_ROOTS : thm := BIntForms.CARD_INT_SQUARE_ROOTS
 /-- `needs "Library/integer.ml"`: already done by importing this module. -/
 def ensureInteger : IO Unit := pure ()
 

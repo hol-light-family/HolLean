@@ -39,6 +39,7 @@ namespace SessionANT.DedekindValuation
 /-- The core theorems dedekind_valuation.ml uses. -/
 def core1 : HolANT.DedekindValuation.CoreThms1 where
   AND_FORALL_THM := Session.AND_FORALL_THM
+  CARD_CLAUSES := Session.CARD_CLAUSES
   CONJ_ASSOC := Session.CONJ_ASSOC
   DEDEKIND_IDEAL_EQ_VALUATION := SessionANT.Dedekind.«DEDEKIND_IDEAL_EQ_VALUATION»
   DEDEKIND_IDEAL_FACTORIZATION := SessionANT.Dedekind.«DEDEKIND_IDEAL_FACTORIZATION»
@@ -47,14 +48,17 @@ def core1 : HolANT.DedekindValuation.CoreThms1 where
   DEDEKIND_IN_IDEAL_POW_VALUATION := SessionANT.Dedekind.«DEDEKIND_IN_IDEAL_POW_VALUATION»
   DEDEKIND_LOCALIZATION := SessionANT.DedekindLocal.«DEDEKIND_LOCALIZATION»
   DEDEKIND_NONZERO_PRIME_IMP_MAXIMAL := SessionANT.Dedekind.«DEDEKIND_NONZERO_PRIME_IMP_MAXIMAL»
+  DEDEKIND_PRIME_IDEAL_UNIFORMIZER := SessionANT.Dedekind.«DEDEKIND_PRIME_IDEAL_UNIFORMIZER»
   DEDEKIND_WEAK_APPROXIMATION := SessionANT.DedekindStruct.«DEDEKIND_WEAK_APPROXIMATION»
   DE_MORGAN_THM := Session.DE_MORGAN_THM
   DVR := SessionANT.DedekindStruct.«DVR»
   DVR_IFF_LOCAL_DEDEKIND := SessionANT.DedekindStruct.«DVR_IFF_LOCAL_DEDEKIND»
+  DVR_IMP_DEDEKIND := SessionANT.DedekindStruct.«DVR_IMP_DEDEKIND»
   DVR_LOCALIZATION := SessionANT.DedekindLocal.«DVR_LOCALIZATION»
   EQ_TRANS := Session.EQ_TRANS
   EXISTS_UNIQUE_DEF := Session.EXISTS_UNIQUE_DEF
   EXTENSION := Session.EXTENSION
+  FIELD_DIV_EQ_0 := SessionLibrary.RingTheory.«FIELD_DIV_EQ_0»
   FIELD_EQ_TRIVIAL_IDEALS := SessionLibrary.RingTheory.«FIELD_EQ_TRIVIAL_IDEALS»
   FIELD_IMP_INTEGRAL_DOMAIN := SessionLibrary.RingTheory.«FIELD_IMP_INTEGRAL_DOMAIN»
   FIELD_INV_EQ_0 := SessionLibrary.RingTheory.«FIELD_INV_EQ_0»
@@ -62,17 +66,21 @@ def core1 : HolANT.DedekindValuation.CoreThms1 where
   FIELD_MUL_LINV := SessionLibrary.RingTheory.«FIELD_MUL_LINV»
   FIELD_MUL_RINV := SessionLibrary.RingTheory.«FIELD_MUL_RINV»
   FIELD_NONTRIVIAL := SessionLibrary.RingTheory.«FIELD_NONTRIVIAL»
+  FIELD_OF_FRACTIONS_IMP_MONOMORPHISM := SessionLibrary.RingTheory.«FIELD_OF_FRACTIONS_IMP_MONOMORPHISM»
   FIELD_POW_EQ_0 := SessionLibrary.RingTheory.«FIELD_POW_EQ_0»
   FIELD_UNIT := SessionLibrary.RingTheory.«FIELD_UNIT»
+  FINITE_INDUCT_STRONG := Session.FINITE_INDUCT_STRONG
   FINITE_NUMSEG_LT := Session.FINITE_NUMSEG_LT
   FINITE_SUBSET := Session.FINITE_SUBSET
   FINITE_UNION := Session.FINITE_UNION
   FORALL_IN_GSPEC := Session.FORALL_IN_GSPEC
   FORALL_IN_IMAGE := Session.FORALL_IN_IMAGE
+  FORALL_IN_INSERT := Session.FORALL_IN_INSERT
   FRACTION_FIELD_COMMON_DENOMINATOR := SessionLibrary.RingTheory.«FRACTION_FIELD_COMMON_DENOMINATOR»
   FRACTION_FIELD_MAP := SessionLibrary.RingTheory.«FRACTION_FIELD_MAP»
   IDEALS_GENERATED_SING_EQ := SessionLibrary.RingTheory.«IDEALS_GENERATED_SING_EQ»
   IDEAL_GENERATED_EQ_0 := SessionLibrary.RingTheory.«IDEAL_GENERATED_EQ_0»
+  IDEAL_GENERATED_INC_GEN := SessionLibrary.RingTheory.«IDEAL_GENERATED_INC_GEN»
   IDEAL_GENERATED_MINIMAL := SessionLibrary.RingTheory.«IDEAL_GENERATED_MINIMAL»
   IDEAL_GENERATED_MINIMAL_EQ := SessionLibrary.RingTheory.«IDEAL_GENERATED_MINIMAL_EQ»
   IDEAL_GENERATED_RING_LOCALIZATION := SessionLibrary.RingTheory.«IDEAL_GENERATED_RING_LOCALIZATION»
@@ -130,6 +138,7 @@ def core1 : HolANT.DedekindValuation.CoreThms1 where
   ISOMORPHIC_RING_FIELDNESS := SessionLibrary.RingTheory.«ISOMORPHIC_RING_FIELDNESS»
   ISOMORPHIC_RING_LOCALITY := SessionLibrary.RingTheory.«ISOMORPHIC_RING_LOCALITY»
   ISOMORPHIC_RING_PIDNESS := SessionLibrary.RingTheory.«ISOMORPHIC_RING_PIDNESS»
+  ISUM_CLAUSES := Session.ISUM_CLAUSES
   LEFT_IMP_EXISTS_THM := Session.LEFT_IMP_EXISTS_THM
   LOCALEQUIV_MUL_RCANCEL := SessionLibrary.RingTheory.«LOCALEQUIV_MUL_RCANCEL»
   LT_NZ := Session.LT_NZ
@@ -143,6 +152,7 @@ def core2 : HolANT.DedekindValuation.CoreThms2 where
   NOT_EXISTS_THM := Session.NOT_EXISTS_THM
   NOT_FORALL_THM := Session.NOT_FORALL_THM
   NOT_IMP := Session.NOT_IMP
+  NOT_IN_EMPTY := Session.NOT_IN_EMPTY
   PRIME_IDEAL_IMP_SUBSET := SessionLibrary.RingTheory.«PRIME_IDEAL_IMP_SUBSET»
   PRIME_IDEAL_LOCALIZATION := SessionLibrary.RingTheory.«PRIME_IDEAL_LOCALIZATION»
   PRIME_IMP_PROPER_IDEAL := SessionLibrary.RingTheory.«PRIME_IMP_PROPER_IDEAL»
@@ -159,6 +169,7 @@ def core2 : HolANT.DedekindValuation.CoreThms2 where
   RING_ASSOCIATES_NEG := SessionLibrary.RingTheory.«RING_ASSOCIATES_NEG»
   RING_ASSOCIATES_REFL := SessionLibrary.RingTheory.«RING_ASSOCIATES_REFL»
   RING_CARRIER_NONEMPTY := SessionLibrary.RingTheory.«RING_CARRIER_NONEMPTY»
+  RING_DIV := SessionLibrary.RingTheory.«RING_DIV»
   RING_FRACTIONATE_EQ_0_GEN := SessionLibrary.RingTheory.«RING_FRACTIONATE_EQ_0_GEN»
   RING_FRACTIONATE_IN_CARRIER := SessionLibrary.RingTheory.«RING_FRACTIONATE_IN_CARRIER»
   RING_HOMOMORPHISM_0 := SessionLibrary.RingTheory.«RING_HOMOMORPHISM_0»
@@ -177,6 +188,7 @@ def core2 : HolANT.DedekindValuation.CoreThms2 where
   RING_IDEAL_IMP_SUBSET := SessionLibrary.RingTheory.«RING_IDEAL_IMP_SUBSET»
   RING_IDEAL_SETADD := SessionLibrary.RingTheory.«RING_IDEAL_SETADD»
   RING_INV := SessionLibrary.RingTheory.«RING_INV»
+  RING_IRREDUCIBLE_EQ_MAXIMAL_IDEAL := SessionLibrary.RingTheory.«RING_IRREDUCIBLE_EQ_MAXIMAL_IDEAL»
   RING_ISOMORPHISM_ONTO_IMAGE := SessionLibrary.RingTheory.«RING_ISOMORPHISM_ONTO_IMAGE»
   RING_LOCALEQUIV_EQ_0_GEN := SessionLibrary.RingTheory.«RING_LOCALEQUIV_EQ_0_GEN»
   RING_LOCALEQUIV_IN_CARRIER := SessionLibrary.RingTheory.«RING_LOCALEQUIV_IN_CARRIER»
@@ -199,6 +211,8 @@ def core2 : HolANT.DedekindValuation.CoreThms2 where
   RING_NEG_EQ_0 := SessionLibrary.RingTheory.«RING_NEG_EQ_0»
   RING_NEG_NEG := SessionLibrary.RingTheory.«RING_NEG_NEG»
   RING_POW := SessionLibrary.RingTheory.«RING_POW»
+  RING_PRODUCT := SessionLibrary.RingTheory.«RING_PRODUCT»
+  RING_PRODUCT_CLAUSES := SessionLibrary.RingTheory.«RING_PRODUCT_CLAUSES»
   RING_SUM := SessionLibrary.RingTheory.«RING_SUM»
   RING_SUM_EQ := SessionLibrary.RingTheory.«RING_SUM_EQ»
   RING_SUM_LMUL := SessionLibrary.RingTheory.«RING_SUM_LMUL»
@@ -227,6 +241,7 @@ def core2 : HolANT.DedekindValuation.CoreThms2 where
   ring_div := SessionLibrary.RingTheory.«ring_div»
   ring_divides := SessionLibrary.RingTheory.«ring_divides»
   ring_image := SessionLibrary.RingTheory.«ring_image»
+  ring_irreducible := SessionLibrary.RingTheory.«ring_irreducible»
   ring_pow := SessionLibrary.RingTheory.«ring_pow»
   ring_setadd := SessionLibrary.RingTheory.«ring_setadd»
   ring_unit := SessionLibrary.RingTheory.«ring_unit»
@@ -306,7 +321,7 @@ initialize BDedekindValuation01 : HolANT.DedekindValuation.DedekindValuation01 �
 initialize BDedekindValuation02 : HolANT.DedekindValuation.DedekindValuation02 ←
   ioB "setupDedekindValuation02" (HolANT.DedekindValuation.setupDedekindValuation02 deps BDedekindValuation01).run
 initialize BDedekindValuation03 : HolANT.DedekindValuation.DedekindValuation03 ←
-  ioB "setupDedekindValuation03" (HolANT.DedekindValuation.setupDedekindValuation03 deps).run
+  ioB "setupDedekindValuation03" (HolANT.DedekindValuation.setupDedekindValuation03 deps BDedekindValuation01 BDedekindValuation02).run
 
 -- DedekindValuation01
 def dedekind_valuation : thm := BDedekindValuation01.dedekind_valuation
@@ -350,6 +365,11 @@ def DEDEKIND_UNIFORMIZER_CRITERION : thm := BDedekindValuation02.DEDEKIND_UNIFOR
 
 -- DedekindValuation03
 def FREE_BASIS_FRACTION_FIELD_MAP : thm := BDedekindValuation03.FREE_BASIS_FRACTION_FIELD_MAP
+def DVR_UNIFORMIZER_VALUATION : thm := BDedekindValuation03.DVR_UNIFORMIZER_VALUATION
+def DVR_VALUATION_UNIT_POW : thm := BDedekindValuation03.DVR_VALUATION_UNIT_POW
+def DEDEKIND_VALUATION_RING_PRODUCT : thm := BDedekindValuation03.DEDEKIND_VALUATION_RING_PRODUCT
+def DEDEKIND_VALUATION_RING_PRODUCT_CONST : thm := BDedekindValuation03.DEDEKIND_VALUATION_RING_PRODUCT_CONST
+def DEDEKIND_VALUATION_UNIFORMIZER : thm := BDedekindValuation03.DEDEKIND_VALUATION_UNIFORMIZER
 
 /-- `needs "ANT/dedekind_valuation.ml"`: already done by importing this module. -/
 def ensureDedekindValuation : IO Unit := pure ()

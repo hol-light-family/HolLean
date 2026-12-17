@@ -42,38 +42,44 @@ namespace HolLibrary.RingGroups
 
 /-- Theorems used from the core library and the parent Library files. -/
 structure CoreThms1 where
-  (ABELIAN_GROUP_MUL_ZPOW ABELIAN_GROUP_SUM_CLAUSES
-   AND_FORALL_THM CARD_CROSS CARD_IMAGE_INJ CARRIER_SUBGROUP_GENERATED_SUBGROUP
-   EQ_TRANS EXISTS_PAIR_THM EXTENSION
-   FIELD_REAL_RING FIELD_UNIT FINITELY_GENERATED_ABELIAN_GROUP_POW
-   FINITE_INDUCT_STRONG FINITE_INSERT
-   FINITE_RESTRICT FINITE_SUBSET FORALL_INT_CASES FORALL_IN_IMAGE
+  (ABELIAN_GROUP_MUL_ZPOW ABELIAN_GROUP_NORMAL_SUBGROUP ABELIAN_GROUP_SUM_CLAUSES
+   AND_FORALL_THM CARD_CROSS
+   CARD_DIFF CARD_IMAGE_INJ
+   CARD_INTEGER_MOD_RING CARD_SING CARRIER_SUBGROUP_GENERATED_SUBGROUP
+   EQ_TRANS ETA_AX EXISTS_PAIR_THM EXTENSION FIELD_INTEGER_MOD_RING
+   FIELD_REAL_RING FIELD_UNIT FINITELY_GENERATED_ABELIAN_GROUP_POW FINITE_DIFF
+   FINITE_INDUCT_STRONG FINITE_INSERT FINITE_INTEGER_MOD_RING
+   FINITE_RESTRICT FINITE_SING FINITE_SUBSET
+   FORALL_INT_CASES FORALL_IN_GSPEC FORALL_IN_IMAGE
    FORALL_IN_INSERT FORALL_PAIR_THM GROUPS_EQ GROUP_HOMOMORPHISM
    GROUP_HOMOMORPHISM_INTO_SUBGROUP_EQ GROUP_HOMOMORPHISM_MUL
    GROUP_HOMOMORPHISM_OF_ID GROUP_ID GROUP_INV
    GROUP_ISOMORPHISM GROUP_MUL GROUP_MUL_LID GROUP_MUL_RINV GROUP_POW GROUP_SUM
-   GROUP_SUM_CLAUSES_EXISTS GROUP_ZPOW GROUP_ZPOW_POW
-   IMAGE_I IMAGE_ID IMP_CONJ INSERT_SUBSET
+   GROUP_SUM_CLAUSES_EXISTS GROUP_ZPOW
+   GROUP_ZPOW_ADD GROUP_ZPOW_MUL GROUP_ZPOW_NEG GROUP_ZPOW_POW IMAGE_EQ
+   IMAGE_I IMAGE_ID IMP_CONJ INSERT_SUBSET INTEGER_MOD_GROUP INTEGER_MOD_RING
    INTEGRAL_DOMAIN_MUL_EQ_0 IN_CROSS IN_DIFF IN_ELIM_THM IN_IMAGE IN_INSERT
    IN_SING IN_SUBGROUP_POW IN_SUBGROUP_SUM IN_UNIV I_DEF
-   I_THM MONO_EXISTS NOT_IN_EMPTY
-   PAIR_EQ PRODUCT_CLAUSES PRODUCT_GROUP PRODUCT_RING
-   PROD_GROUP PROD_RING REAL_LT_01 REAL_LT_IMP_NZ REAL_LT_INV REAL_LT_MUL
+   I_THM LEFT_COSET_AS_IMAGE LE_1 MONO_EXISTS NOT_IN_EMPTY
+   PAIR_EQ PRIME_IMP_NZ PRODUCT_CLAUSES PRODUCT_GROUP PRODUCT_RING
+   PROD_GROUP PROD_RING QUOTIENT_GROUP QUOTIENT_RING
+   REAL_LT_01 REAL_LT_IMP_NZ REAL_LT_INV REAL_LT_MUL
    REAL_RING_CLAUSES REAL_RING_INV REAL_ZPOW_POW RESTRICTED_PRODUCT_GROUP
-   RESTRICTED_PRODUCT_RING RIGHT_FORALL_IMP_THM RING_0 RING_1 RING_ADD
-   RING_ADD_ASSOC RING_ADD_LNEG RING_ADD_LZERO RING_ADD_RNEG : thm)
+   RESTRICTED_PRODUCT_RING RIGHT_COSET_AS_IMAGE RIGHT_FORALL_IMP_THM
+   RING_0 RING_1 RING_ADD
+   RING_ADD_ASSOC RING_ADD_LDISTRIB RING_ADD_LNEG RING_ADD_LZERO RING_ADD_RNEG : thm)
   deriving Inhabited
 
 /-- Theorems used from the core library and the parent Library files. -/
 structure CoreThms2 where
   (RING_ADD_RZERO RING_ADD_SYM RING_HOMOMORPHISM_1 RING_HOMOMORPHISM_INCLUSION
-   RING_HOMOMORPHISM_INV RING_HOMOMORPHISM_MUL
-   RING_INV RING_INV_1 RING_ISOMORPHISM_IMP_MONOMORPHISM
+   RING_HOMOMORPHISM_INV RING_HOMOMORPHISM_MUL RING_IDEAL_IMP_SUBSET
+   RING_INV RING_INV_1 RING_INV_POW RING_ISOMORPHISM_IMP_MONOMORPHISM
    RING_MONOMORPHISM_IMP_HOMOMORPHISM RING_MONOMORPHISM_INJECTIVE_EQ
    RING_MUL RING_MUL_ASSOC RING_MUL_LID
-   RING_MUL_LINV RING_MUL_LNEG RING_MUL_LZERO
+   RING_MUL_LINV RING_MUL_LNEG RING_MUL_LZERO RING_MUL_POW
    RING_MUL_RID RING_MUL_RINV RING_MUL_RNEG RING_MUL_RZERO
-   RING_MUL_SYM RING_NEG RING_NEG_NEG
+   RING_MUL_SYM RING_NEG RING_NEG_NEG RING_OF_NUM
    RING_POW_NEG RING_POW_ONE RING_PRODUCT_CLAUSES
    RING_RINV_UNIQUE RING_SUB RING_SUB_EQ_0
    RING_SUB_REFL RING_SUM RING_SUM_0 RING_SUM_CLAUSES RING_SUM_EQ RING_SUM_EQ_0
@@ -81,16 +87,18 @@ structure CoreThms2 where
    RING_UNIT_INV RING_UNIT_IN_CARRIER
    RING_UNIT_MUL RING_UNIT_NEG RING_UNIT_POW RING_UNIT_PRODUCT_RING
    RING_UNIT_RESTRICTED_PRODUCT_RING
-   RING_UNIT_SUBRING_GENERATED
+   RING_UNIT_SUBRING_GENERATED SIMPLE_IMAGE SING_SUBSET
    SUBGROUP_GENERATED_INC_GEN SUBGROUP_GENERATED_SUPERSET
    SUBGROUP_GROUP_IMAGE SUBGROUP_SUBGROUP_GENERATED SUBRING_RING_IMAGE
    SUBSET SUBSET_REFL SWAP_FORALL_THM
-   abelian_group finitely_generated_group group_carrier
-   group_homomorphism group_id group_image group_inv
-   group_mul group_pow group_tybij
-   isomorphic_ring real_pow ring_homomorphism
+   abelian_group finitely_generated_group group_automorphism group_carrier
+   group_homomorphism group_id group_image
+   group_inv group_isomorphism group_isomorphisms
+   group_mul group_pow group_setmul group_tybij group_zpow
+   isomorphic_ring real_pow right_coset ring_coset ring_homomorphism
    ring_ideal ring_image ring_isomorphism ring_isomorphisms
-   ring_monomorphism ring_pow ring_unit subgroup_of subring_of : thm)
+   ring_monomorphism ring_of_int ring_of_num
+   ring_pow ring_unit subgroup_of subring_of : thm)
   deriving Inhabited
 
 /-- What ring_groups.ml uses from Session besides theorems. -/
@@ -671,22 +679,46 @@ structure UnitsIndependent where
   GROUP_HOMOMORPHISMS_UNITS_INDEPENDENT_LEMMA : thm
   GROUP_HOMOMORPHISMS_UNITS_INDEPENDENT : thm
   GROUP_HOMOMORPHISMS_UNITS_INDEPENDENT_SET : thm
+  RING_MUL_UNIT_ADDITIVE_AUTOMORPHISM : thm
+  GROUP_POW_RING_ADDITIVE_GROUP : thm
+  GROUP_ZPOW_RING_ADDITIVE_GROUP : thm
+  RING_ADDITIVE_GROUP_INTEGER_MOD_RING : thm
+  RING_UNIT_POWERS_SUBGROUP : thm
+  GROUP_CARRIER_QUOTIENT_RING_ADDITIVE_GROUP : thm
+  UNIT_GROUP_INTEGER_MOD_RING_PRIME : thm
+  LEFT_COSET_RING_ADDITIVE_GROUP : thm
+  RIGHT_COSET_RING_ADDITIVE_GROUP : thm
+  FIELD_ZPOW_CLAUSES : thm
   deriving Inhabited
 
 @[nospecialize]
-def setupUnitsIndependent [HolBase] (D : RingGroupsDeps) (BUnitGroup : UnitGroup) :
+def setupUnitsIndependent [HolBase] (D : RingGroupsDeps) (BAdditiveGroup : AdditiveGroup) (BUnitGroup : UnitGroup) :
     ExceptT String IO UnitsIndependent := do
   -- @@SCOPE BEGIN
-  let { RING_RULE, SET_TAC, .. } := D
-  let { EQ_TRANS, FINITE_INDUCT_STRONG, FINITE_INSERT, FORALL_IN_IMAGE,
-        FORALL_IN_INSERT, GROUP_HOMOMORPHISM_MUL, GROUP_HOMOMORPHISM_OF_ID, GROUP_ID,
-        GROUP_MUL, INSERT_SUBSET, INTEGRAL_DOMAIN_MUL_EQ_0, IN_ELIM_THM, IN_INSERT,
-        NOT_IN_EMPTY, RING_0, RING_ADD_LZERO, .. } := D.core1
-  let { RING_ADD_RZERO, RING_MUL, RING_MUL_LZERO, RING_MUL_RID, RING_MUL_RZERO,
-        RING_SUB, RING_SUB_EQ_0, RING_SUB_REFL, RING_SUM, RING_SUM_0, RING_SUM_CLAUSES,
-        RING_SUM_EQ, RING_SUM_EQ_0, RING_SUM_LMUL, RING_SUM_SUB, RING_UNIT_IN_CARRIER,
-        SUBSET, SUBSET_REFL, group_homomorphism, .. } := D.core2
-  let { UNIT_GROUP, .. } := BUnitGroup
+  let { ASM_MESON_TAC, INDUCT_TAC, RING_RULE, SET_TAC, .. } := D
+  let { ABELIAN_GROUP_NORMAL_SUBGROUP, CARD_DIFF, CARD_INTEGER_MOD_RING, CARD_SING,
+        EQ_TRANS, ETA_AX, EXTENSION, FIELD_INTEGER_MOD_RING, FIELD_UNIT, FINITE_DIFF,
+        FINITE_INDUCT_STRONG, FINITE_INSERT, FINITE_INTEGER_MOD_RING, FINITE_SING,
+        FORALL_IN_GSPEC, FORALL_IN_IMAGE, FORALL_IN_INSERT, GROUPS_EQ,
+        GROUP_HOMOMORPHISM_MUL, GROUP_HOMOMORPHISM_OF_ID, GROUP_ID, GROUP_MUL,
+        GROUP_ZPOW, GROUP_ZPOW_ADD, GROUP_ZPOW_MUL, GROUP_ZPOW_NEG, GROUP_ZPOW_POW,
+        IMAGE_EQ, INSERT_SUBSET, INTEGER_MOD_GROUP, INTEGER_MOD_RING,
+        INTEGRAL_DOMAIN_MUL_EQ_0, IN_ELIM_THM, IN_IMAGE, IN_INSERT, IN_SING,
+        LEFT_COSET_AS_IMAGE, LE_1, NOT_IN_EMPTY, PRIME_IMP_NZ, QUOTIENT_GROUP,
+        QUOTIENT_RING, RIGHT_COSET_AS_IMAGE, RIGHT_FORALL_IMP_THM, RING_0,
+        RING_ADD_LDISTRIB, RING_ADD_LZERO, .. } := D.core1
+  let { RING_ADD_RZERO, RING_ADD_SYM, RING_IDEAL_IMP_SUBSET, RING_INV, RING_INV_POW,
+        RING_MUL, RING_MUL_ASSOC, RING_MUL_LID, RING_MUL_LINV, RING_MUL_LNEG,
+        RING_MUL_LZERO, RING_MUL_POW, RING_MUL_RID, RING_MUL_RINV, RING_MUL_RNEG,
+        RING_MUL_RZERO, RING_OF_NUM, RING_POW_ONE, RING_SUB, RING_SUB_EQ_0,
+        RING_SUB_REFL, RING_SUM, RING_SUM_0, RING_SUM_CLAUSES, RING_SUM_EQ,
+        RING_SUM_EQ_0, RING_SUM_LMUL, RING_SUM_SUB, RING_UNIT_1, RING_UNIT_INV,
+        RING_UNIT_IN_CARRIER, RING_UNIT_MUL, RING_UNIT_POW, SIMPLE_IMAGE, SING_SUBSET,
+        SUBSET, SUBSET_REFL, group_automorphism, group_homomorphism, group_isomorphism,
+        group_isomorphisms, group_pow, group_setmul, group_zpow, right_coset,
+        ring_coset, ring_of_int, ring_of_num, ring_unit, subgroup_of, .. } := D.core2
+  let { ABELIAN_RING_ADDITIVE_GROUP, RING_ADDITIVE_GROUP, RING_IDEAL_IMP_SUBGROUP, .. } := BAdditiveGroup
+  let { FIELD_UNIT_GROUP, UNIT_GROUP, UNIT_GROUP_POW, .. } := BUnitGroup
   -- @@SCOPE END
 
   let GROUP_HOMOMORPHISMS_UNITS_INDEPENDENT_LEMMA ← prove
@@ -851,10 +883,193 @@ def setupUnitsIndependent [HolBase] (D : RingGroupsDeps) (BUnitGroup : UnitGroup
                       ← q r"c:(A->B)->B"] GROUP_HOMOMORPHISMS_UNITS_INDEPENDENT) THEN
     REWRITE_TAC [])
 
+  /- ===================================================================== -/
+  /- Multiplication by a unit is an automorphism of the additive group of  -/
+  /- a ring.                                                               -/
+  /- ===================================================================== -/
+
+  let RING_MUL_UNIT_ADDITIVE_AUTOMORPHISM ← prove
+   r"!r (a:A).
+        ring_unit r a
+        ==> group_automorphism (ring_additive_group r) (ring_mul r a)"
+   (← do
+    pure (REPEAT STRIP_TAC THEN
+    REWRITE_TAC [group_automorphism, group_isomorphism] THEN
+    EXISTS_TAC (← q r"ring_mul r (ring_inv r (a:A))") THEN
+    REWRITE_TAC [group_isomorphisms, group_homomorphism, RING_ADDITIVE_GROUP] THEN
+    SUBGOAL_THEN (← q r"(a:A) IN ring_carrier r /\ ring_inv r a IN ring_carrier r /\
+                  ring_mul r (ring_inv r a) a = ring_1 r /\
+                  ring_mul r a (ring_inv r a) = ring_1 r") STRIP_ASSUME_TAC THENL
+     [ASM_MESON_TAC [ring_unit, RING_INV, RING_MUL_LINV, RING_MUL_RINV],
+      ALL_TAC] THEN
+    ASM_SIMP_TAC [SUBSET, FORALL_IN_IMAGE, RING_MUL, RING_MUL_RZERO,
+                 RING_MUL_RNEG, RING_ADD_LDISTRIB, RING_MUL_ASSOC,
+                 RING_MUL_LID]))
+
+  /- --------------------------------------------------------------------- -/
+  /- Multiples in the additive group of a ring; the additive group of the  -/
+  /- integers modulo n; the n-th powers of the units form a subgroup of    -/
+  /- the unit group.                                                       -/
+  /- --------------------------------------------------------------------- -/
+
+  let GROUP_POW_RING_ADDITIVE_GROUP ← prove
+   r"!(r:A ring) x n.
+        x IN ring_carrier r
+        ==> group_pow (ring_additive_group r) x n =
+            ring_mul r (ring_of_num r n) x"
+   (← do
+    pure (GEN_TAC THEN GEN_TAC THEN REWRITE_TAC [RIGHT_FORALL_IMP_THM] THEN
+    DISCH_TAC THEN INDUCT_TAC THEN
+    ASM_REWRITE_TAC [group_pow, RING_ADDITIVE_GROUP, ring_of_num] THEN
+    ASM_SIMP_TAC [RING_MUL_LZERO] THEN
+    MP_TAC (← ISPECL [← q r"r:A ring", ← q r"ring_of_num r n:A", ← q r"x:A"]
+     (← RING_RULE (← q r"!r a x:A. a IN ring_carrier r /\ x IN ring_carrier r
+                           ==> ring_add r x (ring_mul r a x) =
+                               ring_mul r (ring_add r a (ring_1 r)) x"))) THEN
+    ASM_REWRITE_TAC [RING_OF_NUM]))
+
+  let GROUP_ZPOW_RING_ADDITIVE_GROUP ← prove
+   r"!(r:A ring) x n.
+        x IN ring_carrier r
+        ==> group_zpow (ring_additive_group r) x n =
+            ring_mul r (ring_of_int r n) x"
+   (REPEAT STRIP_TAC THEN REWRITE_TAC [group_zpow, ring_of_int] THEN
+    COND_CASES_TAC THEN
+    ASM_SIMP_TAC [GROUP_POW_RING_ADDITIVE_GROUP, RING_ADDITIVE_GROUP,
+                 RING_MUL_LNEG, RING_OF_NUM])
+
+  let RING_ADDITIVE_GROUP_INTEGER_MOD_RING ← prove
+   r"!n. ring_additive_group(integer_mod_ring n) = integer_mod_group n"
+   (← do
+    pure (GEN_TAC THEN REWRITE_TAC [GROUPS_EQ, RING_ADDITIVE_GROUP] THEN
+    REWRITE_TAC [INTEGER_MOD_GROUP, INTEGER_MOD_RING] THEN
+    ASM_CASES_TAC (← q r"n = 0") THEN
+    ASM_SIMP_TAC [INTEGER_MOD_GROUP, INTEGER_MOD_RING, LE_1]))
+
+  let RING_UNIT_POWERS_SUBGROUP ← prove
+   r"!r:A ring n. {ring_pow r x n | x | ring_unit r x} subgroup_of unit_group r"
+   (← do
+    pure (REPEAT GEN_TAC THEN REWRITE_TAC [subgroup_of, UNIT_GROUP] THEN
+    REPEAT CONJ_TAC THENL
+     [REWRITE_TAC [SUBSET, FORALL_IN_GSPEC, IN_ELIM_THM] THEN
+      SIMP_TAC [RING_UNIT_POW],
+      REWRITE_TAC [IN_ELIM_THM] THEN EXISTS_TAC (← q r"ring_1 r:A") THEN
+      REWRITE_TAC [RING_UNIT_1, RING_POW_ONE],
+      REWRITE_TAC [FORALL_IN_GSPEC, IN_ELIM_THM] THEN
+      X_GEN_TAC (← q r"x:A") THEN DISCH_TAC THEN EXISTS_TAC (← q r"ring_inv r x:A") THEN
+      ASM_SIMP_TAC [RING_UNIT_INV, RING_INV_POW, RING_UNIT_IN_CARRIER],
+      REWRITE_TAC [IN_ELIM_THM] THEN MAP_EVERY X_GEN_TAC [← q r"u:A", ← q r"v:A"] THEN
+      DISCH_THEN (CONJUNCTS_THEN2
+       (X_CHOOSE_THEN (← q r"x:A") STRIP_ASSUME_TAC)
+       (X_CHOOSE_THEN (← q r"y:A") STRIP_ASSUME_TAC)) THEN
+      EXISTS_TAC (← q r"ring_mul r x y:A") THEN
+      ASM_SIMP_TAC [RING_UNIT_MUL, RING_MUL_POW, RING_UNIT_IN_CARRIER]]))
+
+  /- --------------------------------------------------------------------- -/
+  /- The carrier of the quotient of the additive group of a ring by an     -/
+  /- ideal is that of the quotient ring, and the unit group of the         -/
+  /- integers modulo a prime q has q - 1 elements.                         -/
+  /- --------------------------------------------------------------------- -/
+
+  let GROUP_CARRIER_QUOTIENT_RING_ADDITIVE_GROUP ← prove
+   r"!(r:A ring) j.
+        ring_ideal r j
+        ==> group_carrier(quotient_group (ring_additive_group r) j) =
+            ring_carrier(quotient_ring r j)"
+   (← do
+    pure (REPEAT STRIP_TAC THEN
+    SUBGOAL_THEN (← q r"(j:A->bool) normal_subgroup_of ring_additive_group r")
+    ASSUME_TAC THENL
+     [ASM_MESON_TAC [ABELIAN_GROUP_NORMAL_SUBGROUP, ABELIAN_RING_ADDITIVE_GROUP,
+                    RING_IDEAL_IMP_SUBGROUP],
+      ALL_TAC] THEN
+    ASM_SIMP_TAC [QUOTIENT_GROUP, QUOTIENT_RING, RING_ADDITIVE_GROUP] THEN
+    REWRITE_TAC [right_coset, ring_coset, group_setmul, RING_ADDITIVE_GROUP] THEN
+    REWRITE_TAC [SIMPLE_IMAGE] THEN
+    MATCH_MP_TAC IMAGE_EQ THEN X_GEN_TAC (← q r"x:A") THEN DISCH_TAC THEN
+    REWRITE_TAC [EXTENSION, IN_ELIM_THM, IN_IMAGE, IN_SING] THEN
+    X_GEN_TAC (← q r"z:A") THEN
+    SUBGOAL_THEN (← q r"(j:A->bool) SUBSET ring_carrier r") MP_TAC THENL
+     [ASM_SIMP_TAC [RING_IDEAL_IMP_SUBSET], ALL_TAC] THEN
+    REWRITE_TAC [SUBSET] THEN
+    ASM_MESON_TAC [RING_ADD_SYM]))
+
+  let UNIT_GROUP_INTEGER_MOD_RING_PRIME ← prove
+   r"!q. prime q
+       ==> FINITE(group_carrier(unit_group(integer_mod_ring q))) /\
+           CARD(group_carrier(unit_group(integer_mod_ring q))) = q - 1"
+   (← do
+    pure (GEN_TAC THEN DISCH_TAC THEN
+    SUBGOAL_THEN (← q r"~(q = 0)") ASSUME_TAC THENL
+     [ASM_MESON_TAC [PRIME_IMP_NZ], ALL_TAC] THEN
+    SUBGOAL_THEN (← q r"field(integer_mod_ring q)") ASSUME_TAC THENL
+     [ASM_REWRITE_TAC [FIELD_INTEGER_MOD_RING], ALL_TAC] THEN
+    ASM_SIMP_TAC [FIELD_UNIT_GROUP, FINITE_DIFF, FINITE_INTEGER_MOD_RING] THEN
+    ASM_SIMP_TAC [CARD_DIFF, FINITE_INTEGER_MOD_RING, SING_SUBSET, RING_0,
+                 CARD_SING, CARD_INTEGER_MOD_RING, FINITE_SING]))
+
+  /- --------------------------------------------------------------------- -/
+  /- The cosets of a subset s of a ring in its additive group are the ring -/
+  /- cosets ring_coset r s a (the sets a + s).                             -/
+  /- --------------------------------------------------------------------- -/
+
+  let LEFT_COSET_RING_ADDITIVE_GROUP ← prove
+   r"!(r:A ring) s a.
+        left_coset (ring_additive_group r) a s = ring_coset r s a"
+   (REWRITE_TAC [LEFT_COSET_AS_IMAGE, ring_coset, RING_ADDITIVE_GROUP] THEN
+    REWRITE_TAC [SIMPLE_IMAGE, ETA_AX])
+
+  let RIGHT_COSET_RING_ADDITIVE_GROUP ← prove
+   r"!(r:A ring) s a.
+        s SUBSET ring_carrier r /\ a IN ring_carrier r
+        ==> right_coset (ring_additive_group r) s a = ring_coset r s a"
+   (← do
+    pure (REPEAT STRIP_TAC THEN
+    REWRITE_TAC [RIGHT_COSET_AS_IMAGE, ring_coset, RING_ADDITIVE_GROUP] THEN
+    REWRITE_TAC [SIMPLE_IMAGE] THEN MATCH_MP_TAC IMAGE_EQ THEN
+    X_GEN_TAC (← q r"x:A") THEN DISCH_TAC THEN REWRITE_TAC [] THEN
+    MATCH_MP_TAC RING_ADD_SYM THEN ASM SET_TAC []))
+
+  /- --------------------------------------------------------------------- -/
+  /- Integer powers of a nonzero element of a field, taken in its unit     -/
+  /- group.                                                                -/
+  /- --------------------------------------------------------------------- -/
+
+  let FIELD_ZPOW_CLAUSES ← prove
+   r"!k (t:A).
+        field k /\ t IN ring_carrier k /\ ~(t = ring_0 k)
+        ==> (!e. group_zpow (unit_group k) t e IN ring_carrier k) /\
+            (!e. ~(group_zpow (unit_group k) t e = ring_0 k)) /\
+            (!n. group_zpow (unit_group k) t (&n) = ring_pow k t n) /\
+            (!e1 e2. group_zpow (unit_group k) t (e1 + e2) =
+                     ring_mul k (group_zpow (unit_group k) t e1)
+                                (group_zpow (unit_group k) t e2)) /\
+            (!e. group_zpow (unit_group k) t (--e) =
+                 ring_inv k (group_zpow (unit_group k) t e)) /\
+            (!e n. group_zpow (unit_group k) t (e * &n) =
+                   ring_pow k (group_zpow (unit_group k) t e) n)"
+   (← do
+    pure (REPEAT GEN_TAC THEN STRIP_TAC THEN
+    SUBGOAL_THEN (← q r"(t:A) IN group_carrier(unit_group k)") ASSUME_TAC THENL
+     [ASM_SIMP_TAC [UNIT_GROUP, IN_ELIM_THM, FIELD_UNIT], ALL_TAC] THEN
+    SUBGOAL_THEN
+     (← q r"!e. ring_unit k (group_zpow (unit_group k) (t:A) e)")
+    ASSUME_TAC THENL
+     [GEN_TAC THEN
+      MP_TAC (← ISPECL [← q r"unit_group(k:A ring)", ← q r"t:A", ← q r"e:int"] GROUP_ZPOW) THEN
+      ASM_REWRITE_TAC [UNIT_GROUP, IN_ELIM_THM],
+      ALL_TAC] THEN
+    RULE_ASSUM_TAC (REWRITE_RULE [(← MATCH_MP FIELD_UNIT
+      (← ASSUME (← q r"field(k:A ring)")))]) THEN
+    ASM_REWRITE_TAC [] THEN
+    ASM_SIMP_TAC [GROUP_ZPOW_POW, UNIT_GROUP_POW, GROUP_ZPOW_ADD, GROUP_ZPOW_NEG,
+                 GROUP_ZPOW_MUL] THEN
+    REWRITE_TAC [UNIT_GROUP]))
+
   -- @@RETURN BEGIN
   return { GROUP_HOMOMORPHISMS_UNITS_INDEPENDENT_LEMMA,
            GROUP_HOMOMORPHISMS_UNITS_INDEPENDENT,
-           GROUP_HOMOMORPHISMS_UNITS_INDEPENDENT_SET }
+           GROUP_HOMOMORPHISMS_UNITS_INDEPENDENT_SET, RING_MUL_UNIT_ADDITIVE_AUTOMORPHISM, GROUP_POW_RING_ADDITIVE_GROUP, GROUP_ZPOW_RING_ADDITIVE_GROUP, RING_ADDITIVE_GROUP_INTEGER_MOD_RING, RING_UNIT_POWERS_SUBGROUP, GROUP_CARRIER_QUOTIENT_RING_ADDITIVE_GROUP, UNIT_GROUP_INTEGER_MOD_RING_PRIME, LEFT_COSET_RING_ADDITIVE_GROUP, RIGHT_COSET_RING_ADDITIVE_GROUP, FIELD_ZPOW_CLAUSES }
   -- @@RETURN END
 
 end HolLibrary.RingGroups

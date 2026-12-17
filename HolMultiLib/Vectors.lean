@@ -143,6 +143,11 @@ structure CoreThms5 where
    SURJECTIVE_MAP : thm)
   deriving Inhabited
 
+/-- Core theorems the 18bf208 additions to vectors.ml use. -/
+structure CoreThms6 where
+  (DIV_MULT DIV_ZERO EQ_MULT_LCANCEL LE_RDIV_EQ divides : thm)
+  deriving Inhabited
+
 /-- What vectors.ml uses from Multivariate/misc.ml. -/
 structure MiscThms where
   (HULL_HULL HULL_MINIMAL HULL_MONO HULL_SUBSET HULL_UNION HULL_UNION_SUBSET
@@ -197,6 +202,9 @@ structure VectorsDeps where
   REAL_RING : term → ExceptT String IO thm
   SET_RULE : term → ExceptT String IO thm
   SET_TAC : List thm → tactic
+  NUMBER_RULE : term → ExceptT String IO thm
+  distinctness : String → ExceptT String IO thm
+  injectivity : String → ExceptT String IO thm
   -- the real-arithmetic kernel NORM_ARITH is built on
   GEN_REAL_ARITH : HolMath.RealArith.PsProver → term → ExceptT String IO thm
   REAL_LINEAR_PROVER : HolMath.RealArith.PsProver
@@ -226,6 +234,7 @@ structure VectorsDeps where
   core3 : CoreThms3
   core4 : CoreThms4
   core5 : CoreThms5
+  core6 : CoreThms6
   misc : MiscThms
   lib : LibThms
 
@@ -14141,4 +14150,101 @@ def setupInvariance3 [HolBase] (D : VectorsDeps) (BVectorArith : VectorArith)
 
   return { MEM_TRANSLATION, MEM_LINEAR_IMAGE, QUANTIFY_SURJECTION_THM,
            QUANTIFY_SURJECTION_HIGHER_THM, PARTIAL_EXPAND_QUANTS_CONV, EXPAND_QUANTS_CONV }
+/- ------------------------------------------------------------------------- -/
+/- A sum over a product of two finite sets as an iterated sum; sums of terms -/
+/- that vanish off the multiples of d; a sum whose terms vanish except at   -/
+/- one point, and a sum over a finite subset of a sum type.                  -/
+/- (vectors.ml 10677-10753)                                                  -/
+/- ------------------------------------------------------------------------- -/
+
+structure VSum4 where
+  VSUM_CROSS : thm
+  VSUM_DILATION : thm
+  VSUM_SING_GEN : thm
+  VSUM_INL_INR : thm
+  deriving Inhabited
+
+@[nospecialize]
+def setupVSum4 [HolBase] (D : VectorsDeps) (BVSum1 : VSum1) (BVSum2 : VSum2)
+    (BVSum3 : VSum3) : ExceptT String IO VSum4 := do
+  -- @@SCOPE BEGIN
+  let { ASM_MESON_TAC, MESON_TAC, NUMBER_RULE, distinctness, injectivity, .. } := D
+  let { CROSS, DISJOINT, EQ_TRANS, EXTENSION, FINITE_IMAGE, FINITE_NUMSEG, .. } := D.core1
+  let { FORALL_PAIR_THM, FUN_EQ_THM, IN_ELIM_THM, IN_IMAGE, IN_INTER, IN_NUMSEG,
+        IN_SING, LE_0, NOT_IN_EMPTY, .. } := D.core2
+  let { SING_SUBSET, .. } := D.core4
+  let { o_DEF, o_THM, .. } := D.core5
+  let { DIV_MULT, DIV_ZERO, EQ_MULT_LCANCEL, LE_RDIV_EQ, divides, .. } := D.core6
+  let { VSUM_DELTA, VSUM_EQ, VSUM_IMAGE, VSUM_RESTRICT_SET, VSUM_SING, VSUM_SUPERSET,
+        VSUM_UNION, .. } := BVSum1
+  let { VSUM_VSUM_PRODUCT, .. } := BVSum2
+  let { VSUM_SING_NUMSEG, .. } := BVSum3
+  -- @@SCOPE END
+
+  let VSUM_CROSS ← prove
+   r"!(s:A->bool) (t:C->bool) (f:A#C->real^N).
+     FINITE s /\ FINITE t
+     ==> vsum (s CROSS t) f = vsum s (\x. vsum t (\y. f(x,y)))"
+   (REPEAT STRIP_TAC THEN
+    MP_TAC (← ISPECL [← q r"s:A->bool", ← q r"\x:A. (t:C->bool)",
+                      ← q r"\(x:A) (y:C). (f:A#C->real^N)(x,y)"] VSUM_VSUM_PRODUCT) THEN
+    ASM_REWRITE_TAC [] THEN DISCH_THEN SUBST1_TAC THEN
+    REWRITE_TAC [CROSS] THEN AP_TERM_TAC THEN
+    REWRITE_TAC [FUN_EQ_THM, FORALL_PAIR_THM])
+
+  let VSUM_DILATION ← prove
+   r"!(f:num->real^N) d n.
+        vsum(0..n) (\m. if d divides m then f(m DIV d) else vec 0) =
+        vsum(0..n DIV d) f"
+   (REPEAT GEN_TAC THEN ASM_CASES_TAC (← q r"d = 0") THENL
+     [ASM_REWRITE_TAC [DIV_ZERO, ← NUMBER_RULE (← q r"0 divides m <=> m = 0"),
+                       VSUM_SING_NUMSEG, VSUM_DELTA, IN_NUMSEG, LE_0],
+      ALL_TAC] THEN
+    REWRITE_TAC [← GSYM VSUM_RESTRICT_SET] THEN
+    SUBGOAL_THEN
+     (← q r"{m | m IN 0..n /\ d divides m} = IMAGE (\j. d * j) (0..n DIV d)")
+    SUBST1_TAC THENL
+     [REWRITE_TAC [EXTENSION, IN_ELIM_THM, IN_IMAGE, IN_NUMSEG, LE_0,
+                   divides] THEN
+      X_GEN_TAC (← q r"m:num") THEN EQ_TAC THENL
+       [DISCH_THEN (CONJUNCTS_THEN2 ASSUME_TAC
+          (X_CHOOSE_THEN (← q r"j:num") SUBST_ALL_TAC)) THEN
+        EXISTS_TAC (← q r"j:num") THEN ASM_SIMP_TAC [LE_RDIV_EQ],
+        DISCH_THEN (X_CHOOSE_THEN (← q r"j:num") STRIP_ASSUME_TAC) THEN
+        ASM_REWRITE_TAC [] THEN CONJ_TAC THENL
+         [ASM_MESON_TAC [LE_RDIV_EQ], MESON_TAC []]],
+      ALL_TAC] THEN
+    W (MP_TAC o PART_MATCH (lhs o rand) VSUM_IMAGE o lhs o snd) THEN
+    ANTS_TAC THENL
+     [REWRITE_TAC [FINITE_NUMSEG, EQ_MULT_LCANCEL] THEN ASM_MESON_TAC [],
+      DISCH_THEN SUBST1_TAC] THEN
+    MATCH_MP_TAC VSUM_EQ THEN REWRITE_TAC [o_THM] THEN
+    ASM_SIMP_TAC [DIV_MULT])
+
+  let VSUM_SING_GEN ← prove
+   r"!(f:A->real^N) s a.
+        a IN s /\ (!x. x IN s /\ ~(x = a) ==> f x = vec 0)
+        ==> vsum s f = f a"
+   (REPEAT STRIP_TAC THEN
+    TRANS_TAC EQ_TRANS (← q r"vsum {a:A} (f:A->real^N)") THEN CONJ_TAC THENL
+     [MATCH_MP_TAC VSUM_SUPERSET THEN ASM_REWRITE_TAC [SING_SUBSET, IN_SING],
+      REWRITE_TAC [VSUM_SING]])
+
+  let VSUM_INL_INR ← prove
+   r"!(f:A+B->real^N) s t.
+        FINITE s /\ FINITE t
+        ==> vsum (IMAGE INL s UNION IMAGE INR t) f =
+            vsum s (\x. f(INL x)) + vsum t (\y. f(INR y))"
+   (REPEAT STRIP_TAC THEN
+    W (MP_TAC o PART_MATCH (lhs o rand) VSUM_UNION o lhs o snd) THEN
+    ASM_SIMP_TAC [FINITE_IMAGE] THEN ANTS_TAC THENL
+     [REWRITE_TAC [DISJOINT, EXTENSION, IN_INTER, IN_IMAGE, NOT_IN_EMPTY] THEN
+      MESON_TAC [← distinctness "sum"],
+      DISCH_THEN SUBST1_TAC] THEN
+    BINOP_TAC THEN
+    W (MP_TAC o PART_MATCH (lhs o rand) VSUM_IMAGE o lhs o snd) THEN
+    ASM_SIMP_TAC [← injectivity "sum", o_DEF])
+
+  return { VSUM_CROSS, VSUM_DILATION, VSUM_SING_GEN, VSUM_INL_INR }
+
 end HolMultiLib.Vectors

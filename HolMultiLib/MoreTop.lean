@@ -30,6 +30,7 @@ structure QTopologyThms where
   (BOUNDED_SUBSET_OPEN_INTERVAL CLOPEN_IN_COMPONENTS CLOSED_COMPACT_PROJECTION
    CLOSED_IN_CONNECTED_COMPONENT CLOSED_IN_INTER_CLOSURE
    CLOSED_MAP_IFF_UPPER_HEMICONTINUOUS_PREIMAGE COBOUNDED_IMP_UNBOUNDED
+   CONTINUOUS_COUNTABLE_RANGE_CONSTANT
    COMMON_FRONTIER_DOMAINS COMPACT_ATTAINS_INF CONNECTED_CLOSED_MONOTONE_PREIMAGE
    CONNECTED_CLOSED_SET CONNECTED_COMPONENT_DISJOINT CONNECTED_COMPONENT_EQ
    CONNECTED_COMPONENT_EQ_EQ CONNECTED_COMPONENT_IN CONNECTED_COMPONENT_SYM_EQ
@@ -101,7 +102,8 @@ structure QVectorsThms where
   deriving Inhabited
 
 structure QMeasureThms where
-  (CONTINUOUS_ON_MEASURE_IN_PORTION MEASURABLE_MEASURABLE_INTER_LEBESGUE_MEASURABLE
+  (CONTINUOUS_ADDITIVE_IMP_LINEAR CONTINUOUS_ON_MEASURE_IN_PORTION
+   MEASURABLE_MEASURABLE_INTER_LEBESGUE_MEASURABLE
    NEGLIGIBLE_DIFFERENTIABLE_IMAGE_NEGLIGIBLE NEGLIGIBLE_HYPERPLANE NEGLIGIBLE_LOWDIM
    NOT_NEGLIGIBLE_UNIV : thm)
   deriving Inhabited
@@ -150,7 +152,13 @@ structure QSessionThms where
   deriving Inhabited
 
 structure QCardThms where
-  (CARD_EQ_CARD_IMP CARD_EQ_IMAGE CARD_EQ_TRANS CARD_LE_CARD LE_C_IMAGE : thm)
+  (CARD_EQ_CARD_IMP CARD_EQ_IMAGE CARD_EQ_TRANS CARD_LE_CARD COUNTABLE_SUBSET
+   LE_C_IMAGE : thm)
+  deriving Inhabited
+
+/-- The theorems moretop.ml uses from Multivariate/misc.ml. -/
+structure QMiscThms where
+  (COUNTABLE_INTEGER : thm)
   deriving Inhabited
 
 structure QPolytopeThms where
@@ -265,6 +273,7 @@ structure MoreTopDeps where
   qsession : QSessionThms
   qcard : QCardThms
   qpolytope : QPolytopeThms
+  qmisc : QMiscThms
 
 /- ------------------------------------------------------------------------- -/
 /- prioritize_complex(); injective maps into R are open maps; nonsurjectivity -/
@@ -9875,5 +9884,137 @@ def setupMOY [HolBase] (D : MoreTopDeps) (BMOX : MOX) : ExceptT String IO MOY :=
     REWRITE_TAC [← GSYM UNION_WITH_INSIDE] THEN ASM SET_TAC [])
 
   pure { THETA_CURVE_INSIDE_CASES, SPLIT_INSIDE_SIMPLE_CLOSED_CURVE }
+
+/- ------------------------------------------------------------------------- -/
+/- A continuous character of the additive group of real^N with values of     -/
+/- norm 1 is x |-> exp(2 pi i l(x)) for a linear functional l.               -/
+/- (moretop.ml 7846-7933)                                                    -/
+/- ------------------------------------------------------------------------- -/
+
+structure MOZ where
+  CONTINUOUS_ADDITIVE_CHARACTER_EQ_CEXP_LINEAR : thm
+  deriving Inhabited
+
+@[nospecialize]
+def setupMOZ [HolBase] (D : MoreTopDeps) (BMOP : MOP) : ExceptT String IO MOZ := do
+  -- @@SCOPE BEGIN
+  let { CONTINUOUS_LOGARITHM_ON_CONTRACTIBLE, .. } := BMOP
+  let { ASM_MESON_TAC, REAL_ARITH_TAC, REAL_FIELD, .. } := D.ra.ts.cn.cx.cvx
+  let { ETA_AX, .. } := D.ra.ts.cn.cx.cvx.core1
+  let { FORALL_IN_IMAGE, FUN_EQ_THM, IN, .. } := D.ra.ts.cn.cx.cvx.core2
+  let { IN_IMAGE, IN_UNIV, .. } := D.ra.ts.cn.cx.cvx.core3
+  let { SUBSET, .. } := D.ra.ts.cn.cx.cvx.core5
+  let { o_DEF, o_THM, SUBSET_UNIV, .. } := D.ra.ts.cn.cx.cvx.core6
+  let { COUNTABLE_IMAGE, .. } := D.ra.ts.cn.cx.cvx.lib
+  let { CONTINUOUS_ON_ADD, CONTINUOUS_ON_COMPOSE, CONTINUOUS_ON_CONST, CONTINUOUS_ON_ID,
+        CONTINUOUS_ON_SUB, CONTINUOUS_ON_SUBSET, .. } := D.ra.ts.cn.cx.cvx.top3
+  let { LIFT_ADD, LIFT_CMUL, LIFT_EQ, .. } := D.ra.ts.cn.cx.cvx.vec2
+  let { linear, VECTOR_ADD_LID, .. } := D.ra.ts.cn.cx.cvx.vec4
+  let { COMPLEX_EQ, .. } := D.ra.ts.cn.cxa
+  let { COMPLEX_MUL_RID, .. } := D.ra.ts.cn.cxb
+  let { IM_ADD, IM_CMUL, IM_CX, IM_MUL_II, IM_SUB, RE_ADD, RE_CX, RE_MUL_II, RE_SUB, .. } :=
+        D.ra.ts.cn.cxc
+  let { COMPLEX_RING, .. } := D.ra.ts.cn.cxd
+  let { COMPLEX_NORM_ZERO, .. } := D.ra.ts.cn.cxf
+  let { CONTRACTIBLE_UNIV, .. } := D.ra.ts.cn.ms.ig.dv.dg.qpaths1
+  let { CONNECTED_UNIV, .. } := D.ra.ts.cn.ms.ig.dv.dg.qtopology1
+  let { CEXP_ADD, CEXP_NZ, .. } := D.ra.tsa
+  let { REAL_EXP_0, REAL_EXP_INJ, .. } := D.ra.tsb
+  let { PI_POS, .. } := D.ra.tse
+  let { CEXP_EQ, NORM_CEXP, .. } := D.ra.tsf
+  let { CONTINUOUS_COUNTABLE_RANGE_CONSTANT, .. } := D.qtopology
+  let { CONTINUOUS_ADDITIVE_IMP_LINEAR, .. } := D.qmeasure
+  let { COUNTABLE_SUBSET, .. } := D.qcard
+  let { COUNTABLE_INTEGER, .. } := D.qmisc
+  -- @@SCOPE END
+
+  let CONTINUOUS_ADDITIVE_CHARACTER_EQ_CEXP_LINEAR ← prove
+   r"!chi:real^N->complex.
+      chi continuous_on (:real^N) /\
+      (!x. norm(chi x) = &1) /\
+      (!x y. chi(x + y) = chi x * chi y)
+      ==> ?l:real^N->real.
+            linear(lift o l) /\
+            !x. chi x = cexp(Cx(&2 * pi * l x) * ii)"
+   (X_GEN_TAC (← q r"chi:real^N->complex") THEN STRIP_TAC THEN
+    SUBGOAL_THEN (← q r"!x:real^N. ~(chi x = Cx(&0))") ASSUME_TAC THENL
+     [X_GEN_TAC (← q r"x:real^N") THEN
+      MP_TAC (← SPEC (← q r"x:real^N")
+       (← ASSUME (← q r"!x:real^N. norm((chi:real^N->complex) x) = &1"))) THEN
+      ONCE_REWRITE_TAC [← GSYM COMPLEX_NORM_ZERO] THEN REAL_ARITH_TAC,
+      ALL_TAC] THEN
+    MP_TAC (← ISPECL [← q r"chi:real^N->complex", ← q r"(:real^N)"]
+      CONTINUOUS_LOGARITHM_ON_CONTRACTIBLE) THEN
+    ASM_REWRITE_TAC [CONTRACTIBLE_UNIV, IN_UNIV] THEN
+    DISCH_THEN (X_CHOOSE_THEN (← q r"g:real^N->complex") STRIP_ASSUME_TAC) THEN
+    SUBGOAL_THEN (← q r"chi = \x:real^N. cexp(g x)") SUBST_ALL_TAC THENL
+     [ASM_REWRITE_TAC [FUN_EQ_THM], ALL_TAC] THEN
+    RULE_ASSUM_TAC (REWRITE_RULE [NORM_CEXP]) THEN
+    SUBGOAL_THEN (← q r"!x:real^N. Re(g x) = &0") ASSUME_TAC THENL
+     [ASM_MESON_TAC [REAL_EXP_0, REAL_EXP_INJ], ALL_TAC] THEN
+    SUBGOAL_THEN (← q r"!x y:real^N. (g:real^N->complex)(x + y) = g x + g y - g(vec 0)")
+    ASSUME_TAC THENL
+     [MAP_EVERY X_GEN_TAC [← q r"x:real^N", ← q r"y:real^N"] THEN
+      MP_TAC (← ISPECL [← q r"\x:real^N. g(x + y) - (g x + g y):complex", ← q r"(:real^N)"]
+        CONTINUOUS_COUNTABLE_RANGE_CONSTANT) THEN
+      REWRITE_TAC [CONNECTED_UNIV, IN_UNIV] THEN ANTS_TAC THENL
+       [CONJ_TAC THENL
+         [MATCH_MP_TAC CONTINUOUS_ON_SUB THEN CONJ_TAC THENL
+           [MP_TAC (← ISPECL [← q r"\x:real^N. x + y", ← q r"g:real^N->complex",
+                           ← q r"(:real^N)"] CONTINUOUS_ON_COMPOSE) THEN
+            REWRITE_TAC [o_DEF] THEN DISCH_THEN MATCH_MP_TAC THEN
+            SIMP_TAC [CONTINUOUS_ON_ADD, CONTINUOUS_ON_ID, CONTINUOUS_ON_CONST]
+              THEN
+            ASM_MESON_TAC [CONTINUOUS_ON_SUBSET, SUBSET_UNIV],
+            MATCH_MP_TAC CONTINUOUS_ON_ADD THEN
+            ASM_REWRITE_TAC [CONTINUOUS_ON_CONST, ETA_AX]],
+          MATCH_MP_TAC COUNTABLE_SUBSET THEN
+          EXISTS_TAC (← q r"IMAGE (\n. Cx(&2 * n * pi) * ii) integer") THEN
+          SIMP_TAC [COUNTABLE_IMAGE, COUNTABLE_INTEGER] THEN
+          REWRITE_TAC [SUBSET, FORALL_IN_IMAGE, IN_UNIV, IN_IMAGE] THEN
+          X_GEN_TAC (← q r"z:real^N") THEN
+          MP_TAC (← ISPECL [← q r"(g:real^N->complex)(z + y)",
+                         ← q r"(g:real^N->complex) z + g y"] CEXP_EQ) THEN
+          ASM_REWRITE_TAC [CEXP_ADD] THEN
+          DISCH_THEN (X_CHOOSE_THEN (← q r"n:real") STRIP_ASSUME_TAC) THEN
+          EXISTS_TAC (← q r"n:real") THEN ASM_REWRITE_TAC [IN] THEN
+          CONV_TAC COMPLEX_RING],
+        DISCH_THEN (X_CHOOSE_TAC (← q r"a:complex")) THEN
+        FIRST_ASSUM (MP_TAC o SPEC (← q r"vec 0:real^N")) THEN
+        FIRST_X_ASSUM (MP_TAC o SPEC (← q r"x:real^N")) THEN
+        REWRITE_TAC [VECTOR_ADD_LID] THEN CONV_TAC COMPLEX_RING],
+      ALL_TAC] THEN
+    SUBGOAL_THEN (← q r"cexp(g(vec 0:real^N)) = Cx(&1)") ASSUME_TAC THENL
+     [FIRST_X_ASSUM ((fun (ocq1 : List term) => fun th => tactic_of do
+        let c ← q r"cexp"
+        let th' ← liftExcept (check (fun th =>
+          HolCore.Lib.can (HolCore.Basics.find_term (fun t => t == c)) (concl th)) th)
+        pure (MP_TAC (← SPECL ocq1 th'))) [← q r"vec 0:real^N", ← q r"vec 0:real^N"]) THEN
+      REWRITE_TAC [VECTOR_ADD_LID] THEN
+      MP_TAC (← SPEC (← q r"g(vec 0:real^N):complex") CEXP_NZ) THEN
+      CONV_TAC COMPLEX_RING, ALL_TAC] THEN
+    ABBREV_TAC (← q r"G = \x:real^N. g x - g(vec 0):complex") THEN
+    SUBGOAL_THEN (← q r"linear(G:real^N->complex)") ASSUME_TAC THENL
+     [MATCH_MP_TAC CONTINUOUS_ADDITIVE_IMP_LINEAR THEN EXPAND_TAC "G" THEN
+      ASM_SIMP_TAC [CONTINUOUS_ON_SUB, CONTINUOUS_ON_CONST, ETA_AX] THEN
+      CONV_TAC COMPLEX_RING, ALL_TAC] THEN
+    EXISTS_TAC (← q r"\x:real^N. Im(G x) / (&2 * pi)") THEN CONJ_TAC THENL
+     [UNDISCH_TAC (← q r"linear(G:real^N->complex)") THEN
+      REWRITE_TAC [linear, o_THM] THEN STRIP_TAC THEN
+      ASM_REWRITE_TAC [IM_ADD, IM_CMUL, ← GSYM LIFT_ADD, ← GSYM LIFT_CMUL,
+                       LIFT_EQ] THEN
+      REAL_ARITH_TAC,
+      X_GEN_TAC (← q r"x:real^N") THEN REWRITE_TAC [] THEN
+      SUBGOAL_THEN (← q r"&2 * pi * Im(G(x:real^N)) / (&2 * pi) = Im(G x)")
+      SUBST1_TAC THENL [MP_TAC PI_POS THEN CONV_TAC REAL_FIELD, ALL_TAC] THEN
+      SUBGOAL_THEN (← q r"(g:real^N->complex) x = Cx(Im(G x)) * ii + g(vec 0)")
+      SUBST1_TAC THENL
+       [EXPAND_TAC "G" THEN
+        REWRITE_TAC [COMPLEX_EQ, RE_ADD, IM_ADD, RE_MUL_II, IM_MUL_II, RE_CX,
+                     IM_CX, RE_SUB, IM_SUB] THEN
+        ASM_REWRITE_TAC [] THEN REAL_ARITH_TAC,
+        ASM_REWRITE_TAC [CEXP_ADD, COMPLEX_MUL_RID]]])
+
+  return { CONTINUOUS_ADDITIVE_CHARACTER_EQ_CEXP_LINEAR }
 
 end HolMultiLib.MoreTop

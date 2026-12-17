@@ -29,8 +29,10 @@ def core1 : HolLibrary.Permutations.CoreThms1 where
   CARD_DELETE := Session.CARD_DELETE
   CARD_EQ_0 := Session.CARD_EQ_0
   CARD_IMAGE_INJ := Session.CARD_IMAGE_INJ
+  CARD_SING := Session.CARD_SING
   CARD_SUBSET := Session.CARD_SUBSET
   CARD_UNION := Session.CARD_UNION
+  CARD_UNION_EQ := Session.CARD_UNION_EQ
   CHOOSE_SUBSET_STRONG := Session.CHOOSE_SUBSET_STRONG
   COND_ID := Session.COND_ID
   COND_RAND := Session.COND_RAND
@@ -49,6 +51,7 @@ def core1 : HolLibrary.Permutations.CoreThms1 where
   EXISTS_UNIQUE_THM := Session.EXISTS_UNIQUE_THM
   EXTENSION := Session.EXTENSION
   FACT := Session.FACT
+  FINITE_CROSS := Session.FINITE_CROSS
   FINITE_CROSS_EQ := Session.FINITE_CROSS_EQ
   FINITE_DELETE := Session.FINITE_DELETE
   FINITE_EMPTY := Session.FINITE_EMPTY
@@ -61,12 +64,16 @@ def core1 : HolLibrary.Permutations.CoreThms1 where
   FINITE_RULES := Session.FINITE_RULES
   FINITE_SING := Session.FINITE_SING
   FINITE_SUBSET := Session.FINITE_SUBSET
+  FORALL_IN_GSPEC := Session.FORALL_IN_GSPEC
   FORALL_IN_IMAGE := Session.FORALL_IN_IMAGE
   FORALL_PAIR_THM := Session.FORALL_PAIR_THM
   FORALL_UNWIND_THM2 := Session.FORALL_UNWIND_THM2
+  FST := Session.FST
   FUN_EQ_THM := Session.FUN_EQ_THM
+  FUN_IN_IMAGE := Session.FUN_IN_IMAGE
   HAS_SIZE := Session.HAS_SIZE
   HAS_SIZE_IMAGE_INJ := Session.HAS_SIZE_IMAGE_INJ
+  HAS_SIZE_NUMSEG_LT := Session.HAS_SIZE_NUMSEG_LT
   HAS_SIZE_PRODUCT := Session.HAS_SIZE_PRODUCT
   IMAGE_CLAUSES := Session.IMAGE_CLAUSES
   IMP_CONJ := Session.IMP_CONJ
@@ -74,6 +81,7 @@ def core1 : HolLibrary.Permutations.CoreThms1 where
   IMP_IMP := Session.IMP_IMP
   INJECTIVE_ON_LEFT_INVERSE := Session.INJECTIVE_ON_LEFT_INVERSE
   INSERT_AC := Session.INSERT_AC
+  INVOLUTION_EVEN_FIXPOINTS := Session.INVOLUTION_EVEN_FIXPOINTS
   IN_CROSS := Session.IN_CROSS
   IN_DELETE := Session.IN_DELETE
   IN_DIFF := Session.IN_DIFF
@@ -97,7 +105,11 @@ def core1 : HolLibrary.Permutations.CoreThms1 where
 def core2 : HolLibrary.Permutations.CoreThms2 where
   LE_TRANS := Session.LE_TRANS
   LT := Session.LT
+  LT_CASES := Session.LT_CASES
+  LT_IMP_LE := Session.LT_IMP_LE
   LT_REFL := Session.LT_REFL
+  MAX := Session.MAX
+  MIN := Session.MIN
   MOD_ADD_MOD := Session.MOD_ADD_MOD
   MOD_CASES := Session.MOD_CASES
   MOD_LT := Session.MOD_LT
@@ -109,6 +121,7 @@ def core2 : HolLibrary.Permutations.CoreThms2 where
   NOT_EVEN := Session.NOT_EVEN
   NOT_FORALL_THM := Session.NOT_FORALL_THM
   NOT_IN_EMPTY := Session.NOT_IN_EMPTY
+  NOT_LE := Session.NOT_LE
   NOT_LT := Session.NOT_LT
   NOT_SUC := Session.NOT_SUC
   NUMSEG_LREC := Session.NUMSEG_LREC
@@ -119,7 +132,10 @@ def core2 : HolLibrary.Permutations.CoreThms2 where
   REAL_SGN_EQ := Session.REAL_SGN_EQ
   RIGHT_AND_EXISTS_THM := Session.RIGHT_AND_EXISTS_THM
   RIGHT_FORALL_IMP_THM := Session.RIGHT_FORALL_IMP_THM
+  RIGHT_IMP_EXISTS_THM := Session.RIGHT_IMP_EXISTS_THM
   SELECT_UNIQUE := Session.SELECT_UNIQUE
+  SKOLEM_THM := Session.SKOLEM_THM
+  SND := Session.SND
   SUBSET := Session.SUBSET
   SUC_INJ := Session.SUC_INJ
   SUC_SUB1 := Session.SUC_SUB1
@@ -128,6 +144,7 @@ def core2 : HolLibrary.Permutations.CoreThms2 where
   SURJECTIVE_IFF_INJECTIVE := Session.SURJECTIVE_IFF_INJECTIVE
   SURJECTIVE_RIGHT_INVERSE := Session.SURJECTIVE_RIGHT_INVERSE
   SWAP_FORALL_THM := Session.SWAP_FORALL_THM
+  TOPOLOGICAL_SORT := Session.TOPOLOGICAL_SORT
   nsum := Session.nsum
   num_WF := Session.num_WF
   o_ASSOC := Session.o_ASSOC
@@ -165,6 +182,7 @@ def deps : HolLibrary.Permutations.PermutationsDeps where
   REAL_RAT_REDUCE_CONV := Session.REAL_RAT_REDUCE_CONV
   WF_INDUCT_TAC := Session.WF_INDUCT_TAC
   REAL_RING t := ExceptT.mk (Session.REAL_RING t)
+  TAUT t := ExceptT.mk (Session.TAUT t)
   core1 := core1
   core2 := core2
   core3 := core3
@@ -399,6 +417,15 @@ def PERMSET_CONV : term → IO (Except String thm) := fun t => (BPermset.PERMSET
 -- SumOver
 def SUM_OVER_PERMUTATIONS_INSERT : thm := BSumOver.SUM_OVER_PERMUTATIONS_INSERT
 def SUM_OVER_PERMUTATIONS_NUMSEG : thm := BSumOver.SUM_OVER_PERMUTATIONS_NUMSEG
+
+initialize BInversions : HolLibrary.Permutations.Inversions ←
+  ioB "setupInversions" (HolLibrary.Permutations.setupInversions deps BPermutes BBasicCons BAltChar BSwapseq BEvenperm BSign).run
+def STRICTLY_INCREASING_IMAGE_EQ : thm := BInversions.STRICTLY_INCREASING_IMAGE_EQ
+def INJECTIVE_SORTING_PERMUTATION : thm := BInversions.INJECTIVE_SORTING_PERMUTATION
+def CARD_PARITY_SYMDIFF : thm := BInversions.CARD_PARITY_SYMDIFF
+def INVERSIONS_SWAP_PARITY : thm := BInversions.INVERSIONS_SWAP_PARITY
+def EVENPERM_INVERSIONS : thm := BInversions.EVENPERM_INVERSIONS
+def IN_IMAGE_INVERSE_PERMUTATION : thm := BInversions.IN_IMAGE_INVERSE_PERMUTATION
 /-- `needs "Library/permutations.ml"`: already done by importing this module. -/
 def ensurePermutations : IO Unit := pure ()
 

@@ -20,6 +20,8 @@ private def prove (g : term) (tac : HolCore.Tactics.tactic) : ExceptT String IO 
 private def ar (tm : term) : ExceptT String IO thm := ExceptT.mk (ARITH_RULE tm)
 private def cf (tm : term) : ExceptT String IO thm := ExceptT.mk (COMPLEX_FIELD tm)
 private def cr (tm : term) : ExceptT String IO thm := ExceptT.mk (COMPLEX_RING tm)
+private def ia (tm : term) : ExceptT String IO thm := ExceptT.mk (INT_ARITH tm)
+private def ir (tm : term) : ExceptT String IO thm := ExceptT.mk (INTEGER_RULE tm)
 private def ms (ths : List thm) (tm : term) : ExceptT String IO thm :=
   ExceptT.mk (MESON ths tm)
 private def na (tm : term) : ExceptT String IO thm := ExceptT.mk (NORM_ARITH tm)
@@ -131,11 +133,25 @@ def DECREASING_LOG_OVER_N : thm := keep "DECREASING_LOG_OVER_N" fun _ => (do
   : ExceptT String IO thm).run
 #eval DECREASING_LOG_OVER_N
 
+#eval phrase 12
+def LOG_OVER_NUM_MONO : thm := keep "LOG_OVER_NUM_MONO" fun _ => (do
+  prove ([[!m n. 4 <= m /\ m <= n ==> log(&n) / &n <= log(&m) / &m]])
+   (GEN_TAC THEN INDUCT_TAC THENL [ARITH_TAC, ALL_TAC] THEN
+    STRIP_TAC THEN ASM_CASES_TAC ([[m = SUC n]]) THENL
+     [ASM_REWRITE_TAC [REAL_LE_REFL], ALL_TAC] THEN
+    MATCH_MP_TAC REAL_LE_TRANS THEN EXISTS_TAC ([[log(&n) / &n]]) THEN
+    CONJ_TAC THENL
+     [REWRITE_TAC [(← HolLight.GSYM REAL_OF_NUM_SUC)] THEN
+      MATCH_MP_TAC DECREASING_LOG_OVER_N THEN ASM_ARITH_TAC,
+      FIRST_X_ASSUM MATCH_MP_TAC THEN ASM_ARITH_TAC])
+  : ExceptT String IO thm).run
+#eval LOG_OVER_NUM_MONO
+
 /- ------------------------------------------------------------------------- -/
 /- An ad-hoc fact about complex n'th roots.                                  -/
 /- ------------------------------------------------------------------------- -/
 
-#eval phrase 12
+#eval phrase 13
 def EXISTS_COMPLEX_ROOT_NONTRIVIAL : thm := keep "EXISTS_COMPLEX_ROOT_NONTRIVIAL" fun _ => (do
   let h3 ← ms [] (← ExceptT.mk [[(!x. ~Q x ==> ~P x) /\ (?x. P x) ==> (?x. P x /\ Q x)]])
   let h2 ← ar (← ExceptT.mk [[2 <= n ==> ~(n = 1)]])
@@ -162,7 +178,7 @@ def EXISTS_COMPLEX_ROOT_NONTRIVIAL : thm := keep "EXISTS_COMPLEX_ROOT_NONTRIVIAL
 /- Definition of a Dirichlet character mod d.                                -/
 /- ------------------------------------------------------------------------- -/
 
-#eval phrase 13
+#eval phrase 14
 def dirichlet_character : thm := keep "dirichlet_character" fun _ => new_definition
  [[dirichlet_character d (c:num->complex) <=>
         (!n. c(n + d) = c(n)) /\
@@ -170,28 +186,28 @@ def dirichlet_character : thm := keep "dirichlet_character" fun _ => new_definit
         (!m n. c(m * n) = c(m) * c(n))]]
 #eval dirichlet_character
 
-#eval phrase 14
+#eval phrase 15
 def DIRICHLET_CHARACTER_PERIODIC : thm := keep "DIRICHLET_CHARACTER_PERIODIC" fun _ => (do
   prove ([[!d c n. dirichlet_character d c ==> c(n + d) = c(n)]])
    (SIMP_TAC [dirichlet_character])
   : ExceptT String IO thm).run
 #eval DIRICHLET_CHARACTER_PERIODIC
 
-#eval phrase 15
+#eval phrase 16
 def DIRICHLET_CHARACTER_EQ_0 : thm := keep "DIRICHLET_CHARACTER_EQ_0" fun _ => (do
   prove ([[!d c n. dirichlet_character d c ==> (c(n) = Cx(&0) <=> ~coprime(n,d))]])
    (SIMP_TAC [dirichlet_character])
   : ExceptT String IO thm).run
 #eval DIRICHLET_CHARACTER_EQ_0
 
-#eval phrase 16
+#eval phrase 17
 def DIRICHLET_CHARACTER_MUL : thm := keep "DIRICHLET_CHARACTER_MUL" fun _ => (do
   prove ([[!d c m n. dirichlet_character d c ==> c(m * n) = c(m) * c(n)]])
    (SIMP_TAC [dirichlet_character])
   : ExceptT String IO thm).run
 #eval DIRICHLET_CHARACTER_MUL
 
-#eval phrase 17
+#eval phrase 18
 def DIRICHLET_CHARACTER_EQ_1 : thm := keep "DIRICHLET_CHARACTER_EQ_1" fun _ => (do
   let h1 ← cf (← ExceptT.mk [[a = a * a <=> a = Cx(&0) \/ a = Cx(&1)]])
   prove ([[!d c. dirichlet_character d c ==> c(1) = Cx(&1)]])
@@ -206,7 +222,7 @@ def DIRICHLET_CHARACTER_EQ_1 : thm := keep "DIRICHLET_CHARACTER_EQ_1" fun _ => (
   : ExceptT String IO thm).run
 #eval DIRICHLET_CHARACTER_EQ_1
 
-#eval phrase 18
+#eval phrase 19
 def DIRICHLET_CHARACTER_POW : thm := keep "DIRICHLET_CHARACTER_POW" fun _ => (do
   prove ([[!d c m n. dirichlet_character d c ==> c(m EXP n) = c(m) pow n]])
    (REPLICATE_TAC 3 GEN_TAC THEN REWRITE_TAC [RIGHT_FORALL_IMP_THM] THEN
@@ -218,7 +234,7 @@ def DIRICHLET_CHARACTER_POW : thm := keep "DIRICHLET_CHARACTER_POW" fun _ => (do
   : ExceptT String IO thm).run
 #eval DIRICHLET_CHARACTER_POW
 
-#eval phrase 19
+#eval phrase 20
 def DIRICHLET_CHARACTER_PERIODIC_GEN : thm := keep "DIRICHLET_CHARACTER_PERIODIC_GEN" fun _ => (do
   let h1 ← ar (← ExceptT.mk [[(mk + d) + n:num = (mk + n) + d]])
   prove ([[!d c m n. dirichlet_character d c ==> c(m * d + n) = c(n)]])
@@ -233,7 +249,7 @@ def DIRICHLET_CHARACTER_PERIODIC_GEN : thm := keep "DIRICHLET_CHARACTER_PERIODIC
   : ExceptT String IO thm).run
 #eval DIRICHLET_CHARACTER_PERIODIC_GEN
 
-#eval phrase 20
+#eval phrase 21
 def DIRICHLET_CHARACTER_CONG : thm := keep "DIRICHLET_CHARACTER_CONG" fun _ => (do
   prove ([[!d c m n.
         dirichlet_character d c /\ (m == n) (mod d) ==> c(m) = c(n)]])
@@ -242,7 +258,7 @@ def DIRICHLET_CHARACTER_CONG : thm := keep "DIRICHLET_CHARACTER_CONG" fun _ => (
   : ExceptT String IO thm).run
 #eval DIRICHLET_CHARACTER_CONG
 
-#eval phrase 21
+#eval phrase 22
 def DIRICHLET_CHARACTER_ROOT : thm := keep "DIRICHLET_CHARACTER_ROOT" fun _ => (do
   prove ([[!d c n. dirichlet_character d c /\ coprime(d,n)
            ==> c(n) pow phi(d) = Cx(&1)]])
@@ -256,7 +272,7 @@ def DIRICHLET_CHARACTER_ROOT : thm := keep "DIRICHLET_CHARACTER_ROOT" fun _ => (
   : ExceptT String IO thm).run
 #eval DIRICHLET_CHARACTER_ROOT
 
-#eval phrase 22
+#eval phrase 23
 def DIRICHLET_CHARACTER_NORM : thm := keep "DIRICHLET_CHARACTER_NORM" fun _ => (do
   prove ([[!d c n. dirichlet_character d c
            ==> norm(c n) = if coprime(d,n) then &1 else &0]])
@@ -282,12 +298,12 @@ def DIRICHLET_CHARACTER_NORM : thm := keep "DIRICHLET_CHARACTER_NORM" fun _ => (
 /- The principal character mod d.                                            -/
 /- ------------------------------------------------------------------------- -/
 
-#eval phrase 23
+#eval phrase 24
 def chi_0 : thm := keep "chi_0" fun _ => new_definition
  [[chi_0 d n = if coprime(n,d) then Cx(&1) else Cx(&0)]]
 #eval chi_0
 
-#eval phrase 24
+#eval phrase 25
 def DIRICHLET_CHARACTER_CHI_0 : thm := keep "DIRICHLET_CHARACTER_CHI_0" fun _ => (do
   let h2 ← nr (← ExceptT.mk [[coprime(m * n,d) <=> coprime(m,d) /\ coprime(n,d)]])
   let h1 ← nr (← ExceptT.mk [[coprime(n + d,d) <=> coprime(n,d)]])
@@ -299,7 +315,7 @@ def DIRICHLET_CHARACTER_CHI_0 : thm := keep "DIRICHLET_CHARACTER_CHI_0" fun _ =>
   : ExceptT String IO thm).run
 #eval DIRICHLET_CHARACTER_CHI_0
 
-#eval phrase 25
+#eval phrase 26
 def DIRICHLET_CHARACTER_EQ_PRINCIPAL : thm := keep "DIRICHLET_CHARACTER_EQ_PRINCIPAL" fun _ => (do
   prove ([[!d c. dirichlet_character d c
          ==> (c = chi_0 d <=> !n. coprime(n,d) ==> c(n) = Cx(&1))]])
@@ -308,7 +324,7 @@ def DIRICHLET_CHARACTER_EQ_PRINCIPAL : thm := keep "DIRICHLET_CHARACTER_EQ_PRINC
   : ExceptT String IO thm).run
 #eval DIRICHLET_CHARACTER_EQ_PRINCIPAL
 
-#eval phrase 26
+#eval phrase 27
 def DIRICHLET_CHARACTER_NONPRINCIPAL : thm := keep "DIRICHLET_CHARACTER_NONPRINCIPAL" fun _ => (do
   prove ([[!d c. dirichlet_character d c /\ ~(c = chi_0 d)
          ==> ?n. coprime(n,d) /\ ~(c n = Cx(&0)) /\ ~(c n = Cx(&1))]])
@@ -316,7 +332,7 @@ def DIRICHLET_CHARACTER_NONPRINCIPAL : thm := keep "DIRICHLET_CHARACTER_NONPRINC
   : ExceptT String IO thm).run
 #eval DIRICHLET_CHARACTER_NONPRINCIPAL
 
-#eval phrase 27
+#eval phrase 28
 def DIRICHLET_CHARACTER_0 : thm := keep "DIRICHLET_CHARACTER_0" fun _ => (do
   prove ([[!c. dirichlet_character 0 c <=> c = chi_0 0]])
    (GEN_TAC THEN EQ_TAC THEN SIMP_TAC [DIRICHLET_CHARACTER_CHI_0] THEN
@@ -327,7 +343,7 @@ def DIRICHLET_CHARACTER_0 : thm := keep "DIRICHLET_CHARACTER_0" fun _ => (do
   : ExceptT String IO thm).run
 #eval DIRICHLET_CHARACTER_0
 
-#eval phrase 28
+#eval phrase 29
 def DIRICHLET_CHARACTER_1 : thm := keep "DIRICHLET_CHARACTER_1" fun _ => (do
   let h1 ← cr (← ExceptT.mk [[x = x * x <=> x = Cx(&0) \/ x = Cx(&1)]])
   prove ([[!c. dirichlet_character 1 c <=> !n. c n = Cx(&1)]])
@@ -342,7 +358,7 @@ def DIRICHLET_CHARACTER_1 : thm := keep "DIRICHLET_CHARACTER_1" fun _ => (do
   : ExceptT String IO thm).run
 #eval DIRICHLET_CHARACTER_1
 
-#eval phrase 29
+#eval phrase 30
 def DIRICHLET_CHARACTER_NONPRINCIPAL_NONTRIVIAL : thm := keep "DIRICHLET_CHARACTER_NONPRINCIPAL_NONTRIVIAL" fun _ => (do
   let h1 ← tt (← ExceptT.mk [[~(p /\ ~p)]])
   prove ([[!d c. dirichlet_character d c /\ ~(c = chi_0 d)
@@ -355,7 +371,7 @@ def DIRICHLET_CHARACTER_NONPRINCIPAL_NONTRIVIAL : thm := keep "DIRICHLET_CHARACT
   : ExceptT String IO thm).run
 #eval DIRICHLET_CHARACTER_NONPRINCIPAL_NONTRIVIAL
 
-#eval phrase 30
+#eval phrase 31
 def DIRICHLET_CHARACTER_ZEROSUM : thm := keep "DIRICHLET_CHARACTER_ZEROSUM" fun _ => (do
   let h2 ← ms [] (← ExceptT.mk [[!t. vsum t f = vsum s f /\ vsum t g = vsum s g /\ vsum t f = vsum t g
         ==> vsum s f = vsum s g]])
@@ -392,7 +408,7 @@ def DIRICHLET_CHARACTER_ZEROSUM : thm := keep "DIRICHLET_CHARACTER_ZEROSUM" fun 
   : ExceptT String IO thm).run
 #eval DIRICHLET_CHARACTER_ZEROSUM
 
-#eval phrase 31
+#eval phrase 32
 def DIRICHLET_CHARACTER_ZEROSUM_MUL : thm := keep "DIRICHLET_CHARACTER_ZEROSUM_MUL" fun _ => (do
   let h1 ← ar (← ExceptT.mk [[1 <= n + 1]])
   prove ([[!d c n. dirichlet_character d c /\ ~(c = chi_0 d)
@@ -409,7 +425,7 @@ def DIRICHLET_CHARACTER_ZEROSUM_MUL : thm := keep "DIRICHLET_CHARACTER_ZEROSUM_M
   : ExceptT String IO thm).run
 #eval DIRICHLET_CHARACTER_ZEROSUM_MUL
 
-#eval phrase 32
+#eval phrase 33
 def DIRICHLET_CHARACTER_SUM_MOD : thm := keep "DIRICHLET_CHARACTER_SUM_MOD" fun _ => (do
   let h1 ← ar (← ExceptT.mk [[1 <= n + 1]])
   prove ([[!d c. dirichlet_character d c /\ ~(c = chi_0 d)
@@ -434,7 +450,7 @@ def DIRICHLET_CHARACTER_SUM_MOD : thm := keep "DIRICHLET_CHARACTER_SUM_MOD" fun 
 /- Finiteness of the set of characters (later we could get size =  phi(d)).  -/
 /- ------------------------------------------------------------------------- -/
 
-#eval phrase 33
+#eval phrase 34
 def FINITE_DIRICHLET_CHARACTERS : thm := keep "FINITE_DIRICHLET_CHARACTERS" fun _ => (do
   let h1 ← sr (← ExceptT.mk [[{x | x = a} = {a}]])
   prove ([[!d. FINITE {c | dirichlet_character d c}]])
@@ -470,7 +486,7 @@ def FINITE_DIRICHLET_CHARACTERS : thm := keep "FINITE_DIRICHLET_CHARACTERS" fun 
 /- Very basic group structure.                                               -/
 /- ------------------------------------------------------------------------- -/
 
-#eval phrase 34
+#eval phrase 35
 def DIRICHLET_CHARACTER_MUL_CNJ : thm := keep "DIRICHLET_CHARACTER_MUL_CNJ" fun _ => (do
   let h1 ← cf (← ExceptT.mk [[inv z = w /\ ~(z = Cx(&0)) ==> w * z = Cx(&1) /\ z * w = Cx(&1)]])
   prove ([[!d c n. dirichlet_character d c /\ ~(c n = Cx(&0))
@@ -486,14 +502,14 @@ def DIRICHLET_CHARACTER_MUL_CNJ : thm := keep "DIRICHLET_CHARACTER_MUL_CNJ" fun 
   : ExceptT String IO thm).run
 #eval DIRICHLET_CHARACTER_MUL_CNJ
 
-#eval phrase 35
+#eval phrase 36
 def DIRICHLET_CHARACTER_CNJ : thm := keep "DIRICHLET_CHARACTER_CNJ" fun _ => (do
   prove ([[!d c. dirichlet_character d c ==> dirichlet_character d (\n. cnj(c n))]])
    (SIMP_TAC [dirichlet_character, CNJ_MUL, CNJ_EQ_CX])
   : ExceptT String IO thm).run
 #eval DIRICHLET_CHARACTER_CNJ
 
-#eval phrase 36
+#eval phrase 37
 def DIRICHLET_CHARACTER_GROUPMUL : thm := keep "DIRICHLET_CHARACTER_GROUPMUL" fun _ => (do
   prove ([[!d c1 c2. dirichlet_character d c1 /\ dirichlet_character d c2
              ==> dirichlet_character d (\n. c1(n) * c2(n))]])
@@ -502,7 +518,7 @@ def DIRICHLET_CHARACTER_GROUPMUL : thm := keep "DIRICHLET_CHARACTER_GROUPMUL" fu
   : ExceptT String IO thm).run
 #eval DIRICHLET_CHARACTER_GROUPMUL
 
-#eval phrase 37
+#eval phrase 38
 def DIRICHLET_CHARACTER_GROUPINV : thm := keep "DIRICHLET_CHARACTER_GROUPINV" fun _ => (do
   prove ([[!d c. dirichlet_character d c ==> (\n. cnj(c n) * c n) = chi_0 d]])
    (REPEAT STRIP_TAC THEN REWRITE_TAC [chi_0, FUN_EQ_THM] THEN
@@ -516,7 +532,7 @@ def DIRICHLET_CHARACTER_GROUPINV : thm := keep "DIRICHLET_CHARACTER_GROUPINV" fu
 /- Orthogonality relations, a weak version of one first.                     -/
 /- ------------------------------------------------------------------------- -/
 
-#eval phrase 38
+#eval phrase 39
 def DIRICHLET_CHARACTER_SUM_OVER_NUMBERS : thm := keep "DIRICHLET_CHARACTER_SUM_OVER_NUMBERS" fun _ => (do
   prove ([[!d c. dirichlet_character d c
          ==> vsum (1..d) c = if c = chi_0 d then Cx(&(phi d)) else Cx(&0)]])
@@ -535,7 +551,7 @@ def DIRICHLET_CHARACTER_SUM_OVER_NUMBERS : thm := keep "DIRICHLET_CHARACTER_SUM_
   : ExceptT String IO thm).run
 #eval DIRICHLET_CHARACTER_SUM_OVER_NUMBERS
 
-#eval phrase 39
+#eval phrase 40
 def DIRICHLET_CHARACTER_SUM_OVER_CHARACTERS_WEAK : thm := keep "DIRICHLET_CHARACTER_SUM_OVER_CHARACTERS_WEAK" fun _ => (do
   let h2 ← cr (← ExceptT.mk [[a * b = Cx(&1) ==> a * b * x = a * b * y ==> x = y]])
   let h1 ← cr (← ExceptT.mk [[a * x = x <=> a = Cx(&1) \/ x = Cx(&0)]])
@@ -568,7 +584,7 @@ def DIRICHLET_CHARACTER_SUM_OVER_CHARACTERS_WEAK : thm := keep "DIRICHLET_CHARAC
   : ExceptT String IO thm).run
 #eval DIRICHLET_CHARACTER_SUM_OVER_CHARACTERS_WEAK
 
-#eval phrase 40
+#eval phrase 41
 def DIRICHLET_CHARACTER_SUM_OVER_CHARACTERS_POS : thm := keep "DIRICHLET_CHARACTER_SUM_OVER_CHARACTERS_POS" fun _ => (do
   prove ([[!d n. real(vsum {c | dirichlet_character d c} (\c. c n)) /\
          &0 <= Re(vsum {c | dirichlet_character d c} (\c. c n))]])
@@ -588,7 +604,7 @@ def DIRICHLET_CHARACTER_SUM_OVER_CHARACTERS_POS : thm := keep "DIRICHLET_CHARACT
 /- A somewhat gruesome lemma about extending a character from a subgroup.    -/
 /- ------------------------------------------------------------------------- -/
 
-#eval phrase 41
+#eval phrase 42
 def CHARACTER_EXTEND_FROM_SUBGROUP : thm := keep "CHARACTER_EXTEND_FROM_SUBGROUP" fun _ => (do
   let h11 ← ar (← ExceptT.mk [[k + a * k = (a + 1) * k]])
   let h10 ← ar (← ExceptT.mk [[1 = 1 * 1]])
@@ -815,7 +831,7 @@ def CHARACTER_EXTEND_FROM_SUBGROUP : thm := keep "CHARACTER_EXTEND_FROM_SUBGROUP
 /- Hence the key result that we can find a distinguishing character.         -/
 /- ------------------------------------------------------------------------- -/
 
-#eval phrase 42
+#eval phrase 43
 def DIRICHLET_CHARACTER_DISCRIMINATOR : thm := keep "DIRICHLET_CHARACTER_DISCRIMINATOR" fun _ => (do
   let h5 ← nr (← ExceptT.mk [[coprime(x + d:num,d) <=> coprime(x,d)]])
   let h4 ← tt (← ExceptT.mk [[~b ==> a /\ b ==> c]])
@@ -927,7 +943,7 @@ def DIRICHLET_CHARACTER_DISCRIMINATOR : thm := keep "DIRICHLET_CHARACTER_DISCRIM
 /- Hence we get the full second orthogonality relation.                      -/
 /- ------------------------------------------------------------------------- -/
 
-#eval phrase 43
+#eval phrase 44
 def DIRICHLET_CHARACTER_SUM_OVER_CHARACTERS_INEXPLICIT : thm := keep "DIRICHLET_CHARACTER_SUM_OVER_CHARACTERS_INEXPLICIT" fun _ => (do
   let h3 ← ar (← ExceptT.mk [[~(d = 0) /\ ~(d = 1) ==> 1 < d]])
   let h2 ← sr (← ExceptT.mk [[{x | x = a} = {a}]])
@@ -963,7 +979,7 @@ def DIRICHLET_CHARACTER_SUM_OVER_CHARACTERS_INEXPLICIT : thm := keep "DIRICHLET_
   : ExceptT String IO thm).run
 #eval DIRICHLET_CHARACTER_SUM_OVER_CHARACTERS_INEXPLICIT
 
-#eval phrase 44
+#eval phrase 45
 def DIRICHLET_CHARACTER_SUM_OVER_CHARACTERS : thm := keep "DIRICHLET_CHARACTER_SUM_OVER_CHARACTERS" fun _ => (do
   let h1 ← nr (← ExceptT.mk [[(d == 1) (mod d) <=> d divides 1]])
   prove ([[!d n. 1 <= d
@@ -997,12 +1013,12 @@ def DIRICHLET_CHARACTER_SUM_OVER_CHARACTERS : thm := keep "DIRICHLET_CHARACTER_S
 /- L-series, just at the point s = 1.                                        -/
 /- ------------------------------------------------------------------------- -/
 
-#eval phrase 45
+#eval phrase 46
 def Lfunction_DEF : thm := keep "Lfunction_DEF" fun _ => new_definition
  [[Lfunction c = infsum (from 1) (\n. c(n) / Cx(&n))]]
 #eval Lfunction_DEF
 
-#eval phrase 46
+#eval phrase 47
 def BOUNDED_LFUNCTION_PARTIAL_SUMS : thm := keep "BOUNDED_LFUNCTION_PARTIAL_SUMS" fun _ => (do
   prove ([[!d c. dirichlet_character d c /\ ~(c = chi_0 d)
          ==> bounded {vsum (1..n) c | n IN (:num)}]])
@@ -1020,7 +1036,7 @@ def BOUNDED_LFUNCTION_PARTIAL_SUMS : thm := keep "BOUNDED_LFUNCTION_PARTIAL_SUMS
   : ExceptT String IO thm).run
 #eval BOUNDED_LFUNCTION_PARTIAL_SUMS
 
-#eval phrase 47
+#eval phrase 48
 def LFUNCTION : thm := keep "LFUNCTION" fun _ => (do
   prove ([[!d c. dirichlet_character d c /\ ~(c = chi_0 d)
          ==> ((\n. c(n) / Cx(&n)) sums (Lfunction c)) (from 1)]])
@@ -1037,7 +1053,7 @@ def LFUNCTION : thm := keep "LFUNCTION" fun _ => (do
 /- Other properties of conjugate characters.                                 -/
 /- ------------------------------------------------------------------------- -/
 
-#eval phrase 48
+#eval phrase 49
 def CNJ_CHI_0 : thm := keep "CNJ_CHI_0" fun _ => (do
   prove ([[!d n. cnj(chi_0 d n) = chi_0 d n]])
    (REPEAT GEN_TAC THEN REWRITE_TAC [chi_0] THEN
@@ -1045,7 +1061,7 @@ def CNJ_CHI_0 : thm := keep "CNJ_CHI_0" fun _ => (do
   : ExceptT String IO thm).run
 #eval CNJ_CHI_0
 
-#eval phrase 49
+#eval phrase 50
 def LFUNCTION_CNJ : thm := keep "LFUNCTION_CNJ" fun _ => (do
   prove ([[!d c. dirichlet_character d c /\ ~(c = chi_0 d)
          ==> Lfunction (\n. cnj(c n)) = cnj(Lfunction c)]])
@@ -1062,7 +1078,7 @@ def LFUNCTION_CNJ : thm := keep "LFUNCTION_CNJ" fun _ => (do
 /- Explicit bound on truncating the Lseries.                                 -/
 /- ------------------------------------------------------------------------- -/
 
-#eval phrase 50
+#eval phrase 51
 def LFUNCTION_PARTIAL_SUM : thm := keep "LFUNCTION_PARTIAL_SUM" fun _ => (do
   let h3 ← ar (← ExceptT.mk [[1 <= k + 1]])
   let h2 ← ar (← ExceptT.mk [[1 <= k ==> 1 <= k + 1]])
@@ -1103,7 +1119,7 @@ def LFUNCTION_PARTIAL_SUM : thm := keep "LFUNCTION_PARTIAL_SUM" fun _ => (do
   : ExceptT String IO thm).run
 #eval LFUNCTION_PARTIAL_SUM
 
-#eval phrase 51
+#eval phrase 52
 def LFUNCTION_PARTIAL_SUM_STRONG : thm := keep "LFUNCTION_PARTIAL_SUM_STRONG" fun _ => (do
   let h2 ← rr (← ExceptT.mk [[&0 < &n + &1]])
   let h1 ← rr (← ExceptT.mk [[a <= b ==> x <= a ==> x <= b]])
@@ -1130,7 +1146,7 @@ def LFUNCTION_PARTIAL_SUM_STRONG : thm := keep "LFUNCTION_PARTIAL_SUM_STRONG" fu
 /- First key bound, when the Lfunction is not zero (as indeed it isn't).     -/
 /- ------------------------------------------------------------------------- -/
 
-#eval phrase 52
+#eval phrase 53
 def BOUNDED_LFUNCTION_DIRICHLET_MANGOLDT_LEMMA : thm := keep "BOUNDED_LFUNCTION_DIRICHLET_MANGOLDT_LEMMA" fun _ => (do
   let h3 ← rr (← ExceptT.mk [[a * b * c <= d <=> (a * c) * b <= d]])
   let h2 ← rf (← ExceptT.mk [[~(x = &0) ==> B / x * &18 * x = &18 * B]])
@@ -1200,7 +1216,7 @@ def BOUNDED_LFUNCTION_DIRICHLET_MANGOLDT_LEMMA : thm := keep "BOUNDED_LFUNCTION_
   : ExceptT String IO thm).run
 #eval BOUNDED_LFUNCTION_DIRICHLET_MANGOLDT_LEMMA
 
-#eval phrase 53
+#eval phrase 54
 def SUMMABLE_CHARACTER_LOG_OVER_N : thm := keep "SUMMABLE_CHARACTER_LOG_OVER_N" fun _ => (do
   prove ([[!c d. dirichlet_character d c /\ ~(c = chi_0 d)
          ==> summable (from 1) (\n. c(n) * Cx(log(&n) / &n))]])
@@ -1217,7 +1233,7 @@ def SUMMABLE_CHARACTER_LOG_OVER_N : thm := keep "SUMMABLE_CHARACTER_LOG_OVER_N" 
   : ExceptT String IO thm).run
 #eval SUMMABLE_CHARACTER_LOG_OVER_N
 
-#eval phrase 54
+#eval phrase 55
 def BOUNDED_LFUNCTION_DIRICHLET_MANGOLDT : thm := keep "BOUNDED_LFUNCTION_DIRICHLET_MANGOLDT" fun _ => (do
   prove ([[!d c. dirichlet_character d c /\ ~(c = chi_0 d)
          ==> bounded
@@ -1237,7 +1253,7 @@ def BOUNDED_LFUNCTION_DIRICHLET_MANGOLDT : thm := keep "BOUNDED_LFUNCTION_DIRICH
   : ExceptT String IO thm).run
 #eval BOUNDED_LFUNCTION_DIRICHLET_MANGOLDT
 
-#eval phrase 55
+#eval phrase 56
 def BOUNDED_DIRICHLET_MANGOLDT_NONZERO : thm := keep "BOUNDED_DIRICHLET_MANGOLDT_NONZERO" fun _ => (do
   prove ([[!d c.
       dirichlet_character d c /\ ~(c = chi_0 d) /\ ~(Lfunction c = Cx(&0))
@@ -1256,7 +1272,7 @@ def BOUNDED_DIRICHLET_MANGOLDT_NONZERO : thm := keep "BOUNDED_DIRICHLET_MANGOLDT
 /- Now a bound when the Lfunction is zero (hypothetically).                  -/
 /- ------------------------------------------------------------------------- -/
 
-#eval phrase 56
+#eval phrase 57
 def MANGOLDT_LOG_SUM : thm := keep "MANGOLDT_LOG_SUM" fun _ => (do
   let h1 ← rr (← ExceptT.mk [[a = &0 ==> a - b = --b]])
   prove ([[!n. 1 <= n
@@ -1281,7 +1297,7 @@ def MANGOLDT_LOG_SUM : thm := keep "MANGOLDT_LOG_SUM" fun _ => (do
   : ExceptT String IO thm).run
 #eval MANGOLDT_LOG_SUM
 
-#eval phrase 57
+#eval phrase 58
 def BOUNDED_DIRICHLET_MANGOLDT_LEMMA : thm := keep "BOUNDED_DIRICHLET_MANGOLDT_LEMMA" fun _ => (do
   let h2 ← sca (← ExceptT.mk [[c / d * x - c * --y / d:complex = c / d * (x + y)]])
   let h1 ← cr (← ExceptT.mk [[c - b = a ==> (a:complex) + b = c]])
@@ -1319,7 +1335,7 @@ def BOUNDED_DIRICHLET_MANGOLDT_LEMMA : thm := keep "BOUNDED_DIRICHLET_MANGOLDT_L
   : ExceptT String IO thm).run
 #eval BOUNDED_DIRICHLET_MANGOLDT_LEMMA
 
-#eval phrase 58
+#eval phrase 59
 def SUM_LOG_OVER_X_BOUND : thm := keep "SUM_LOG_OVER_X_BOUND" fun _ => (do
   let h2 ← rr (← ExceptT.mk [[&1 <= x /\ l <= x ==> &2 * l + abs(x) + &1 <= &4 * x]])
   let h1 ← rr (← ExceptT.mk [[&2 * l + abs(x) + &1 <= b
@@ -1345,7 +1361,7 @@ def SUM_LOG_OVER_X_BOUND : thm := keep "SUM_LOG_OVER_X_BOUND" fun _ => (do
   : ExceptT String IO thm).run
 #eval SUM_LOG_OVER_X_BOUND
 
-#eval phrase 59
+#eval phrase 60
 def BOUNDED_DIRICHLET_MANGOLDT_ZERO : thm := keep "BOUNDED_DIRICHLET_MANGOLDT_ZERO" fun _ => (do
   let h7 ← rr (← ExceptT.mk [[abs x <= a ==> x <= a]])
   let h6 ← rg (← ExceptT.mk [[a * l * B * i:real = ((l * i) * a) * B]])
@@ -1425,7 +1441,7 @@ def BOUNDED_DIRICHLET_MANGOLDT_ZERO : thm := keep "BOUNDED_DIRICHLET_MANGOLDT_ZE
 /- Now the analogous result for the principal character.                     -/
 /- ------------------------------------------------------------------------- -/
 
-#eval phrase 60
+#eval phrase 61
 def BOUNDED_DIRICHLET_MANGOLDT_PRINCIPAL_LEMMA : thm := keep "BOUNDED_DIRICHLET_MANGOLDT_PRINCIPAL_LEMMA" fun _ => (do
   let h5 ← rr (← ExceptT.mk [[&0 <= y /\ x = y ==> abs x = y]])
   let h4 ← tt (← ExceptT.mk [[(if a then &0 else if b then x else &0) =
@@ -1533,7 +1549,7 @@ def BOUNDED_DIRICHLET_MANGOLDT_PRINCIPAL_LEMMA : thm := keep "BOUNDED_DIRICHLET_
   : ExceptT String IO thm).run
 #eval BOUNDED_DIRICHLET_MANGOLDT_PRINCIPAL_LEMMA
 
-#eval phrase 61
+#eval phrase 62
 def BOUNDED_DIRICHLET_MANGOLDT_PRINCIPAL : thm := keep "BOUNDED_DIRICHLET_MANGOLDT_PRINCIPAL" fun _ => (do
   let h3 ← cr (← ExceptT.mk [[c * x - (c - Cx(&1)) * x = x]])
   let h2 ← na (← ExceptT.mk [[!s'. norm(s') <= p /\ norm(s - s' - l) <= &21
@@ -1565,14 +1581,14 @@ def BOUNDED_DIRICHLET_MANGOLDT_PRINCIPAL : thm := keep "BOUNDED_DIRICHLET_MANGOL
 /- The arithmetic-geometric mean that we want.                               -/
 /- ------------------------------------------------------------------------- -/
 
-#eval phrase 62
+#eval phrase 63
 def SUM_OF_NUMBERS : thm := keep "SUM_OF_NUMBERS" fun _ => (do
   prove ([[!n. nsum(0..n) (\i. i) = (n * (n + 1)) DIV 2]])
    (INDUCT_TAC THEN ASM_REWRITE_TAC [NSUM_CLAUSES_NUMSEG] THEN ARITH_TAC)
   : ExceptT String IO thm).run
 #eval SUM_OF_NUMBERS
 
-#eval phrase 63
+#eval phrase 64
 def PRODUCT_POW_NSUM : thm := keep "PRODUCT_POW_NSUM" fun _ => (do
   prove ([[!s. FINITE s ==> product s (\i. z pow (f i)) = z pow (nsum s f)]])
    (MATCH_MP_TAC FINITE_INDUCT_STRONG THEN
@@ -1580,14 +1596,14 @@ def PRODUCT_POW_NSUM : thm := keep "PRODUCT_POW_NSUM" fun _ => (do
   : ExceptT String IO thm).run
 #eval PRODUCT_POW_NSUM
 
-#eval phrase 64
+#eval phrase 65
 def PRODUCT_SPECIAL : thm := keep "PRODUCT_SPECIAL" fun _ => (do
   prove ([[!z i. product (0..n) (\i. z pow i) = z pow ((n * (n + 1)) DIV 2)]])
    (SIMP_TAC [PRODUCT_POW_NSUM, FINITE_NUMSEG, SUM_OF_NUMBERS])
   : ExceptT String IO thm).run
 #eval PRODUCT_SPECIAL
 
-#eval phrase 65
+#eval phrase 66
 def AGM_SPECIAL : thm := keep "AGM_SPECIAL" fun _ => (do
   let h2 ← rr (← ExceptT.mk [[&0 < &n + &1]])
   let h1 ← ar (← ExceptT.mk [[1 <= n + 1]])
@@ -1622,7 +1638,7 @@ def AGM_SPECIAL : thm := keep "AGM_SPECIAL" fun _ => (do
 /- Proof from Monsky's article (AMM 1993, pp. 861-2).                        -/
 /- ------------------------------------------------------------------------- -/
 
-#eval phrase 66
+#eval phrase 67
 def DIVISORSUM_PRIMEPOW : thm := keep "DIVISORSUM_PRIMEPOW" fun _ => (do
   let h1 ← sr (← ExceptT.mk [[{m | ?i. P i /\ m = f i} = IMAGE f {i | P i}]])
   prove ([[!f p k. prime p
@@ -1636,7 +1652,7 @@ def DIVISORSUM_PRIMEPOW : thm := keep "DIVISORSUM_PRIMEPOW" fun _ => (do
   : ExceptT String IO thm).run
 #eval DIVISORSUM_PRIMEPOW
 
-#eval phrase 67
+#eval phrase 68
 def DIVISORVSUM_PRIMEPOW : thm := keep "DIVISORVSUM_PRIMEPOW" fun _ => (do
   let h1 ← sr (← ExceptT.mk [[{m | ?i. P i /\ m = f i} = IMAGE f {i | P i}]])
   prove ([[!f p k. prime p
@@ -1650,7 +1666,7 @@ def DIVISORVSUM_PRIMEPOW : thm := keep "DIVISORVSUM_PRIMEPOW" fun _ => (do
   : ExceptT String IO thm).run
 #eval DIVISORVSUM_PRIMEPOW
 
-#eval phrase 68
+#eval phrase 69
 def DIRICHLET_CHARACTER_DIVISORSUM_EQ_1 : thm := keep "DIRICHLET_CHARACTER_DIVISORSUM_EQ_1" fun _ => (do
   prove ([[!d c p k. dirichlet_character d c /\ prime p /\ p divides d
              ==> vsum {m | m divides (p EXP k)} c = Cx(&1)]])
@@ -1673,7 +1689,7 @@ def DIRICHLET_CHARACTER_DIVISORSUM_EQ_1 : thm := keep "DIRICHLET_CHARACTER_DIVIS
   : ExceptT String IO thm).run
 #eval DIRICHLET_CHARACTER_DIVISORSUM_EQ_1
 
-#eval phrase 69
+#eval phrase 70
 def DIRICHLET_CHARACTER_REAL_CASES : thm := keep "DIRICHLET_CHARACTER_REAL_CASES" fun _ => (do
   prove ([[!d c. dirichlet_character d c /\ (!n. real(c n))
          ==> !n. c n = --Cx(&1) \/ c n = Cx(&0) \/ c n = Cx(&1)]])
@@ -1685,7 +1701,7 @@ def DIRICHLET_CHARACTER_REAL_CASES : thm := keep "DIRICHLET_CHARACTER_REAL_CASES
   : ExceptT String IO thm).run
 #eval DIRICHLET_CHARACTER_REAL_CASES
 
-#eval phrase 70
+#eval phrase 71
 def DIRICHLET_CHARACTER_DIVISORSUM_PRIMEPOW_POS : thm := keep "DIRICHLET_CHARACTER_DIVISORSUM_PRIMEPOW_POS" fun _ => (do
   let h1 ← rr (← ExceptT.mk [[(s = if EVEN k then &1 else &0) ==> &0 <= s]])
   prove ([[!d c p k. dirichlet_character d c /\ (!n. real(c n)) /\ prime p
@@ -1710,7 +1726,7 @@ def DIRICHLET_CHARACTER_DIVISORSUM_PRIMEPOW_POS : thm := keep "DIRICHLET_CHARACT
   : ExceptT String IO thm).run
 #eval DIRICHLET_CHARACTER_DIVISORSUM_PRIMEPOW_POS
 
-#eval phrase 71
+#eval phrase 72
 def DIRICHLET_CHARACTER_DIVISORSUM_POS : thm := keep "DIRICHLET_CHARACTER_DIVISORSUM_POS" fun _ => (do
   let h2 ← ar (← ExceptT.mk [[1 < n ==> ~(n = 0)]])
   let h1 ← ar (← ExceptT.mk [[~(n = 0) ==> n = 1 \/ 1 < n]])
@@ -1735,7 +1751,7 @@ def DIRICHLET_CHARACTER_DIVISORSUM_POS : thm := keep "DIRICHLET_CHARACTER_DIVISO
   : ExceptT String IO thm).run
 #eval DIRICHLET_CHARACTER_DIVISORSUM_POS
 
-#eval phrase 72
+#eval phrase 73
 def lemma : thm := keep "lemma" fun _ => (do
   let h1 ← rr (← ExceptT.mk [[&0 <= n * x * x ==> &1 - (n + &1) * x <= (&1 - x) * (&1 - n * x)]])
   prove ([[!x n. &0 <= x /\ x <= &1 ==> &1 - &n * x <= (&1 - x) pow n]])
@@ -1748,7 +1764,7 @@ def lemma : thm := keep "lemma" fun _ => (do
   : ExceptT String IO thm).run
 #eval lemma
 
-#eval phrase 73
+#eval phrase 74
 def LFUNCTION_NONZERO_REAL : thm := keep "LFUNCTION_NONZERO_REAL" fun _ => (do
   let h36 ← rr (← ExceptT.mk [[x = y /\ a <= b ==> b <= x ==> a <= y]])
   let h35 ← rr (← ExceptT.mk [[&0 <= &n + &1]])
@@ -2114,7 +2130,7 @@ def LFUNCTION_NONZERO_REAL : thm := keep "LFUNCTION_NONZERO_REAL" fun _ => (do
 /- Deduce nonvanishing of all the nonprincipal characters.                   -/
 /- ------------------------------------------------------------------------- -/
 
-#eval phrase 74
+#eval phrase 75
 def BOUNDED_DIFF_LOGMUL : thm := keep "BOUNDED_DIFF_LOGMUL" fun _ => (do
   let h1 ← rr (← ExceptT.mk [[B < l * --a /\ &0 <= f ==> B < abs(f - l * a)]])
   prove ([[!f a. bounded {f x - Cx(log(&x)) * a | x IN (:num)}
@@ -2137,7 +2153,7 @@ def BOUNDED_DIFF_LOGMUL : thm := keep "BOUNDED_DIFF_LOGMUL" fun _ => (do
   : ExceptT String IO thm).run
 #eval BOUNDED_DIFF_LOGMUL
 
-#eval phrase 75
+#eval phrase 76
 def LFUNCTION_NONZERO_NONPRINCIPAL : thm := keep "LFUNCTION_NONZERO_NONPRINCIPAL" fun _ => (do
   let lemma ← prove ([[{a,b,c} SUBSET s
      ==> FINITE s
@@ -2231,7 +2247,7 @@ def LFUNCTION_NONZERO_NONPRINCIPAL : thm := keep "LFUNCTION_NONZERO_NONPRINCIPAL
 /- Hence derive our boundedness result for all nonprincipal characters.      -/
 /- ------------------------------------------------------------------------- -/
 
-#eval phrase 76
+#eval phrase 77
 def BOUNDED_DIRICHLET_MANGOLDT_NONPRINCIPAL : thm := keep "BOUNDED_DIRICHLET_MANGOLDT_NONPRINCIPAL" fun _ => (do
   prove ([[!d c.
       dirichlet_character d c /\ ~(c = chi_0 d)
@@ -2246,7 +2262,7 @@ def BOUNDED_DIRICHLET_MANGOLDT_NONPRINCIPAL : thm := keep "BOUNDED_DIRICHLET_MAN
 /- Hence the main sum result.                                                -/
 /- ------------------------------------------------------------------------- -/
 
-#eval phrase 77
+#eval phrase 78
 def BOUNDED_SUM_OVER_DIRICHLET_CHARACTERS : thm := keep "BOUNDED_SUM_OVER_DIRICHLET_CHARACTERS" fun _ => (do
   prove ([[!d l. 1 <= d /\ coprime(l,d)
          ==> bounded { vsum {c | dirichlet_character d c}
@@ -2282,7 +2298,7 @@ def BOUNDED_SUM_OVER_DIRICHLET_CHARACTERS : thm := keep "BOUNDED_SUM_OVER_DIRICH
   : ExceptT String IO thm).run
 #eval BOUNDED_SUM_OVER_DIRICHLET_CHARACTERS
 
-#eval phrase 78
+#eval phrase 79
 def DIRICHLET_MANGOLDT : thm := keep "DIRICHLET_MANGOLDT" fun _ => (do
   let h1 ← sr (← ExceptT.mk [[(!x. x IN s ==> f x = g x) ==> {f x | x IN s} = {g x | x IN s}]])
   prove ([[!d k. 1 <= d /\ coprime(k,d)
@@ -2320,7 +2336,7 @@ def DIRICHLET_MANGOLDT : thm := keep "DIRICHLET_MANGOLDT" fun _ => (do
   : ExceptT String IO thm).run
 #eval DIRICHLET_MANGOLDT
 
-#eval phrase 79
+#eval phrase 80
 def DIRICHLET_MANGOLDT_EXPLICIT : thm := keep "DIRICHLET_MANGOLDT_EXPLICIT" fun _ => (do
   prove ([[!d k. 1 <= d /\ coprime (k,d)
          ==> ?B. &0 < B /\
@@ -2345,7 +2361,7 @@ def DIRICHLET_MANGOLDT_EXPLICIT : thm := keep "DIRICHLET_MANGOLDT_EXPLICIT" fun 
   : ExceptT String IO thm).run
 #eval DIRICHLET_MANGOLDT_EXPLICIT
 
-#eval phrase 80
+#eval phrase 81
 def DIRICHLET_STRONG : thm := keep "DIRICHLET_STRONG" fun _ => (do
   let h1 ← rr (← ExceptT.mk [[abs(x - y) <= a ==> abs(x - z) <= b ==> abs(y - z) <= b + a]])
   prove ([[!d k. 1 <= d /\ coprime(k,d)
@@ -2368,7 +2384,7 @@ def DIRICHLET_STRONG : thm := keep "DIRICHLET_STRONG" fun _ => (do
 /- Ignore the density details and prove the main result.                     -/
 /- ------------------------------------------------------------------------- -/
 
-#eval phrase 81
+#eval phrase 82
 def DIRICHLET : thm := keep "DIRICHLET" fun _ => (do
   let h2 ← rr (← ExceptT.mk [[x <= a ==> x = y ==> y <= a]])
   let h1 ← rr (← ExceptT.mk [[abs(x - y) <= b ==> y < &1 + b + x]])
@@ -2399,5 +2415,311 @@ def DIRICHLET : thm := keep "DIRICHLET" fun _ => (do
     GEN_TAC THEN EQ_TAC THEN ASM_SIMP_TAC [] THEN ASM_ARITH_TAC)
   : ExceptT String IO thm).run
 #eval DIRICHLET
+
+/- ------------------------------------------------------------------------- -/
+/- Sums over the residues d < n coprime to n (multiplication by a number e   -/
+/- coprime to n permutes them, the sum of a Dirichlet character mod n over   -/
+/- them is its sum over 1..n, and two Dirichlet characters mod n are         -/
+/- orthogonal on them); characters induced from a divisor of the modulus     -/
+/- (for m dividing n, a character c mod n agrees on the numbers coprime to n -/
+/- with a character c' mod m iff c a = c b whenever a and b are coprime to n -/
+/- and congruent mod m, and then c' is unique; if n divides m and every      -/
+/- prime dividing m divides n, a character mod n is a character mod m); and  -/
+/- forms of Dirichlet's theorem (a set of natural numbers that meets every   -/
+/- reduced residue class infinitely often meets every reduced residue class  -/
+/- of integers above any bound; so every reduced residue class of integers   -/
+/- holds infinitely many primes, and every reduced residue class of natural  -/
+/- numbers holds infinitely many primes above any bound).                    -/
+/- ------------------------------------------------------------------------- -/
+
+#eval phrase 83
+def VSUM_REDUCED_RESIDUES_MUL : thm := keep "VSUM_REDUCED_RESIDUES_MUL" fun _ => (do
+  prove ([[!n e (f:num->real^N).
+        coprime(e,n)
+        ==> vsum {d | d < n /\ coprime(d,n)} (\d. f((e * d) MOD n)) =
+            vsum {d | d < n /\ coprime(d,n)} f]])
+   (REPEAT STRIP_TAC THEN
+    MP_TAC (← HolLight.ISPECL
+     [([[f:num->real^N]]), ([[\d. (e * d) MOD n]]), ([[{d:num | d < n /\ coprime(d,n)}]])]
+     VSUM_INJECTION) THEN
+    REWRITE_TAC [o_DEF, FINITE_REDUCED_RESIDUES, IN_ELIM_THM] THEN
+    DISCH_THEN MATCH_MP_TAC THEN CONJ_TAC THENL
+     [X_GEN_TAC ([[d:num]]) THEN STRIP_TAC THEN
+      SUBGOAL_THEN ([[~(n = 0)]]) ASSUME_TAC THENL
+       [UNDISCH_TAC ([[d:num < n]]) THEN ARITH_TAC, ALL_TAC] THEN
+      ASM_REWRITE_TAC [MOD_LT_EQ] THEN
+      MP_TAC (← HolLight.SPECL [([[e * d:num]]), ([[n:num]])] CONG_MOD) THEN
+      MAP_EVERY UNDISCH_TAC [([[coprime(d:num,n)]]), ([[coprime(e:num,n)]])] THEN
+      CONV_TAC nr,
+      MAP_EVERY X_GEN_TAC [([[d:num]]), ([[d':num]])] THEN STRIP_TAC THEN
+      MATCH_MP_TAC CONG_IMP_EQ THEN EXISTS_TAC ([[n:num]]) THEN
+      ASM_REWRITE_TAC [] THEN
+      UNDISCH_TAC ([[(e * d) MOD n = (e * d') MOD n]]) THEN
+      REWRITE_TAC [(← HolLight.GSYM CONG)] THEN UNDISCH_TAC ([[coprime(e:num,n)]]) THEN
+      CONV_TAC nr])
+  : ExceptT String IO thm).run
+#eval VSUM_REDUCED_RESIDUES_MUL
+
+#eval phrase 84
+def DIRICHLET_CHARACTER_SUM_REDUCED_RESIDUES : thm := keep "DIRICHLET_CHARACTER_SUM_REDUCED_RESIDUES" fun _ => (do
+  prove ([[!n c. ~(n = 0) /\ dirichlet_character n c
+         ==> vsum {d | d < n /\ coprime(d,n)} c = vsum (1..n) c]])
+   (REPEAT STRIP_TAC THEN
+    TRANS_TAC EQ_TRANS ([[vsum {d:num | d < n} (c:num->complex)]]) THEN
+    CONJ_TAC THENL
+     [CONV_TAC HolLight.SYM_CONV THEN MATCH_MP_TAC VSUM_SUPERSET THEN
+      REWRITE_TAC [SUBSET, IN_ELIM_THM, COMPLEX_VEC_0] THEN
+      ASM_MESON_TAC [DIRICHLET_CHARACTER_EQ_0],
+      ALL_TAC] THEN
+    ASM_REWRITE_TAC [NUMSEG_LT] THEN
+    MP_TAC (← HolLight.ISPECL [([[c:num->complex]]), ([[1]]), ([[n:num]])] VSUM_CLAUSES_RIGHT) THEN
+    MP_TAC (← HolLight.ISPECL [([[c:num->complex]]), ([[0]]), ([[n - 1]])] VSUM_CLAUSES_LEFT) THEN
+    ASM_SIMP_TAC [LE_0, LE_1, ADD_CLAUSES] THEN
+    REPEAT (DISCH_THEN SUBST1_TAC) THEN
+    FIRST_ASSUM (MP_TAC o HolLight.SPEC ([[0]]) o HolLight.MATCH_MP DIRICHLET_CHARACTER_PERIODIC) THEN
+    REWRITE_TAC [ADD_CLAUSES] THEN DISCH_THEN SUBST1_TAC THEN
+    REWRITE_TAC [COMPLEX_ADD_SYM])
+  : ExceptT String IO thm).run
+#eval DIRICHLET_CHARACTER_SUM_REDUCED_RESIDUES
+
+#eval phrase 85
+def DIRICHLET_CHARACTER_ORTHOGONALITY : thm := keep "DIRICHLET_CHARACTER_ORTHOGONALITY" fun _ => (do
+  prove ([[!n c c'.
+        ~(n = 0) /\ dirichlet_character n c /\ dirichlet_character n c'
+        ==> vsum {d | d < n /\ coprime(d,n)} (\d. cnj(c d) * c' d) =
+            if c = c' then Cx(&(phi n)) else Cx(&0)]])
+   (REPEAT STRIP_TAC THEN
+    SUBGOAL_THEN ([[dirichlet_character n (\d. cnj(c d) * c' d)]]) ASSUME_TAC THENL
+     [MATCH_MP_TAC DIRICHLET_CHARACTER_GROUPMUL THEN
+      ASM_SIMP_TAC [DIRICHLET_CHARACTER_CNJ],
+      ALL_TAC] THEN
+    ASM_SIMP_TAC [DIRICHLET_CHARACTER_SUM_REDUCED_RESIDUES,
+                 DIRICHLET_CHARACTER_SUM_OVER_NUMBERS] THEN
+    AP_THM_TAC THEN AP_THM_TAC THEN AP_TERM_TAC THEN EQ_TAC THENL
+     [REWRITE_TAC [FUN_EQ_THM, chi_0] THEN DISCH_TAC THEN
+      X_GEN_TAC ([[m:num]]) THEN FIRST_X_ASSUM (MP_TAC o HolLight.SPEC ([[m:num]])) THEN
+      ASM_CASES_TAC ([[coprime(m:num,n)]]) THEN ASM_REWRITE_TAC [] THENL
+       [MP_TAC (← HolLight.SPECL [([[n:num]]), ([[c:num->complex]]), ([[m:num]])]
+          DIRICHLET_CHARACTER_MUL_CNJ) THEN
+        ANTS_TAC THENL
+         [ASM_MESON_TAC [DIRICHLET_CHARACTER_EQ_0], CONV_TAC cr],
+        ASM_MESON_TAC [DIRICHLET_CHARACTER_EQ_0]],
+      DISCH_THEN (SUBST1_TAC o HolLight.SYM) THEN
+      MATCH_MP_TAC DIRICHLET_CHARACTER_GROUPINV THEN ASM_REWRITE_TAC []])
+  : ExceptT String IO thm).run
+#eval DIRICHLET_CHARACTER_ORTHOGONALITY
+
+#eval phrase 86
+def DIRICHLET_CHARACTER_INDUCED_BY : thm := keep "DIRICHLET_CHARACTER_INDUCED_BY" fun _ => (do
+  prove ([[!n m c.
+        ~(n = 0) /\ m divides n /\ dirichlet_character n c
+        ==> ((?c'. dirichlet_character m c' /\
+                   !j. coprime(j,n) ==> c j = c' j) <=>
+             (!a b. coprime(a,n) /\ coprime(b,n) /\ (a == b) (mod m)
+                    ==> c a = c b))]])
+   (REPEAT STRIP_TAC THEN EQ_TAC THENL
+     [DISCH_THEN (X_CHOOSE_THEN ([[c':num->complex]]) STRIP_ASSUME_TAC) THEN
+      REPEAT STRIP_TAC THEN ASM_SIMP_TAC [] THEN
+      MATCH_MP_TAC DIRICHLET_CHARACTER_CONG THEN EXISTS_TAC ([[m:num]]) THEN
+      ASM_REWRITE_TAC [],
+      DISCH_TAC] THEN
+    ABBREV_TAC
+     ([[c' = \j. if coprime(j,m)
+               then (c:num->complex)(@x. (x == j) (mod m) /\ coprime(x,n))
+               else Cx(&0)]]) THEN
+    SUBGOAL_THEN
+     ([[!j x. coprime(j,m) /\ (x == j) (mod m) /\ coprime(x,n)
+            ==> (c':num->complex) j = c x]])
+    ASSUME_TAC THENL
+     [REPEAT STRIP_TAC THEN EXPAND_TAC "c'" THEN ASM_REWRITE_TAC [] THEN
+      FIRST_X_ASSUM MATCH_MP_TAC THEN ASM_REWRITE_TAC [] THEN
+      MP_TAC (← HolLight.SPECL [([[n:num]]), ([[m:num]]), ([[j:num]])] COPRIME_RESIDUE_LIFT) THEN
+      ASM_REWRITE_TAC [] THEN DISCH_THEN (MP_TAC o HolLight.SELECT_RULE) THEN
+      SPEC_TAC (([[@x:num. (x == j) (mod m) /\ coprime(x,n)]]), ([[y:num]])) THEN
+      GEN_TAC THEN STRIP_TAC THEN ASM_REWRITE_TAC [] THEN
+      MAP_EVERY UNDISCH_TAC
+       [([[(y:num == j) (mod m)]]), ([[(x:num == j) (mod m)]])] THEN
+      CONV_TAC nr,
+      ALL_TAC] THEN
+    SUBGOAL_THEN ([[!j. ~coprime(j,m) ==> (c':num->complex) j = Cx(&0)]])
+    ASSUME_TAC THENL
+     [REPEAT STRIP_TAC THEN EXPAND_TAC "c'" THEN ASM_REWRITE_TAC [],
+      ALL_TAC] THEN
+    SUBGOAL_THEN
+     ([[!j. coprime(j,m)
+          ==> ?x. (x == j) (mod m) /\ coprime(x,n) /\
+                  (c':num->complex) j = c x]])
+    ASSUME_TAC THENL
+     [REPEAT STRIP_TAC THEN
+      MP_TAC (← HolLight.SPECL [([[n:num]]), ([[m:num]]), ([[j:num]])] COPRIME_RESIDUE_LIFT) THEN
+      ASM_REWRITE_TAC [] THEN MATCH_MP_TAC MONO_EXISTS THEN
+      X_GEN_TAC ([[x:num]]) THEN STRIP_TAC THEN ASM_SIMP_TAC [],
+      ALL_TAC] THEN
+    EXISTS_TAC ([[c':num->complex]]) THEN CONJ_TAC THENL
+     [ALL_TAC,
+      X_GEN_TAC ([[j:num]]) THEN DISCH_TAC THEN CONV_TAC HolLight.SYM_CONV THEN
+      FIRST_X_ASSUM (MATCH_MP_TAC o HolLight.SPECL [([[j:num]]), ([[j:num]])] o
+        check (fun (th : thm) => match HolCore.Equal.lhand (HolCore.Basics.strip_forall (concl th)).2 with
+          | .ok t => HolCore.Basics.is_conj t | .error _ => false)) THEN
+      ASM_REWRITE_TAC [] THEN
+      MAP_EVERY UNDISCH_TAC [([[coprime(j:num,n)]]), ([[(m:num) divides n]])] THEN
+      CONV_TAC nr] THEN
+    REWRITE_TAC [dirichlet_character] THEN REPEAT CONJ_TAC THENL
+     [X_GEN_TAC ([[j:num]]) THEN ASM_CASES_TAC ([[coprime(j:num,m)]]) THENL
+       [FIRST_X_ASSUM (MP_TAC o HolLight.SPEC ([[j:num]])) THEN ASM_REWRITE_TAC [] THEN
+        DISCH_THEN (X_CHOOSE_THEN ([[x:num]]) STRIP_ASSUME_TAC) THEN
+        ASM_REWRITE_TAC [] THEN
+        FIRST_X_ASSUM (MATCH_MP_TAC o HolLight.SPECL [([[j + m:num]]), ([[x:num]])] o
+          check (fun (th : thm) => match HolCore.Equal.lhand (HolCore.Basics.strip_forall (concl th)).2 with
+            | .ok t => HolCore.Basics.is_conj t | .error _ => false)) THEN
+        ASM_REWRITE_TAC [] THEN
+        MAP_EVERY UNDISCH_TAC
+         [([[coprime(j:num,m)]]), ([[(x:num == j) (mod m)]])] THEN
+        CONV_TAC nr,
+        SUBGOAL_THEN ([[~coprime(j + m:num,m)]]) ASSUME_TAC THENL
+         [UNDISCH_TAC ([[~coprime(j:num,m)]]) THEN REWRITE_TAC [CONTRAPOS_THM] THEN
+          CONV_TAC nr,
+          ASM_SIMP_TAC []]],
+      X_GEN_TAC ([[j:num]]) THEN ASM_CASES_TAC ([[coprime(j:num,m)]]) THEN
+      ASM_SIMP_TAC [] THEN
+      FIRST_X_ASSUM (MP_TAC o HolLight.SPEC ([[j:num]])) THEN ASM_REWRITE_TAC [] THEN
+      DISCH_THEN (X_CHOOSE_THEN ([[x:num]]) STRIP_ASSUME_TAC) THEN
+      ASM_REWRITE_TAC [] THEN ASM_MESON_TAC [DIRICHLET_CHARACTER_EQ_0],
+      MAP_EVERY X_GEN_TAC [([[a:num]]), ([[b:num]])] THEN
+      MAP_EVERY ASM_CASES_TAC [([[coprime(a:num,m)]]), ([[coprime(b:num,m)]])] THEN
+      TRY (SUBGOAL_THEN ([[~coprime(a * b:num,m)]]) ASSUME_TAC THENL
+           [ASM_REWRITE_TAC [COPRIME_LMUL],
+            ASM_SIMP_TAC [COMPLEX_MUL_LZERO, COMPLEX_MUL_RZERO]] THEN
+          HolCore.Tactics.NO_TAC) THEN
+      FIRST_X_ASSUM (fun th => HolLight.tactic_of do
+        pure (MP_TAC (← HolLight.SPEC ([[a:num]]) th) THEN MP_TAC (← HolLight.SPEC ([[b:num]]) th))) THEN
+      ASM_REWRITE_TAC [] THEN
+      DISCH_THEN (X_CHOOSE_THEN ([[y:num]]) STRIP_ASSUME_TAC) THEN
+      DISCH_THEN (X_CHOOSE_THEN ([[x:num]]) STRIP_ASSUME_TAC) THEN
+      ASM_REWRITE_TAC [] THEN
+      FIRST_ASSUM (fun th => HolLight.tactic_of do
+        pure (REWRITE_TAC [(← HolLight.GSYM (← HolLight.MATCH_MP DIRICHLET_CHARACTER_MUL th))])) THEN
+      FIRST_X_ASSUM (MATCH_MP_TAC o HolLight.SPECL [([[a * b:num]]), ([[x * y:num]])] o
+        check (fun (th : thm) => match HolCore.Equal.lhand (HolCore.Basics.strip_forall (concl th)).2 with
+          | .ok t => HolCore.Basics.is_conj t | .error _ => false)) THEN
+      ASM_REWRITE_TAC [COPRIME_LMUL] THEN
+      MAP_EVERY UNDISCH_TAC
+       [([[(x:num == a) (mod m)]]), ([[(y:num == b) (mod m)]])] THEN
+      CONV_TAC nr])
+  : ExceptT String IO thm).run
+#eval DIRICHLET_CHARACTER_INDUCED_BY
+
+#eval phrase 87
+def DIRICHLET_CHARACTER_INDUCED_UNIQUE : thm := keep "DIRICHLET_CHARACTER_INDUCED_UNIQUE" fun _ => (do
+  prove ([[!n m c1 c2.
+        ~(n = 0) /\ m divides n /\
+        dirichlet_character m c1 /\ dirichlet_character m c2 /\
+        (!j. coprime(j,n) ==> c1 j = c2 j)
+        ==> c1 = c2]])
+   (REPEAT STRIP_TAC THEN REWRITE_TAC [FUN_EQ_THM] THEN X_GEN_TAC ([[j:num]]) THEN
+    ASM_CASES_TAC ([[coprime(j:num,m)]]) THENL
+     [MP_TAC (← HolLight.SPECL [([[n:num]]), ([[m:num]]), ([[j:num]])] COPRIME_RESIDUE_LIFT) THEN
+      ASM_REWRITE_TAC [] THEN
+      DISCH_THEN (X_CHOOSE_THEN ([[x:num]]) STRIP_ASSUME_TAC) THEN
+      TRANS_TAC EQ_TRANS ([[(c1:num->complex) x]]) THEN CONJ_TAC THENL
+       [CONV_TAC HolLight.SYM_CONV, ASM_SIMP_TAC []] THEN
+      MATCH_MP_TAC DIRICHLET_CHARACTER_CONG THEN EXISTS_TAC ([[m:num]]) THEN
+      ASM_REWRITE_TAC [],
+      ASM_MESON_TAC [DIRICHLET_CHARACTER_EQ_0]])
+  : ExceptT String IO thm).run
+#eval DIRICHLET_CHARACTER_INDUCED_UNIQUE
+
+#eval phrase 88
+def DIRICHLET_CHARACTER_SAME_PRIMES : thm := keep "DIRICHLET_CHARACTER_SAME_PRIMES" fun _ => (do
+  prove ([[!n m c.
+        dirichlet_character n c /\ n divides m /\
+        (!p. prime p /\ p divides m ==> p divides n)
+        ==> dirichlet_character m c]])
+   (REPEAT STRIP_TAC THEN REWRITE_TAC [dirichlet_character] THEN
+    REPEAT CONJ_TAC THENL
+     [X_GEN_TAC ([[j:num]]) THEN MATCH_MP_TAC DIRICHLET_CHARACTER_CONG THEN
+      EXISTS_TAC ([[n:num]]) THEN ASM_REWRITE_TAC [] THEN
+      UNDISCH_TAC ([[(n:num) divides m]]) THEN CONV_TAC nr,
+      X_GEN_TAC ([[j:num]]) THEN
+      MP_TAC (← HolLight.ISPECL [([[n:num]]), ([[c:num->complex]]), ([[j:num]])]
+        DIRICHLET_CHARACTER_EQ_0) THEN
+      ASM_REWRITE_TAC [] THEN DISCH_THEN SUBST1_TAC THEN
+      AP_TERM_TAC THEN EQ_TAC THENL
+       [REWRITE_TAC [COPRIME_PRIME_EQ] THEN ASM_MESON_TAC [],
+        UNDISCH_TAC ([[(n:num) divides m]]) THEN CONV_TAC nr],
+      ASM_MESON_TAC [DIRICHLET_CHARACTER_MUL]])
+  : ExceptT String IO thm).run
+#eval DIRICHLET_CHARACTER_SAME_PRIMES
+
+#eval phrase 89
+def INFINITE_RESIDUE_CLASSES_INT : thm := keep "INFINITE_RESIDUE_CLASSES_INT" fun _ => (do
+  let h1 ← ia (← ExceptT.mk [[abs(c:int) = c \/ abs c = --c]])
+  prove ([[!s. (!m r. ~(m = 0) /\ coprime(r,m)
+              ==> INFINITE {p | p IN s /\ (p == r) (mod m)})
+       ==> !a c b. ~(c = &0) /\ coprime(a,c)
+                   ==> ?p. p IN s /\ b < p /\ (&p == a) (mod c)]])
+   (REPEAT STRIP_TAC THEN
+    SUBGOAL_THEN
+     ([[!x y. ((x == y) (mod abs c) <=> (x == y) (mod c)) /\
+            (coprime(x,abs(c:int)) <=> coprime(x,c))]])
+    ASSUME_TAC THENL
+     [REPEAT GEN_TAC THEN
+      DISJ_CASES_TAC h1 THEN
+      ASM_REWRITE_TAC [] THEN CONJ_TAC THEN CONV_TAC ir,
+      ALL_TAC] THEN
+    MP_TAC (← HolLight.SPECL [([[a:int]]), ([[c:int]])] INT_CONG_NUM_EXISTS) THEN
+    ASM_REWRITE_TAC [] THEN DISCH_THEN (X_CHOOSE_TAC ([[n:num]])) THEN
+    SUBGOAL_THEN ([[&(num_of_int(abs c)) = abs c]]) ASSUME_TAC THENL
+     [MATCH_MP_TAC INT_OF_NUM_OF_INT THEN REWRITE_TAC [INT_ABS_POS],
+      ALL_TAC] THEN
+    FIRST_X_ASSUM (MP_TAC o HolLight.SPECL [([[num_of_int(abs c)]]), ([[n:num]])]) THEN
+    ANTS_TAC THENL
+     [REWRITE_TAC [(← HolLight.GSYM INT_OF_NUM_EQ), num_coprime] THEN
+      ASM_REWRITE_TAC [] THEN CONJ_TAC THENL
+       [UNDISCH_TAC ([[~(c:int = &0)]]) THEN INT_ARITH_TAC,
+        UNDISCH_TAC ([[(&n == (a:int)) (mod c)]]) THEN
+        UNDISCH_TAC ([[coprime(a:int,c)]]) THEN
+        CONV_TAC ir],
+      ALL_TAC] THEN
+    REWRITE_TAC [INFINITE, num_FINITE, NOT_EXISTS_THM, NOT_FORALL_THM, NOT_IMP,
+                IN_ELIM_THM, NOT_LE] THEN
+    DISCH_THEN (X_CHOOSE_THEN ([[p:num]]) STRIP_ASSUME_TAC o HolLight.SPEC ([[b:num]])) THEN
+    EXISTS_TAC ([[p:num]]) THEN ASM_REWRITE_TAC [] THEN
+    UNDISCH_TAC ([[(p == n) (mod num_of_int(abs c))]]) THEN
+    ASM_REWRITE_TAC [num_congruent] THEN
+    UNDISCH_TAC ([[(&n == (a:int)) (mod c)]]) THEN CONV_TAC ir)
+  : ExceptT String IO thm).run
+#eval INFINITE_RESIDUE_CLASSES_INT
+
+#eval phrase 90
+def INFINITE_PRIMES_RESIDUE_CLASS_INT : thm := keep "INFINITE_PRIMES_RESIDUE_CLASS_INT" fun _ => (do
+  prove ([[!(a:int) c. ~(c = &0) /\ coprime(a,c)
+               ==> INFINITE {p | prime p /\ (&p == a) (mod c)}]])
+   (REPEAT STRIP_TAC THEN
+    MP_TAC (← HolLight.SPEC ([[{p | prime p}]]) INFINITE_RESIDUE_CLASSES_INT) THEN
+    REWRITE_TAC [IN_ELIM_THM] THEN ANTS_TAC THENL
+     [REPEAT STRIP_TAC THEN MATCH_MP_TAC DIRICHLET THEN ASM_SIMP_TAC [LE_1],
+      ALL_TAC] THEN
+    DISCH_THEN (MP_TAC o HolLight.SPECL [([[a:int]]), ([[c:int]])]) THEN ASM_REWRITE_TAC [] THEN
+    REWRITE_TAC [INFINITE, num_FINITE, IN_ELIM_THM] THEN
+    MESON_TAC [NOT_LT])
+  : ExceptT String IO thm).run
+#eval INFINITE_PRIMES_RESIDUE_CLASS_INT
+
+#eval phrase 91
+def INFINITE_PRIMES_RESIDUE_CLASS_GT : thm := keep "INFINITE_PRIMES_RESIDUE_CLASS_GT" fun _ => (do
+  prove ([[!m r b. ~(m = 0) /\ coprime(r,m)
+           ==> INFINITE {p | prime p /\ b < p /\ (p == r) (mod m)}]])
+   (REPEAT STRIP_TAC THEN
+    MP_TAC (← HolLight.SPECL [([[m:num]]), ([[r:num]])] DIRICHLET) THEN
+    ASM_SIMP_TAC [LE_1] THEN
+    REWRITE_TAC [INFINITE, CONTRAPOS_THM] THEN DISCH_TAC THEN
+    MATCH_MP_TAC FINITE_SUBSET THEN
+    EXISTS_TAC
+     ([[{p | prime p /\ b < p /\ (p == r) (mod m)} UNION {p | p <= b}]]) THEN
+    ASM_REWRITE_TAC [FINITE_UNION, FINITE_NUMSEG_LE] THEN
+    REWRITE_TAC [SUBSET, IN_UNION, IN_ELIM_THM] THEN MESON_TAC [NOT_LE])
+  : ExceptT String IO thm).run
+#eval INFINITE_PRIMES_RESIDUE_CLASS_GT
 
 end Hol100.Dirichlet

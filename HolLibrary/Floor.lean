@@ -41,8 +41,9 @@ structure CoreThms1 where
   (ADD_SUB ADD_SYM CONJ_ASSOC CONTRAPOS_THM DEPENDENT_CHOICE DIVISION
    EMPTY_GSPEC EXTENSION FINITE_IMAGE FINITE_NUMSEG FINITE_SUBSET
    FINITE_UNION FORALL_IN_IMAGE HAS_SIZE HAS_SIZE_0 HAS_SIZE_IMAGE_INJ
-   HAS_SIZE_NUMSEG HAS_SIZE_NUMSEG_LE IMP_CONJ_ALT IMP_IMP IN INFINITE
-   INFINITE_IMAGE INFINITE_IMAGE_INJ INFINITE_SUPERSET INTEGER_REAL_OF_INT
+   HAS_SIZE_NUMSEG HAS_SIZE_NUMSEG_LE IMP_CONJ IMP_CONJ_ALT IMP_IMP IN INFINITE
+   INFINITE_IMAGE INFINITE_IMAGE_INJ
+   INFINITE_SUPERSET INTEGER_REAL_OF_INT INT_IMAGE
    INT_OF_NUM_OF_INT IN_ELIM_THM IN_IMAGE IN_NUMSEG IN_UNION IN_UNIV
    LEFT_AND_EXISTS_THM LEFT_IMP_EXISTS_THM LE_1 LE_ADD LE_CASES LE_EXISTS
    LE_REFL LT LT_CASES LT_NZ LT_SUC_LE : thm)
@@ -51,20 +52,24 @@ structure CoreThms1 where
 structure CoreThms2 where
   (MONO_EXISTS MONO_FORALL MULT_EQ_1 NOT_EXISTS_THM NUM_OF_INT_OF_NUM OR_EXISTS_THM
    REAL_ABS_ABS REAL_ABS_DIV REAL_ABS_MUL REAL_ABS_NEG REAL_ABS_NUM
-   REAL_ABS_POW REAL_ABS_ZERO REAL_ADD_LID REAL_ADD_SUB REAL_ADD_SYM
+   REAL_ABS_POW REAL_ABS_ZERO REAL_ADD_ASSOC REAL_ADD_LID
+   REAL_ADD_RDISTRIB REAL_ADD_RID REAL_ADD_SUB REAL_ADD_SYM
    REAL_ARCH_POW REAL_ARCH_SIMPLE REAL_EQ_ADD_LCANCEL REAL_EQ_NEG2 REAL_INV_0
-   REAL_INV_INV REAL_LE_DIV REAL_LE_LDIV_EQ REAL_LE_LMUL REAL_LE_LT REAL_LE_MUL
+   REAL_INV_INV REAL_INV_NEG REAL_LE_DIV
+   REAL_LE_LDIV_EQ REAL_LE_LMUL REAL_LE_LT REAL_LE_MUL
    REAL_LE_RDIV_EQ REAL_LE_REFL REAL_LE_TOTAL REAL_LE_TRANS REAL_LT_DIV
    REAL_LT_IMP_LE REAL_LT_INV_EQ REAL_LT_LDIV_EQ REAL_LT_LE REAL_LT_MIN
    REAL_LT_MUL REAL_LT_RDIV_EQ REAL_LT_REFL REAL_LT_TRANS REAL_MAX_LE
-   REAL_MUL_LID REAL_MUL_LNEG REAL_MUL_LZERO REAL_MUL_RZERO REAL_MUL_SYM
-   REAL_NEG_ADD REAL_NEG_NEG REAL_NEG_SUB REAL_NOT_LE REAL_NOT_LT
+   REAL_MUL_LID REAL_MUL_LNEG REAL_MUL_LZERO
+   REAL_MUL_RNEG REAL_MUL_RZERO REAL_MUL_SYM
+   REAL_NEG_ADD REAL_NEG_EQ_0 REAL_NEG_NEG REAL_NEG_SUB REAL_NOT_LE REAL_NOT_LT
    REAL_OF_NUM_ADD REAL_OF_NUM_EQ REAL_OF_NUM_LE REAL_OF_NUM_LT
    REAL_OF_NUM_MUL REAL_OF_NUM_POW REAL_OF_NUM_SUB REAL_OF_NUM_SUC REAL_POS
    REAL_POW_LE REAL_POW_LT REAL_SUB_0 REAL_SUB_ADD REAL_SUB_LE REAL_SUB_LT
    REAL_SUB_REFL RIGHT_AND_EXISTS_THM SKOLEM_THM SUBSET SUM_CLOSED
    SURJECTIVE_IMAGE_EQ SWAP_EXISTS_THM TRANSITIVE_STEPWISE_LT UNWIND_THM1
-   divides int_congruent int_eq int_le int_mul_th int_of_num int_of_num_th
+   divides int_congruent int_eq int_le
+   int_mul_th int_neg_th int_of_num int_of_num_th
    int_rep int_sub_th int_tybij integer is_int num_INFINITE num_WOP
    num_congruent real_abs real_div real_max real_min real_pow real_sub : thm)
 
@@ -975,6 +980,7 @@ structure Approx where
   PADIC_RATIONAL_APPROXIMATION_STRADDLE_POS_LE : thm
   RATIONAL_APPROXIMATION : thm
   RATIONAL_BETWEEN : thm
+  REAL_INT_FRACTION_BETWEEN : thm
   RATIONAL_BETWEEN_EQ : thm
   REAL_NUM_FRACTION_BETWEEN : thm
   REAL_NUM_FRACTIONS_EQ : thm
@@ -987,9 +993,9 @@ structure Approx where
 @[nospecialize]
 def setupApprox [HolBase] (D : FloorDeps) (PInteger : Integer) (PRational : Rational) (PFloorLemmas : FloorLemmas) : ExceptT String IO Approx := do
   let { ASM_MESON_TAC, ASM_REAL_ARITH_TAC, MESON_TAC, REAL_ARITH, REAL_ARITH_TAC, 
-        SET_TAC, .. } := D
+        SET_TAC, MESON, .. } := D
   let { CONJ_ASSOC, DEPENDENT_CHOICE, IMP_IMP, INFINITE_IMAGE, INFINITE_SUPERSET, 
-        IN_UNIV, LEFT_AND_EXISTS_THM, LEFT_IMP_EXISTS_THM, LE_1, LT_CASES, .. } := D.core1
+        IN_UNIV, LEFT_AND_EXISTS_THM, LEFT_IMP_EXISTS_THM, LE_1, LT_CASES, IMP_CONJ, INT_IMAGE, .. } := D.core1
   let { MONO_EXISTS, NOT_EXISTS_THM, REAL_ABS_DIV, REAL_ABS_NUM, REAL_ABS_POW, REAL_ARCH_POW, 
         REAL_LE_LDIV_EQ, REAL_LE_LMUL, REAL_LE_MUL, REAL_LE_RDIV_EQ, REAL_LE_TRANS,
         REAL_LT_DIV, 
@@ -998,9 +1004,9 @@ def setupApprox [HolBase] (D : FloorDeps) (PInteger : Integer) (PRational : Rati
         REAL_MUL_LZERO, REAL_MUL_SYM, REAL_NOT_LT, REAL_OF_NUM_LT, REAL_POW_LE,
         REAL_POW_LT, 
         RIGHT_AND_EXISTS_THM, SWAP_EXISTS_THM, TRANSITIVE_STEPWISE_LT, integer, 
-        num_INFINITE, real_div, .. } := D.core2
+        num_INFINITE, real_div, REAL_INV_NEG, REAL_MUL_RNEG, REAL_NEG_EQ_0, REAL_OF_NUM_EQ, int_neg_th, int_of_num_th, int_tybij, .. } := D.core2
   let { INTEGER_CLOSED, .. } := PInteger
-  let { RATIONAL_ALT, RATIONAL_CLOSED, .. } := PRational
+  let { RATIONAL_ALT, RATIONAL_CLOSED, rational, .. } := PRational
   let { FLOOR, .. } := PFloorLemmas
 
   let PADIC_RATIONAL_APPROXIMATION_STRADDLE ← prove
@@ -1086,6 +1092,32 @@ def setupApprox [HolBase] (D : FloorDeps) (PInteger : Integer) (PRational : Rati
     MP_TAC (← SPECL [← q r"(a + b) / &2", ← q r"(b - a) / &4"] RATIONAL_APPROXIMATION) THEN
     ANTS_TAC THENL [ALL_TAC, MATCH_MP_TAC MONO_EXISTS THEN SIMP_TAC []] THEN
     ASM_REAL_ARITH_TAC)
+
+  let REAL_INT_FRACTION_BETWEEN ← prove
+   r"!a b. a < b
+         ==> ?e q. ~(q = 0) /\
+                   a < real_of_int e / &q /\ real_of_int e / &q < b"
+   (← do
+    pure (REPEAT GEN_TAC THEN
+      DISCH_THEN (X_CHOOSE_THEN (← q r"r:real") MP_TAC o MATCH_MP RATIONAL_BETWEEN) THEN
+      REWRITE_TAC [rational, IMP_CONJ, LEFT_IMP_EXISTS_THM] THEN
+      MAP_EVERY X_GEN_TAC [← q r"m:real", ← q r"n:real"] THEN
+      DISCH_THEN (X_CHOOSE_THEN (← q r"e1:int") SUBST1_TAC o
+        MATCH_MP (← MESON [int_tybij] (← q r"integer x ==> ?e. x = real_of_int e"))) THEN
+      DISCH_THEN (X_CHOOSE_THEN (← q r"e2:int") SUBST1_TAC o
+        MATCH_MP (← MESON [int_tybij] (← q r"integer x ==> ?e. x = real_of_int e"))) THEN
+      DISCH_TAC THEN DISCH_THEN SUBST1_TAC THEN REPEAT DISCH_TAC THEN
+      DISJ_CASES_THEN (X_CHOOSE_THEN (← q r"c:num") SUBST_ALL_TAC)
+       (← SPEC (← q r"e2:int") INT_IMAGE) THEN
+      RULE_ASSUM_TAC (REWRITE_RULE [int_of_num_th, int_neg_th, REAL_NEG_EQ_0,
+                                    REAL_OF_NUM_EQ]) THENL
+       [MAP_EVERY EXISTS_TAC [← q r"e1:int", ← q r"c:num"],
+        MAP_EVERY EXISTS_TAC [← q r"--e1:int", ← q r"c:num"]] THEN
+      ASM_REWRITE_TAC [int_neg_th] THEN
+      RULE_ASSUM_TAC (REWRITE_RULE [real_div, REAL_INV_NEG, REAL_MUL_LNEG,
+                                    REAL_MUL_RNEG]) THEN
+      REWRITE_TAC [real_div, REAL_INV_NEG, REAL_MUL_LNEG, REAL_MUL_RNEG] THEN
+      ASM_REAL_ARITH_TAC))
 
   let RATIONAL_BETWEEN_EQ ← prove
    r"!a b. (?q. rational q /\ a < q /\ q < b) <=> a < b"
@@ -1188,7 +1220,7 @@ def setupApprox [HolBase] (D : FloorDeps) (PInteger : Integer) (PRational : Rati
   return { PADIC_RATIONAL_APPROXIMATION_STRADDLE, 
            PADIC_RATIONAL_APPROXIMATION_STRADDLE_POS, 
            PADIC_RATIONAL_APPROXIMATION_STRADDLE_POS_LE, RATIONAL_APPROXIMATION, 
-           RATIONAL_BETWEEN, RATIONAL_BETWEEN_EQ, REAL_NUM_FRACTION_BETWEEN, REAL_NUM_FRACTIONS_EQ, 
+           RATIONAL_BETWEEN, REAL_INT_FRACTION_BETWEEN, RATIONAL_BETWEEN_EQ, REAL_NUM_FRACTION_BETWEEN, REAL_NUM_FRACTIONS_EQ, 
            RATIONAL_APPROXIMATION_STRADDLE, RATIONAL_APPROXIMATION_ABOVE, 
            RATIONAL_APPROXIMATION_BELOW, INFINITE_RATIONAL_IN_RANGE }
 
@@ -1269,5 +1301,38 @@ def setupIntegerTac [HolBase] (D : FloorDeps) (PInteger : Integer) : ExceptT Str
            (CONV_TAC (RAND_CONV REAL_POLY_CONV) THEN tac)) (asl, w)
        | _ => pure (.error "REAL_INTEGER_TAC: Goal not of expected form")) : tactic))
   return { REAL_INTEGER_TAC }
+
+/- ------------------------------------------------------------------------- -/
+/- A function with period a has every integer multiple of a as a period.    -/
+/- (floor.ml 921-938)                                                          -/
+/- ------------------------------------------------------------------------- -/
+
+structure Periodic where
+  REAL_PERIODIC_INTEGER_MULTIPLE : thm
+  deriving Inhabited
+
+@[nospecialize]
+def setupPeriodic [HolBase] (D : FloorDeps) (PInteger : Integer) : ExceptT String IO Periodic := do
+  let { ASM_MESON_TAC, INDUCT_TAC, MESON_TAC, REAL_ARITH, .. } := D
+  let { REAL_ADD_ASSOC, REAL_ADD_RDISTRIB, REAL_ADD_RID, REAL_MUL_LID, REAL_MUL_LZERO,
+        REAL_OF_NUM_SUC, .. } := D.core2
+  let { INTEGER_CASES, INTEGER_CLOSED, .. } := PInteger
+
+  let REAL_PERIODIC_INTEGER_MULTIPLE ← prove
+   r"!(f:real->A) a.
+        (!x. f(x + a) = f x) <=> (!x n. integer n ==> f(x + n * a) = f x)"
+   (← do
+    pure (REPEAT STRIP_TAC THEN EQ_TAC THENL
+       [ALL_TAC, MESON_TAC [INTEGER_CLOSED, REAL_MUL_LID]] THEN
+      DISCH_TAC THEN
+      SUBGOAL_THEN (← q r"!x n. f(x + &n * a) = (f:real->A) x") ASSUME_TAC THENL
+       [GEN_TAC THEN INDUCT_TAC THEN
+        ASM_REWRITE_TAC [REAL_MUL_LZERO, REAL_ADD_RID] THEN
+        ASM_REWRITE_TAC [← GSYM REAL_OF_NUM_SUC, REAL_ADD_RDISTRIB,
+                         REAL_ADD_ASSOC, REAL_MUL_LID],
+        REWRITE_TAC [INTEGER_CASES] THEN REPEAT STRIP_TAC THEN
+        ASM_REWRITE_TAC [] THEN
+        ASM_MESON_TAC [(← REAL_ARITH (← q r"((x:real) + -- &n * a) + &n * a = x"))]]))
+  return { REAL_PERIODIC_INTEGER_MULTIPLE }
 
 end HolLibrary.Floor

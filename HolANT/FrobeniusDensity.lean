@@ -148,16 +148,19 @@ structure CoreThms1 where
    EMPTY_GSPEC EQ_TRANS EXISTS_PAIR_THM EXTENSION FINITE_CROSS FINITE_DIVISORS
    FINITE_EMPTY FINITE_GALOIS_GROUP FINITE_GROUP_ELEMENT_ORDER_NONZERO
    FINITE_GROUP_NORMALIZER FINITE_IMAGE FINITE_RAMIFIED FINITE_RESTRICT
-   FINITE_SUBSET FORALL_PAIR_THM FUN_EQ_THM GALOIS_EXTENSION_EQ_CARD
+   FINITE_SUBSET FORALL_PAIR_THM FUN_EQ_THM FUN_IN_IMAGE GALOIS_EXTENSION_EQ_CARD
    GALOIS_EXTENSION_SUBFIELD_GENERATED GALOIS_GROUP GALOIS_GROUP_FIXED_FIELD
    GALOIS_GROUP_PERMUTES GALOIS_IMP_FIELD_EXTENSION GROUP_CARRIER_NONEMPTY
    GROUP_CARRIER_SUBGROUP_GENERATED_SUBSET GROUP_CONJUGATION_BY_ID
-   GROUP_CONJUGATION_CONJUGATION GROUP_CONJUGATION_EQ_ID GROUP_ID GROUP_INV
+   GROUP_CONJUGATION_CONJUGATION GROUP_CONJUGATION_EQ_ID
+   GROUP_CONJUGATION_LINV GROUP_ID GROUP_INV
    GROUP_MUL GROUP_MUL_RCANCEL GROUP_NORMALIZER_NONEMPTY
    HAS_DIRICHLET_DENSITY_INFINITE HAS_DIRICHLET_DENSITY_LOG IMAGE_CLAUSES
-   IMAGE_I IMAGE_o IMP_CONJ IN_CROSS IN_ELIM_THM IN_FIXED_FIELD IN_IMAGE
+   IMAGE_I IMAGE_o IMP_CONJ INFINITE_DIFF_FINITE INFINITE_NONEMPTY
+   IN_CROSS IN_DIFF IN_ELIM_THM IN_FIXED_FIELD IN_IMAGE
    IN_INSERT IN_INTER IN_SING IN_SUBGROUP_CONJUGATION I_O_ID LEFT_IMP_EXISTS_THM
-   LE_0 LE_REFL MEMBER_NOT_EMPTY MONO_EXISTS MULT_CLAUSES MULT_SYM NOT_IN_EMPTY
+   LE_0 LE_REFL MEMBER_NOT_EMPTY MONO_EXISTS
+   MULT_CLAUSES MULT_SYM NORMAL_SUBGROUP_CONJUGATION NOT_IN_EMPTY
    NSUM_CASES NSUM_CLAUSES NSUM_CONST NSUM_EQ NSUM_LMUL NSUM_RESTRICT_SET
    NSUM_SUBSET_SIMPLE NSUM_SWAP NUMBER_FIELD_DECOMPOSITION_GROUP_FROBENIUS : thm)
   deriving Inhabited
@@ -185,10 +188,12 @@ structure CoreThms2 where
    REAL_SUMMABLE_LMUL REAL_SUMMABLE_POS_PARTIAL_BOUND REAL_SUMS_INFSUM
    RIGHT_EXISTS_IMP_THM RIGHT_IMP_EXISTS_THM RING_MONOMORPHISM_IMP_HOMOMORPHISM
    RING_OF_INTEGERS_SUBSET RPOW_POS_LE SING_SUBSET SKOLEM_THM SUBFIELD_GENERATED
-   SUBGROUP_GENERATED_INC SUBGROUP_OF_IMP_SUBSET SUBSET SUM_ABS SUM_ADD
+   SUBGROUP_GENERATED_INC SUBGROUP_GENERATED_MINIMAL SUBGROUP_OF_IMP_SUBSET
+   SUBSET SUM_ABS SUM_ADD
    SUM_CLAUSES SUM_EQ_NUMSEG SUM_LE SUM_RMUL SUM_SUBSET_SIMPLE
-   TRIVIAL_SUBGROUP_OF UNRAMIFIED_IMP_WEAKLY_UNRAMIFIED field_extension num_WF
-   real_div real_summable subgroup_of totally_split weakly_unramified : thm)
+   TRIVIAL_SUBGROUP_OF UNRAMIFIED_IMP_WEAKLY_UNRAMIFIED
+   field_extension normal_subgroup_of num_WF
+   real_div real_summable subgroup_of totally_split unramified weakly_unramified : thm)
   deriving Inhabited
 
 /-- What frobenius_density.ml uses from Session besides theorems. -/
@@ -747,18 +752,18 @@ def setupFrobeniusDensity02 [HolBase] (D : FrobeniusDensityDeps) (BFrobeniusDens
                       else CARD {p | p IN S /\
                                      ideal_norm (ring_of_integers k) p = m}) /
                     &m rpow s)
-              <= &2 * &(extension_degree (subfield_generated k {ring_0 k},k) I)"
+              <= &2 * &(extension_degree (subfield_generated k {},k) I)"
       (REPEAT GEN_TAC THEN STRIP_TAC THEN ABBREV_TAC (← q r"f = \m. &(if prime m then 0
               else CARD {p | p IN S /\
                              ideal_norm (ring_of_integers k) (p:A->bool) =
                              m}) / &m rpow s") THEN SUBGOAL_THEN (← q r"!m. &0 <= (f:num->real) m") ASSUME_TAC THENL [GEN_TAC THEN EXPAND_TAC "f" THEN SIMP_TAC [REAL_LE_DIV, REAL_POS, RPOW_POS_LE], ALL_TAC] THEN SUBGOAL_THEN (← q r"!N. sum(1..N) f <=
-        &2 * &(extension_degree (subfield_generated k {ring_0 k},k) (I:A->A))") ASSUME_TAC THENL [X_GEN_TAC (← q r"N:num") THEN MATCH_MP_TAC REAL_LE_TRANS THEN EXISTS_TAC (← q r"sum {q | prime_ideal (ring_of_integers k) q /\ ~(q = {ring_0 k}) /\
+        &2 * &(extension_degree (subfield_generated k {},k) (I:A->A))") ASSUME_TAC THENL [X_GEN_TAC (← q r"N:num") THEN MATCH_MP_TAC REAL_LE_TRANS THEN EXISTS_TAC (← q r"sum {q | prime_ideal (ring_of_integers k) q /\ ~(q = {ring_0 k}) /\
                ~prime(ideal_norm (ring_of_integers k) q) /\
                ideal_norm (ring_of_integers k) (q:A->bool) <= N}
           (\q. inv(&(ideal_norm (ring_of_integers k) q) rpow s))") THEN CONJ_TAC THENL [ALL_TAC, MATCH_MP_TAC NUMBER_FIELD_NONPRIME_NORM_SUM_LE THEN ASM_REWRITE_TAC [] THEN ASM_REAL_ARITH_TAC] THEN TRANS_TAC REAL_LE_TRANS (← q r"sum {q | q IN S /\ ~prime(ideal_norm (ring_of_integers k) q) /\
                ideal_norm (ring_of_integers k) (q:A->bool) <= N}
           (\q. inv(&(ideal_norm (ring_of_integers k) q) rpow s))") THEN CONJ_TAC THENL [ALL_TAC, MATCH_MP_TAC SUM_SUBSET_SIMPLE THEN SIMP_TAC [REAL_LE_INV_EQ, RPOW_POS_LE, REAL_POS] THEN CONJ_TAC THENL [MATCH_MP_TAC FINITE_SUBSET THEN EXISTS_TAC (← q r"{q | prime_ideal (ring_of_integers k) q /\ ~(q = {ring_0 k}) /\
-               ideal_norm (ring_of_integers k) (q:A->bool) <= N}") THEN ASM_SIMP_TAC [NUMBER_FIELD_FINITE_PRIME_IDEALS_BOUNDED_NORM] THEN SET_TAC [], REWRITE_TAC [SUBSET, IN_ELIM_THM] THEN ASM_MESON_TAC []]] THEN MP_TAC (← ISPECL [(← q r"k:A ring"), (← q r"{q | q IN S /\ ~prime(ideal_norm (ring_of_integers k) (q:A->bool))}"), (← q r"\m. inv(&m rpow s)"), (← q r"N:num")] NUMBER_FIELD_IDEAL_SUM_BY_NORM) THEN ANTS_TAC THENL [ASM_REWRITE_TAC [IN_ELIM_THM] THEN ASM_MESON_TAC [PRIME_IMP_RING_IDEAL], ALL_TAC] THEN REWRITE_TAC [IN_ELIM_THM, (← GSYM CONJ_ASSOC)] THEN DISCH_THEN (SUBST1_TAC o CONJUNCT2) THEN MATCH_MP_TAC REAL_EQ_IMP_LE THEN MATCH_MP_TAC SUM_EQ_NUMSEG THEN X_GEN_TAC (← q r"m:num") THEN STRIP_TAC THEN EXPAND_TAC "f" THEN REWRITE_TAC [real_div] THEN AP_THM_TAC THEN AP_TERM_TAC THEN COND_CASES_TAC THEN ASM_REWRITE_TAC [] THENL [REWRITE_TAC [REAL_OF_NUM_EQ] THEN MATCH_MP_TAC (← MESON [CARD_CLAUSES] (← q r"(s:(A->bool)->bool) = {} ==> 0 = CARD s")) THEN GEN_REWRITE_TAC id [EXTENSION] THEN REWRITE_TAC [IN_ELIM_THM, NOT_IN_EMPTY] THEN ASM_MESON_TAC [], AP_TERM_TAC THEN AP_TERM_TAC THEN GEN_REWRITE_TAC id [EXTENSION] THEN REWRITE_TAC [IN_ELIM_THM] THEN ASM_MESON_TAC []], ALL_TAC] THEN MP_TAC (← ISPECL [(← q r"f:num->real"), (← q r"1"), (← q r"(&2:real) * &(extension_degree (subfield_generated k {ring_0 k},k)
+               ideal_norm (ring_of_integers k) (q:A->bool) <= N}") THEN ASM_SIMP_TAC [NUMBER_FIELD_FINITE_PRIME_IDEALS_BOUNDED_NORM] THEN SET_TAC [], REWRITE_TAC [SUBSET, IN_ELIM_THM] THEN ASM_MESON_TAC []]] THEN MP_TAC (← ISPECL [(← q r"k:A ring"), (← q r"{q | q IN S /\ ~prime(ideal_norm (ring_of_integers k) (q:A->bool))}"), (← q r"\m. inv(&m rpow s)"), (← q r"N:num")] NUMBER_FIELD_IDEAL_SUM_BY_NORM) THEN ANTS_TAC THENL [ASM_REWRITE_TAC [IN_ELIM_THM] THEN ASM_MESON_TAC [PRIME_IMP_RING_IDEAL], ALL_TAC] THEN REWRITE_TAC [IN_ELIM_THM, (← GSYM CONJ_ASSOC)] THEN DISCH_THEN (SUBST1_TAC o CONJUNCT2) THEN MATCH_MP_TAC REAL_EQ_IMP_LE THEN MATCH_MP_TAC SUM_EQ_NUMSEG THEN X_GEN_TAC (← q r"m:num") THEN STRIP_TAC THEN EXPAND_TAC "f" THEN REWRITE_TAC [real_div] THEN AP_THM_TAC THEN AP_TERM_TAC THEN COND_CASES_TAC THEN ASM_REWRITE_TAC [] THENL [REWRITE_TAC [REAL_OF_NUM_EQ] THEN MATCH_MP_TAC (← MESON [CARD_CLAUSES] (← q r"(s:(A->bool)->bool) = {} ==> 0 = CARD s")) THEN GEN_REWRITE_TAC id [EXTENSION] THEN REWRITE_TAC [IN_ELIM_THM, NOT_IN_EMPTY] THEN ASM_MESON_TAC [], AP_TERM_TAC THEN AP_TERM_TAC THEN GEN_REWRITE_TAC id [EXTENSION] THEN REWRITE_TAC [IN_ELIM_THM] THEN ASM_MESON_TAC []], ALL_TAC] THEN MP_TAC (← ISPECL [(← q r"f:num->real"), (← q r"1"), (← q r"(&2:real) * &(extension_degree (subfield_generated k {},k)
                  (I:A->A))")] REAL_SUMMABLE_POS_PARTIAL_BOUND) THEN ASM_SIMP_TAC [] THEN STRIP_TAC THEN MATCH_MP_TAC REAL_SERIES_POS THEN EXISTS_TAC (← q r"f:num->real") THEN EXISTS_TAC (← q r"from 1") THEN ASM_REWRITE_TAC [REAL_SUMS_INFSUM])
 
   -- @@RETURN BEGIN
@@ -779,6 +784,7 @@ structure FrobeniusDensity03 where
   NUMBER_FIELD_FROBENIUS_DENSITY : thm
   NUMBER_FIELD_FROBENIUS_INFINITE : thm
   NUMBER_FIELD_TOTALLY_SPLIT_DENSITY : thm
+  NUMBER_FIELD_FROBENIUS_NORMAL_SUBGROUPS_SUBSET : thm
   deriving Inhabited
 
 set_option maxHeartbeats 64000000 in
@@ -787,15 +793,17 @@ set_option maxRecDepth 16384 in
 def setupFrobeniusDensity03 [HolBase] (D : FrobeniusDensityDeps) (BFrobeniusDensity02 : FrobeniusDensity02) :
     ExceptT String IO FrobeniusDensity03 := do
   -- @@SCOPE BEGIN
-  let { ASM_MESON_TAC, MESON, MESON_TAC, REAL_ARITH, SET_RULE, .. } := D
+  let { ASM_MESON_TAC, MESON, MESON_TAC, REAL_ARITH, SET_RULE, SET_TAC, .. } := D
   let { CARD_CLAUSES, CARD_EQ_0, CARD_SING, CARRIER_SUBGROUP_GENERATED_SUBGROUP,
         DECOMPOSITION_GROUP, DE_MORGAN_THM, EMPTY_GSPEC, EXTENSION, FINITE_EMPTY,
-        FINITE_GALOIS_GROUP, FINITE_RESTRICT, FINITE_SUBSET, GALOIS_EXTENSION_EQ_CARD,
-        GALOIS_GROUP, GALOIS_IMP_FIELD_EXTENSION, GROUP_CARRIER_NONEMPTY,
-        GROUP_CARRIER_SUBGROUP_GENERATED_SUBSET, GROUP_CONJUGATION_BY_ID,
-        GROUP_CONJUGATION_EQ_ID, GROUP_ID, HAS_DIRICHLET_DENSITY_INFINITE,
-        HAS_DIRICHLET_DENSITY_LOG, IMAGE_CLAUSES, IMP_CONJ, IN_ELIM_THM, IN_SING,
-        LE_REFL, MEMBER_NOT_EMPTY, NOT_IN_EMPTY, NSUM_CLAUSES,
+        FINITE_GALOIS_GROUP, FINITE_RESTRICT, FINITE_SUBSET, FUN_IN_IMAGE,
+        GALOIS_EXTENSION_EQ_CARD, GALOIS_GROUP, GALOIS_IMP_FIELD_EXTENSION,
+        GROUP_CARRIER_NONEMPTY, GROUP_CARRIER_SUBGROUP_GENERATED_SUBSET,
+        GROUP_CONJUGATION_BY_ID, GROUP_CONJUGATION_EQ_ID, GROUP_CONJUGATION_LINV,
+        GROUP_ID, GROUP_INV, HAS_DIRICHLET_DENSITY_INFINITE, HAS_DIRICHLET_DENSITY_LOG,
+        IMAGE_CLAUSES, IMP_CONJ, INFINITE_DIFF_FINITE, INFINITE_NONEMPTY, IN_DIFF,
+        IN_ELIM_THM, IN_IMAGE, IN_SING, LEFT_IMP_EXISTS_THM, LE_REFL, MEMBER_NOT_EMPTY,
+        NORMAL_SUBGROUP_CONJUGATION, NOT_IN_EMPTY, NSUM_CLAUSES,
         NUMBER_FIELD_DECOMPOSITION_GROUP_FROBENIUS, .. } := D.core1
   let { NUMBER_FIELD_FINITE_PRIME_IDEALS_BOUNDED_NORM, NUMBER_FIELD_FROBENIUS_ELEMENT,
         NUMBER_FIELD_GALOIS_SPLITTING_TYPES, NUMBER_FIELD_HOMOMORPHIC_PREIMAGE,
@@ -804,8 +812,9 @@ def setupFrobeniusDensity03 [HolBase] (D : FrobeniusDensityDeps) (BFrobeniusDens
         REAL_ADD_LID, REAL_ADD_RID, REAL_DIV_EQ_0, REAL_INFSUM_ADD, REAL_MUL_LZERO,
         REAL_OF_NUM_EQ, REAL_SUMMABLE_ADD, RIGHT_EXISTS_IMP_THM,
         RING_MONOMORPHISM_IMP_HOMOMORPHISM, SING_SUBSET, SKOLEM_THM,
-        SUBGROUP_GENERATED_INC, SUBSET, TRIVIAL_SUBGROUP_OF,
-        UNRAMIFIED_IMP_WEAKLY_UNRAMIFIED, field_extension, real_div, totally_split,
+        SUBGROUP_GENERATED_INC, SUBGROUP_GENERATED_MINIMAL, SUBSET,
+        TRIVIAL_SUBGROUP_OF, UNRAMIFIED_IMP_WEAKLY_UNRAMIFIED, field_extension,
+        normal_subgroup_of, real_div, subgroup_of, totally_split, unramified,
         weakly_unramified, .. } := D.core2
   let { DIRICHLET_SERIES_CYCLIC_CONJUGATES, NUMBER_FIELD_FIXED_FIELD_FROBENIUS_LOG,
         NUMBER_FIELD_NONPRIME_NORM_SERIES, .. } := BFrobeniusDensity02
@@ -842,7 +851,7 @@ def setupFrobeniusDensity03 [HolBase] (D : FrobeniusDensityDeps) (BFrobeniusDens
                                                 ideal_norm (ring_of_integers k)
                                                  p = m}) / &m rpow s) +
                               c * log(s - &1)) <= C"
-      (REPEAT GEN_TAC THEN DISCH_THEN (CONJUNCTS_THEN2 ASSUME_TAC (CONJUNCTS_THEN2 ASSUME_TAC (X_CHOOSE_TAC (← q r"C:real")))) THEN EXISTS_TAC (← q r"(C:real) + &2 * &(extension_degree (subfield_generated k {ring_0 k},k)
+      (REPEAT GEN_TAC THEN DISCH_THEN (CONJUNCTS_THEN2 ASSUME_TAC (CONJUNCTS_THEN2 ASSUME_TAC (X_CHOOSE_TAC (← q r"C:real")))) THEN EXISTS_TAC (← q r"(C:real) + &2 * &(extension_degree (subfield_generated k {},k)
                                          (I:A->A))") THEN X_GEN_TAC (← q r"s:real") THEN STRIP_TAC THEN FIRST_X_ASSUM (MP_TAC o (SPEC (← q r"s:real"))) THEN ASM_REWRITE_TAC [] THEN STRIP_TAC THEN MP_TAC (← ISPECL [(← q r"k:A ring"), (← q r"S:(A->bool)->bool"), (← q r"s:real")] NUMBER_FIELD_NONPRIME_NORM_SERIES) THEN ASM_REWRITE_TAC [] THEN STRIP_TAC THEN SUBGOAL_THEN (← q r"(\m. &(CARD {p | p IN S /\ ideal_norm (ring_of_integers k) p = m}) /
            &m rpow s) =
       (\m. &(if prime m
@@ -1030,10 +1039,28 @@ def setupFrobeniusDensity03 [HolBase] (D : FrobeniusDensityDeps) (BFrobeniusDens
                group_carrier(subgroup_generated G {t}) =
                IMAGE (group_conjugation G g) {I:B->B}} = {I}") SUBST1_TAC THENL [GEN_REWRITE_TAC id [EXTENSION] THEN X_GEN_TAC (← q r"t:B->B") THEN REWRITE_TAC [IN_ELIM_THM, IN_SING] THEN ASM_MESON_TAC [], REWRITE_TAC [CARD_SING]]])
 
+  let NUMBER_FIELD_FROBENIUS_NORMAL_SUBGROUPS_SUBSET ← do
+    -- the rules of the tactics, in OCaml's order (right to left)
+    prove
+      r"!(h:A->B) k l n1 n2 t.
+          number_field l /\ galois_extension(k,l) h /\
+          n1 normal_subgroup_of galois_group(k,l) h /\
+          n2 normal_subgroup_of galois_group(k,l) h /\
+          FINITE t /\
+          (!p Q. prime_ideal (ring_of_integers k) p /\ ~(p = {ring_0 k}) /\
+                 ~(p IN t) /\
+                 unramified (ring_of_integers k,ring_of_integers l) h p /\
+                 prime_ideal (ring_of_integers l) Q /\ IMAGE h p SUBSET Q /\
+                 frobenius_element (k,l) h (ring_of_integers l) Q IN n1
+                 ==> frobenius_element (k,l) h (ring_of_integers l) Q IN n2)
+          ==> n1 SUBSET n2"
+      (REPEAT STRIP_TAC THEN REWRITE_TAC [SUBSET] THEN X_GEN_TAC (← q r"s:B->B") THEN DISCH_TAC THEN ABBREV_TAC (← q r"G = galois_group(k,l) (h:A->B)") THEN SUBGOAL_THEN (← q r"(n1:(B->B)->bool) subgroup_of G /\ n2 subgroup_of G") STRIP_ASSUME_TAC THENL [ASM_MESON_TAC [normal_subgroup_of], ALL_TAC] THEN SUBGOAL_THEN (← q r"(s:B->B) IN group_carrier G") ASSUME_TAC THENL [ASM_MESON_TAC [subgroup_of, SUBSET], ALL_TAC] THEN MP_TAC (← ISPECL [(← q r"h:A->B"), (← q r"k:A ring"), (← q r"l:B ring"), (← q r"s:B->B")] NUMBER_FIELD_FROBENIUS_INFINITE) THEN ASM_REWRITE_TAC [] THEN DISCH_THEN (MP_TAC o ((SPEC (← q r"t:(A->bool)->bool")) o (MATCH_MP (← REWRITE_RULE [IMP_CONJ] INFINITE_DIFF_FINITE)))) THEN ASM_REWRITE_TAC [] THEN DISCH_THEN (MP_TAC o (MATCH_MP INFINITE_NONEMPTY)) THEN REWRITE_TAC [(← GSYM MEMBER_NOT_EMPTY), IN_DIFF, IN_ELIM_THM, LEFT_IMP_EXISTS_THM] THEN X_GEN_TAC (← q r"p:A->bool") THEN STRIP_TAC THEN FIRST_X_ASSUM (MP_TAC o (SPECL [(← q r"p:A->bool"), (← q r"Q:B->bool")])) THEN ASM_REWRITE_TAC [] THEN ABBREV_TAC (← q r"fr = frobenius_element (k,l) (h:A->B) (ring_of_integers l) Q") THEN SUBGOAL_THEN (← q r"(fr:B->B) IN group_carrier G") ASSUME_TAC THENL [MP_TAC (← ISPECL [(← q r"h:A->B"), (← q r"k:A ring"), (← q r"l:B ring"), (← q r"p:A->bool"), (← q r"Q:B->bool")] NUMBER_FIELD_FROBENIUS_ELEMENT) THEN ASM_REWRITE_TAC [] THEN ANTS_TAC THENL [ASM_MESON_TAC [unramified], ALL_TAC] THEN DISCH_THEN (MP_TAC o ((SPEC (← q r"fr:B->B")) o (CONJUNCT1 o CONJUNCT2))) THEN SIMP_TAC [], ALL_TAC] THEN SUBGOAL_THEN (← q r"(fr:B->B) IN group_carrier(subgroup_generated G {fr})") MP_TAC THENL [MATCH_MP_TAC SUBGROUP_GENERATED_INC THEN ASM_REWRITE_TAC [SING_SUBSET, IN_SING], ALL_TAC] THEN ASM_REWRITE_TAC [IN_IMAGE] THEN DISCH_THEN (X_CHOOSE_THEN (← q r"x:B->B") (CONJUNCTS_THEN2 (ASSUME_TAC o SYM) ASSUME_TAC)) THEN SUBGOAL_THEN (← q r"(x:B->B) IN n1") ASSUME_TAC THENL [MP_TAC (← ISPECL [(← q r"G:(B->B)group"), (← q r"n1:(B->B)->bool"), (← q r"{s:B->B}")] SUBGROUP_GENERATED_MINIMAL) THEN ASM_REWRITE_TAC [SING_SUBSET] THEN ASM SET_TAC [], ALL_TAC] THEN SUBGOAL_THEN (← q r"(fr:B->B) IN n1") ASSUME_TAC THENL [UNDISCH_TAC (← q r"(n1:(B->B)->bool) normal_subgroup_of G") THEN REWRITE_TAC [NORMAL_SUBGROUP_CONJUGATION] THEN DISCH_THEN (MP_TAC o ((SPEC (← q r"g:B->B")) o CONJUNCT2)) THEN ASM_REWRITE_TAC [] THEN ASM SET_TAC [], ALL_TAC] THEN ASM_REWRITE_TAC [] THEN DISCH_TAC THEN SUBGOAL_THEN (← q r"group_conjugation G g (s:B->B) IN n2") ASSUME_TAC THENL [MP_TAC (← ISPECL [(← q r"G:(B->B)group"), (← q r"n2:(B->B)->bool"), (← q r"{fr:B->B}")] SUBGROUP_GENERATED_MINIMAL) THEN ASM_REWRITE_TAC [SING_SUBSET] THEN MATCH_MP_TAC (← SET_RULE (← q r"(x:C) IN s ==> s SUBSET t ==> x IN t")) THEN MATCH_MP_TAC FUN_IN_IMAGE THEN MATCH_MP_TAC SUBGROUP_GENERATED_INC THEN ASM_REWRITE_TAC [SING_SUBSET, IN_SING], ALL_TAC] THEN UNDISCH_TAC (← q r"(n2:(B->B)->bool) normal_subgroup_of G") THEN REWRITE_TAC [NORMAL_SUBGROUP_CONJUGATION] THEN DISCH_THEN (MP_TAC o ((SPEC (← q r"group_inv G (g:B->B)")) o CONJUNCT2)) THEN ASM_SIMP_TAC [GROUP_INV] THEN DISCH_THEN (MP_TAC o ((SPEC (← q r"group_conjugation G g (s:B->B)")) o (MATCH_MP (← SET_RULE (← q r"IMAGE (f:C->C) s SUBSET s ==> !x. x IN s ==> f x IN s"))))) THEN ASM_SIMP_TAC [GROUP_CONJUGATION_LINV])
+
   -- @@RETURN BEGIN
   return { NUMBER_FIELD_NONPRIME_NORM_LOG, NUMBER_FIELD_FROBENIUS_DENSITY_LOG,
            NUMBER_FIELD_FROBENIUS_DENSITY, NUMBER_FIELD_FROBENIUS_INFINITE,
-           NUMBER_FIELD_TOTALLY_SPLIT_DENSITY }
+           NUMBER_FIELD_TOTALLY_SPLIT_DENSITY,
+           NUMBER_FIELD_FROBENIUS_NORMAL_SUBGROUPS_SUBSET }
   -- @@RETURN END
 
 end HolANT.FrobeniusDensity

@@ -620,13 +620,13 @@ def setupDifferentExponent02 [HolBase] (D : DifferentExponentDeps) (BDifferentEx
       r"!k:A ring P p.
           number_field k /\ prime_ideal (ring_of_integers k) P /\
           prime p /\ ring_of_num k p IN P
-          ==> (number_field_different (subfield_generated k {ring_0 k},k) I SUBSET
+          ==> (number_field_different (subfield_generated k {},k) I SUBSET
                ideal_pow (ring_of_integers k) P
                  (ramification_index (integer_ring,ring_of_integers k)
                                      (ring_of_int k) P) <=>
                p divides ramification_index (integer_ring,ring_of_integers k)
                                              (ring_of_int k) P)"
-      (REPEAT GEN_TAC THEN STRIP_TAC THEN FIRST_ASSUM ((X_CHOOSE_TAC (← q r"w:num->A")) o (MATCH_MP RING_OF_INTEGERS_FREE)) THEN ABBREV_TAC (← q r"n = extension_degree (subfield_generated k {ring_0 k},k:A ring) I") THEN SUBGOAL_THEN (← q r"~(P = {ring_0 k:A})") ASSUME_TAC THENL [DISCH_THEN SUBST_ALL_TAC THEN UNDISCH_TAC (← q r"ring_of_num k p IN {ring_0 k:A}") THEN REWRITE_TAC [IN_SING, RING_OF_NUM_EQ_0] THEN FIRST_ASSUM (MP_TAC o (CONJUNCT1 o (GEN_REWRITE_RULE id [number_field]))) THEN SIMP_TAC [DIVIDES_ZERO] THEN ASM_MESON_TAC [PRIME_IMP_NZ], ALL_TAC] THEN MP_TAC (← ISPECL [(← q r"ring_of_integers k:A ring"), (← q r"P:A->bool"), (← q r"p:num")] RAMIFICATION_INDEX_PRIME) THEN MP_TAC (← ISPECL [(← q r"k:A ring"), (← q r"p:num")] RING_OF_INTEGERS_IDEAL_GENERATED_PRIME) THEN ASM_REWRITE_TAC [RING_OF_INTEGERS] THEN ABBREV_TAC (← q r"e = ramification_index (integer_ring,ring_of_integers k)
+      (REPEAT GEN_TAC THEN STRIP_TAC THEN FIRST_ASSUM ((X_CHOOSE_TAC (← q r"w:num->A")) o (MATCH_MP RING_OF_INTEGERS_FREE)) THEN ABBREV_TAC (← q r"n = extension_degree (subfield_generated k {},k:A ring) I") THEN SUBGOAL_THEN (← q r"~(P = {ring_0 k:A})") ASSUME_TAC THENL [DISCH_THEN SUBST_ALL_TAC THEN UNDISCH_TAC (← q r"ring_of_num k p IN {ring_0 k:A}") THEN REWRITE_TAC [IN_SING, RING_OF_NUM_EQ_0] THEN FIRST_ASSUM (MP_TAC o (CONJUNCT1 o (GEN_REWRITE_RULE id [number_field]))) THEN SIMP_TAC [DIVIDES_ZERO] THEN ASM_MESON_TAC [PRIME_IMP_NZ], ALL_TAC] THEN MP_TAC (← ISPECL [(← q r"ring_of_integers k:A ring"), (← q r"P:A->bool"), (← q r"p:num")] RAMIFICATION_INDEX_PRIME) THEN MP_TAC (← ISPECL [(← q r"k:A ring"), (← q r"p:num")] RING_OF_INTEGERS_IDEAL_GENERATED_PRIME) THEN ASM_REWRITE_TAC [RING_OF_INTEGERS] THEN ABBREV_TAC (← q r"e = ramification_index (integer_ring,ring_of_integers k)
                       (ring_of_int k) (P:A->bool)") THEN ABBREV_TAC (← q r"q = ideal_generated (ring_of_integers k) {ring_of_num k p:A}") THEN STRIP_TAC THEN DISCH_THEN (ASSUME_TAC o SYM) THEN FIRST_ASSUM (ASSUME_TAC o (MATCH_MP DEDEKIND_RING_OF_INTEGERS)) THEN FIRST_ASSUM (ASSUME_TAC o (MATCH_MP NUMBER_FIELD_IMP_FIELD)) THEN FIRST_ASSUM (ASSUME_TAC o ((MATCH_MP PRIME_IMP_RING_IDEAL) o (checkM (fun th => (do let z10 ← (q r"prime_ideal (ring_of_integers k) (P:A->bool)"); let z9 ← (do let z8 ← (pure th); pure (concl z8)); pure (z9 == z10)))))) THEN SUBGOAL_THEN (← q r"maximal_ideal (ring_of_integers k) (P:A->bool)") ASSUME_TAC THENL [MATCH_MP_TAC DEDEKIND_NONZERO_PRIME_IMP_MAXIMAL THEN ASM_REWRITE_TAC [RING_OF_INTEGERS], ALL_TAC] THEN SUBGOAL_THEN (← q r"ring_ideal (ring_of_integers k) (q:A->bool)") ASSUME_TAC THENL [EXPAND_TAC "q" THEN REWRITE_TAC [RING_IDEAL_IDEAL_GENERATED], ALL_TAC] THEN SUBGOAL_THEN (← q r"!m. q SUBSET ideal_pow (ring_of_integers (k:A ring)) P m <=> m <= e") ASSUME_TAC THENL [ASM_SIMP_TAC [DEDEKIND_IDEAL_SUBSET_POW_VALUATION, RING_OF_INTEGERS], ALL_TAC] THEN SUBGOAL_THEN (← q r"?Q. ring_ideal (ring_of_integers k) Q /\
           ideal_prod (ring_of_integers k)
             (ideal_pow (ring_of_integers k) P e) Q = (q:A->bool)") (X_CHOOSE_THEN (← q r"Q:A->bool") (CONJUNCTS_THEN2 ASSUME_TAC (LABEL_TAC "pq"))) THENL [EXISTS_TAC (← q r"ideal_quotient (ring_of_integers k) q
@@ -636,14 +636,14 @@ def setupDifferentExponent02 [HolBase] (D : DifferentExponentDeps) (BDifferentEx
       ideal_pow (ring_of_integers k) P e INTER Q = (q:A->bool)") STRIP_ASSUME_TAC THENL [MATCH_MP_TAC (← TAUT (← q r"p /\ (p ==> q) ==> p /\ q")) THEN CONJ_TAC THENL [MP_TAC (← ISPECL [(← q r"ring_of_integers k:A ring"), (← q r"P:A->bool"), (← q r"Q:A->bool"), (← q r"e:num"), (← q r"1:num")] COMAXIMAL_IDEAL_POW) THEN ASM_SIMP_TAC [IDEAL_POW_1, MAXIMAL_IDEAL_COMAXIMAL], DISCH_TAC THEN USE_THEN "pq" (SUBST1_TAC o SYM) THEN CONV_TAC SYM_CONV THEN MATCH_MP_TAC IDEAL_PROD_COMAXIMAL THEN ASM_REWRITE_TAC [RING_IDEAL_IDEAL_POW]], ALL_TAC] THEN MP_TAC (← ISPECL [(← q r"ring_of_integers k:A ring"), (← q r"n:num"), (← q r"w:num->A"), (← q r"p:num"), (← q r"P:A->bool"), (← q r"Q:A->bool"), (← q r"e:num")] ALGEBRA_TRACE_INTEGER_MOD_COMAXIMAL_POW_DIVIDES) THEN ASM_REWRITE_TAC [RING_OF_INTEGERS] THEN DISCH_THEN (SUBST1_TAC o SYM) THEN SUBGOAL_THEN (← q r"!x:A. x IN Q ==> x IN ring_carrier(ring_of_integers k) /\
                        x IN ring_carrier k") ASSUME_TAC THENL [ASM_MESON_TAC [RING_IDEAL_IMP_SUBSET, SUBSET, RING_OF_INTEGERS_SUBSET], ALL_TAC] THEN TRANS_TAC EQ_TRANS (← q r"!x:A. x IN Q
             ==> !d. d IN number_field_different
-                           (subfield_generated k {ring_0 k},k) I
+                           (subfield_generated k {},k) I
                     ==> ring_mul k x d IN (q:A->bool)") THEN CONJ_TAC THENL [EQ_TAC THENL [DISCH_TAC THEN X_GEN_TAC (← q r"x:A") THEN DISCH_TAC THEN X_GEN_TAC (← q r"d:A") THEN DISCH_TAC THEN USE_THEN "pq" (SUBST1_TAC o SYM) THEN SUBGOAL_THEN (← q r"(d:A) IN ring_carrier(ring_of_integers k)") ASSUME_TAC THENL [ASM_MESON_TAC [RING_IDEAL_IMP_SUBSET, SUBSET, RING_IDEAL_NUMBER_FIELD_DIFFERENT], ALL_TAC] THEN SUBGOAL_THEN (← q r"ring_mul k x d = ring_mul (ring_of_integers k) d (x:A)") SUBST1_TAC THENL [REWRITE_TAC [RING_OF_INTEGERS] THEN MATCH_MP_TAC RING_MUL_SYM THEN ASM_MESON_TAC [RING_OF_INTEGERS_SUBSET, SUBSET], ALL_TAC] THEN MATCH_MP_TAC RING_MUL_IN_IDEAL_PROD THEN ASM_SIMP_TAC [] THEN ASM SET_TAC [], DISCH_TAC THEN MP_TAC (← ISPECL [(← q r"ring_of_integers k:A ring"), (← q r"Q:A->bool"), (← q r"number_field_different
-                          (subfield_generated k {ring_0 k},k) I:A->bool"), (← q r"ideal_pow (ring_of_integers k) P e:A->bool")] DEDEKIND_IDEAL_PROD_SUBSET_CANCEL) THEN ASM_REWRITE_TAC [RING_IDEAL_IDEAL_POW, RING_IDEAL_NUMBER_FIELD_DIFFERENT, RING_OF_INTEGERS] THEN DISCH_THEN (SUBST1_TAC o SYM) THEN SUBGOAL_THEN (← q r"ideal_prod (ring_of_integers k) Q
+                          (subfield_generated k {},k) I:A->bool"), (← q r"ideal_pow (ring_of_integers k) P e:A->bool")] DEDEKIND_IDEAL_PROD_SUBSET_CANCEL) THEN ASM_REWRITE_TAC [RING_IDEAL_IDEAL_POW, RING_IDEAL_NUMBER_FIELD_DIFFERENT, RING_OF_INTEGERS] THEN DISCH_THEN (SUBST1_TAC o SYM) THEN SUBGOAL_THEN (← q r"ideal_prod (ring_of_integers k) Q
             (ideal_pow (ring_of_integers k) P e) = (q:A->bool)") SUBST1_TAC THENL [USE_THEN "pq" (SUBST1_TAC o SYM) THEN MATCH_MP_TAC IDEAL_PROD_COMM THEN ASM_SIMP_TAC [RING_IDEAL_IMP_SUBSET, RING_IDEAL_IDEAL_POW], ALL_TAC] THEN MATCH_MP_TAC IDEAL_PROD_MINIMAL THEN ASM_REWRITE_TAC [RING_OF_INTEGERS] THEN ASM_SIMP_TAC []], ALL_TAC] THEN TRANS_TAC EQ_TRANS (← q r"!x:A. x IN Q
             ==> !y. y IN ring_carrier(ring_of_integers k)
                     ==> &p divides
                         algebra_trace (integer_ring,ring_of_integers k)
-                          (ring_of_int k) (ring_mul k x y)") THEN CONJ_TAC THENL [AP_TERM_TAC THEN ABS_TAC THEN MATCH_MP_TAC (← TAUT (← q r"(p ==> (q <=> r)) ==> (p ==> q <=> p ==> r)")) THEN DISCH_TAC THEN MP_TAC (← ISPECL [(← q r"k:A ring"), (← q r"n:num"), (← q r"w:num->A"), (← q r"p:num"), (← q r"x:A")] NUMBER_FIELD_CODIFFERENT_DIV_NUM) THEN ASM_SIMP_TAC [PRIME_IMP_NZ] THEN DISCH_THEN (SUBST1_TAC o SYM) THEN MP_TAC (← ISPECL [(← q r"subfield_generated k {ring_0 k}:A ring"), (← q r"k:A ring"), (← q r"I:A->A"), (← q r"ring_of_num k p:A"), (← q r"x:A")] NUMBER_FIELD_CODIFFERENT_DIV) THEN ANTS_TAC THENL [FIRST_ASSUM (MP_TAC o (CONJUNCT1 o (GEN_REWRITE_RULE id [number_field]))) THEN ASM_SIMP_TAC [IN_SUBRING_NUM, RING_OF_INTEGERS_SUBRING, RING_OF_NUM_EQ_0, DIVIDES_ZERO, PRIME_IMP_NZ, FIELD_SUBFIELD_GENERATED, NUMBER_FIELD_IMP_FIELD, RING_HOMOMORPHISM_SUBFIELD_INCLUSION], DISCH_THEN SUBST1_TAC THEN REWRITE_TAC [(← ASSUME (← q r"ideal_generated (ring_of_integers k) {ring_of_num k p:A} = q"))]], ALL_TAC] THEN EQ_TAC THEN DISCH_TAC THEN X_GEN_TAC (← q r"x:A") THEN DISCH_TAC THENL [FIRST_X_ASSUM (MP_TAC o (SPEC (← q r"x:A"))) THEN ASM_REWRITE_TAC [] THEN DISCH_THEN (MP_TAC o (SPEC (← q r"ring_1 k:A"))) THEN ASM_SIMP_TAC [IN_SUBRING_1, RING_OF_INTEGERS_SUBRING, RING_MUL_RID], X_GEN_TAC (← q r"y:A") THEN DISCH_TAC THEN FIRST_X_ASSUM MATCH_MP_TAC THEN MP_TAC (← ISPECL [(← q r"ring_of_integers k:A ring"), (← q r"Q:A->bool"), (← q r"x:A"), (← q r"y:A")] IN_RING_IDEAL_RMUL) THEN ASM_REWRITE_TAC [RING_OF_INTEGERS]])
+                          (ring_of_int k) (ring_mul k x y)") THEN CONJ_TAC THENL [AP_TERM_TAC THEN ABS_TAC THEN MATCH_MP_TAC (← TAUT (← q r"(p ==> (q <=> r)) ==> (p ==> q <=> p ==> r)")) THEN DISCH_TAC THEN MP_TAC (← ISPECL [(← q r"k:A ring"), (← q r"n:num"), (← q r"w:num->A"), (← q r"p:num"), (← q r"x:A")] NUMBER_FIELD_CODIFFERENT_DIV_NUM) THEN ASM_SIMP_TAC [PRIME_IMP_NZ] THEN DISCH_THEN (SUBST1_TAC o SYM) THEN MP_TAC (← ISPECL [(← q r"subfield_generated k {}:A ring"), (← q r"k:A ring"), (← q r"I:A->A"), (← q r"ring_of_num k p:A"), (← q r"x:A")] NUMBER_FIELD_CODIFFERENT_DIV) THEN ANTS_TAC THENL [FIRST_ASSUM (MP_TAC o (CONJUNCT1 o (GEN_REWRITE_RULE id [number_field]))) THEN ASM_SIMP_TAC [IN_SUBRING_NUM, RING_OF_INTEGERS_SUBRING, RING_OF_NUM_EQ_0, DIVIDES_ZERO, PRIME_IMP_NZ, FIELD_SUBFIELD_GENERATED, NUMBER_FIELD_IMP_FIELD, RING_HOMOMORPHISM_SUBFIELD_INCLUSION], DISCH_THEN SUBST1_TAC THEN REWRITE_TAC [(← ASSUME (← q r"ideal_generated (ring_of_integers k) {ring_of_num k p:A} = q"))]], ALL_TAC] THEN EQ_TAC THEN DISCH_TAC THEN X_GEN_TAC (← q r"x:A") THEN DISCH_TAC THENL [FIRST_X_ASSUM (MP_TAC o (SPEC (← q r"x:A"))) THEN ASM_REWRITE_TAC [] THEN DISCH_THEN (MP_TAC o (SPEC (← q r"ring_1 k:A"))) THEN ASM_SIMP_TAC [IN_SUBRING_1, RING_OF_INTEGERS_SUBRING, RING_MUL_RID], X_GEN_TAC (← q r"y:A") THEN DISCH_TAC THEN FIRST_X_ASSUM MATCH_MP_TAC THEN MP_TAC (← ISPECL [(← q r"ring_of_integers k:A ring"), (← q r"Q:A->bool"), (← q r"x:A"), (← q r"y:A")] IN_RING_IDEAL_RMUL) THEN ASM_REWRITE_TAC [RING_OF_INTEGERS]])
 
   let NUMBER_FIELD_DIFFERENT_TAME ← prove
     r"!k:A ring P p.
@@ -651,7 +651,7 @@ def setupDifferentExponent02 [HolBase] (D : DifferentExponentDeps) (BDifferentEx
         prime p /\ ring_of_num k p IN P /\
         ~(p divides ramification_index (integer_ring,ring_of_integers k)
                                         (ring_of_int k) P)
-        ==> ~(number_field_different (subfield_generated k {ring_0 k},k) I
+        ==> ~(number_field_different (subfield_generated k {},k) I
               SUBSET
               ideal_pow (ring_of_integers k) P
                (ramification_index (integer_ring,ring_of_integers k)
@@ -663,7 +663,7 @@ def setupDifferentExponent02 [HolBase] (D : DifferentExponentDeps) (BDifferentEx
     let q1 ← q r"p divides ramification_index (integer_ring,ring_of_integers k)
                 (ring_of_int k) (P:A->bool)"
     let q2 ← q r"number_field_different
-                    (subfield_generated k {ring_0 k},k) I:A->bool"
+                    (subfield_generated k {},k) I:A->bool"
     let q3 ← q r"P:A->bool"
     let q4 ← q r"ring_of_integers k:A ring"
     let v5 ← ISPECL [q4, q3, q2] DEDEKIND_IDEAL_SUBSET_POW_VALUATION
@@ -674,9 +674,9 @@ def setupDifferentExponent02 [HolBase] (D : DifferentExponentDeps) (BDifferentEx
     let q10 ← q r"P:A->bool"
     let q11 ← q r"I:A->A"
     let q12 ← q r"k:A ring"
-    let q13 ← q r"subfield_generated k {ring_0 k}:A ring"
+    let q13 ← q r"subfield_generated k {}:A ring"
     let v14 ← ISPECL [q13, q12, q11, q10] NUMBER_FIELD_DIFFERENT_SUBSET_RAMIFICATION
-    let q15 ← q r"number_field_different (subfield_generated k {ring_0 k},k) I SUBSET
+    let q15 ← q r"number_field_different (subfield_generated k {},k) I SUBSET
     ideal_pow (ring_of_integers k) P
       (ramification_index (integer_ring,ring_of_integers k)
          (ring_of_int k) (P:A->bool) - 1)"
@@ -694,9 +694,9 @@ def setupDifferentExponent02 [HolBase] (D : DifferentExponentDeps) (BDifferentEx
         ==> ramification_index (integer_ring,ring_of_integers k)
               (ring_of_int k) P - 1 <=
             ideal_valuation (ring_of_integers k) P
-              (number_field_different (subfield_generated k {ring_0 k},k) I) /\
+              (number_field_different (subfield_generated k {},k) I) /\
             (ideal_valuation (ring_of_integers k) P
-               (number_field_different (subfield_generated k {ring_0 k},k) I) =
+               (number_field_different (subfield_generated k {},k) I) =
              ramification_index (integer_ring,ring_of_integers k)
                (ring_of_int k) P - 1 <=>
              ~(p divides ramification_index (integer_ring,ring_of_integers k)
@@ -708,7 +708,7 @@ def setupDifferentExponent02 [HolBase] (D : DifferentExponentDeps) (BDifferentEx
                (ring_of_int k) P <=
              ideal_valuation (ring_of_integers k) P
                (number_field_different
-                  (subfield_generated k {ring_0 k},k) I) <=>
+                  (subfield_generated k {},k) I) <=>
              p divides ramification_index (integer_ring,ring_of_integers k)
                          (ring_of_int k) P))" (REWRITE_TAC [AND_FORALL_THM] THEN REPEAT GEN_TAC THEN MATCH_MP_TAC r23 THEN STRIP_TAC THEN SUBGOAL_THEN q21 ASSUME_TAC THENL [DISCH_THEN SUBST_ALL_TAC THEN UNDISCH_TAC q20 THEN REWRITE_TAC [IN_SING, RING_OF_NUM_EQ_0] THEN FIRST_ASSUM (MP_TAC o (CONJUNCT1 o (GEN_REWRITE_RULE id [number_field]))) THEN SIMP_TAC [DIVIDES_ZERO] THEN ASM_MESON_TAC [PRIME_IMP_NZ], ALL_TAC] THEN MP_TAC v19 THEN SUBGOAL_THEN q15 MP_TAC THENL [MP_TAC v14 THEN ASM_SIMP_TAC [RAMIFICATION_INDEX_PRIME_SUBFIELD, FIELD_SUBFIELD_GENERATED, NUMBER_FIELD_IMP_FIELD, RING_HOMOMORPHISM_SUBFIELD_INCLUSION, PRIME_IMP_RING_IDEAL], ALL_TAC] THEN MP_TAC v9 THEN ASM_REWRITE_TAC [] THEN MP_TAC v5 THEN ASM_SIMP_TAC [DEDEKIND_RING_OF_INTEGERS, RING_IDEAL_NUMBER_FIELD_DIFFERENT, NUMBER_FIELD_DIFFERENT_NONZERO, FIELD_SUBFIELD_GENERATED, NUMBER_FIELD_IMP_FIELD, RING_HOMOMORPHISM_SUBFIELD_INCLUSION, RING_OF_INTEGERS] THEN DISCH_THEN (fun th => REWRITE_TAC [th]) THEN ASM_CASES_TAC q1 THEN ASM_REWRITE_TAC [] THEN ARITH_TAC)
     CONJ_PAIR p24
@@ -745,7 +745,7 @@ def setupDifferentExponent02 [HolBase] (D : DifferentExponentDeps) (BDifferentEx
                         (ring_of_int k) P *
                       ideal_valuation (ring_of_integers k) P
                         (number_field_different
-                           (subfield_generated k {ring_0 k},k) I))"
+                           (subfield_generated k {},k) I))"
     (REPEAT STRIP_TAC THEN ASM_SIMP_TAC [(← GSYM NUMBER_FIELD_IDEAL_NORM_DIFFERENT)] THEN MATCH_MP_TAC NUMBER_FIELD_IDEAL_NORM_PRIME_EXPONENT THEN ASM_SIMP_TAC [RING_IDEAL_NUMBER_FIELD_DIFFERENT, NUMBER_FIELD_DIFFERENT_NONZERO, FIELD_SUBFIELD_GENERATED, NUMBER_FIELD_IMP_FIELD, RING_HOMOMORPHISM_SUBFIELD_INCLUSION])
 
   let NUMBER_FIELD_DISCRIMINANT_PRIME_EXPONENT_TAME ← prove
@@ -794,9 +794,9 @@ def setupDifferentExponent02 [HolBase] (D : DifferentExponentDeps) (BDifferentEx
               ramification_index (integer_ring,ring_of_integers k)
                 (ring_of_int k) P - 1 <=
               ideal_valuation (ring_of_integers k) P
-                (number_field_different (subfield_generated k {ring_0 k},k) I) /\
+                (number_field_different (subfield_generated k {},k) I) /\
               (ideal_valuation (ring_of_integers k) P
-                 (number_field_different (subfield_generated k {ring_0 k},k) I) =
+                 (number_field_different (subfield_generated k {},k) I) =
                ramification_index (integer_ring,ring_of_integers k)
                  (ring_of_int k) P - 1 <=>
                ~(p divides ramification_index (integer_ring,ring_of_integers k)

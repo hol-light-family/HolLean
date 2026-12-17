@@ -75,6 +75,7 @@ def core1 : HolLibrary.SymmetricGroup.CoreThms1 where
   GROUP_MONOMORPHISM_IMP_HOMOMORPHISM := SessionLibrary.GroupTheory.«GROUP_MONOMORPHISM_IMP_HOMOMORPHISM»
   GROUP_MUL := SessionLibrary.GroupTheory.«GROUP_MUL»
   GROUP_MUL_ASSOC := SessionLibrary.GroupTheory.«GROUP_MUL_ASSOC»
+  GROUP_MUL_LINV := SessionLibrary.GroupTheory.«GROUP_MUL_LINV»
   GROUP_MUL_RID := SessionLibrary.GroupTheory.«GROUP_MUL_RID»
   GROUP_ORBIT_SUBSET := SessionLibrary.GroupTheory.«GROUP_ORBIT_SUBSET»
   GROUP_POW := SessionLibrary.GroupTheory.«GROUP_POW»
@@ -89,6 +90,7 @@ def core1 : HolLibrary.SymmetricGroup.CoreThms1 where
   IN_GROUP_ORBIT := SessionLibrary.GroupTheory.«IN_GROUP_ORBIT»
   IN_IMAGE := Session.IN_IMAGE
   IN_INTER := Session.IN_INTER
+  IN_RIGHT_COSET_EQ := SessionLibrary.GroupTheory.«IN_RIGHT_COSET_EQ»
   IN_SING := Session.IN_SING
   IN_SUBGROUP_CONJUGATION := SessionLibrary.GroupTheory.«IN_SUBGROUP_CONJUGATION»
   IN_SUBGROUP_INV := SessionLibrary.GroupTheory.«IN_SUBGROUP_INV»
@@ -102,6 +104,7 @@ def core1 : HolLibrary.SymmetricGroup.CoreThms1 where
 def core2 : HolLibrary.SymmetricGroup.CoreThms2 where
   LT_NZ := Session.LT_NZ
   MEMBER_NOT_EMPTY := Session.MEMBER_NOT_EMPTY
+  MONO_EXISTS := Session.MONO_EXISTS
   MULT_SYM := Session.MULT_SYM
   NORMAL_SUBGROUP_IMP_SUBGROUP := SessionLibrary.GroupTheory.«NORMAL_SUBGROUP_IMP_SUBGROUP»
   ONE := Session.ONE
@@ -109,6 +112,7 @@ def core2 : HolLibrary.SymmetricGroup.CoreThms2 where
   PAIR_EQ := Session.PAIR_EQ
   PERMUTATION_COMPOSE := SessionLibrary.Permutations.«PERMUTATION_COMPOSE»
   PERMUTATION_I := SessionLibrary.Permutations.«PERMUTATION_I»
+  PERMUTES := SessionLibrary.Permutations.«PERMUTES»
   PERMUTES_COMPOSE := SessionLibrary.Permutations.«PERMUTES_COMPOSE»
   PERMUTES_I := SessionLibrary.Permutations.«PERMUTES_I»
   PERMUTES_INDUCT_STRONG := SessionLibrary.Permutations.«PERMUTES_INDUCT_STRONG»
@@ -128,6 +132,10 @@ def core2 : HolLibrary.SymmetricGroup.CoreThms2 where
   RESTRICT_I := SessionLibrary.Permutations.«RESTRICT_I»
   RESTRICT_INVERSE := SessionLibrary.Permutations.«RESTRICT_INVERSE»
   RESTRICT_PERMUTES_SUBSET := SessionLibrary.Permutations.«RESTRICT_PERMUTES_SUBSET»
+  RIGHT_COSET_EQ := SessionLibrary.GroupTheory.«RIGHT_COSET_EQ»
+  RIGHT_COSET_REPRESENTATIVES_ALT := SessionLibrary.GroupTheory.«RIGHT_COSET_REPRESENTATIVES_ALT»
+  RIGHT_EXISTS_IMP_THM := Session.RIGHT_EXISTS_IMP_THM
+  SKOLEM_THM := Session.SKOLEM_THM
   SUBGROUP_GENERATED := SessionLibrary.GroupTheory.«SUBGROUP_GENERATED»
   SUBGROUP_GROUP_IMAGE := SessionLibrary.GroupTheory.«SUBGROUP_GROUP_IMAGE»
   SUBGROUP_OF_IMP_SUBSET := SessionLibrary.GroupTheory.«SUBGROUP_OF_IMP_SUBSET»
@@ -256,6 +264,7 @@ def TRANSPOSITION_PCYCLE_GENERATES : thm := BSwapGen.TRANSPOSITION_PCYCLE_GENERA
 -- Transitive
 def TRANSITIVE_TRANSPOSITION_GENERATES_SYMMETRIC : thm := BTransitive.TRANSITIVE_TRANSPOSITION_GENERATES_SYMMETRIC
 def TRANSITIVE_TRANSPOSITION_SYMMETRIC_ISOMORPHISM : thm := BTransitive.TRANSITIVE_TRANSPOSITION_SYMMETRIC_ISOMORPHISM
+def RIGHT_COSET_REPRESENTATIVES_PERMUTES : thm := BTransitive.RIGHT_COSET_REPRESENTATIVES_PERMUTES
 /-- `needs "Library/symmetric_group.ml"`: already done by importing this module. -/
 def ensureSymmetricGroup : IO Unit := pure ()
 

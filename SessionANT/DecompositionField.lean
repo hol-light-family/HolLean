@@ -141,6 +141,7 @@ def core1 : HolANT.DecompositionField.CoreThms1 where
   IN_ELIM_THM := Session.IN_ELIM_THM
   IN_FIXED_FIELD := SessionLibrary.Galois.«IN_FIXED_FIELD»
   IN_GALOIS_GROUP := SessionLibrary.Galois.«IN_GALOIS_GROUP»
+  IN_GALOIS_GROUP_INTERMEDIATE := SessionLibrary.Galois.«IN_GALOIS_GROUP_INTERMEDIATE»
   IN_GALOIS_GROUP_SUBFIELD_GENERATED := SessionLibrary.Galois.«IN_GALOIS_GROUP_SUBFIELD_GENERATED»
   IN_IMAGE := Session.IN_IMAGE
   IN_INTER := Session.IN_INTER
@@ -349,6 +350,7 @@ def NUMBER_FIELD_COMPOSITUM_SPLITTING_TYPES : thm := BDecompositionField03.NUMBE
 -- DecompositionField04
 def NUMBER_FIELD_NORMAL_CLOSURE_SPLITTING_TYPES : thm := BDecompositionField04.NUMBER_FIELD_NORMAL_CLOSURE_SPLITTING_TYPES
 def NUMBER_FIELD_UNRAMIFIED_INERTIA_FIXED_FIELD : thm := BDecompositionField04.NUMBER_FIELD_UNRAMIFIED_INERTIA_FIXED_FIELD
+def NUMBER_FIELD_PRIME_IDEALS_INTERMEDIATE_CONJUGATE : thm := BDecompositionField04.NUMBER_FIELD_PRIME_IDEALS_INTERMEDIATE_CONJUGATE
 
 /-- `needs "ANT/decomposition_field.ml"`: already done by importing this module. -/
 def ensureDecompositionField : IO Unit := pure ()

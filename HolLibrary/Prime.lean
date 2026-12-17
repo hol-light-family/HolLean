@@ -93,9 +93,11 @@ structure CoreThms2 where
    NSUM_SWAP NUM_GCD NUM_LCM ODD_EXISTS ONE_OR_PRIME_DIVIDES_OR_COPRIME
    PRIME_COPRIME_EQ_NONDIVISIBLE RIGHT_ADD_DISTRIB RIGHT_AND_EXISTS_THM
    RIGHT_EXISTS_AND_THM RIGHT_FORALL_IMP_THM RIGHT_SUB_DISTRIB SELECT_UNIQUE
-   SUBSET SUBSET_REFL SUB_0 SUB_ADD SUB_EQ_0 SWAP_EXISTS_THM SWAP_FORALL_THM
+   SUBSET SUBSET_REFL SUB_0 SUB_ADD
+   SUB_EQ_0 SWAP_EXISTS_THM SWAP_FORALL_THM UNIV_GSPEC
    UNWIND_THM2 ZERO_ONE_OR_PRIME coprime divides int_divides int_lcm monoidal
-   neutral nproduct num_CASES num_FINITE num_MAX num_WF num_divides numseg
+   neutral nproduct num_CASES num_FINITE
+   num_INFINITE num_MAX num_WF num_divides numseg
    o_DEF prime support : thm)
 
 /-- The decision procedures, rules, conversions and theorems prime.ml uses
@@ -128,6 +130,7 @@ structure PrimeDeps where
   NUM_REDUCE_CONV : ioconv
   mk_numeral : Rat → Except String term
   -- theorems
+  TAUT : term → ExceptT String IO thm
   core1 : CoreThms1
   core2 : CoreThms2
 
@@ -3056,6 +3059,80 @@ def setupConvs [HolBase] (D : PrimeDeps) (PDivides : Divides) (PGcd : Gcd) : Exc
            coprime_pth_oo, coprime_m_tm, coprime_n_tm, coprime_x_tm, coprime_y_tm,
            coprime_d_tm, coprime_tm, gcd_pth0, gcd_pth1, gcd_pth2, gcd_tm,
            lcm_cond1, lcm_cond2 }
+
+/- ---------------------------------------------------------------------- -/
+/- Finitely many (common) divisors; one of two coprime numbers is odd;     -/
+/- m! divides n! for m <= n; a divisor of n dividing no n DIV p is n.       -/
+/- (prime.ml 2407-2458, after LCM_CONV)                                     -/
+/- ---------------------------------------------------------------------- -/
+
+structure More where
+  FINITE_COMMON_DIVISORS_EQ : thm
+  FINITE_DIVISORS_EQ : thm
+  COPRIME_ODD_CASES : thm
+  FACT_DIVIDES_FACT_LE : thm
+  DIVIDES_EQ_PRIME_COFACTORS : thm
+  deriving Inhabited
+
+@[nospecialize]
+def setupMore [HolBase] (D : PrimeDeps) (PDivides : Divides) (PGcd : Gcd) (PPrimes : Primes) :
+    ExceptT String IO More := do
+  let { ARITH_RULE, ASM_MESON_TAC, INDUCT_TAC, MESON_TAC, NUMBER_RULE, TAUT, .. } := D
+  let { DIV_MULT, FACT, INFINITE, LE, .. } := D.core1
+  let { MULT_AC, MULT_CLAUSES, NOT_EVEN, UNIV_GSPEC, coprime, divides, num_INFINITE, .. } := D.core2
+  let { DIVIDES_0, DIVIDES_2, DIVIDES_LMUL, DIVIDES_REFL, FINITE_DIVISORS, .. } := PDivides
+  let { DIVIDES_GCD, GCD_ZERO, .. } := PGcd
+  let { PRIME_0, PRIME_FACTOR, .. } := PPrimes
+
+  let FINITE_COMMON_DIVISORS_EQ ← prove
+   r"!m n. FINITE {d | d divides m /\ d divides n} <=> ~(m = 0 /\ n = 0)"
+   (← do
+    pure (REPEAT GEN_TAC THEN REWRITE_TAC [← GSYM DIVIDES_GCD, ← GSYM GCD_ZERO] THEN
+      ASM_CASES_TAC (← q r"gcd(m,n) = 0") THEN ASM_SIMP_TAC [FINITE_DIVISORS] THEN
+      REWRITE_TAC [DIVIDES_0, UNIV_GSPEC, ← GSYM INFINITE,
+                   num_INFINITE]))
+
+  let FINITE_DIVISORS_EQ ← prove
+   r"!n. FINITE {d | d divides n} <=> ~(n = 0)"
+   (← do
+    pure (GEN_TAC THEN MP_TAC (← SPECL [← q "n:num", ← q "n:num"] FINITE_COMMON_DIVISORS_EQ) THEN
+      REWRITE_TAC []))
+
+  let COPRIME_ODD_CASES ← prove
+   r"!a b:num. coprime(a,b) ==> ODD a \/ ODD b"
+   (← do
+    pure (REWRITE_TAC [coprime, ← GSYM NOT_EVEN, ← GSYM DIVIDES_2] THEN
+      MESON_TAC [(← ARITH_RULE (← q r"~(2 = 1)"))]))
+
+  let FACT_DIVIDES_FACT_LE ← prove
+   r"!m n. m <= n ==> FACT m divides FACT n"
+   (GEN_TAC THEN INDUCT_TAC THEN REWRITE_TAC [LE] THEN STRIP_TAC THEN
+    ASM_REWRITE_TAC [DIVIDES_REFL] THEN REWRITE_TAC [FACT] THEN
+    MATCH_MP_TAC DIVIDES_LMUL THEN ASM_SIMP_TAC [])
+
+  let DIVIDES_EQ_PRIME_COFACTORS ← prove
+   r"!m n. m divides n /\
+         (!p. prime p /\ p divides n ==> ~(m divides n DIV p))
+         ==> m = n"
+   (← do
+    pure (REPEAT STRIP_TAC THEN
+      FIRST_X_ASSUM (X_CHOOSE_THEN (← q "r:num") SUBST_ALL_TAC o
+        GEN_REWRITE_RULE I [divides]) THEN
+      ASM_CASES_TAC (← q r"r = 1") THENL [ASM_REWRITE_TAC [MULT_CLAUSES], ALL_TAC] THEN
+      FIRST_ASSUM (X_CHOOSE_THEN (← q "p:num") STRIP_ASSUME_TAC o
+        MATCH_MP PRIME_FACTOR) THEN
+      FIRST_X_ASSUM (MP_TAC o SPEC (← q "p:num")) THEN
+      MATCH_MP_TAC (← TAUT (← q r"a /\ b ==> (a ==> ~b) ==> c")) THEN
+      ASM_SIMP_TAC [DIVIDES_LMUL] THEN
+      FIRST_X_ASSUM (X_CHOOSE_THEN (← q "s:num") SUBST_ALL_TAC o
+        GEN_REWRITE_RULE I [divides]) THEN
+      SUBGOAL_THEN (← q r"(m * p * s) DIV p = m * s") SUBST1_TAC THENL
+       [MP_TAC (← SPECL [← q "p:num", ← q r"m * s:num"] DIV_MULT) THEN
+        ANTS_TAC THENL [ASM_MESON_TAC [PRIME_0], REWRITE_TAC [MULT_AC]],
+        CONV_TAC NUMBER_RULE]))
+
+  return { FINITE_COMMON_DIVISORS_EQ, FINITE_DIVISORS_EQ, COPRIME_ODD_CASES,
+           FACT_DIVIDES_FACT_LE, DIVIDES_EQ_PRIME_COFACTORS }
 
 /-- `DIVIDES_CONV` (prime.ml 2361). -/
 def DIVIDES_CONV [HolBase] (D : PrimeDeps) (P : Convs) : ioconv := fun tm => ExceptT.run do

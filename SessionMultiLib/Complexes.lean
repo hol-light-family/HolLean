@@ -59,6 +59,16 @@ initialize BCXN : HolMultiLib.Complexes.CXN ←
 -- CXN (complexes.ml 166-204)
 def COMPLEX_POLYFUN_EXTREMAL : thm := BCXN.COMPLEX_POLYFUN_EXTREMAL
 
+initialize BCXP : HolMultiLib.Complexes.CXP ←
+  ioB "setupCXP" (HolMultiLib.Complexes.setupCXP deps BCXA BCXB BCXC BCXG BCXH BCXI).run
+
+-- CXP (complexes.ml 202-270)
+def COMPLEX_NORM_POW_2_CROSS : thm := BCXP.COMPLEX_NORM_POW_2_CROSS
+def COMPLEX_NORM_POW_2_CROSS_LE : thm := BCXP.COMPLEX_NORM_POW_2_CROSS_LE
+def COMPLEX_POW_2_POS_REAL : thm := BCXP.COMPLEX_POW_2_POS_REAL
+def DET_MATRIX_COMPLEX_MUL : thm := BCXP.DET_MATRIX_COMPLEX_MUL
+def INTEGER_VSUM_CX : thm := BCXP.INTEGER_VSUM_CX
+
 /-- `needs "Multivariate/complexes.ml"`: importing this module has built
     every bundle; this is a no-op kept for symmetry with the other wiring files. -/
 def ensureComplexes : IO Unit := pure ()

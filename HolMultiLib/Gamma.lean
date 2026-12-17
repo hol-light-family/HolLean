@@ -989,9 +989,11 @@ structure GMC where
   CGAMMA_RECURRENCE : thm
   CGAMMA_FACT : thm
   CGAMMA_POLES : thm
+  CGAMMA_NONZERO_RE_POS : thm
   COMPLEX_DIFFERENTIABLE_AT_CGAMMA : thm
   COMPLEX_DIFFERENTIABLE_WITHIN_CGAMMA : thm
   HOLOMORPHIC_ON_CGAMMA : thm
+  OPEN_CGAMMA_DOMAIN : thm
   CONTINUOUS_AT_CGAMMA : thm
   CONTINUOUS_WITHIN_CGAMMA : thm
   CONTINUOUS_ON_CGAMMA : thm
@@ -1306,6 +1308,13 @@ def setupGMC [HolBase] (D : GammaDeps) (BGMB : GMB) : ExceptT String IO GMC := d
    r"!n. cgamma(--(Cx(&n))) = Cx(&0)"
    (REWRITE_TAC [CGAMMA_EQ_0] THEN MESON_TAC [COMPLEX_ADD_LINV])
 
+  let CGAMMA_NONZERO_RE_POS ← prove
+   r"!z. &0 < Re z ==> ~(cgamma z = Cx(&0))"
+   (GEN_TAC THEN DISCH_TAC THEN REWRITE_TAC [CGAMMA_EQ_0] THEN
+    DISCH_THEN (X_CHOOSE_THEN (← q r"n:num") (MP_TAC o AP_TERM (← q r"Re"))) THEN
+    REWRITE_TAC [RE_ADD, RE_CX] THEN MP_TAC (← SPEC (← q r"n:num") REAL_POS) THEN
+    ASM_REAL_ARITH_TAC)
+
   let COMPLEX_DIFFERENTIABLE_AT_CGAMMA ← (do
     let lemma ← prove
      r"!z. (!n. ~(z + Cx(&n) = Cx(&0))) /\
@@ -1385,6 +1394,18 @@ def setupGMC [HolBase] (D : GammaDeps) (BGMB : GMB) : ExceptT String IO GMC := d
    (REPEAT STRIP_TAC THEN REWRITE_TAC [HOLOMORPHIC_ON_DIFFERENTIABLE] THEN
     REPEAT STRIP_TAC THEN MATCH_MP_TAC COMPLEX_DIFFERENTIABLE_WITHIN_CGAMMA THEN
     ASM SET_TAC [])
+
+  let OPEN_CGAMMA_DOMAIN ← prove
+   r"open {z | !n. ~(z + Cx(&n) = Cx(&0))}"
+   (REWRITE_TAC [← SET_RULE
+     (← q r"{z:complex | !n:num. P n z} = UNIV DIFF {z | ?n. ~P n z}")] THEN
+    REWRITE_TAC [← GSYM closed] THEN MATCH_MP_TAC DISCRETE_IMP_CLOSED THEN
+    EXISTS_TAC (← q r"&1") THEN REWRITE_TAC [REAL_LT_01, IMP_CONJ] THEN
+    REWRITE_TAC [IN_ELIM_THM, LEFT_IMP_EXISTS_THM] THEN
+    SIMP_TAC [← ExceptT.mk (COMPLEX_RING (← q r"x + y = Cx(&0) <=> x = --y"))] THEN
+    REWRITE_TAC [← ExceptT.mk (COMPLEX_RING (← q r"--x - --y:complex = y - x"))] THEN
+    REWRITE_TAC [COMPLEX_EQ_NEG2, CX_INJ, ← GSYM CX_SUB, COMPLEX_NORM_CX] THEN
+    SIMP_TAC [← GSYM REAL_EQ_INTEGERS, INTEGER_CLOSED])
 
   let CONTINUOUS_AT_CGAMMA ← prove
    r"!z. (!n. ~(z + Cx(&n) = Cx(&0))) ==> cgamma continuous at z"
@@ -1484,8 +1505,8 @@ def setupGMC [HolBase] (D : GammaDeps) (BGMB : GMB) : ExceptT String IO GMC := d
     MATCH_MP_TAC PRODUCT_POS_LE_NUMSEG THEN ASM_REAL_ARITH_TAC)
 
   pure { cgamma, CGAMMA, CGAMMA_EQ_0, CGAMMA_LGAMMA, CGAMMA_RECURRENCE_ALT, CGAMMA_1,
-         CGAMMA_RECURRENCE, CGAMMA_FACT, CGAMMA_POLES, COMPLEX_DIFFERENTIABLE_AT_CGAMMA,
-         COMPLEX_DIFFERENTIABLE_WITHIN_CGAMMA, HOLOMORPHIC_ON_CGAMMA, CONTINUOUS_AT_CGAMMA,
+         CGAMMA_RECURRENCE, CGAMMA_FACT, CGAMMA_POLES, CGAMMA_NONZERO_RE_POS, COMPLEX_DIFFERENTIABLE_AT_CGAMMA,
+         COMPLEX_DIFFERENTIABLE_WITHIN_CGAMMA, HOLOMORPHIC_ON_CGAMMA, OPEN_CGAMMA_DOMAIN, CONTINUOUS_AT_CGAMMA,
          CONTINUOUS_WITHIN_CGAMMA, CONTINUOUS_ON_CGAMMA, CGAMMA_SIMPLE_POLES, CNJ_CGAMMA,
          REAL_GAMMA, RE_POS_CGAMMA_REAL }
 /- ------------------------------------------------------------------------- -/
@@ -4669,91 +4690,123 @@ structure GMK where
   WALLIS_ALT : thm
   WALLIS : thm
   GAUSSIAN_INTEGRAL : thm
+  GAMMA_EXP_HAS_REAL_INTEGRAL : thm
+  GAMMA_LE_MAX : thm
+  GAMMA_CONVEX_BOUND : thm
+  NORM_CGAMMA_SHIFT_LE : thm
+  NORM_CGAMMA_HALF_LINE : thm
+  NORM_CGAMMA_HALF_LINE_BOUND : thm
   deriving Inhabited
 
 set_option maxHeartbeats 64000000 in
 set_option maxRecDepth 16384 in
 @[nospecialize]
-def setupGMK [HolBase] (D : GammaDeps) (BGMC : GMC) (BGMD : GMD) (BGME : GME) (BGMF : GMF) (BGMI : GMI) (BGMJ : GMJ) : ExceptT String IO GMK := do
+def setupGMK [HolBase] (D : GammaDeps) (BGMC : GMC) (BGMD : GMD) (BGME : GME) (BGMF : GMF) (BGMG : GMG) (BGMI : GMI) (BGMJ : GMJ) : ExceptT String IO GMK := do
   -- @@SCOPE BEGIN
-  let { CGAMMA_LGAMMA, .. } := BGMC
+  let { CGAMMA_LGAMMA, CGAMMA_RECURRENCE, CNJ_CGAMMA, .. } := BGMC
   let { CGAMMA_REFLECTION, .. } := BGMD
   let { RECIP_CGAMMA, .. } := BGME
   let { CX_GAMMA, GAMMA_HALF, GAMMA_POS_LT, .. } := BGMF
+  let { REAL_LOG_CONVEX_GAMMA, .. } := BGMG
   let { EULER_HAS_REAL_INTEGRAL_GAMMA, .. } := BGMI
   let { LGAMMA_STIRLING, LGAMMA_STIRLING_INTEGRALS_EXIST, .. } := BGMJ
   let { NPRODUCT_FACT, REAL_OF_NUM_NPRODUCT, .. } := D.qproducts
   let { REALLIM_COMPLEX, REALLIM_INV, REALLIM_LMUL, REALLIM_TRANSFORM_EVENTUALLY,
         .. } := D.ky.mt.rza
-  let { REAL_DIFFERENTIABLE_ON_DIFFERENTIABLE, .. } := D.ky.mt.rzl
+  let { HAS_REAL_VECTOR_DERIVATIVE_AT, REAL_DIFFERENTIABLE_ON_DIFFERENTIABLE,
+        .. } := D.ky.mt.rzl
   let { REAL_DIFFERENTIABLE_IMP_CONTINUOUS_WITHINREAL,
         REAL_DIFFERENTIABLE_ON_IMP_REAL_CONTINUOUS_ON, .. } := D.ky.mt.rzn
+  let { HAS_REAL_DERIVATIVE_LMUL_ATREAL, .. } := D.ky.mt.rzo
+  let { HAS_REAL_DERIVATIVE_EXP, .. } := D.ky.mt.rzp
   let { REAL_DIFF_TAC, REAL_DIFFERENTIABLE_TAC, .. } := D.ky.mt.rzq
-  let { HAS_REAL_INTEGRAL_ALT, HAS_REAL_INTEGRAL_INTEGRABLE_INTEGRAL, REAL_INTEGRABLE_ON,
-        real_integrable_on, REAL_INTEGRAL, .. } := D.ky.mt.rzak
+  let { REAL_CONVEX_LOWER_REAL_INTERVAL, .. } := D.ky.mt.rzae
+  let { REAL_LOG_CONVEX_IMP_CONVEX, .. } := D.ky.mt.rzaj
+  let { has_real_integral, HAS_REAL_INTEGRAL_ALT, HAS_REAL_INTEGRAL_INTEGRABLE_INTEGRAL,
+        REAL_INTEGRABLE_ON, real_integrable_on, REAL_INTEGRAL, .. } := D.ky.mt.rzak
   let { HAS_REAL_INTEGRAL_RMUL, REAL_INTEGRABLE_ON_NULL, .. } := D.ky.mt.rzal
   let { HAS_REAL_INTEGRAL_SPIKE, REAL_NEGLIGIBLE_SING, REAL_NEGLIGIBLE_SUBSET,
         .. } := D.ky.mt.rzam
   let { HAS_REAL_INTEGRAL_REFLECT_GEN, .. } := D.ky.mt.rzan
+  let { HAS_REAL_INTEGRAL_SPIKE_SET, .. } := D.ky.mt.rzao
   let { HAS_REAL_INTEGRAL_RESTRICT_INTER, HAS_REAL_INTEGRAL_UNION,
         REAL_INTEGRABLE_RESTRICT_INTER, REAL_INTEGRAL_RESTRICT_INTER, .. } := D.ky.mt.rzap
   let { HAS_REAL_INTEGRAL_SUBSTITUTION_STRONG, .. } := D.ky.mt.rzay
-  let { CX_EXP, REAL_EXP_INJ, REAL_EXP_NEG, REAL_EXP_NZ, .. } := D.ky.mt.ra.tsb
-  let { CX_SIN, .. } := D.ky.mt.ra.tsc
-  let { EXP_LOG, .. } := D.ky.mt.ra.tsd
-  let { PI_NZ, PI_POS, SIN_PI2, .. } := D.ky.mt.ra.tse
+  let { ccos, CSIN_ADD, CX_EXP, REAL_ABS_EXP, REAL_EXP_ADD, REAL_EXP_INJ, REAL_EXP_N,
+        REAL_EXP_NEG, REAL_EXP_NZ, REAL_EXP_POS_LE, REAL_EXP_POS_LT, .. } := D.ky.mt.ra.tsb
+  let { CX_COS, CX_SIN, .. } := D.ky.mt.ra.tsc
+  let { EXP_LOG, LOG_EXP, .. } := D.ky.mt.ra.tsd
+  let { COS_PI2, PI_NZ, PI_POS, PI_POS_LE, SIN_PI2, .. } := D.ky.mt.ra.tse
+  let { PI_APPROX_32, .. } := D.ky.mt.ra.tsl
   let { CX_LOG, .. } := D.ky.mt.ra.tsm
   let { CPOW_EQ_0, CPOW_N, CPOW_SUB, .. } := D.ky.mt.ra.tso
   let { LIM_INV_N, .. } := D.ky.mt.ra.tsx
-  let { RPOW_NEG, RPOW_POW, RPOW_RPOW, .. } := D.ky.mt.ra.tsab
+  let { rpow, RPOW_NEG, RPOW_POS_LE, RPOW_POW, RPOW_RPOW, .. } := D.ky.mt.ra.tsab
   let { IN_REAL_INTERVAL, real_interval, SUBSET_REAL_INTERVAL, .. } := D.ky.mt.ra.qmisc
+  let { HAS_ABSOLUTE_INTEGRAL_CHANGE_OF_VARIABLES_1, .. } := D.ky.mt.ra.qmeasure
   let { LIM_COMPLEX_INV, LIM_COMPLEX_LMUL, LIM_COMPLEX_MUL, LIM_NULL_COMPLEX_LMUL,
         .. } := D.ky.mt.ra.ts.knb
-  let { complex_div, COMPLEX_EQ, IM_DEF, RE_DEF, .. } := D.ky.mt.ra.ts.cn.cxa
-  let { COMPLEX_ADD_RDISTRIB, COMPLEX_ADD_RID, COMPLEX_MUL_ASSOC, COMPLEX_MUL_LID,
-        COMPLEX_SUB_0, .. } := D.ky.mt.ra.ts.cn.cxb
-  let { COMPLEX_MUL_RINV, COMPLEX_NORM_CX, COMPLEX_POW_1, CX_ADD, CX_DIV, CX_INJ, CX_MUL,
-        CX_POW, CX_SUB, IM_CX, RE_ADD, RE_CX, .. } := D.ky.mt.ra.ts.cn.cxc
+  let { LEBESGUE_MEASURABLE_UNIV, .. } := D.ky.mt.ra.ts.qmeasure
+  let { complex_div, COMPLEX_EQ, IM, IM_DEF, RE_DEF, .. } := D.ky.mt.ra.ts.cn.cxa
+  let { COMPLEX_ADD_ASSOC, COMPLEX_ADD_RDISTRIB, COMPLEX_ADD_RID, COMPLEX_MUL_ASSOC,
+        COMPLEX_MUL_LID, COMPLEX_MUL_LZERO, COMPLEX_SUB_0, .. } := D.ky.mt.ra.ts.cn.cxb
+  let { COMPLEX_EXPAND, COMPLEX_MUL_RINV, COMPLEX_NORM_CX, COMPLEX_POW_1, COMPLEX_TRAD,
+        CX_ADD, CX_DIV, CX_INJ, CX_MUL, CX_NEG, CX_POW, CX_SUB, IM_ADD, IM_CX, IM_MUL_II,
+        IM_SUB, RE_ADD, RE_CX, RE_MUL_II, RE_SUB, .. } := D.ky.mt.ra.ts.cn.cxc
   let { COMPLEX_RING, .. } := D.ky.mt.ra.ts.cn.cxd
   let { COMPLEX_FIELD, COMPLEX_INV_1, COMPLEX_INV_DIV, COMPLEX_INV_INV, COMPLEX_INV_MUL,
         .. } := D.ky.mt.ra.ts.cn.cxe
+  let { COMPLEX_NORM_MUL, .. } := D.ky.mt.ra.ts.cn.cxf
+  let { COMPLEX_MUL_CNJ, COMPLEX_NORM_GE_RE_IM, IM_CNJ, RE_CNJ, .. } := D.ky.mt.ra.ts.cn.cxg
   let { VSUM_CX, .. } := D.ky.mt.ra.ts.cn.cxi
   let { CPRODUCT_CLAUSES_LEFT, CPRODUCT_CLAUSES_RIGHT, CPRODUCT_EQ, CPRODUCT_INV,
         CPRODUCT_MUL, CPRODUCT_OFFSET, CX_PRODUCT, .. } := D.ky.mt.ra.ts.cn.cxk
   let { FACT, .. } := D.ky.mt.ra.ts.cn.qsession
   let { INTEGRAL_COMPONENT, .. } := D.ky.mt.ra.ts.cn.qintegration
-  let { INTEGRABLE_COMPONENTWISE, INTEGRAL_0, .. } := D.ky.mt.ra.ts.cn.ms.qintegration2
+  let { ABSOLUTELY_INTEGRABLE_IMP_INTEGRABLE, .. } := D.ky.mt.ra.ts.cn.ms.qintegration1
+  let { HAS_INTEGRAL_CMUL, HAS_INTEGRAL_INTEGRAL, INTEGRABLE_COMPONENTWISE, INTEGRAL_0,
+        .. } := D.ky.mt.ra.ts.cn.ms.qintegration2
+  let { integrable_on, INTEGRAL_UNIQUE, NONNEGATIVE_ABSOLUTELY_INTEGRABLE,
+        .. } := D.ky.mt.ra.ts.cn.ms.qintegration3
   let { PRODUCT_CLAUSES_NUMSEG, PRODUCT_INV, .. } := D.ky.mt.ra.ts.cn.ms.qproducts
-  let { FACT_NZ, .. } := D.ky.mt.ra.ts.cn.ms.qsession
-  let { ARITH_RULE, ASM_MESON_TAC, ASM_REAL_ARITH_TAC, MESON, MESON_TAC, NUM_REDUCE_CONV,
-        REAL_ARITH, REAL_ARITH_TAC, REAL_FIELD, REAL_RAT_REDUCE_CONV, SET_RULE,
-        .. } := D.ky.mt.ra.ts.cn.cx.cvx
+  let { FACT_NZ, REAL_POW_LE2_REV, .. } := D.ky.mt.ra.ts.cn.ms.qsession
+  let { IMAGE_LIFT_UNIV, .. } := D.ky.mt.ra.ts.cn.ms.qvec
+  let { ARITH_RULE, ASM_ARITH_TAC, ASM_MESON_TAC, ASM_REAL_ARITH_TAC, INDUCT_TAC, MESON,
+        MESON_TAC, NUM_REDUCE_CONV, REAL_ARITH, REAL_ARITH_TAC, REAL_FIELD,
+        REAL_RAT_REDUCE_CONV, SET_RULE, .. } := D.ky.mt.ra.ts.cn.cx.cvx
   let { ADD_CLAUSES, LE_0, REAL_POW_1, REAL_POW_MONO, .. } := D.ky.mt.ra.ts.cn.cx.cpx
   let { COUNTABLE_SING, .. } := D.ky.mt.ra.ts.cn.ms.ig.qcard
   let { PRODUCT_EQ_NUMSEG, .. } := D.ky.mt.ra.ts.cn.ms.ig.qproducts
   let { REAL_LT_MAX, .. } := D.ky.mt.ra.ts.cn.ms.ig.qsession
-  let { ADD1, ARITH, CONJ_ASSOC, DIMINDEX_2, EQ_IMP, EXTENSION, FINITE_NUMSEG,
-        .. } := D.ky.mt.ra.ts.cn.cx.cvx.core1
-  let { FORALL_IN_IMAGE, IMP_CONJ, IMP_CONJ_ALT, IMP_IMP, IN_DIFF, INTER,
+  let { ADD1, ARITH, ARITH_EQ, CONJ_ASSOC, DIMINDEX_1, DIMINDEX_2, EQ_IMP, EXTENSION,
+        FINITE_NUMSEG, .. } := D.ky.mt.ra.ts.cn.cx.cvx.core1
+  let { FORALL_IN_IMAGE, FUN_EQ_THM, IMP_CONJ, IMP_CONJ_ALT, IMP_IMP, IN_DIFF, INTER,
         .. } := D.ky.mt.ra.ts.cn.cx.cvx.core2
   let { IN_ELIM_THM, IN_IMAGE, IN_NUMSEG, IN_SING, IN_UNION, IN_UNIV, LE_1,
-        LEFT_FORALL_IMP_THM, NOT_IMP, REAL_ARCH_SIMPLE,
+        LEFT_FORALL_IMP_THM, NOT_IMP, REAL_ADD_RID, REAL_ARCH_SIMPLE, REAL_DIV_LMUL,
         .. } := D.ky.mt.ra.ts.cn.cx.cvx.core3
-  let { REAL_INV_MUL, REAL_LE_POW_2, REAL_LE_REFL, REAL_LE_SQUARE_ABS, REAL_LE_TRANS,
-        REAL_MAX_LE, .. } := D.ky.mt.ra.ts.cn.cx.cvx.core4
-  let { REAL_MUL_ASSOC, REAL_MUL_RID, REAL_OF_NUM_ADD, REAL_OF_NUM_EQ, REAL_OF_NUM_LE,
-        REAL_OF_NUM_MUL, REAL_OF_NUM_SUC, REAL_POW_LE2, RIGHT_FORALL_IMP_THM,
-        RIGHT_IMP_FORALL_THM, SUBSET, .. } := D.ky.mt.ra.ts.cn.cx.cvx.core5
-  let { num_INDUCTION, o_DEF, real_div, real_pow, UNWIND_THM1,
+  let { REAL_INV_MUL, REAL_LE_DIV, REAL_LE_INV2, REAL_LE_INV_EQ, REAL_LE_LMUL, REAL_LE_MUL,
+        REAL_LE_POW_2, REAL_LE_REFL, REAL_LE_RMUL, REAL_LE_SQUARE_ABS, REAL_LE_TRANS,
+        REAL_LT_DIV, REAL_LT_IMP_LE, REAL_LT_IMP_NZ, REAL_LT_MUL, REAL_MAX_LE,
+        .. } := D.ky.mt.ra.ts.cn.cx.cvx.core4
+  let { REAL_MUL_ASSOC, REAL_MUL_LID, REAL_MUL_RID, REAL_MUL_RNEG, REAL_MUL_SYM,
+        REAL_OF_NUM_ADD, REAL_OF_NUM_EQ, REAL_OF_NUM_LE, REAL_OF_NUM_MUL, REAL_OF_NUM_SUC,
+        REAL_POS, REAL_POW_LE2, REAL_POW_MUL, RIGHT_FORALL_IMP_THM, RIGHT_IMP_FORALL_THM,
+        SUBSET, .. } := D.ky.mt.ra.ts.cn.cx.cvx.core5
+  let { num_INDUCTION, o_DEF, o_THM, real_div, real_pow, UNWIND_THM1,
         .. } := D.ky.mt.ra.ts.cn.cx.cvx.core6
-  let { DROP_VEC, LIFT_DROP, LIFT_NUM, .. } := D.ky.mt.ra.ts.cn.cx.cvx.vec2
+  let { DROP_EQ, DROP_VEC, LIFT_CMUL, LIFT_DROP, LIFT_EQ, LIFT_NUM,
+        .. } := D.ky.mt.ra.ts.cn.cx.cvx.vec2
+  let { NORM_POS_LE, .. } := D.ky.mt.ra.ts.cn.cx.cvx.vec3
+  let { drop, .. } := D.ky.mt.ra.ts.cn.cx.cvx.vec4
   let { EVENTUALLY_SEQUENTIALLY, .. } := D.ky.mt.ra.ts.cn.cx.cvx.met
   let { LIM_ADD, .. } := D.ky.mt.ra.ts.cn.cx.cvx.top4
   let { ALWAYS_EVENTUALLY, .. } := D.ky.mt.ra.ts.cn.ms.ig.dv.qmetric
   let { REAL_INV_INV, .. } := D.ky.mt.ra.ts.cn.ms.ig.dv.qsession
-  let { LIM_EVENTUALLY, LIM_TRANSFORM_EVENTUALLY,
+  let { LIM_EVENTUALLY, LIM_TRANSFORM_EVENTUALLY, WITHIN_UNIV,
         .. } := D.ky.mt.ra.ts.cn.ms.ig.dv.qtopology2
   let { ADD_SUB, REAL_LT_POW_2, REAL_POW_NEG, .. } := D.ky.mt.ra.ts.cn.ms.ig.dv.dg.qsession
+  let { REAL_EQ_MUL_LCANCEL, .. } := D.ky.mt.ra.ts.cn.ms.ig.dv.dg.pt.qses
   -- @@SCOPE END
 
   let LOG_GAMMA_STIRLING ← prove
@@ -5043,6 +5096,199 @@ def setupGMK [HolBase] (D : GammaDeps) (BGMC : GMC) (BGMD : GMD) (BGME : GME) (B
     CONJ_TAC THENL [ASM_REAL_ARITH_TAC, ALL_TAC] THEN
     MATCH_MP_TAC REAL_POW_MONO THEN ASM_REWRITE_TAC [ARITH])
 
+  /- ----------------------------------------------------------------------- -/
+  /- The integral of exp(a t) exp(-c exp t) over the line is gamma(a) / c^a. -/
+  /- ----------------------------------------------------------------------- -/
+
+  let GAMMA_EXP_HAS_REAL_INTEGRAL ← prove
+   r"!a c. &0 < a /\ &0 < c
+        ==> ((\t. exp(a * t) * exp(--(c * exp t))) has_real_integral
+             (gamma a / c rpow a)) (:real)"
+   (REPEAT STRIP_TAC THEN
+    SUBGOAL_THEN (← q r"((\t. t rpow (a - &1) / exp t) has_real_integral gamma a)
+                {t | &0 < t}") MP_TAC THENL
+     [MATCH_MP_TAC HAS_REAL_INTEGRAL_SPIKE_SET THEN
+      EXISTS_TAC (← q r"{t:real | &0 <= t}") THEN
+      ASM_SIMP_TAC [EULER_HAS_REAL_INTEGRAL_GAMMA] THEN
+      MATCH_MP_TAC REAL_NEGLIGIBLE_SUBSET THEN EXISTS_TAC (← q r"{(&0:real)}") THEN
+      REWRITE_TAC [REAL_NEGLIGIBLE_SING] THEN
+      REWRITE_TAC [SUBSET, IN_DIFF, IN_UNION, IN_ELIM_THM, IN_SING] THEN
+      REAL_ARITH_TAC,
+      REWRITE_TAC [has_real_integral] THEN DISCH_TAC] THEN
+    MP_TAC (← ISPECL [← q r"lift o (\t. t rpow (a - &1) / exp t) o drop",
+                   ← q r"\x:real^1. lift(c * exp(drop x))", ← q r"\x. c * exp x",
+                   ← q r"(:real^1)", ← q r"lift(gamma a)"]
+                  HAS_ABSOLUTE_INTEGRAL_CHANGE_OF_VARIABLES_1) THEN
+    ANTS_TAC THENL
+     [REWRITE_TAC [LEBESGUE_MEASURABLE_UNIV, IN_UNIV, WITHIN_UNIV] THEN
+      CONJ_TAC THENL
+       [REWRITE_TAC [LIFT_EQ, ← GSYM DROP_EQ] THEN
+        ASM_SIMP_TAC [REAL_EQ_MUL_LCANCEL, REAL_LT_IMP_NZ, REAL_EXP_INJ],
+        X_GEN_TAC (← q r"x:real^1") THEN
+        MP_TAC (← ISPECL [← q r"\t. c * exp t", ← q r"c * exp(drop x)", ← q r"drop x"]
+          (← GEN_ALL HAS_REAL_VECTOR_DERIVATIVE_AT)) THEN
+        REWRITE_TAC [LIFT_DROP, o_DEF] THEN DISCH_THEN (SUBST1_TAC o SYM) THEN
+        MATCH_MP_TAC HAS_REAL_DERIVATIVE_LMUL_ATREAL THEN
+        REWRITE_TAC [HAS_REAL_DERIVATIVE_EXP]],
+      ALL_TAC] THEN
+    SUBGOAL_THEN (← q r"IMAGE (\x:real^1. lift(c * exp(drop x))) (:real^1) =
+                IMAGE lift {t | &0 < t}") SUBST1_TAC THENL
+     [REWRITE_TAC [EXTENSION, IN_IMAGE, IN_UNIV, IN_ELIM_THM] THEN
+      X_GEN_TAC (← q r"y:real^1") THEN EQ_TAC THENL
+       [DISCH_THEN (X_CHOOSE_THEN (← q r"x:real^1") SUBST1_TAC) THEN
+        EXISTS_TAC (← q r"c * exp(drop x)") THEN
+        ASM_SIMP_TAC [REAL_LT_MUL, REAL_EXP_POS_LT],
+        DISCH_THEN (X_CHOOSE_THEN (← q r"t:real")
+         (CONJUNCTS_THEN2 SUBST1_TAC ASSUME_TAC)) THEN
+        EXISTS_TAC (← q r"lift(log(t / c))") THEN
+        ASM_SIMP_TAC [LIFT_DROP, EXP_LOG, REAL_LT_DIV, REAL_DIV_LMUL,
+                     REAL_LT_IMP_NZ]],
+      ALL_TAC] THEN
+    MATCH_MP_TAC (← TAUT (← q r"b /\ (a ==> c) ==> (a <=> b) ==> c")) THEN
+    CONJ_TAC THENL
+     [CONJ_TAC THENL
+       [MATCH_MP_TAC NONNEGATIVE_ABSOLUTELY_INTEGRABLE THEN CONJ_TAC THENL
+         [REWRITE_TAC [DIMINDEX_1, IN_IMAGE, IN_ELIM_THM] THEN
+          MAP_EVERY X_GEN_TAC [← q r"x:real^1", ← q r"i:num"] THEN
+          DISCH_THEN (CONJUNCTS_THEN2 (X_CHOOSE_THEN (← q r"t:real")
+            (CONJUNCTS_THEN2 SUBST1_TAC ASSUME_TAC)) STRIP_ASSUME_TAC) THEN
+          SUBGOAL_THEN (← q r"i = 1") SUBST1_TAC THENL [ASM_ARITH_TAC, ALL_TAC] THEN
+          REWRITE_TAC [← GSYM drop, o_THM, LIFT_DROP] THEN
+          MATCH_MP_TAC REAL_LE_DIV THEN
+          ASM_SIMP_TAC [RPOW_POS_LE, REAL_LT_IMP_LE, REAL_EXP_POS_LE],
+          ASM_MESON_TAC [integrable_on]],
+        ASM_MESON_TAC [INTEGRAL_UNIQUE]],
+      STRIP_TAC] THEN
+    REWRITE_TAC [IMAGE_LIFT_UNIV] THEN
+    SUBGOAL_THEN (← q r"((\x:real^1. abs ((\x. c * exp x) (drop x)) %
+       (lift o (\t. t rpow (a - &1) / exp t) o drop)
+       ((\x. lift (c * exp (drop x))) x)) has_integral lift(gamma a))
+       (:real^1)") MP_TAC THENL
+     [ASM_MESON_TAC [HAS_INTEGRAL_INTEGRAL, ABSOLUTELY_INTEGRABLE_IMP_INTEGRABLE],
+      ALL_TAC] THEN
+    DISCH_THEN (MP_TAC o SPEC (← q r"inv(c rpow a)") o MATCH_MP HAS_INTEGRAL_CMUL) THEN
+    MATCH_MP_TAC EQ_IMP THEN AP_THM_TAC THEN BINOP_TAC THENL
+     [REWRITE_TAC [FUN_EQ_THM, o_THM, LIFT_DROP] THEN X_GEN_TAC (← q r"x:real^1") THEN
+      REWRITE_TAC [← GSYM LIFT_CMUL, LIFT_EQ] THEN
+      ABBREV_TAC (← q r"t = drop x") THEN
+      SUBGOAL_THEN (← q r"c * exp t = exp(log c + t)") SUBST1_TAC THENL
+       [ASM_SIMP_TAC [REAL_EXP_ADD, EXP_LOG], ALL_TAC] THEN
+      ASM_SIMP_TAC [rpow, REAL_EXP_POS_LT, LOG_EXP] THEN
+      REWRITE_TAC [REAL_ABS_EXP, real_div, ← GSYM REAL_EXP_NEG] THEN
+      REWRITE_TAC [← GSYM REAL_EXP_ADD, REAL_EXP_INJ] THEN REAL_ARITH_TAC,
+      REWRITE_TAC [← GSYM LIFT_CMUL, LIFT_EQ, real_div, REAL_MUL_SYM]])
+
+  /- ----------------------------------------------------------------------- -/
+  /- Bounds for the gamma function (by logarithmic convexity its values on an -/
+  /- interval [a,b] with 0 < a are at most the larger of gamma(a) and         -/
+  /- gamma(b), hence at most gamma(a) + gamma(b); norm(cgamma z) <=           -/
+  /- norm(cgamma(z + Cx(&n))) when 1 <= |Im z|; and on the line Re z = 1/2    -/
+  /- the reflection formula gives |Gamma(1/2 + i t)|^2 = 2 pi / (exp(pi t) +  -/
+  /- exp(-pi t)), hence an exponential bound there).                          -/
+  /- ----------------------------------------------------------------------- -/
+
+  let GAMMA_LE_MAX ← prove
+   r"!a b x. &0 < a /\ a <= x /\ x <= b ==> gamma x <= max (gamma a) (gamma b)"
+   (REPEAT STRIP_TAC THEN
+    MATCH_MP_TAC REAL_CONVEX_LOWER_REAL_INTERVAL THEN
+    ASM_REWRITE_TAC [IN_REAL_INTERVAL] THEN
+    MATCH_MP_TAC REAL_LOG_CONVEX_IMP_CONVEX THEN
+    MATCH_MP_TAC REAL_LOG_CONVEX_GAMMA THEN
+    REWRITE_TAC [IN_REAL_INTERVAL] THEN ASM_REAL_ARITH_TAC)
+
+  let GAMMA_CONVEX_BOUND ← prove
+   r"!a b x. &0 < a /\ a <= x /\ x <= b ==> gamma x <= gamma a + gamma b"
+   (REPEAT STRIP_TAC THEN
+    MP_TAC (← SPECL [← q r"a:real", ← q r"b:real", ← q r"x:real"] GAMMA_LE_MAX) THEN
+    MP_TAC (← SPEC (← q r"a:real") GAMMA_POS_LT) THEN
+    MP_TAC (← SPEC (← q r"b:real") GAMMA_POS_LT) THEN
+    ASM_REWRITE_TAC [] THEN ASM_REAL_ARITH_TAC)
+
+  let NORM_CGAMMA_SHIFT_LE ← prove
+   r"!n z. &1 <= abs(Im z)
+         ==> norm(cgamma z) <= norm(cgamma(z + Cx(&n)))"
+   (INDUCT_TAC THENL
+     [REWRITE_TAC [COMPLEX_ADD_RID, REAL_LE_REFL], ALL_TAC] THEN
+    X_GEN_TAC (← q r"z:complex") THEN DISCH_TAC THEN
+    FIRST_X_ASSUM (MP_TAC o SPEC (← q r"z:complex")) THEN ASM_REWRITE_TAC [] THEN
+    MATCH_MP_TAC (← REAL_ARITH (← q r"y <= z ==> x <= y ==> x <= z")) THEN
+    REWRITE_TAC [← GSYM REAL_OF_NUM_SUC, CX_ADD, COMPLEX_ADD_ASSOC] THEN
+    SUBGOAL_THEN (← q r"~(z + Cx(&n) = Cx(&0))") ASSUME_TAC THENL
+     [DISCH_THEN (MP_TAC o AP_TERM (← q r"Im")) THEN
+      REWRITE_TAC [IM_ADD, IM_CX] THEN ASM_REAL_ARITH_TAC,
+      ALL_TAC] THEN
+    ASM_REWRITE_TAC [CGAMMA_RECURRENCE, COMPLEX_NORM_MUL] THEN
+    GEN_REWRITE_TAC LAND_CONV [← GSYM REAL_MUL_LID] THEN
+    MATCH_MP_TAC REAL_LE_RMUL THEN REWRITE_TAC [NORM_POS_LE] THEN
+    MP_TAC (← SPEC (← q r"z + Cx(&n)") COMPLEX_NORM_GE_RE_IM) THEN
+    REWRITE_TAC [IM_ADD, IM_CX, REAL_ADD_RID] THEN ASM_REAL_ARITH_TAC)
+
+  let NORM_CGAMMA_HALF_LINE ← prove
+   r"!t. norm(cgamma(Cx(&1 / &2) + ii * Cx t)) pow 2 =
+       &2 * pi / (exp(pi * t) + exp(--(pi * t)))"
+   (GEN_TAC THEN
+    MP_TAC (← SPEC (← q r"Cx(&1 / &2) + ii * Cx t") CGAMMA_REFLECTION) THEN
+    SUBGOAL_THEN
+     (← q r"Cx(&1) - (Cx(&1 / &2) + ii * Cx t) = cnj(Cx(&1 / &2) + ii * Cx t)")
+    SUBST1_TAC THENL
+     [REWRITE_TAC [COMPLEX_EQ, RE_SUB, IM_SUB, RE_CNJ, IM_CNJ, RE_ADD, IM_ADD,
+                  RE_CX, IM_CX, RE_MUL_II, IM_MUL_II] THEN
+      REAL_ARITH_TAC,
+      ALL_TAC] THEN
+    REWRITE_TAC [← GSYM CNJ_CGAMMA, COMPLEX_MUL_CNJ] THEN
+    SUBGOAL_THEN
+     (← q r"csin(Cx pi * (Cx(&1 / &2) + ii * Cx t)) =
+      Cx((exp(pi * t) + exp(--(pi * t))) / &2)")
+    SUBST1_TAC THENL
+     [SUBGOAL_THEN
+       (← q r"Cx pi * (Cx(&1 / &2) + ii * Cx t) = Cx(pi / &2) + ii * Cx(pi * t)")
+      SUBST1_TAC THENL
+       [REWRITE_TAC [CX_DIV, CX_MUL] THEN CONV_TAC COMPLEX_FIELD, ALL_TAC] THEN
+      REWRITE_TAC [CSIN_ADD, ← GSYM CX_SIN, ← GSYM CX_COS, SIN_PI2, COS_PI2,
+                  COMPLEX_MUL_LID, COMPLEX_MUL_LZERO, COMPLEX_ADD_RID, ccos] THEN
+      REWRITE_TAC [← ExceptT.mk (COMPLEX_RING (← q r"ii * ii * z = --z /\ --ii * ii * z = z"))] THEN
+      REWRITE_TAC [← GSYM CX_NEG, ← GSYM CX_EXP, ← GSYM CX_ADD, ← GSYM CX_DIV] THEN
+      AP_TERM_TAC THEN REAL_ARITH_TAC,
+      ALL_TAC] THEN
+    REWRITE_TAC [← GSYM CX_POW, ← GSYM CX_DIV, CX_INJ] THEN
+    DISCH_THEN SUBST1_TAC THEN
+    REWRITE_TAC [real_div, REAL_INV_MUL, REAL_INV_INV] THEN REAL_ARITH_TAC)
+
+  let NORM_CGAMMA_HALF_LINE_BOUND ← prove
+   r"!z. Re z = &1 / &2
+       ==> norm(cgamma z) <= &3 * exp(--(pi / &2) * abs(Im z))"
+   (REPEAT STRIP_TAC THEN
+    MATCH_MP_TAC REAL_POW_LE2_REV THEN EXISTS_TAC (← q r"2") THEN
+    REWRITE_TAC [ARITH_EQ] THEN CONJ_TAC THENL
+     [MATCH_MP_TAC REAL_LE_MUL THEN REWRITE_TAC [REAL_EXP_POS_LE] THEN
+      REAL_ARITH_TAC,
+      ALL_TAC] THEN
+    SUBGOAL_THEN (← q r"z = Cx(&1 / &2) + ii * Cx(Im z)") SUBST1_TAC THENL
+     [FIRST_X_ASSUM (SUBST1_TAC o SYM) THEN
+      MATCH_ACCEPT_TAC COMPLEX_EXPAND,
+      ALL_TAC] THEN
+    REWRITE_TAC [NORM_CGAMMA_HALF_LINE] THEN
+    REWRITE_TAC [← GSYM COMPLEX_TRAD, IM] THEN
+    SPEC_TAC (← q r"Im z", ← q r"t:real") THEN GEN_TAC THEN
+    REWRITE_TAC [REAL_POW_MUL, ← GSYM REAL_EXP_N] THEN
+    SUBGOAL_THEN (← q r"&2 * --(pi / &2) * abs t = --(pi * abs t)") SUBST1_TAC THENL
+     [REAL_ARITH_TAC, ALL_TAC] THEN
+    MATCH_MP_TAC REAL_LE_TRANS THEN
+    EXISTS_TAC (← q r"&2 * pi / exp(pi * abs t)") THEN CONJ_TAC THENL
+     [MATCH_MP_TAC REAL_LE_LMUL THEN REWRITE_TAC [REAL_POS] THEN
+      REWRITE_TAC [real_div] THEN MATCH_MP_TAC REAL_LE_LMUL THEN
+      SIMP_TAC [PI_POS_LE] THEN MATCH_MP_TAC REAL_LE_INV2 THEN
+      REWRITE_TAC [REAL_EXP_POS_LT] THEN
+      MP_TAC (← SPEC (← q r"pi * t") REAL_EXP_POS_LT) THEN
+      MP_TAC (← SPEC (← q r"--(pi * t)") REAL_EXP_POS_LT) THEN
+      DISJ_CASES_TAC (← REAL_ARITH (← q r"abs t = t \/ abs t = --t")) THEN
+      ASM_REWRITE_TAC [REAL_MUL_RNEG] THEN REAL_ARITH_TAC,
+      REWRITE_TAC [REAL_EXP_NEG, real_div, REAL_MUL_ASSOC] THEN
+      MATCH_MP_TAC REAL_LE_RMUL THEN
+      REWRITE_TAC [REAL_LE_INV_EQ, REAL_EXP_POS_LE] THEN
+      MP_TAC PI_APPROX_32 THEN CONV_TAC REAL_RAT_REDUCE_CONV THEN
+      REAL_ARITH_TAC])
+
   pure { LOG_GAMMA_STIRLING, CSIN_PRODUCT, SIN_PRODUCT, WALLIS_ALT, WALLIS,
-         GAUSSIAN_INTEGRAL }
+         GAUSSIAN_INTEGRAL, GAMMA_EXP_HAS_REAL_INTEGRAL, GAMMA_LE_MAX, GAMMA_CONVEX_BOUND, NORM_CGAMMA_SHIFT_LE, NORM_CGAMMA_HALF_LINE, NORM_CGAMMA_HALF_LINE_BOUND }
 end HolMultiLib.Gamma

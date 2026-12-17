@@ -50,7 +50,7 @@ structure QTopologyThms where
    FRONTIER_SUBSET_CLOSED FRONTIER_UNION_INTERIOR HOMEOMORPHIC_BALLS
    HOMEOMORPHIC_MINIMAL HOMEOMORPHISM_ONE_POINT_COMPACTIFICATIONS
    HOMOEOMORPHISM_PASTE IMAGE_AFFINITY_BALL INTER_BALLS_EQ_EMPTY
-   INTERIOR_HALFSPACE_GE INTERIOR_LIMIT_POINT JOINABLE_CONNECTED_COMPONENT_EQ
+   INTERIOR_HALFSPACE_GE INTERIOR_LIMIT_POINT IN_SEGMENT_COMPONENT JOINABLE_CONNECTED_COMPONENT_EQ
    LIM_AT_INFINITY_WITHIN LIM_AT_INFINITY_WITHIN_POS LIM_TRANSFORM_AT
    LIM_TRANSFORM_AWAY_WITHIN LIMPT_BALL LIMPT_DELETE LIMPT_OF_OPEN
    LIMPT_OF_OPEN_CLOSURE NOT_OPEN_SING OPEN_UNION_COMPACT_SUBSETS
@@ -66,7 +66,7 @@ structure QIntegrationThms where
    HAS_BOUNDED_VARIATION_LIPSCHITZ_COMPOSE
    HAS_BOUNDED_VECTOR_DERIVATIVE_IMP_HAS_BOUNDED_VARIATION_ON
    HAS_BOUNDED_VECTOR_VARIATION_ON_SUBINTERVALS HAS_INTEGRAL_0_EQ HAS_INTEGRAL_EQ_EQ
-   HAS_INTEGRAL_SPIKE_FINITE HAS_INTEGRAL_SPIKE_FINITE_EQ HAS_INTEGRAL_SPIKE_INTERIOR
+   HAS_INTEGRAL_REFL HAS_INTEGRAL_SPIKE_FINITE HAS_INTEGRAL_SPIKE_FINITE_EQ HAS_INTEGRAL_SPIKE_INTERIOR
    INTEGRABLE_ON_EMPTY INTEGRABLE_SPIKE_FINITE INTEGRAL_SUBSET_DROP_LE_AE
    PATH_LENGTH_DIFFERENTIABLE RECTIFIABLE_PATH_DIFFERENTIABLE RECTIFIABLE_PATH_JOIN
    RECTIFIABLE_PATH_LINEPATH VECTOR_VARIATION_INTEGRAL_NORM_DERIVATIVE
@@ -87,9 +87,9 @@ structure QMeasureThms where
   deriving Inhabited
 
 structure QSessionThms where
-  (ADD_0 ADD_SUC ARITH_LE CHOICE_DEF FACT_LE FINITE_FINITE_PREIMAGE_GENERAL
+  (ADD_0 ADD_SUC ARITH_LE BIJECTIONS_HAS_SIZE CARD_SUBSET_EQ CHOICE_DEF DIVISION FACT_LE FINITE_FINITE_PREIMAGE_GENERAL
    FINITE_IMAGE_INJ INFINITE_ENUMERATE INT_ABS_MUL_1 INT_ABS_NEG INTERS LT_EXISTS
-   MINIMAL ONE PRE RAT_LEMMA4 RAT_LEMMA5 REAL_DIV_POW2 REAL_EQ_ADD_RCANCEL_0
+   MINIMAL MINIMAL_UNIQUE NSUM_ADD NSUM_CLAUSES NSUM_DELTA NSUM_SUPERSET ONE PRE RAT_LEMMA4 RAT_LEMMA5 REAL_DIV_POW2 REAL_EQ_ADD_RCANCEL_0
    REAL_LE_INV REAL_LE_LSQRT REAL_LE_RINV REAL_LT_INV REAL_LT_LINV REAL_MAX_LT
    REAL_NEG_RMUL REAL_NOT_EQ SELECT_AX SQRT_WORKS SUB SUB_SUC : thm)
   deriving Inhabited
@@ -134,7 +134,7 @@ structure QPathsThms where
 structure QConvexThms where
   (AFF_DIM_2 AFF_LOWDIM_SUBSET_HYPERPLANE BALL_SUBSET_OPEN_MAP_IMAGE
    BILIPSCHITZ_HOMEOMORPHISM_RELATIVE_FRONTIERS CLOSURE_INTER_CONVEX_OPEN
-   COLLINEAR_3_AFFINE_HULL CONNECTED_SEMIOPEN_SEGMENT CONVEX_HULL_INSERT
+   COLLINEAR_3_AFFINE_HULL CONNECTED_SEMIOPEN_SEGMENT CONVEX_HULL_3 CONVEX_HULL_INSERT
    CONVEX_LINE_INTERSECTION_UNIQUE_CLOSED DIAMETER_FRONTIER
    FINITE_IMP_COMPACT_CONVEX_HULL FRONTIER_OF_CONNECTED_COMPONENT_SUBSET
    FRONTIER_SEGMENT IN_INTERIOR_CONVEX_SHRINK INTER_SEGMENT
@@ -218,6 +218,7 @@ structure CauchyDeps where
   -- tools not reachable through mt (used from cauchy.ml 20031 on)
   LET_TAC : tactic
   let_CONV : ioconv
+  NUM_FACT_CONV : ioconv
 
 /- ------------------------------------------------------------------------- -/
 /- prioritize_complex(); piecewise differentiability on a 1-D interval.      -/
@@ -16121,6 +16122,12 @@ structure KYBC where
   CAUCHY_INEQUALITY : thm
   LIOUVILLE_POLYNOMIAL : thm
   LIOUVILLE_THEOREM : thm
+  HAS_COMPLEX_DERIVATIVE_INTEGRAL : thm
+  HOLOMORPHIC_ON_INTEGRAL : thm
+  COMPLEX_DERIVATIVE_INTEGRAL : thm
+  HAS_COMPLEX_DERIVATIVE_INTEGRAL_LOCAL : thm
+  HOLOMORPHIC_ON_INTEGRAL_LOCAL : thm
+  COMPLEX_DERIVATIVE_INTEGRAL_LOCAL : thm
   ISOLATED_ZEROS : thm
   ANALYTIC_CONTINUATION : thm
   HOLOMORPHIC_FUNCTION_ENTIRE : thm
@@ -16133,12 +16140,13 @@ set_option maxRecDepth 16384 in
 def setupKYBC [HolBase] (D : CauchyDeps) (BKYAE : KYAE) (BKYAK : KYAK) (BKYAL : KYAL) (BKYAM : KYAM) (BKYAJ : KYAJ) (BKYAQ : KYAQ) (BKYAU : KYAU) : ExceptT String IO KYBC := do
   -- @@SCOPE BEGIN
   let { HAS_PATH_INTEGRAL_BOUND_CIRCLEPATH, .. } := BKYAE
+  let { HIGHER_COMPLEX_DERIVATIVE_CONST, .. } := BKYAJ
   let { CAUCHY_HAS_PATH_INTEGRAL_HIGHER_DERIVATIVE_CIRCLEPATH, .. } := BKYAK
   let { HOLOMORPHIC_POWER_SERIES, .. } := BKYAL
   let { LIOUVILLE_WEAK, .. } := BKYAM
-  let { HIGHER_COMPLEX_DERIVATIVE_CONST, .. } := BKYAJ
   let { POWER_SERIES_ANALYTIC, .. } := BKYAQ
   let { HOLOMORPHIC_FUN_EQ_0_ON_CONNECTED, .. } := BKYAU
+  let { NUM_FACT_CONV, .. } := D
   let { ball, LIMPT_BALL, SERIES_0, SUMS_LIM, SUMS_OFFSET, SUMS_OFFSET_REV,
         .. } := D.qtopology
   let { MINIMAL, REAL_DIV_POW2, .. } := D.qsession
@@ -16147,14 +16155,19 @@ def setupKYBC [HolBase] (D : CauchyDeps) (BKYAE : KYAE) (BKYAK : KYAK) (BKYAL : 
   let { COMPLEX_IN_BALL_0, .. } := D.mt.ra.ts.kna
   let { SUMS_COMPLEX_0, .. } := D.mt.ra.ts.knb
   let { SERIES_COMPLEX_LMUL, SUMMABLE_COMPLEX_DIV, .. } := D.mt.ra.ts.knc
-  let { higher_complex_derivative, HOLOMORPHIC_ON_IMP_CONTINUOUS_ON, HOLOMORPHIC_ON_SUBSET,
-        .. } := D.mt.ra.ts.kne
-  let { HOLOMORPHIC_ON_CPRODUCT, .. } := D.mt.ra.ts.knh
+  let { HAS_COMPLEX_DERIVATIVE_AT_WITHIN, HAS_COMPLEX_DERIVATIVE_WITHIN_OPEN,
+        higher_complex_derivative, HIGHER_COMPLEX_DERIVATIVE_1,
+        HOLOMORPHIC_ON_IMP_CONTINUOUS_ON, HOLOMORPHIC_ON_IMP_DIFFERENTIABLE_AT,
+        HOLOMORPHIC_ON_OPEN, HOLOMORPHIC_ON_SUBSET, .. } := D.mt.ra.ts.kne
+  let { HAS_COMPLEX_DERIVATIVE_AT, HAS_COMPLEX_DERIVATIVE_WITHIN, .. } := D.mt.ra.ts.knf
+  let { HAS_COMPLEX_DERIVATIVE_DERIVATIVE, HAS_COMPLEX_DERIVATIVE_DIFFERENTIABLE,
+        HOLOMORPHIC_ON_CPRODUCT, .. } := D.mt.ra.ts.knh
   let { ANALYTIC_IMP_HOLOMORPHIC, .. } := D.mt.ra.ts.kni
+  let { COMPLEX_DIFFERENTIABLE_BOUND, .. } := D.mt.ra.ts.knj
+  let { INTEGRABLE_COMPLEX_RMUL, INTEGRAL_COMPLEX_RMUL, .. } := D.mt.ra.ts.kno
   let { SUMMABLE_EQ, SUMMABLE_FROM_ELSEWHERE, .. } := D.mt.ra.ts.qtopology
   let { ADD_ASSOC, .. } := D.mt.ra.ts.qsession
   let { IN_FROM, .. } := D.mt.ra.ts.qmisc
-  let { «from», .. } := D.qmisc
   let { complex_div, complex_pow, .. } := D.mt.ra.ts.cn.cxa
   let { COMPLEX_ADD_RID, COMPLEX_ADD_SUB2, COMPLEX_MUL_LZERO, COMPLEX_MUL_RID,
         COMPLEX_MUL_RZERO, COMPLEX_SUB_0, COMPLEX_SUB_LZERO, COMPLEX_SUB_REFL,
@@ -16170,41 +16183,52 @@ def setupKYBC [HolBase] (D : CauchyDeps) (BKYAE : KYAE) (BKYAK : KYAK) (BKYAL : 
         .. } := D.mt.ra.ts.cn.qtopology
   let { VSUM_SING_NUMSEG, .. } := D.mt.ra.ts.cn.qvectors
   let { FACT_LT, .. } := D.mt.ra.ts.cn.qsession
+  let { DOMINATED_CONVERGENCE, .. } := D.mt.ra.ts.cn.ms.qintegration1
+  let { INTEGRABLE_CMUL, INTEGRABLE_SUB, .. } := D.mt.ra.ts.cn.ms.qintegration2
+  let { INTEGRAL_SUB, .. } := D.mt.ra.ts.cn.ms.qintegration3
   let { FACT_NZ, real_min, .. } := D.mt.ra.ts.cn.ms.qsession
-  let { SERIES_UNIQUE, SUMS_EQ, .. } := D.mt.ra.ts.cn.ms.qtopology2
+  let { LIM_WITHIN_SEQUENTIALLY, SERIES_UNIQUE, SUMS_EQ, .. } := D.mt.ra.ts.cn.ms.qtopology2
   let { ARITH_RULE, ARITH_TAC, ASM_ARITH_TAC, ASM_MESON_TAC, ASM_REAL_ARITH_TAC, MESON,
         MESON_TAC, NORM_ARITH, REAL_ARITH, REAL_ARITH_TAC, REAL_FIELD, SET_RULE, SET_TAC,
         .. } := D.mt.ra.ts.cn.cx.cvx
   let { EVENTUALLY_AT_INFINITY, LE_0, REAL_ABS_ZERO, REAL_LE_LCANCEL_IMP, REAL_POW_1,
         REAL_POW_MONO, SUB_REFL, VSUM_OFFSET_0, .. } := D.mt.ra.ts.cn.cx.cpx
-  let { ADD1, ADD_SYM, COND_ID, CONJ_ASSOC, DE_MORGAN_THM, EQ_SYM_EQ, ETA_AX,
+  let { ADD1, ADD_SYM, COND_ID, CONJ_ASSOC, DE_MORGAN_THM, EQ_IMP, EQ_SYM_EQ, ETA_AX,
         EXISTS_IN_INSERT, EXTENSION, FINITE_INDUCT_STRONG, FINITE_SING,
         .. } := D.mt.ra.ts.cn.cx.cvx.core1
   let { FORALL_IN_IMAGE, FORALL_IN_INSERT, FUN_EQ_THM, IMP_CONJ, IMP_CONJ_ALT, IMP_IMP,
-        INTER_SUBSET, .. } := D.mt.ra.ts.cn.cx.cvx.core2
+        IN_DELETE, INTER_SUBSET, .. } := D.mt.ra.ts.cn.cx.cvx.core2
   let { IN_ELIM_THM, IN_INTER, IN_NUMSEG, IN_SING, IN_UNION, IN_UNIV, LE_REFL,
-        LEFT_IMP_EXISTS_THM, MONO_OR, NOT_EXISTS_THM, NOT_FORALL_THM, NOT_IMP,
+        LEFT_IMP_EXISTS_THM, MONO_AND, MONO_OR, NOT_EXISTS_THM, NOT_FORALL_THM, NOT_IMP,
         NOT_INSERT_EMPTY, NOT_LT, REAL_ABS_NUM, REAL_ABS_REFL,
         .. } := D.mt.ra.ts.cn.cx.cvx.core3
-  let { REAL_LE_DIV, REAL_LE_DIV2_EQ, REAL_LE_MUL, REAL_LE_REFL, REAL_LE_TRANS,
-        REAL_LT_DIV, REAL_LT_IMP_LE, REAL_LT_IMP_NZ, REAL_LT_LDIV_EQ, REAL_LT_MIN,
-        REAL_LTE_TRANS, .. } := D.mt.ra.ts.cn.cx.cvx.core4
-  let { REAL_MUL_ASSOC, REAL_MUL_RID, REAL_MUL_SYM, REAL_NOT_LE, REAL_OF_NUM_EQ,
-        REAL_OF_NUM_LT, REAL_POS, REAL_POW_LE, REAL_POW_LT, RIGHT_FORALL_IMP_THM, SUBSET,
-        SUBSET_TRANS, .. } := D.mt.ra.ts.cn.cx.cvx.core5
-  let { real_div, real_ge, real_pow, SUBSET_UNIV, .. } := D.mt.ra.ts.cn.cx.cvx.core6
+  let { REAL_LE_DIV, REAL_LE_DIV2_EQ, REAL_LE_LDIV_EQ, REAL_LE_MUL, REAL_LE_REFL,
+        REAL_LE_TRANS, REAL_LT_DIV, REAL_LT_IMP_LE, REAL_LT_IMP_NZ, REAL_LT_LDIV_EQ,
+        REAL_LT_MIN, REAL_LTE_TRANS, .. } := D.mt.ra.ts.cn.cx.cvx.core4
+  let { REAL_MUL_AC, REAL_MUL_ASSOC, REAL_MUL_LID, REAL_MUL_RID, REAL_MUL_SYM, REAL_NOT_LE,
+        REAL_OF_NUM_EQ, REAL_OF_NUM_LT, REAL_POS, REAL_POW_LE, REAL_POW_LT,
+        RIGHT_FORALL_IMP_THM, SUBSET, SUBSET_TRANS, .. } := D.mt.ra.ts.cn.cx.cvx.core5
+  let { o_DEF, real_div, real_ge, real_pow, SUBSET_UNIV, .. } := D.mt.ra.ts.cn.cx.cvx.core6
   let { DIST_SYM, .. } := D.mt.ra.ts.cn.cx.cvx.vec1
+  let { DROP_CMUL, .. } := D.mt.ra.ts.cn.cx.cvx.vec2
   let { NORM_NEG, NORM_POS_LE, NORM_SUB, .. } := D.mt.ra.ts.cn.cx.cvx.vec3
-  let { VSUM_0, VSUM_CLAUSES_NUMSEG, VSUM_EQ_0, VSUM_SING, .. } := D.mt.ra.ts.cn.cx.cvx.vec4
-  let { CENTRE_IN_BALL, CENTRE_IN_CBALL, CLOSED_CBALL, .. } := D.mt.ra.ts.cn.cx.cvx.top1
+  let { dist, VSUM_0, VSUM_CLAUSES_NUMSEG, VSUM_EQ_0, VSUM_SING,
+        .. } := D.mt.ra.ts.cn.cx.cvx.vec4
+  let { BALL_SUBSET_CBALL, CENTRE_IN_BALL, CENTRE_IN_CBALL, CLOSED_CBALL,
+        .. } := D.mt.ra.ts.cn.cx.cvx.top1
   let { CLOSURE_MINIMAL, .. } := D.mt.ra.ts.cn.cx.cvx.top2
   let { CONTINUOUS_ON_SUBSET, .. } := D.mt.ra.ts.cn.cx.cvx.top3
   let { IN_BALL, IN_CBALL, LIM_CONST, LIMPT_APPROACHABLE, OPEN_BALL, OPEN_CONTAINS_BALL,
         OPEN_CONTAINS_CBALL, .. } := D.mt.ra.ts.cn.cx.cvx.top4
-  let { bounded, closure, continuous_at, SEQ_OFFSET, .. } := D.mt.ra.ts.cn.cx.cvx.top5
-  let { CONTINUOUS_ON_EQ_CONTINUOUS_AT, .. } := D.mt.ra.ts.cn.ms.ig.dv.qtopology1
-  let { LIM_EVENTUALLY, LIM_TRANSFORM, .. } := D.mt.ra.ts.cn.ms.ig.dv.qtopology2
+  let { bounded, closure, continuous_at, OPEN_INTER, SEQ_OFFSET,
+        .. } := D.mt.ra.ts.cn.cx.cvx.top5
+  let { CONTINUOUS_ON_EQ_CONTINUOUS_AT, LIMPT_SEQUENTIAL,
+        .. } := D.mt.ra.ts.cn.ms.ig.dv.qtopology1
+  let { LIM_EVENTUALLY, LIM_TRANSFORM, WITHIN_UNIV,
+        .. } := D.mt.ra.ts.cn.ms.ig.dv.qtopology2
   let { ADD_SUB, REAL_LT_TRANS, .. } := D.mt.ra.ts.cn.ms.ig.dv.dg.qsession
+  let { CONVEX_CBALL, .. } := D.mt.ra.ts.cn.ms.ig.dv.dg.pt.qcvx2
+  let { «from», .. } := D.qmisc
   -- @@SCOPE END
 
   -- ASSERT_TAC (misc.ml 16), local: CauchyDeps carries no MiscDeps.
@@ -16355,6 +16379,274 @@ def setupKYBC [HolBase] (D : CauchyDeps) (BKYAE : KYAE) (BKYAK : KYAK) (BKYAL : 
           LIOUVILLE_POLYNOMIAL) THEN
     ASM_SIMP_TAC [VSUM_CLAUSES_NUMSEG, real_pow, REAL_MUL_RID, complex_pow] THEN
     MESON_TAC [])
+
+  /- Holomorphy of integrals depending on a complex parameter.
+
+     If f z t is holomorphic in z on an open set s for each t in k, each
+     f z is integrable on k, and norm(f z t) <= g t with g integrable on k,
+     then z |-> integral k (f z) is holomorphic on s, and its derivative is
+     the integral of the derivative (HAS_COMPLEX_DERIVATIVE_INTEGRAL,
+     HOLOMORPHIC_ON_INTEGRAL, COMPLEX_DERIVATIVE_INTEGRAL). The "LOCAL"
+     versions only ask for a dominating function on a neighbourhood of each
+     point of s, which is the form met in applications.
+
+     The integral is the gauge (Henstock-Kurzweil) integral over an arbitrary
+     set k of real^N. Proof: by Cauchy's inequality the derivative of
+     z |-> f z t is bounded by g t / r on a ball of radius r around z0 whose
+     double lies in s, hence so are the difference quotients; dominated
+     convergence along an arbitrary sequence tending to z0 then gives the
+     limit of the difference quotients of the integral. No joint
+     measurability and no interchange of integrals is needed. -/
+
+  /- Differentiation under the integral sign, with a global majorant. -/
+
+  let HAS_COMPLEX_DERIVATIVE_INTEGRAL ← prove
+   r"!f:complex->real^N->complex s k g z.
+        open s /\
+        (!t. t IN k ==> (\z. f z t) holomorphic_on s) /\
+        (!z. z IN s ==> (f z) integrable_on k) /\
+        g integrable_on k /\
+        (!z t. z IN s /\ t IN k ==> norm(f z t) <= drop(g t)) /\
+        z IN s
+        ==> (\t. complex_derivative (\z. f z t) z) integrable_on k /\
+            ((\z. integral k (f z)) has_complex_derivative
+             integral k (\t. complex_derivative (\z. f z t) z)) (at z)"
+   (REPEAT GEN_TAC THEN STRIP_TAC THEN
+    FIRST_ASSUM (MP_TAC o SPEC (← q r"z:complex") o
+      GEN_REWRITE_RULE id [OPEN_CONTAINS_CBALL]) THEN
+    ASM_REWRITE_TAC [] THEN
+    DISCH_THEN (X_CHOOSE_THEN (← q r"e:real") STRIP_ASSUME_TAC) THEN
+    ABBREV_TAC (← q r"r = e / &2") THEN
+    SUBGOAL_THEN (← q r"&0 < r") ASSUME_TAC THENL
+     [EXPAND_TAC "r" THEN ASM_REAL_ARITH_TAC, ALL_TAC] THEN
+    SUBGOAL_THEN (← q r"!w:complex. w IN cball(z,r) ==> cball(w,r) SUBSET s")
+    ASSUME_TAC THENL
+     [REPEAT STRIP_TAC THEN MATCH_MP_TAC SUBSET_TRANS THEN
+      EXISTS_TAC (← q r"cball(z:complex,e)") THEN ASM_REWRITE_TAC [] THEN
+      REWRITE_TAC [SUBSET, IN_CBALL] THEN X_GEN_TAC (← q r"x:complex") THEN
+      UNDISCH_TAC (← q r"w IN cball(z:complex,r)") THEN REWRITE_TAC [IN_CBALL] THEN
+      EXPAND_TAC "r" THEN CONV_TAC (fun t => NORM_ARITH t),
+      ALL_TAC] THEN
+    SUBGOAL_THEN (← q r"cball(z:complex,r) SUBSET s") ASSUME_TAC THENL
+     [FIRST_X_ASSUM MATCH_MP_TAC THEN
+      ASM_SIMP_TAC [CENTRE_IN_CBALL, REAL_LT_IMP_LE],
+      ALL_TAC] THEN
+    SUBGOAL_THEN
+     (← q r"!t w. t IN k /\ w IN cball(z,r)
+          ==> norm(complex_derivative
+                    (\z. (f:complex->real^N->complex) z t) w)
+              <= drop(g t) / r")
+    ASSUME_TAC THENL
+     [REPEAT STRIP_TAC THEN
+      MP_TAC (← ISPECL
+       [← q r"\z. (f:complex->real^N->complex) z t", ← q r"w:complex", ← q r"r:real",
+        ← q r"drop((g:real^N->real^1) t)", ← q r"1"] CAUCHY_INEQUALITY) THEN
+      REWRITE_TAC [HIGHER_COMPLEX_DERIVATIVE_1, REAL_POW_1] THEN
+      CONV_TAC (ONCE_DEPTH_CONV NUM_FACT_CONV) THEN
+      REWRITE_TAC [REAL_MUL_LID] THEN DISCH_THEN MATCH_MP_TAC THEN
+      ASM_REWRITE_TAC [] THEN
+      SUBGOAL_THEN (← q r"cball(w:complex,r) SUBSET s") ASSUME_TAC THENL
+       [ASM_SIMP_TAC [], ALL_TAC] THEN
+      REPEAT CONJ_TAC THENL
+       [MATCH_MP_TAC HOLOMORPHIC_ON_IMP_CONTINUOUS_ON THEN
+        MATCH_MP_TAC HOLOMORPHIC_ON_SUBSET THEN
+        EXISTS_TAC (← q r"s:complex->bool") THEN ASM_SIMP_TAC [],
+        MATCH_MP_TAC HOLOMORPHIC_ON_SUBSET THEN
+        EXISTS_TAC (← q r"s:complex->bool") THEN ASM_SIMP_TAC [] THEN
+        ASM_MESON_TAC [BALL_SUBSET_CBALL, SUBSET_TRANS],
+        X_GEN_TAC (← q r"x:complex") THEN DISCH_TAC THEN
+        FIRST_X_ASSUM MATCH_MP_TAC THEN ASM_REWRITE_TAC [] THEN
+        FIRST_X_ASSUM (MATCH_MP_TAC o GEN_REWRITE_RULE id [SUBSET]) THEN
+        REWRITE_TAC [IN_CBALL, dist] THEN ASM_REAL_ARITH_TAC],
+      ALL_TAC] THEN
+    SUBGOAL_THEN
+     (← q r"!t w. t IN k /\ w IN cball(z,r)
+          ==> norm((f:complex->real^N->complex) w t - f z t)
+              <= drop(g t) / r * norm(w - z)")
+    ASSUME_TAC THENL
+     [REPEAT STRIP_TAC THEN
+      MP_TAC (← ISPECL
+       [← q r"\z. (f:complex->real^N->complex) z t",
+        ← q r"complex_derivative (\z. (f:complex->real^N->complex) z t)",
+        ← q r"cball(z:complex,r)",
+        ← q r"drop((g:real^N->real^1) t) / r"] COMPLEX_DIFFERENTIABLE_BOUND) THEN
+      REWRITE_TAC [CONVEX_CBALL] THEN ANTS_TAC THENL
+       [X_GEN_TAC (← q r"x:complex") THEN DISCH_TAC THEN ASM_SIMP_TAC [] THEN
+        MATCH_MP_TAC HAS_COMPLEX_DERIVATIVE_AT_WITHIN THEN
+        REWRITE_TAC [HAS_COMPLEX_DERIVATIVE_DIFFERENTIABLE] THEN
+        MATCH_MP_TAC HOLOMORPHIC_ON_IMP_DIFFERENTIABLE_AT THEN
+        EXISTS_TAC (← q r"s:complex->bool") THEN ASM_SIMP_TAC [] THEN ASM SET_TAC [],
+        DISCH_THEN (MP_TAC o SPECL [← q r"w:complex", ← q r"z:complex"]) THEN
+        ASM_SIMP_TAC [CENTRE_IN_CBALL, REAL_LT_IMP_LE]],
+      ALL_TAC] THEN
+    SUBGOAL_THEN
+     (← q r"!x:num->complex.
+        (!n. x n IN ball(z,r) DELETE z) /\ (x --> z) sequentially
+        ==> (\t. complex_derivative
+                  (\z. (f:complex->real^N->complex) z t) z) integrable_on k /\
+            ((\n. (integral k (f(x n)) - integral k (f z)) / (x n - z)) -->
+             integral k (\t. complex_derivative (\z. f z t) z)) sequentially")
+    ASSUME_TAC THENL
+     [X_GEN_TAC (← q r"x:num->complex") THEN REWRITE_TAC [IN_DELETE, IN_BALL] THEN
+      STRIP_TAC THEN
+      SUBGOAL_THEN (← q r"!n. (x:num->complex) n IN cball(z,r)") ASSUME_TAC THENL
+       [ASM_SIMP_TAC [IN_CBALL, REAL_LT_IMP_LE], ALL_TAC] THEN
+      SUBGOAL_THEN (← q r"!n. (x:num->complex) n IN s") ASSUME_TAC THENL
+       [ASM SET_TAC [], ALL_TAC] THEN
+      MP_TAC (← ISPECL
+       [← q r"\n t. ((f:complex->real^N->complex) (x n) t - f z t) / (x(n:num) - z)",
+        ← q r"\t. complex_derivative (\z. (f:complex->real^N->complex) z t) z",
+        ← q r"\t. inv r % (g:real^N->real^1) t",
+        ← q r"k:real^N->bool"] DOMINATED_CONVERGENCE) THEN
+      REWRITE_TAC [] THEN ANTS_TAC THENL
+       [REPEAT CONJ_TAC THENL
+         [GEN_TAC THEN REWRITE_TAC [complex_div] THEN
+          MATCH_MP_TAC INTEGRABLE_COMPLEX_RMUL THEN
+          MATCH_MP_TAC INTEGRABLE_SUB THEN ASM_SIMP_TAC [ETA_AX],
+          MATCH_MP_TAC INTEGRABLE_CMUL THEN ASM_REWRITE_TAC [],
+          MAP_EVERY X_GEN_TAC [← q r"n:num", ← q r"t:real^N"] THEN DISCH_TAC THEN
+          REWRITE_TAC [COMPLEX_NORM_DIV, DROP_CMUL] THEN
+          ASM_SIMP_TAC [REAL_LE_LDIV_EQ, COMPLEX_NORM_NZ, COMPLEX_SUB_0] THEN
+          FIRST_X_ASSUM (MP_TAC o SPECL [← q r"t:real^N", ← q r"(x:num->complex) n"]) THEN
+          ASM_REWRITE_TAC [real_div, REAL_MUL_AC],
+          X_GEN_TAC (← q r"t:real^N") THEN DISCH_TAC THEN
+          SUBGOAL_THEN
+           (← q r"((\z. (f:complex->real^N->complex) z t) has_complex_derivative
+             complex_derivative (\z. f z t) z) (at z)")
+          MP_TAC THENL
+           [REWRITE_TAC [HAS_COMPLEX_DERIVATIVE_DIFFERENTIABLE] THEN
+            MATCH_MP_TAC HOLOMORPHIC_ON_IMP_DIFFERENTIABLE_AT THEN
+            EXISTS_TAC (← q r"s:complex->bool") THEN ASM_SIMP_TAC [],
+            ALL_TAC] THEN
+          REWRITE_TAC [HAS_COMPLEX_DERIVATIVE_AT] THEN
+          ONCE_REWRITE_TAC [← GSYM WITHIN_UNIV] THEN
+          REWRITE_TAC [LIM_WITHIN_SEQUENTIALLY] THEN
+          DISCH_THEN (MP_TAC o SPEC (← q r"x:num->complex")) THEN
+          ASM_REWRITE_TAC [IN_DELETE, IN_UNIV, o_DEF]],
+        ALL_TAC] THEN
+      MATCH_MP_TAC MONO_AND THEN REWRITE_TAC [] THEN
+      MATCH_MP_TAC EQ_IMP THEN AP_THM_TAC THEN AP_THM_TAC THEN AP_TERM_TAC THEN
+      REWRITE_TAC [FUN_EQ_THM] THEN X_GEN_TAC (← q r"n:num") THEN
+      REWRITE_TAC [complex_div] THEN
+      SUBGOAL_THEN
+       (← q r"(\t. (f:complex->real^N->complex) (x(n:num)) t - f z t) integrable_on k")
+      ASSUME_TAC THENL
+       [MATCH_MP_TAC INTEGRABLE_SUB THEN ASM_SIMP_TAC [ETA_AX], ALL_TAC] THEN
+      ASM_SIMP_TAC [INTEGRAL_COMPLEX_RMUL] THEN AP_THM_TAC THEN AP_TERM_TAC THEN
+      MP_TAC (← ISPECL
+       [← q r"(f:complex->real^N->complex) (x(n:num))",
+        ← q r"(f:complex->real^N->complex) z", ← q r"k:real^N->bool"] INTEGRAL_SUB) THEN
+      ASM_SIMP_TAC [ETA_AX],
+      ALL_TAC] THEN
+    CONJ_TAC THENL
+     [MP_TAC (← ISPECL [← q r"z:complex", ← q r"ball(z:complex,r)"] LIMPT_SEQUENTIAL) THEN
+      ASM_SIMP_TAC [LIMPT_BALL, CENTRE_IN_CBALL, REAL_LT_IMP_LE] THEN
+      ASM_MESON_TAC [],
+      MP_TAC (← ISPECL
+       [← q r"\z. integral k ((f:complex->real^N->complex) z)",
+        ← q r"integral k
+        (\t. complex_derivative (\z. (f:complex->real^N->complex) z t) z)",
+        ← q r"z:complex", ← q r"ball(z:complex,r)"]
+       HAS_COMPLEX_DERIVATIVE_WITHIN_OPEN) THEN
+      ASM_REWRITE_TAC [OPEN_BALL, CENTRE_IN_BALL] THEN
+      DISCH_THEN (SUBST1_TAC o SYM) THEN
+      REWRITE_TAC [HAS_COMPLEX_DERIVATIVE_WITHIN, LIM_WITHIN_SEQUENTIALLY] THEN
+      X_GEN_TAC (← q r"x:num->complex") THEN STRIP_TAC THEN REWRITE_TAC [o_DEF] THEN
+      FIRST_X_ASSUM (MP_TAC o SPEC (← q r"x:num->complex")) THEN ASM_SIMP_TAC []])
+
+  let HOLOMORPHIC_ON_INTEGRAL ← prove
+   r"!f:complex->real^N->complex s k g.
+        open s /\
+        (!t. t IN k ==> (\z. f z t) holomorphic_on s) /\
+        (!z. z IN s ==> (f z) integrable_on k) /\
+        g integrable_on k /\
+        (!z t. z IN s /\ t IN k ==> norm(f z t) <= drop(g t))
+        ==> (\z. integral k (f z)) holomorphic_on s"
+   (REPEAT STRIP_TAC THEN ASM_SIMP_TAC [HOLOMORPHIC_ON_OPEN] THEN
+    X_GEN_TAC (← q r"z:complex") THEN DISCH_TAC THEN EXISTS_TAC
+     (← q r"integral k
+     (\t. complex_derivative (\z. (f:complex->real^N->complex) z t) z)") THEN
+    MP_TAC (← ISPECL
+     [← q r"f:complex->real^N->complex", ← q r"s:complex->bool", ← q r"k:real^N->bool",
+      ← q r"g:real^N->real^1", ← q r"z:complex"] HAS_COMPLEX_DERIVATIVE_INTEGRAL) THEN
+    ASM_SIMP_TAC [])
+
+  let COMPLEX_DERIVATIVE_INTEGRAL ← prove
+   r"!f:complex->real^N->complex s k g z.
+        open s /\
+        (!t. t IN k ==> (\z. f z t) holomorphic_on s) /\
+        (!z. z IN s ==> (f z) integrable_on k) /\
+        g integrable_on k /\
+        (!z t. z IN s /\ t IN k ==> norm(f z t) <= drop(g t)) /\
+        z IN s
+        ==> complex_derivative (\z. integral k (f z)) z =
+            integral k (\t. complex_derivative (\z. f z t) z)"
+   (REPEAT STRIP_TAC THEN MATCH_MP_TAC HAS_COMPLEX_DERIVATIVE_DERIVATIVE THEN
+    MP_TAC (← ISPECL
+     [← q r"f:complex->real^N->complex", ← q r"s:complex->bool", ← q r"k:real^N->bool",
+      ← q r"g:real^N->real^1", ← q r"z:complex"] HAS_COMPLEX_DERIVATIVE_INTEGRAL) THEN
+    ASM_SIMP_TAC [])
+
+  /- The same with a majorant on a neighbourhood of each point only. -/
+
+  let HAS_COMPLEX_DERIVATIVE_INTEGRAL_LOCAL ← prove
+   r"!f:complex->real^N->complex s k z.
+        open s /\
+        (!t. t IN k ==> (\z. f z t) holomorphic_on s) /\
+        (!z. z IN s ==> (f z) integrable_on k) /\
+        (!z. z IN s
+             ==> ?u g. open u /\ z IN u /\ g integrable_on k /\
+                       !w t. w IN u /\ w IN s /\ t IN k
+                             ==> norm(f w t) <= drop(g t)) /\
+        z IN s
+        ==> (\t. complex_derivative (\z. f z t) z) integrable_on k /\
+            ((\z. integral k (f z)) has_complex_derivative
+             integral k (\t. complex_derivative (\z. f z t) z)) (at z)"
+   (REPEAT GEN_TAC THEN STRIP_TAC THEN
+    FIRST_X_ASSUM (MP_TAC o SPEC (← q r"z:complex")) THEN ASM_REWRITE_TAC [] THEN
+    DISCH_THEN (X_CHOOSE_THEN (← q r"u:complex->bool")
+     (X_CHOOSE_THEN (← q r"g:real^N->real^1") STRIP_ASSUME_TAC)) THEN
+    MATCH_MP_TAC HAS_COMPLEX_DERIVATIVE_INTEGRAL THEN
+    MAP_EVERY EXISTS_TAC [← q r"s INTER u:complex->bool", ← q r"g:real^N->real^1"] THEN
+    ASM_SIMP_TAC [OPEN_INTER, IN_INTER] THEN
+    ASM_MESON_TAC [HOLOMORPHIC_ON_SUBSET, INTER_SUBSET])
+
+  let HOLOMORPHIC_ON_INTEGRAL_LOCAL ← prove
+   r"!f:complex->real^N->complex s k.
+        open s /\
+        (!t. t IN k ==> (\z. f z t) holomorphic_on s) /\
+        (!z. z IN s ==> (f z) integrable_on k) /\
+        (!z. z IN s
+             ==> ?u g. open u /\ z IN u /\ g integrable_on k /\
+                       !w t. w IN u /\ w IN s /\ t IN k
+                             ==> norm(f w t) <= drop(g t))
+        ==> (\z. integral k (f z)) holomorphic_on s"
+   (REPEAT STRIP_TAC THEN ASM_SIMP_TAC [HOLOMORPHIC_ON_OPEN] THEN
+    X_GEN_TAC (← q r"z:complex") THEN DISCH_TAC THEN EXISTS_TAC
+     (← q r"integral k
+     (\t. complex_derivative (\z. (f:complex->real^N->complex) z t) z)") THEN
+    MP_TAC (← ISPECL
+     [← q r"f:complex->real^N->complex", ← q r"s:complex->bool", ← q r"k:real^N->bool",
+      ← q r"z:complex"] HAS_COMPLEX_DERIVATIVE_INTEGRAL_LOCAL) THEN
+    ASM_SIMP_TAC [])
+
+  let COMPLEX_DERIVATIVE_INTEGRAL_LOCAL ← prove
+   r"!f:complex->real^N->complex s k z.
+        open s /\
+        (!t. t IN k ==> (\z. f z t) holomorphic_on s) /\
+        (!z. z IN s ==> (f z) integrable_on k) /\
+        (!z. z IN s
+             ==> ?u g. open u /\ z IN u /\ g integrable_on k /\
+                       !w t. w IN u /\ w IN s /\ t IN k
+                             ==> norm(f w t) <= drop(g t)) /\
+        z IN s
+        ==> complex_derivative (\z. integral k (f z)) z =
+            integral k (\t. complex_derivative (\z. f z t) z)"
+   (REPEAT STRIP_TAC THEN MATCH_MP_TAC HAS_COMPLEX_DERIVATIVE_DERIVATIVE THEN
+    MP_TAC (← ISPECL
+     [← q r"f:complex->real^N->complex", ← q r"s:complex->bool", ← q r"k:real^N->bool",
+      ← q r"z:complex"] HAS_COMPLEX_DERIVATIVE_INTEGRAL_LOCAL) THEN
+    ASM_SIMP_TAC [])
 
   /- A holomorphic function f has only isolated zeros unless f is 0. -/
 
@@ -16629,7 +16921,7 @@ def setupKYBC [HolBase] (D : CauchyDeps) (BKYAE : KYAE) (BKYAK : KYAK) (BKYAL : 
     REWRITE_TAC [] THEN DISCH_TAC THEN FIRST_X_ASSUM MATCH_MP_TAC THEN
     ASM_REWRITE_TAC [])
 
-  pure { CAUCHY_INEQUALITY, LIOUVILLE_POLYNOMIAL, LIOUVILLE_THEOREM, ISOLATED_ZEROS,
+  pure { CAUCHY_INEQUALITY, LIOUVILLE_POLYNOMIAL, LIOUVILLE_THEOREM, HAS_COMPLEX_DERIVATIVE_INTEGRAL, HOLOMORPHIC_ON_INTEGRAL, COMPLEX_DERIVATIVE_INTEGRAL, HAS_COMPLEX_DERIVATIVE_INTEGRAL_LOCAL, HOLOMORPHIC_ON_INTEGRAL_LOCAL, COMPLEX_DERIVATIVE_INTEGRAL_LOCAL, ISOLATED_ZEROS,
          ANALYTIC_CONTINUATION, HOLOMORPHIC_FUNCTION_ENTIRE,
          HOLOMORPHIC_FUNCTION_ENTIRE_PRODUCT }
 /- ------------------------------------------------------------------------- -/
@@ -19334,6 +19626,42 @@ structure KYBL where
   HAS_COMPLEX_DERIVATIVE_LOCALLY_INVERTIBLE : thm
   HOLOMORPHIC_INJECTIVE_IMP_REGULAR : thm
   HOLOMORPHIC_ON_INVERSE : thm
+  HAS_SIZE_COMPLEX_ROOTS : thm
+  COMPLEX_POW_EQ_1_DIVIDES : thm
+  HIGHER_COMPLEX_DERIVATIVE_TRANSFORM_OPEN : thm
+  HOLOMORPHIC_EVENTUALLY_ZERO : thm
+  HOLOMORPHIC_NOT_EVENTUALLY_CONST : thm
+  zero_order : thm
+  ZERO_ORDER_UNIQUE_DERIVATIVE : thm
+  HIGHER_COMPLEX_DERIVATIVE_LT_ZERO_ORDER : thm
+  HIGHER_COMPLEX_DERIVATIVE_ZERO_ORDER : thm
+  ZERO_ORDER_NONZERO : thm
+  ZERO_ORDER_EQ_0 : thm
+  ZERO_ORDER_SIMPLE_ZERO : thm
+  ZERO_ORDER_EQ_1 : thm
+  ZERO_ORDER_FACTOR_STRONG : thm
+  ZERO_ORDER_FACTOR : thm
+  ZERO_ORDER_UNIQUE : thm
+  ZERO_ORDER_TRANSFORM : thm
+  ZERO_ORDER_SUB_POW : thm
+  ZERO_ORDER_LMUL : thm
+  ZERO_ORDER_MUL : thm
+  ZERO_ORDER_POW : thm
+  ZERO_ORDER_COMPOSE : thm
+  ZERO_ORDER_SUB_NZ : thm
+  ZERO_ORDER_SUB_EQ_1 : thm
+  ZERO_ORDER_INJECTIVE : thm
+  HOLOMORPHIC_LOCAL_NORMAL_FORM : thm
+  HOLOMORPHIC_NORMAL_FORM_VALENCY : thm
+  HOLOMORPHIC_LOCAL_VALENCY : thm
+  HOLOMORPHIC_LOCAL_VALENCY_GEN : thm
+  HOLOMORPHIC_LOCAL_SYMMETRY : thm
+  HOLOMORPHIC_LOCAL_SYMMETRY_DIVIDES : thm
+  ZERO_ORDER_MUL_NONZERO : thm
+  ZERO_ORDER_COMPOSE_GEN : thm
+  HOLOMORPHIC_ON_COMPLEX_POLYFUN : thm
+  COMPLEX_POLYFUN_EVENTUALLY_ZERO : thm
+  NSUM_ZERO_ORDER_COMPLEX_POLYFUN : thm
   COVERING_SPACE_LIFT_IS_HOLOMORPHIC : thm
   COVERING_SPACE_LIFT_HOLOMORPHIC : thm
   deriving Inhabited
@@ -19341,62 +19669,113 @@ structure KYBL where
 set_option maxHeartbeats 64000000 in
 set_option maxRecDepth 16384 in
 @[nospecialize]
-def setupKYBL [HolBase] (D : CauchyDeps) (BKYAI : KYAI) (BKYAU : KYAU) (BKYBI : KYBI) : ExceptT String IO KYBL := do
+def setupKYBL [HolBase] (D : CauchyDeps) (BKYAI : KYAI) (BKYAJ : KYAJ) (BKYAM : KYAM) (BKYAU : KYAU) (BKYBI : KYBI) : ExceptT String IO KYBL := do
   -- @@SCOPE BEGIN
-  let { HOLOMORPHIC_COMPLEX_DERIVATIVE, .. } := BKYAI
-  let { HOLOMORPHIC_FUN_EQ_CONST_ON_CONNECTED, .. } := BKYAU
+  let { HAS_COMPLEX_DERIVATIVE_HIGHER_COMPLEX_DERIVATIVE, HOLOMORPHIC_COMPLEX_DERIVATIVE,
+        .. } := BKYAI
+  let { HIGHER_COMPLEX_DERIVATIVE_CONST, .. } := BKYAJ
+  let { FTA, .. } := BKYAM
+  let { HOLOMORPHIC_FUN_EQ_0_ON_BALL, HOLOMORPHIC_FUN_EQ_0_ON_CONNECTED,
+        HOLOMORPHIC_FUN_EQ_CONST_ON_CONNECTED, .. } := BKYAU
   let { HOLOMORPHIC_FACTOR_ORDER_OF_ZERO_STRONG, .. } := BKYBI
   let { HAS_DERIVATIVE_LOCALLY_INJECTIVE, .. } := D.qderivatives
-  let { INT_ABS_MUL_1, INT_ABS_NEG, .. } := D.qsession
+  let { BIJECTIONS_HAS_SIZE, CARD_SUBSET_EQ, DIVISION, INT_ABS_MUL_1, INT_ABS_NEG, MINIMAL,
+        MINIMAL_UNIQUE, NSUM_ADD, NSUM_CLAUSES, NSUM_DELTA, NSUM_SUPERSET,
+        .. } := D.qsession
   let { covering_space, COVERING_SPACE_LIFT, INVARIANCE_OF_DOMAIN, .. } := D.mt.qpaths
+  let { divides, .. } := D.mt.qsession
+  let { NUMBER_RULE, .. } := D.mt.ra.ts
   let { REAL_EXP_0, .. } := D.mt.ra.tsb
   let { NORM_CEXP, .. } := D.mt.ra.tsf
-  let { COMPLEX_ROOT_UNITY, COMPLEX_ROOT_UNITY_EQ, .. } := D.mt.ra.tsy
-  let { complex_differentiable, COMPLEX_DIFFERENTIABLE_AT_WITHIN, has_complex_derivative,
+  let { EXISTS_COMPLEX_ROOT, .. } := D.mt.ra.tsm
+  let { COMPLEX_ROOT_UNITY, COMPLEX_ROOT_UNITY_EQ, HAS_SIZE_COMPLEX_ROOTS_UNITY,
+        .. } := D.mt.ra.tsy
+  let { COMPLEX_IN_BALL_0, .. } := D.mt.ra.ts.kna
+  let { LIM_COMPLEX_DIV, LIM_COMPLEX_MUL, LIM_COMPLEX_POW, .. } := D.mt.ra.ts.knb
+  let { CONTINUOUS_COMPLEX_MUL, CONTINUOUS_COMPLEX_POW, .. } := D.mt.ra.ts.knc
+  let { complex_derivative, complex_differentiable, COMPLEX_DIFFERENTIABLE_AT_WITHIN,
+        COMPLEX_DIFFERENTIABLE_IMP_CONTINUOUS_AT, has_complex_derivative,
+        HAS_COMPLEX_DERIVATIVE_IMP_CONTINUOUS_AT,
+        HAS_COMPLEX_DERIVATIVE_TRANSFORM_WITHIN_OPEN, higher_complex_derivative,
         HIGHER_COMPLEX_DERIVATIVE_1, holomorphic_on, HOLOMORPHIC_ON_IMP_CONTINUOUS_ON,
         HOLOMORPHIC_ON_IMP_DIFFERENTIABLE_AT, HOLOMORPHIC_ON_IMP_DIFFERENTIABLE_WITHIN,
         HOLOMORPHIC_ON_OPEN, HOLOMORPHIC_ON_SUBSET, .. } := D.mt.ra.ts.kne
-  let { HAS_COMPLEX_DERIVATIVE_CONST, HAS_COMPLEX_DERIVATIVE_ID,
-        HAS_COMPLEX_DERIVATIVE_MUL_AT, HAS_COMPLEX_DERIVATIVE_SUB, .. } := D.mt.ra.ts.knf
-  let { COMPLEX_DIFFERENTIABLE_COMPOSE_WITHIN, COMPLEX_DIFFERENTIABLE_TRANSFORM_WITHIN,
+  let { HAS_COMPLEX_DERIVATIVE_ADD, HAS_COMPLEX_DERIVATIVE_AT,
+        HAS_COMPLEX_DERIVATIVE_CONST, HAS_COMPLEX_DERIVATIVE_ID,
+        HAS_COMPLEX_DERIVATIVE_LMUL_AT, HAS_COMPLEX_DERIVATIVE_MUL_AT,
+        HAS_COMPLEX_DERIVATIVE_POW_AT, HAS_COMPLEX_DERIVATIVE_SUB, .. } := D.mt.ra.ts.knf
+  let { COMPLEX_DIFFERENTIABLE_COMPOSE_WITHIN, COMPLEX_DIFFERENTIABLE_CONST,
+        COMPLEX_DIFFERENTIABLE_TRANSFORM_WITHIN, HOLOMORPHIC_TRANSFORM,
         .. } := D.mt.ra.ts.kng
-  let { HAS_COMPLEX_DERIVATIVE_DERIVATIVE, HAS_COMPLEX_DERIVATIVE_DIFFERENTIABLE,
+  let { COMPLEX_DERIVATIVE_CONST, COMPLEX_DERIVATIVE_SUB,
+        HAS_COMPLEX_DERIVATIVE_DERIVATIVE, HAS_COMPLEX_DERIVATIVE_DIFFERENTIABLE,
+        HOLOMORPHIC_ON_COMPOSE_GEN, HOLOMORPHIC_ON_CONST, HOLOMORPHIC_ON_ID,
+        HOLOMORPHIC_ON_MUL, HOLOMORPHIC_ON_POW, HOLOMORPHIC_ON_SUB, HOLOMORPHIC_ON_VSUM,
         .. } := D.mt.ra.ts.knh
   let { HAS_COMPLEX_DERIVATIVE_INVERSE_STRONG, .. } := D.mt.ra.ts.knj
-  let { INT_ABS_NUM, int_congruent, num_congruent, .. } := D.mt.ra.ts.qsession
-  let { COMPLEX_ADD_LID, COMPLEX_MUL_LID, COMPLEX_MUL_LZERO, COMPLEX_SUB_LZERO,
+  let { CONTINUOUS_AT_COMPOSE, .. } := D.mt.ra.ts.qtopology
+  let { INT_ABS_NUM, int_congruent, LT_NZ, num_congruent, REAL_POW_LT2, REAL_POW_LT2_REV,
+        .. } := D.mt.ra.ts.qsession
+  let { complex_div, complex_pow, .. } := D.mt.ra.ts.cn.cxa
+  let { COMPLEX_ADD_LID, COMPLEX_MUL_ASSOC, COMPLEX_MUL_LID, COMPLEX_MUL_LZERO,
+        COMPLEX_MUL_RID, COMPLEX_MUL_RZERO, COMPLEX_SUB_0, COMPLEX_SUB_LZERO,
         COMPLEX_SUB_RDISTRIB, COMPLEX_SUB_REFL, COMPLEX_SUB_RZERO, .. } := D.mt.ra.ts.cn.cxb
-  let { COMPLEX_NORM_CX, COMPLEX_POW_MUL, CX_INJ, IM_CX, RE_MUL_CX, RE_MUL_II,
-        .. } := D.mt.ra.ts.cn.cxc
+  let { COMPLEX_DIV_REFL, COMPLEX_ENTIRE, COMPLEX_NORM_CX, COMPLEX_POW_1, COMPLEX_POW_ADD,
+        COMPLEX_POW_EQ_0, COMPLEX_POW_MUL, COMPLEX_POW_ONE, COMPLEX_POW_POW,
+        COMPLEX_POW_ZERO, CX_INJ, IM_CX, RE_MUL_CX, RE_MUL_II, .. } := D.mt.ra.ts.cn.cxc
   let { COMPLEX_RING, .. } := D.mt.ra.ts.cn.cxd
-  let { COMPLEX_EQ_MUL_LCANCEL, COMPLEX_FIELD, .. } := D.mt.ra.ts.cn.cxe
-  let { COMPLEX_NORM_MUL, .. } := D.mt.ra.ts.cn.cxf
+  let { COMPLEX_EQ_MUL_LCANCEL, COMPLEX_FIELD, COMPLEX_INV_MUL, .. } := D.mt.ra.ts.cn.cxe
+  let { COMPLEX_DIV_LMUL, COMPLEX_NORM_0, COMPLEX_NORM_MUL, COMPLEX_NORM_POW,
+        COMPLEX_POW_DIV, .. } := D.mt.ra.ts.cn.cxf
   let { LINEAR_COMPLEX_MUL, .. } := D.mt.ra.ts.cn.cxh
-  let { ASM_MESON_TAC, ASM_REAL_ARITH_TAC, MESON, MESON_TAC, NORM_ARITH, REAL_ARITH,
-        SET_TAC, .. } := D.mt.ra.ts.cn.cx.cvx
-  let { AND_FORALL_THM, CONJ_ASSOC, EQ_SYM_EQ, EXTENSION, .. } := D.mt.ra.ts.cn.cx.cvx.core1
-  let { FORALL_IN_IMAGE, IMP_CONJ, IMP_CONJ_ALT, INT_OF_NUM_EQ, INT_SUB_LZERO,
-        INTER_SUBSET, .. } := D.mt.ra.ts.cn.cx.cvx.core2
-  let { IN_ELIM_THM, IN_IMAGE, IN_INTER, IN_UNIONS, LE_1, LEFT_EXISTS_AND_THM, MONO_EXISTS,
-        NOT_EXISTS_THM, NOT_FORALL_THM, NOT_IMP, .. } := D.mt.ra.ts.cn.cx.cvx.core3
-  let { REAL_LE_RMUL, REAL_LT_IMP_LE, REAL_LT_IMP_NZ, REAL_LT_MIN,
+  let { COMPLEX_POLYFUN_EQ_0, COMPLEX_POLYFUN_FINITE_ROOTS, COMPLEX_SUB_POLYFUN,
+        .. } := D.mt.ra.ts.cn.cxj
+  let { CONTINUOUS_ON_OPEN_AVOID, .. } := D.mt.ra.ts.cn.qtopology
+  let { VSUM_SING_NUMSEG, .. } := D.mt.ra.ts.cn.qvectors
+  let { MULT_SYM, SUC_SUB1, .. } := D.mt.ra.ts.cn.ms.qsession
+  let { ARITH_RULE, ARITH_TAC, ASM_MESON_TAC, ASM_REAL_ARITH_TAC, INDUCT_TAC, MESON,
+        MESON_TAC, new_definition, NORM_ARITH, REAL_ARITH, SET_RULE, SET_TAC,
+        .. } := D.mt.ra.ts.cn.cx.cvx
+  let { ADD_CLAUSES, LE_0, SUB_REFL, .. } := D.mt.ra.ts.cn.cx.cpx
+  let { ADD1, AND_FORALL_THM, ARITH, ARITH_EQ, CONJ_ASSOC, CONTRAPOS_THM, DE_MORGAN_THM,
+        EMPTY_GSPEC, EQ_SYM_EQ, ETA_AX, EXTENSION, FINITE_INSERT, FINITE_NUMSEG,
+        .. } := D.mt.ra.ts.cn.cx.cvx.core1
+  let { FORALL_IN_IMAGE, FUN_EQ_THM, HAS_SIZE, HAS_SIZE_IMAGE_INJ, IMP_CONJ, IMP_CONJ_ALT,
+        IN_DELETE, INT_OF_NUM_EQ, INT_SUB_LZERO, INTER_SUBSET,
+        .. } := D.mt.ra.ts.cn.cx.cvx.core2
+  let { IN_ELIM_THM, IN_IMAGE, IN_INSERT, IN_INTER, IN_NUMSEG, IN_SING, IN_UNIONS, IN_UNIV,
+        LE_1, LE_REFL, LEFT_EXISTS_AND_THM, LEFT_IMP_EXISTS_THM, MONO_AND, MONO_EXISTS,
+        MONO_FORALL, NOT_EXISTS_THM, NOT_FORALL_THM, NOT_IMP, NUMSEG_SING,
+        .. } := D.mt.ra.ts.cn.cx.cvx.core3
+  let { REAL_LE_RMUL, REAL_LT_01, REAL_LT_IMP_LE, REAL_LT_IMP_NZ, REAL_LT_MIN,
         .. } := D.mt.ra.ts.cn.cx.cvx.core4
-  let { REAL_MUL_RID, REAL_MUL_RZERO, REAL_NEG_0, SUBSET, .. } := D.mt.ra.ts.cn.cx.cvx.core5
-  let { num_WOP, o_THM, SWAP_EXISTS_THM, .. } := D.mt.ra.ts.cn.cx.cvx.core6
+  let { REAL_MUL_RID, REAL_MUL_RZERO, REAL_NEG_0, REAL_OF_NUM_EQ, REAL_POW_LT,
+        RIGHT_FORALL_IMP_THM, SUBSET, .. } := D.mt.ra.ts.cn.cx.cvx.core5
+  let { num_WOP, o_DEF, o_THM, SWAP_EXISTS_THM, SWAP_FORALL_THM,
+        .. } := D.mt.ra.ts.cn.cx.cvx.core6
   let { REAL_HALF, .. } := D.mt.ra.ts.cn.cx.cvx.misc
-  let { DIST_SYM, .. } := D.mt.ra.ts.cn.cx.cvx.vec1
+  let { DIST_NZ, DIST_SYM, .. } := D.mt.ra.ts.cn.cx.cvx.vec1
   let { LINEAR_INJECTIVE_LEFT_INVERSE, .. } := D.mt.ra.ts.cn.cx.cvx.vec2
   let { NORM_NEG, NORM_POS_LE, .. } := D.mt.ra.ts.cn.cx.cvx.vec3
-  let { dist, .. } := D.mt.ra.ts.cn.cx.cvx.vec4
-  let { CENTRE_IN_BALL, .. } := D.mt.ra.ts.cn.cx.cvx.top1
-  let { CONTINUOUS_OPEN_IN_PREIMAGE_GEN, .. } := D.mt.ra.ts.cn.cx.cvx.top3
-  let { IN_BALL, IN_CBALL, OPEN_BALL, OPEN_CONTAINS_BALL, OPEN_CONTAINS_CBALL,
+  let { dist, VSUM_SING, .. } := D.mt.ra.ts.cn.cx.cvx.vec4
+  let { EVENTUALLY_MONO, EVENTUALLY_TRUE, .. } := D.mt.ra.ts.cn.cx.cvx.met
+  let { BALL_MIN_INTER, CENTRE_IN_BALL, .. } := D.mt.ra.ts.cn.cx.cvx.top1
+  let { CONTINUOUS_AT_ID, .. } := D.mt.ra.ts.cn.cx.cvx.top2
+  let { CONTINUOUS_CONST, CONTINUOUS_OPEN_IN_PREIMAGE_GEN, CONTINUOUS_SUB, EVENTUALLY_AT,
+        .. } := D.mt.ra.ts.cn.cx.cvx.top3
+  let { IN_BALL, IN_CBALL, LIM_UNIQUE, OPEN_BALL, OPEN_CONTAINS_BALL, OPEN_CONTAINS_CBALL,
         .. } := D.mt.ra.ts.cn.cx.cvx.top4
-  let { continuous_on, homeomorphism, open_in, OPEN_IN_OPEN_EQ, OPEN_INTER,
-        .. } := D.mt.ra.ts.cn.cx.cvx.top5
+  let { continuous_at, continuous_on, homeomorphism, open_in, OPEN_IN_OPEN_EQ, OPEN_INTER,
+        OPEN_UNIV, .. } := D.mt.ra.ts.cn.cx.cvx.top5
   let { CONNECTED_BALL, .. } := D.mt.ra.ts.cn.ms.ig.dv.qconvex
   let { INJECTIVE_ON_LEFT_INVERSE, .. } := D.mt.ra.ts.cn.ms.ig.dv.qsession
+  let { CONTINUOUS_AT, CONTINUOUS_OPEN_PREIMAGE, EVENTUALLY_AT_TOPOLOGICAL,
+        .. } := D.mt.ra.ts.cn.ms.ig.dv.qtopology1
+  let { LIM_EVENTUALLY, LIM_TRANSFORM_EVENTUALLY, TRIVIAL_LIMIT_AT,
+        .. } := D.mt.ra.ts.cn.ms.ig.dv.qtopology2
   let { ONORM, .. } := D.mt.ra.ts.cn.ms.ig.dv.qvec
+  let { LT, .. } := D.mt.ra.ts.cn.ms.ig.dv.dg.qsession
+  let { CONNECTED_UNIV, .. } := D.mt.ra.ts.cn.ms.ig.dv.dg.qtopology1
   let { SUBSET_BALL, .. } := D.mt.ra.ts.cn.ms.ig.dv.dg.pt.qtop
   -- @@SCOPE END
 
@@ -19623,6 +20002,1269 @@ def setupKYBL [HolBase] (D : CauchyDeps) (BKYAI : KYAI) (BKYAU : KYAU) (BKYBI : 
      (← q r"~(z = Cx(&0)) ==> (z * w = Cx(&1) <=> w = inv z)"))] THEN
     MESON_TAC [HAS_COMPLEX_DERIVATIVE_DERIVATIVE])
 
+  /- Orders of zeros of holomorphic functions and the local normal form.
+
+     The order of f at z is the index of the first derivative of f that does
+     not vanish at z:
+
+       zero_order f z = minimal n. ~(higher_complex_derivative n f z = Cx(&0))
+
+     It is 0 when f z is not 0 (ZERO_ORDER_NONZERO) and it depends only on the
+     values of f near z (ZERO_ORDER_TRANSFORM). It is meaningful when f is
+     holomorphic near z and does not vanish identically near z. (When every
+     derivative of f vanishes at z, as for a function that is zero near z, the
+     definition gives the value of minimal for a predicate that never holds:
+     one unspecified number, not an infinite order. The theorems below that
+     determine the order exclude this case by their hypotheses, and the others
+     (as ZERO_ORDER_TRANSFORM) say nothing about that number.) The second
+     condition is written
+
+       ~(eventually (\w. f w = Cx(&0)) (at z))
+
+     For f holomorphic on an open set s containing z it says that some
+     derivative of f at z is not zero (HOLOMORPHIC_EVENTUALLY_ZERO), and it
+     holds at every point of s when s is connected and f is not identically
+     zero on s (HOLOMORPHIC_NOT_EVENTUALLY_CONST, stated for f w = c).
+
+     For such f, with n = zero_order f z:
+       ZERO_ORDER_FACTOR: f w = (w - z)^n g w on a ball around z, where g is
+         holomorphic and has no zeros on the ball;
+       ZERO_ORDER_FACTOR_STRONG: if f z = 0 then even f w = ((w - z) g w)^n;
+       ZERO_ORDER_UNIQUE: conversely, a factorization f w = (w - z)^m g w on
+         a ball around z with g holomorphic and g z nonzero gives
+         zero_order f z = m (here nothing else is assumed about f);
+       HIGHER_COMPLEX_DERIVATIVE_ZERO_ORDER, _LT_ZERO_ORDER and
+         ZERO_ORDER_UNIQUE_DERIVATIVE: the n-th derivative of f is the first
+         that does not vanish at z;
+       ZERO_ORDER_EQ_0, ZERO_ORDER_EQ_1: n = 0 iff f z is not 0, and n = 1
+         iff f z = 0 and the derivative of f at z is not 0;
+       ZERO_ORDER_MUL, ZERO_ORDER_POW, ZERO_ORDER_LMUL, ZERO_ORDER_SUB_POW:
+         the order of a product is the sum of the orders, of a k-th power k
+         times the order, of a nonzero constant multiple the same, and the
+         order of (w - z)^k at z is k;
+       ZERO_ORDER_COMPOSE: zero_order (f o h) z = zero_order f (h z) if h is
+         holomorphic near z with nonzero derivative at z;
+       ZERO_ORDER_MUL_NONZERO, ZERO_ORDER_COMPOSE_GEN: the order of a product
+         g f at a point where g is not zero is that of f, and the order of
+         f o h at z is the order of f at h(z) times the order of h - h(z) at
+         z, if h is not constant near z;
+       NSUM_ZERO_ORDER_COMPLEX_POLYFUN: the orders of the zeros of a
+         polynomial add up to its degree.
+
+     The local normal form. Let f be holomorphic on an open set s, let z0 be
+     a point of s near which f is not constant, and let
+     n = zero_order (\z. f z - f z0) z0, so that n >= 1 (ZERO_ORDER_SUB_NZ).
+       HOLOMORPHIC_LOCAL_NORMAL_FORM: inside any given neighbourhood of z0
+         there are an open set u containing z0 and a function p, holomorphic
+         and injective on u with nonzero derivative, that maps u onto a disc
+         ball(Cx(&0),r) and z0 to its centre, such that
+         f z - f z0 = (p z)^n for all z in u;
+       HOLOMORPHIC_NORMAL_FORM_VALENCY, HOLOMORPHIC_LOCAL_VALENCY: then f
+         maps u onto ball(f z0,r^n), takes the value f z0 on u only at z0,
+         and takes every other value w of that disc at exactly n points of u,
+         at each of which the derivative of f is not 0 (so f - w has order 1
+         there, ZERO_ORDER_SUB_EQ_1);
+       HOLOMORPHIC_LOCAL_VALENCY_GEN: the same count holds in every open
+         neighbourhood t of z0 that is small enough (contained in a fixed u),
+         for the values w in a punctured disc around f z0 depending on t;
+       ZERO_ORDER_INJECTIVE: if f is injective on s then n = 1;
+       HOLOMORPHIC_LOCAL_SYMMETRY, HOLOMORPHIC_LOCAL_SYMMETRY_DIVIDES: if h
+         fixes z0, has complex derivative d at z0, and f (h z) = f z for all
+         z near z0, then d^n = 1; hence e divides n if d is a primitive e-th
+         root of unity (d^e = 1 and d^k is not 1 for 0 < k < e).
+
+     Method: HOLOMORPHIC_FACTOR_ORDER_OF_ZERO_STRONG gives the n-th root
+     p w = (w - z0) g w of f - f z0 on a ball; p is injective near z0 since
+     its derivative there is g z0, its image is open (invariance of domain),
+     and u is the preimage of a small disc. The count of the points of u
+     over w is the count of the n-th roots of w - f z0
+     (HAS_SIZE_COMPLEX_ROOTS). For a symmetry h one compares the two n-th
+     roots p and p o h of f - f z0: their quotient tends to d at z0 and its
+     n-th power is 1. -/
+
+  /- The n-th roots of a nonzero complex number, and the exponents n with
+     z^n = 1 for a root of unity z. -/
+
+  let HAS_SIZE_COMPLEX_ROOTS ← prove
+   r"!n w. ~(n = 0) /\ ~(w = Cx(&0)) ==> {z | z pow n = w} HAS_SIZE n"
+   (REPEAT STRIP_TAC THEN
+    MP_TAC (← SPECL [← q r"w:complex", ← q r"n:num"] EXISTS_COMPLEX_ROOT) THEN
+    ASM_REWRITE_TAC [] THEN DISCH_THEN (X_CHOOSE_TAC (← q r"y:complex")) THEN
+    SUBGOAL_THEN (← q r"~(y = Cx(&0))") ASSUME_TAC THENL
+     [DISCH_THEN SUBST_ALL_TAC THEN
+      UNDISCH_TAC (← q r"Cx(&0) pow n = w") THEN
+      ASM_REWRITE_TAC [COMPLEX_POW_ZERO],
+      ALL_TAC] THEN
+    SUBGOAL_THEN
+     (← q r"{z | z pow n = w} = IMAGE (\u. y * u) {u | u pow n = Cx(&1)}")
+    SUBST1_TAC THENL
+     [REWRITE_TAC [EXTENSION, IN_IMAGE, IN_ELIM_THM] THEN
+      X_GEN_TAC (← q r"z:complex") THEN EQ_TAC THENL
+       [DISCH_TAC THEN EXISTS_TAC (← q r"z / y:complex") THEN
+        ASM_SIMP_TAC [COMPLEX_DIV_LMUL, COMPLEX_POW_DIV, COMPLEX_DIV_REFL],
+        DISCH_THEN (X_CHOOSE_THEN (← q r"u:complex") STRIP_ASSUME_TAC) THEN
+        ASM_REWRITE_TAC [COMPLEX_POW_MUL, COMPLEX_MUL_RID]],
+      MATCH_MP_TAC HAS_SIZE_IMAGE_INJ THEN
+      ASM_SIMP_TAC [HAS_SIZE_COMPLEX_ROOTS_UNITY, LE_1,
+                   COMPLEX_EQ_MUL_LCANCEL]])
+
+  let COMPLEX_POW_EQ_1_DIVIDES ← prove
+   r"!z e n. ~(e = 0) /\ z pow e = Cx(&1) /\
+           (!k. 0 < k /\ k < e ==> ~(z pow k = Cx(&1)))
+           ==> (z pow n = Cx(&1) <=> e divides n)"
+   (REPEAT STRIP_TAC THEN EQ_TAC THENL
+     [DISCH_TAC THEN
+      MP_TAC (← SPECL [← q r"n:num", ← q r"e:num"] DIVISION) THEN ASM_REWRITE_TAC [] THEN
+      ABBREV_TAC (← q r"q = (n:num) DIV e") THEN ABBREV_TAC (← q r"r = (n:num) MOD e") THEN
+      STRIP_TAC THEN
+      FIRST_X_ASSUM (MP_TAC o SPEC (← q r"r:num")) THEN
+      UNDISCH_TAC (← q r"(z:complex) pow n = Cx(&1)") THEN
+      ASM_REWRITE_TAC [COMPLEX_POW_ADD, LT_NZ] THEN
+      ONCE_REWRITE_TAC [MULT_SYM] THEN
+      ASM_REWRITE_TAC [← GSYM COMPLEX_POW_POW, COMPLEX_POW_ONE,
+                      COMPLEX_MUL_LID] THEN
+      DISCH_TAC THEN ASM_REWRITE_TAC [] THEN DISCH_THEN SUBST1_TAC THEN
+      REWRITE_TAC [ADD_CLAUSES] THEN CONV_TAC (fun t => NUMBER_RULE t),
+      REWRITE_TAC [divides] THEN
+      DISCH_THEN (X_CHOOSE_THEN (← q r"d:num") SUBST1_TAC) THEN
+      ASM_REWRITE_TAC [← GSYM COMPLEX_POW_POW, COMPLEX_POW_ONE]])
+
+  /- Functions that agree near a point have the same higher derivatives there
+     (no differentiability is needed), and a holomorphic function vanishes
+     identically near a point iff all its derivatives vanish at the point. -/
+
+  let HIGHER_COMPLEX_DERIVATIVE_TRANSFORM_OPEN ← prove
+   r"!f g s n z.
+        open s /\ (!w. w IN s ==> f w = g w) /\ z IN s
+        ==> higher_complex_derivative n f z = higher_complex_derivative n g z"
+   (REPEAT GEN_TAC THEN REWRITE_TAC [IMP_CONJ] THEN DISCH_TAC THEN DISCH_TAC THEN
+    SPEC_TAC (← q r"z:complex", ← q r"z:complex") THEN SPEC_TAC (← q r"n:num", ← q r"n:num") THEN
+    INDUCT_TAC THEN ASM_SIMP_TAC [higher_complex_derivative] THEN
+    X_GEN_TAC (← q r"z:complex") THEN DISCH_TAC THEN
+    REWRITE_TAC [complex_derivative] THEN AP_TERM_TAC THEN ABS_TAC THEN
+    EQ_TAC THEN DISCH_TAC THEN
+    MATCH_MP_TAC HAS_COMPLEX_DERIVATIVE_TRANSFORM_WITHIN_OPEN THENL
+     [EXISTS_TAC (← q r"higher_complex_derivative n f"),
+      EXISTS_TAC (← q r"higher_complex_derivative n g")] THEN
+    EXISTS_TAC (← q r"s:complex->bool") THEN ASM_SIMP_TAC [])
+
+  let HOLOMORPHIC_EVENTUALLY_ZERO ← prove
+   r"!f s z. open s /\ z IN s /\ f holomorphic_on s
+           ==> (eventually (\w. f w = Cx(&0)) (at z) <=>
+                !n. higher_complex_derivative n f z = Cx(&0))"
+   (REPEAT STRIP_TAC THEN EQ_TAC THENL
+     [DISCH_TAC THEN
+      SUBGOAL_THEN (← q r"(f:complex->complex) z = Cx(&0)") ASSUME_TAC THENL
+       [MATCH_MP_TAC (← ISPEC (← q r"at (z:complex)") LIM_UNIQUE) THEN
+        EXISTS_TAC (← q r"f:complex->complex") THEN
+        ASM_SIMP_TAC [TRIVIAL_LIMIT_AT, LIM_EVENTUALLY] THEN
+        REWRITE_TAC [← GSYM CONTINUOUS_AT] THEN
+        ASM_MESON_TAC [HOLOMORPHIC_ON_IMP_DIFFERENTIABLE_AT,
+                      COMPLEX_DIFFERENTIABLE_IMP_CONTINUOUS_AT],
+        ALL_TAC] THEN
+      FIRST_X_ASSUM (MP_TAC o GEN_REWRITE_RULE id [EVENTUALLY_AT_TOPOLOGICAL]) THEN
+      REWRITE_TAC [IN_DELETE] THEN
+      DISCH_THEN (X_CHOOSE_THEN (← q r"t:complex->bool") STRIP_ASSUME_TAC) THEN
+      X_GEN_TAC (← q r"n:num") THEN
+      MP_TAC (← ISPECL [← q r"f:complex->complex", ← q r"\w:complex. Cx(&0)",
+                     ← q r"t:complex->bool", ← q r"n:num", ← q r"z:complex"]
+          HIGHER_COMPLEX_DERIVATIVE_TRANSFORM_OPEN) THEN
+      ASM_REWRITE_TAC [HIGHER_COMPLEX_DERIVATIVE_CONST] THEN
+      ANTS_TAC THENL
+       [X_GEN_TAC (← q r"w:complex") THEN DISCH_TAC THEN
+        ASM_CASES_TAC (← q r"w:complex = z") THEN ASM_SIMP_TAC [],
+        DISCH_THEN SUBST1_TAC THEN MESON_TAC []],
+      DISCH_TAC THEN
+      FIRST_ASSUM (MP_TAC o SPEC (← q r"z:complex") o
+        GEN_REWRITE_RULE id [OPEN_CONTAINS_BALL]) THEN
+      ASM_REWRITE_TAC [EVENTUALLY_AT] THEN MATCH_MP_TAC MONO_EXISTS THEN
+      X_GEN_TAC (← q r"e:real") THEN STRIP_TAC THEN ASM_REWRITE_TAC [] THEN
+      X_GEN_TAC (← q r"w:complex") THEN STRIP_TAC THEN
+      MATCH_MP_TAC HOLOMORPHIC_FUN_EQ_0_ON_BALL THEN
+      MAP_EVERY EXISTS_TAC [← q r"z:complex", ← q r"e:real"] THEN
+      ASM_REWRITE_TAC [IN_BALL] THEN ONCE_REWRITE_TAC [DIST_SYM] THEN
+      ASM_MESON_TAC [HOLOMORPHIC_ON_SUBSET]])
+
+  let HOLOMORPHIC_NOT_EVENTUALLY_CONST ← prove
+   r"!f s z c.
+        open s /\ connected s /\ z IN s /\ f holomorphic_on s /\
+        ~(!w. w IN s ==> f w = c)
+        ==> ~(eventually (\w. f w = c) (at z))"
+   (REPEAT GEN_TAC THEN
+    REPEAT (DISCH_THEN (CONJUNCTS_THEN2 ASSUME_TAC MP_TAC)) THEN
+    REWRITE_TAC [CONTRAPOS_THM] THEN DISCH_TAC THEN
+    MP_TAC (← ISPECL [← q r"\w:complex. (f:complex->complex) w - c", ← q r"s:complex->bool",
+                   ← q r"z:complex"] HOLOMORPHIC_FUN_EQ_0_ON_CONNECTED) THEN
+    ASM_SIMP_TAC [COMPLEX_SUB_0, HOLOMORPHIC_ON_SUB, HOLOMORPHIC_ON_CONST,
+                 ETA_AX] THEN
+    DISCH_THEN MATCH_MP_TAC THEN
+    MP_TAC (← ISPECL [← q r"\w:complex. (f:complex->complex) w - c", ← q r"s:complex->bool",
+                   ← q r"z:complex"] HOLOMORPHIC_EVENTUALLY_ZERO) THEN
+    ASM_SIMP_TAC [COMPLEX_SUB_0, HOLOMORPHIC_ON_SUB, HOLOMORPHIC_ON_CONST,
+                 ETA_AX])
+
+  /- The order of a function at a point. -/
+
+  let zero_order ← new_definition
+   r"zero_order (f:complex->complex) z =
+        minimal n. ~(higher_complex_derivative n f z = Cx(&0))"
+
+  let ZERO_ORDER_UNIQUE_DERIVATIVE ← prove
+   r"!f z n. ~(higher_complex_derivative n f z = Cx(&0)) /\
+           (!m. m < n ==> higher_complex_derivative m f z = Cx(&0))
+           ==> zero_order f z = n"
+   (REPEAT STRIP_TAC THEN REWRITE_TAC [zero_order] THEN
+    MATCH_MP_TAC MINIMAL_UNIQUE THEN ASM_SIMP_TAC [])
+
+  let HIGHER_COMPLEX_DERIVATIVE_LT_ZERO_ORDER ← prove
+   r"!f z m. m < zero_order f z ==> higher_complex_derivative m f z = Cx(&0)"
+   (REPEAT GEN_TAC THEN
+    ASM_CASES_TAC (← q r"?n. ~(higher_complex_derivative n f z = Cx(&0))") THENL
+     [FIRST_X_ASSUM (MP_TAC o GEN_REWRITE_RULE id [MINIMAL]) THEN
+      REWRITE_TAC [← GSYM zero_order] THEN MESON_TAC [],
+      ASM_MESON_TAC []])
+
+  let HIGHER_COMPLEX_DERIVATIVE_ZERO_ORDER ← prove
+   r"!f s z. open s /\ z IN s /\ f holomorphic_on s /\
+           ~(eventually (\w. f w = Cx(&0)) (at z))
+           ==> ~(higher_complex_derivative (zero_order f z) f z = Cx(&0))"
+   (REPEAT GEN_TAC THEN
+    REPEAT (DISCH_THEN (CONJUNCTS_THEN2 ASSUME_TAC MP_TAC)) THEN
+    MP_TAC (← SPECL [← q r"f:complex->complex", ← q r"s:complex->bool", ← q r"z:complex"]
+          HOLOMORPHIC_EVENTUALLY_ZERO) THEN
+    ASM_REWRITE_TAC [] THEN DISCH_THEN SUBST1_TAC THEN
+    REWRITE_TAC [NOT_FORALL_THM] THEN GEN_REWRITE_TAC LAND_CONV [MINIMAL] THEN
+    SIMP_TAC [← GSYM zero_order])
+
+  let ZERO_ORDER_NONZERO ← prove
+   r"!f z. ~(f z = Cx(&0)) ==> zero_order f z = 0"
+   (REPEAT STRIP_TAC THEN MATCH_MP_TAC ZERO_ORDER_UNIQUE_DERIVATIVE THEN
+    ASM_REWRITE_TAC [higher_complex_derivative, LT])
+
+  let ZERO_ORDER_EQ_0 ← prove
+   r"!f s z. open s /\ z IN s /\ f holomorphic_on s /\
+           ~(eventually (\w. f w = Cx(&0)) (at z))
+           ==> (zero_order f z = 0 <=> ~(f z = Cx(&0)))"
+   (REPEAT STRIP_TAC THEN EQ_TAC THEN REWRITE_TAC [ZERO_ORDER_NONZERO] THEN
+    DISCH_TAC THEN
+    MP_TAC (← SPECL [← q r"f:complex->complex", ← q r"s:complex->bool", ← q r"z:complex"]
+          HIGHER_COMPLEX_DERIVATIVE_ZERO_ORDER) THEN
+    ASM_REWRITE_TAC [higher_complex_derivative])
+
+  let ZERO_ORDER_SIMPLE_ZERO ← prove
+   r"!f z. f z = Cx(&0) /\ ~(complex_derivative f z = Cx(&0))
+         ==> zero_order f z = 1"
+   (REPEAT STRIP_TAC THEN MATCH_MP_TAC ZERO_ORDER_UNIQUE_DERIVATIVE THEN
+    ASM_REWRITE_TAC [HIGHER_COMPLEX_DERIVATIVE_1] THEN
+    REWRITE_TAC [← ARITH_RULE (← q r"(m:num) < 1 <=> m = 0")] THEN
+    ASM_SIMP_TAC [higher_complex_derivative])
+
+  let ZERO_ORDER_EQ_1 ← prove
+   r"!f s z. open s /\ z IN s /\ f holomorphic_on s /\
+           ~(eventually (\w. f w = Cx(&0)) (at z))
+           ==> (zero_order f z = 1 <=>
+                f z = Cx(&0) /\ ~(complex_derivative f z = Cx(&0)))"
+   (REPEAT STRIP_TAC THEN EQ_TAC THEN REWRITE_TAC [ZERO_ORDER_SIMPLE_ZERO] THEN
+    DISCH_TAC THEN
+    MP_TAC (← SPECL [← q r"f:complex->complex", ← q r"s:complex->bool", ← q r"z:complex"]
+          HIGHER_COMPLEX_DERIVATIVE_ZERO_ORDER) THEN
+    MP_TAC (← SPECL [← q r"f:complex->complex", ← q r"z:complex", ← q r"0"]
+          HIGHER_COMPLEX_DERIVATIVE_LT_ZERO_ORDER) THEN
+    ASM_REWRITE_TAC [HIGHER_COMPLEX_DERIVATIVE_1, higher_complex_derivative,
+                    ARITH] THEN
+    SIMP_TAC [])
+
+  /- Factoring out a zero according to its order, and the converse. -/
+
+  let ZERO_ORDER_FACTOR_STRONG ← prove
+   r"!f s z.
+        open s /\ z IN s /\ f holomorphic_on s /\ f z = Cx(&0) /\
+        ~(eventually (\w. f w = Cx(&0)) (at z))
+        ==> ?g r. &0 < r /\ ball(z,r) SUBSET s /\
+                  g holomorphic_on ball(z,r) /\
+                  (!w. w IN ball(z,r)
+                       ==> f w = ((w - z) * g w) pow (zero_order f z)) /\
+                  (!w. w IN ball(z,r) ==> ~(g w = Cx(&0)))"
+   (REPEAT STRIP_TAC THEN
+    MP_TAC (← ISPECL [← q r"f:complex->complex", ← q r"s:complex->bool",
+                   ← q r"zero_order f z", ← q r"z:complex"]
+          HOLOMORPHIC_FACTOR_ORDER_OF_ZERO_STRONG) THEN
+    ASM_REWRITE_TAC [COMPLEX_SUB_RZERO] THEN ANTS_TAC THENL
+     [ASM_SIMP_TAC [HIGHER_COMPLEX_DERIVATIVE_LT_ZERO_ORDER] THEN
+      MATCH_MP_TAC (← TAUT (← q r"q /\ (q ==> p) ==> p /\ q")) THEN CONJ_TAC THENL
+       [MATCH_MP_TAC HIGHER_COMPLEX_DERIVATIVE_ZERO_ORDER THEN
+        EXISTS_TAC (← q r"s:complex->bool") THEN ASM_REWRITE_TAC [],
+        REWRITE_TAC [LT_NZ] THEN ONCE_REWRITE_TAC [← GSYM CONTRAPOS_THM] THEN
+        SIMP_TAC [higher_complex_derivative] THEN ASM_REWRITE_TAC []],
+      ALL_TAC] THEN
+    MATCH_MP_TAC MONO_EXISTS THEN X_GEN_TAC (← q r"g:complex->complex") THEN
+    DISCH_THEN (X_CHOOSE_THEN (← q r"r:real") STRIP_ASSUME_TAC) THEN
+    FIRST_ASSUM (MP_TAC o SPEC (← q r"z:complex") o
+      GEN_REWRITE_RULE id [OPEN_CONTAINS_BALL]) THEN
+    ASM_REWRITE_TAC [] THEN
+    DISCH_THEN (X_CHOOSE_THEN (← q r"e:real") STRIP_ASSUME_TAC) THEN
+    EXISTS_TAC (← q r"min e r:real") THEN
+    ASM_SIMP_TAC [REAL_LT_MIN, BALL_MIN_INTER, IN_INTER] THEN
+    CONJ_TAC THENL [ASM SET_TAC [], ALL_TAC] THEN
+    FIRST_X_ASSUM (MATCH_MP_TAC o MATCH_MP (← REWRITE_RULE [IMP_CONJ]
+      HOLOMORPHIC_ON_SUBSET)) THEN
+    SET_TAC [])
+
+  let ZERO_ORDER_FACTOR ← prove
+   r"!f s z.
+        open s /\ z IN s /\ f holomorphic_on s /\
+        ~(eventually (\w. f w = Cx(&0)) (at z))
+        ==> ?g r. &0 < r /\ ball(z,r) SUBSET s /\
+                  g holomorphic_on ball(z,r) /\
+                  (!w. w IN ball(z,r)
+                       ==> f w = (w - z) pow (zero_order f z) * g w) /\
+                  (!w. w IN ball(z,r) ==> ~(g w = Cx(&0)))"
+   (REPEAT STRIP_TAC THEN ASM_CASES_TAC (← q r"(f:complex->complex) z = Cx(&0)") THENL
+     [MP_TAC (← SPECL [← q r"f:complex->complex", ← q r"s:complex->bool", ← q r"z:complex"]
+          ZERO_ORDER_FACTOR_STRONG) THEN
+      ASM_REWRITE_TAC [LEFT_IMP_EXISTS_THM] THEN
+      MAP_EVERY X_GEN_TAC [← q r"g:complex->complex", ← q r"r:real"] THEN STRIP_TAC THEN
+      MAP_EVERY EXISTS_TAC
+       [← q r"\w. (g:complex->complex) w pow (zero_order f z)", ← q r"r:real"] THEN
+      ASM_SIMP_TAC [COMPLEX_POW_MUL, COMPLEX_POW_EQ_0, HOLOMORPHIC_ON_POW],
+      ASM_SIMP_TAC [ZERO_ORDER_NONZERO, complex_pow, COMPLEX_MUL_LID] THEN
+      EXISTS_TAC (← q r"f:complex->complex") THEN
+      MP_TAC (← ISPECL [← q r"f:complex->complex", ← q r"z:complex", ← q r"s:complex->bool",
+                     ← q r"Cx(&0)"] CONTINUOUS_ON_OPEN_AVOID) THEN
+      ASM_SIMP_TAC [HOLOMORPHIC_ON_IMP_CONTINUOUS_ON] THEN
+      DISCH_THEN (X_CHOOSE_THEN (← q r"d:real") STRIP_ASSUME_TAC) THEN
+      FIRST_ASSUM (MP_TAC o SPEC (← q r"z:complex") o
+        GEN_REWRITE_RULE id [OPEN_CONTAINS_BALL]) THEN
+      ASM_REWRITE_TAC [] THEN
+      DISCH_THEN (X_CHOOSE_THEN (← q r"e:real") STRIP_ASSUME_TAC) THEN
+      EXISTS_TAC (← q r"min e d:real") THEN
+      ASM_SIMP_TAC [REAL_LT_MIN, BALL_MIN_INTER, IN_INTER, IN_BALL] THEN
+      CONJ_TAC THENL [ASM SET_TAC [], ALL_TAC] THEN
+      FIRST_X_ASSUM (MATCH_MP_TAC o MATCH_MP (← REWRITE_RULE [IMP_CONJ]
+        HOLOMORPHIC_ON_SUBSET)) THEN
+      ASM SET_TAC []])
+
+  let ZERO_ORDER_UNIQUE ← (do
+    let lemma1 ← prove
+     r"!f g:complex->complex z r.
+          &0 < r /\ f continuous (at z) /\ g continuous (at z) /\
+          (!w. w IN ball(z,r) /\ ~(w = z) ==> f w = g w)
+          ==> f z = g z"
+     (REPEAT STRIP_TAC THEN MATCH_MP_TAC (← ISPEC (← q r"at (z:complex)") LIM_UNIQUE) THEN
+      EXISTS_TAC (← q r"f:complex->complex") THEN
+      ASM_REWRITE_TAC [TRIVIAL_LIMIT_AT, ← GSYM CONTINUOUS_AT] THEN
+      MATCH_MP_TAC LIM_TRANSFORM_EVENTUALLY THEN
+      EXISTS_TAC (← q r"g:complex->complex") THEN
+      ASM_REWRITE_TAC [← GSYM CONTINUOUS_AT, EVENTUALLY_AT] THEN
+      EXISTS_TAC (← q r"r:real") THEN ASM_REWRITE_TAC [] THEN
+      X_GEN_TAC (← q r"w:complex") THEN STRIP_TAC THEN CONV_TAC SYM_CONV THEN
+      FIRST_X_ASSUM MATCH_MP_TAC THEN
+      ASM_REWRITE_TAC [IN_BALL, DIST_NZ] THEN ONCE_REWRITE_TAC [DIST_SYM] THEN
+      ASM_REWRITE_TAC [])
+    let lemma2 ← prove
+     r"!g h z m n r.
+          &0 < r /\ g continuous (at z) /\ h continuous (at z) /\
+          ~(g z = Cx(&0)) /\
+          (!w. w IN ball(z,r) ==> (w - z) pow m * g w = (w - z) pow n * h w)
+          ==> ~(m < n)"
+     (REPEAT STRIP_TAC THEN
+      MP_TAC (← ISPECL
+       [← q r"g:complex->complex", ← q r"\w:complex. (w - z) pow (n - m) * h w",
+        ← q r"z:complex", ← q r"r:real"] lemma1) THEN
+      ASM_SIMP_TAC [COMPLEX_SUB_REFL, COMPLEX_POW_ZERO, COMPLEX_MUL_LZERO,
+                   ← ARITH_RULE (← q r"(m:num) < n ==> ~(n - m = 0)"), NOT_IMP] THEN
+      CONJ_TAC THENL
+       [MATCH_MP_TAC CONTINUOUS_COMPLEX_MUL THEN ASM_REWRITE_TAC [] THEN
+        MATCH_MP_TAC CONTINUOUS_COMPLEX_POW THEN
+        SIMP_TAC [CONTINUOUS_SUB, CONTINUOUS_AT_ID, CONTINUOUS_CONST],
+        X_GEN_TAC (← q r"w:complex") THEN STRIP_TAC THEN
+        FIRST_X_ASSUM (MP_TAC o SPEC (← q r"w:complex")) THEN ASM_REWRITE_TAC [] THEN
+        SUBGOAL_THEN
+         (← q r"(w - z:complex) pow n = (w - z) pow m * (w - z) pow (n - m)")
+        SUBST1_TAC THENL
+         [ASM_SIMP_TAC [← GSYM COMPLEX_POW_ADD,
+                       ← ARITH_RULE (← q r"(m:num) < n ==> m + n - m = n")],
+          REWRITE_TAC [← GSYM COMPLEX_MUL_ASSOC, COMPLEX_EQ_MUL_LCANCEL] THEN
+          ASM_REWRITE_TAC [COMPLEX_POW_EQ_0, COMPLEX_SUB_0]]])
+    prove
+     r"!f g z n r.
+        &0 < r /\ g holomorphic_on ball(z,r) /\ ~(g z = Cx(&0)) /\
+        (!w. w IN ball(z,r) ==> f w = (w - z) pow n * g w)
+        ==> zero_order f z = n"
+     (REPEAT STRIP_TAC THEN
+      SUBGOAL_THEN (← q r"(g:complex->complex) continuous (at z)") ASSUME_TAC THENL
+       [ASM_MESON_TAC [HOLOMORPHIC_ON_IMP_DIFFERENTIABLE_AT, OPEN_BALL,
+                      CENTRE_IN_BALL, COMPLEX_DIFFERENTIABLE_IMP_CONTINUOUS_AT],
+        ALL_TAC] THEN
+      SUBGOAL_THEN (← q r"(f:complex->complex) holomorphic_on ball(z,r)")
+      ASSUME_TAC THENL
+       [MATCH_MP_TAC HOLOMORPHIC_TRANSFORM THEN
+        EXISTS_TAC (← q r"\w:complex. (w - z) pow n * g w") THEN
+        ASM_SIMP_TAC [] THEN MATCH_MP_TAC HOLOMORPHIC_ON_MUL THEN
+        ASM_SIMP_TAC [HOLOMORPHIC_ON_POW, HOLOMORPHIC_ON_SUB, HOLOMORPHIC_ON_ID,
+                     HOLOMORPHIC_ON_CONST],
+        ALL_TAC] THEN
+      MP_TAC (← ISPECL [← q r"f:complex->complex", ← q r"ball(z:complex,r)", ← q r"z:complex"]
+            ZERO_ORDER_FACTOR) THEN
+      ASM_REWRITE_TAC [OPEN_BALL, CENTRE_IN_BALL] THEN ANTS_TAC THENL
+       [REWRITE_TAC [EVENTUALLY_AT] THEN
+        DISCH_THEN (X_CHOOSE_THEN (← q r"d:real") STRIP_ASSUME_TAC) THEN
+        MP_TAC (← ISPECL [← q r"g:complex->complex", ← q r"\w:complex. Cx(&0)", ← q r"z:complex",
+                       ← q r"min d r:real"] lemma1) THEN
+        ASM_REWRITE_TAC [CONTINUOUS_CONST, REAL_LT_MIN, BALL_MIN_INTER,
+                        IN_INTER] THEN
+        X_GEN_TAC (← q r"w:complex") THEN STRIP_TAC THEN
+        FIRST_X_ASSUM (MP_TAC o SPEC (← q r"w:complex")) THEN
+        FIRST_X_ASSUM (MP_TAC o SPEC (← q r"w:complex")) THEN
+        ASM_REWRITE_TAC [] THEN DISCH_THEN SUBST1_TAC THEN
+        ASM_REWRITE_TAC [COMPLEX_ENTIRE, COMPLEX_POW_EQ_0, COMPLEX_SUB_0] THEN
+        DISCH_THEN MATCH_MP_TAC THEN
+        UNDISCH_TAC (← q r"w IN ball(z:complex,d)") THEN
+        ASM_REWRITE_TAC [IN_BALL, ← GSYM DIST_NZ] THEN
+        MESON_TAC [DIST_SYM],
+        ALL_TAC] THEN
+      DISCH_THEN (X_CHOOSE_THEN (← q r"h:complex->complex") (X_CHOOSE_THEN (← q r"r1:real")
+        STRIP_ASSUME_TAC)) THEN
+      SUBGOAL_THEN (← q r"(h:complex->complex) continuous (at z)") ASSUME_TAC THENL
+       [ASM_MESON_TAC [HOLOMORPHIC_ON_IMP_DIFFERENTIABLE_AT, OPEN_BALL,
+                      CENTRE_IN_BALL, COMPLEX_DIFFERENTIABLE_IMP_CONTINUOUS_AT],
+        ALL_TAC] THEN
+      MATCH_MP_TAC (← ARITH_RULE (← q r"~((m:num) < n) /\ ~(n < m) ==> m = n")) THEN
+      CONJ_TAC THEN MATCH_MP_TAC lemma2 THENL
+       [MAP_EVERY EXISTS_TAC
+         [← q r"h:complex->complex", ← q r"g:complex->complex", ← q r"z:complex", ← q r"r1:real"],
+        MAP_EVERY EXISTS_TAC
+         [← q r"g:complex->complex", ← q r"h:complex->complex", ← q r"z:complex", ← q r"r1:real"]] THEN
+      ASM_SIMP_TAC [CENTRE_IN_BALL] THEN
+      ASM_SMT_TAC [SUBSET]))
+
+  /- Algebra of orders. -/
+
+  let ZERO_ORDER_TRANSFORM ← prove
+   r"!f g s z.
+        open s /\ z IN s /\ (!w. w IN s ==> f w = g w)
+        ==> zero_order f z = zero_order g z"
+   (REPEAT STRIP_TAC THEN REWRITE_TAC [zero_order] THEN
+    AP_TERM_TAC THEN ABS_TAC THEN AP_TERM_TAC THEN AP_THM_TAC THEN
+    AP_TERM_TAC THEN MATCH_MP_TAC HIGHER_COMPLEX_DERIVATIVE_TRANSFORM_OPEN THEN
+    ASM_MESON_TAC [])
+
+  let ZERO_ORDER_SUB_POW ← prove
+   r"!z n. zero_order (\w. (w - z) pow n) z = n"
+   (REPEAT GEN_TAC THEN MATCH_MP_TAC ZERO_ORDER_UNIQUE THEN
+    MAP_EVERY EXISTS_TAC [← q r"\w:complex. Cx(&1)", ← q r"&1:real"] THEN
+    REWRITE_TAC [HOLOMORPHIC_ON_CONST, REAL_LT_01, COMPLEX_MUL_RID] THEN
+    REWRITE_TAC [CX_INJ, REAL_OF_NUM_EQ, ARITH_EQ])
+
+  let ZERO_ORDER_LMUL ← (do
+    let lemma ← prove
+     r"!f s c n z.
+          open s /\ f holomorphic_on s /\ z IN s
+          ==> higher_complex_derivative n (\w. c * f w) z =
+              c * higher_complex_derivative n f z"
+     (REWRITE_TAC [IMP_CONJ, RIGHT_FORALL_IMP_THM] THEN REPEAT GEN_TAC THEN
+      REPEAT DISCH_TAC THEN GEN_TAC THEN INDUCT_TAC THEN
+      REWRITE_TAC [higher_complex_derivative] THEN REPEAT STRIP_TAC THEN
+      MATCH_MP_TAC HAS_COMPLEX_DERIVATIVE_DERIVATIVE THEN
+      MATCH_MP_TAC HAS_COMPLEX_DERIVATIVE_TRANSFORM_WITHIN_OPEN THEN
+      EXISTS_TAC (← q r"\w:complex. c * higher_complex_derivative n f w") THEN
+      EXISTS_TAC (← q r"s:complex->bool") THEN ASM_SIMP_TAC [] THEN
+      MATCH_MP_TAC HAS_COMPLEX_DERIVATIVE_LMUL_AT THEN
+      REWRITE_TAC [ETA_AX, ← GSYM higher_complex_derivative] THEN
+      ASM_MESON_TAC [HAS_COMPLEX_DERIVATIVE_HIGHER_COMPLEX_DERIVATIVE])
+    prove
+     r"!f s z c.
+        open s /\ z IN s /\ f holomorphic_on s /\ ~(c = Cx(&0))
+        ==> zero_order (\w. c * f w) z = zero_order f z"
+     (REPEAT STRIP_TAC THEN REWRITE_TAC [zero_order] THEN
+      AP_TERM_TAC THEN ABS_TAC THEN
+      MP_TAC (← SPECL [← q r"f:complex->complex", ← q r"s:complex->bool", ← q r"c:complex",
+                    ← q r"n:num", ← q r"z:complex"] lemma) THEN
+      ASM_SIMP_TAC [COMPLEX_ENTIRE]))
+
+  let ZERO_ORDER_MUL ← prove
+   r"!f g s z.
+        open s /\ z IN s /\ f holomorphic_on s /\ g holomorphic_on s /\
+        ~(eventually (\w. f w = Cx(&0)) (at z)) /\
+        ~(eventually (\w. g w = Cx(&0)) (at z))
+        ==> zero_order (\w. f w * g w) z = zero_order f z + zero_order g z"
+   (REPEAT STRIP_TAC THEN
+    MP_TAC (← SPECL [← q r"g:complex->complex", ← q r"s:complex->bool", ← q r"z:complex"]
+          ZERO_ORDER_FACTOR) THEN
+    MP_TAC (← SPECL [← q r"f:complex->complex", ← q r"s:complex->bool", ← q r"z:complex"]
+          ZERO_ORDER_FACTOR) THEN
+    ASM_REWRITE_TAC [LEFT_IMP_EXISTS_THM] THEN
+    MAP_EVERY X_GEN_TAC [← q r"f1:complex->complex", ← q r"r1:real"] THEN STRIP_TAC THEN
+    MAP_EVERY X_GEN_TAC [← q r"g1:complex->complex", ← q r"r2:real"] THEN STRIP_TAC THEN
+    MATCH_MP_TAC ZERO_ORDER_UNIQUE THEN
+    MAP_EVERY EXISTS_TAC
+     [← q r"\w. (f1:complex->complex) w * g1 w", ← q r"min r1 r2:real"] THEN
+    ASM_SIMP_TAC [REAL_LT_MIN, BALL_MIN_INTER, IN_INTER, COMPLEX_ENTIRE,
+                 CENTRE_IN_BALL, COMPLEX_POW_ADD] THEN
+    CONJ_TAC THENL [ALL_TAC, CONV_TAC COMPLEX_RING] THEN
+    MATCH_MP_TAC HOLOMORPHIC_ON_MUL THEN CONJ_TAC THEN
+    FIRST_X_ASSUM (MATCH_MP_TAC o MATCH_MP (← REWRITE_RULE [IMP_CONJ]
+      HOLOMORPHIC_ON_SUBSET)) THEN
+    SET_TAC [])
+
+  let ZERO_ORDER_POW ← prove
+   r"!f s z k.
+        open s /\ z IN s /\ f holomorphic_on s /\
+        ~(eventually (\w. f w = Cx(&0)) (at z))
+        ==> zero_order (\w. f w pow k) z = k * zero_order f z"
+   (REPEAT STRIP_TAC THEN
+    MP_TAC (← SPECL [← q r"f:complex->complex", ← q r"s:complex->bool", ← q r"z:complex"]
+          ZERO_ORDER_FACTOR) THEN
+    ASM_REWRITE_TAC [LEFT_IMP_EXISTS_THM] THEN
+    MAP_EVERY X_GEN_TAC [← q r"g:complex->complex", ← q r"r:real"] THEN STRIP_TAC THEN
+    MATCH_MP_TAC ZERO_ORDER_UNIQUE THEN
+    MAP_EVERY EXISTS_TAC [← q r"\w. (g:complex->complex) w pow k", ← q r"r:real"] THEN
+    ASM_SIMP_TAC [HOLOMORPHIC_ON_POW, COMPLEX_POW_EQ_0, CENTRE_IN_BALL,
+                 COMPLEX_POW_MUL, COMPLEX_POW_POW] THEN
+    REWRITE_TAC [MULT_SYM])
+
+  let ZERO_ORDER_COMPOSE ← prove
+   r"!f h s t z.
+        open s /\ z IN s /\ h holomorphic_on s /\
+        ~(complex_derivative h z = Cx(&0)) /\
+        open t /\ h z IN t /\ f holomorphic_on t
+        ==> zero_order (f o h) z = zero_order f (h z)"
+   (REPEAT STRIP_TAC THEN
+    SUBGOAL_THEN (← q r"(h:complex->complex) continuous_on s") ASSUME_TAC THENL
+     [ASM_SIMP_TAC [HOLOMORPHIC_ON_IMP_CONTINUOUS_ON], ALL_TAC] THEN
+    ASM_CASES_TAC
+     (← q r"eventually (\w. (f:complex->complex) w = Cx(&0))
+               (at ((h:complex->complex) z))")
+    THENL
+     [MP_TAC (← ISPECL [← q r"f:complex->complex", ← q r"t:complex->bool",
+                     ← q r"(h:complex->complex) z"] HOLOMORPHIC_EVENTUALLY_ZERO) THEN
+      ASM_REWRITE_TAC [] THEN DISCH_TAC THEN
+      FIRST_X_ASSUM (MP_TAC o GEN_REWRITE_RULE id [EVENTUALLY_AT_TOPOLOGICAL]) THEN
+      REWRITE_TAC [IN_DELETE] THEN
+      DISCH_THEN (X_CHOOSE_THEN (← q r"u:complex->bool") STRIP_ASSUME_TAC) THEN
+      REWRITE_TAC [zero_order] THEN AP_TERM_TAC THEN ABS_TAC THEN
+      ASM_REWRITE_TAC [] THEN
+      MP_TAC (← ISPECL [← q r"(f:complex->complex) o (h:complex->complex)",
+                     ← q r"\w:complex. Cx(&0)",
+                     ← q r"{w | w IN s /\ (h:complex->complex) w IN u}",
+                     ← q r"n:num", ← q r"z:complex"]
+          HIGHER_COMPLEX_DERIVATIVE_TRANSFORM_OPEN) THEN
+      ASM_SIMP_TAC [CONTINUOUS_OPEN_PREIMAGE, IN_ELIM_THM, o_THM,
+                   HIGHER_COMPLEX_DERIVATIVE_CONST] THEN
+      ANTS_TAC THENL
+       [X_GEN_TAC (← q r"w:complex") THEN STRIP_TAC THEN
+        ASM_CASES_TAC (← q r"(h:complex->complex) w = h z") THENL
+         [FIRST_X_ASSUM (MP_TAC o SPEC (← q r"0")) THEN
+          ASM_REWRITE_TAC [higher_complex_derivative],
+          FIRST_X_ASSUM MATCH_MP_TAC THEN ASM_REWRITE_TAC []],
+        DISCH_THEN SUBST1_TAC THEN MESON_TAC []],
+      ALL_TAC] THEN
+    MP_TAC (← ISPECL [← q r"f:complex->complex", ← q r"t:complex->bool",
+                   ← q r"(h:complex->complex) z"] ZERO_ORDER_FACTOR) THEN
+    ASM_REWRITE_TAC [LEFT_IMP_EXISTS_THM] THEN
+    MAP_EVERY X_GEN_TAC [← q r"g:complex->complex", ← q r"r:real"] THEN STRIP_TAC THEN
+    MP_TAC (← ISPECL [← q r"h:complex->complex", ← q r"s:complex->bool", ← q r"1", ← q r"z:complex"]
+          HOLOMORPHIC_FACTOR_ORDER_OF_ZERO_STRONG) THEN
+    ASM_REWRITE_TAC [HIGHER_COMPLEX_DERIVATIVE_1, COMPLEX_POW_1,
+                    ← ARITH_RULE (← q r"0 < 1"),
+                    ← ARITH_RULE (← q r"~(0 < (m:num) /\ m < 1)")] THEN
+    REWRITE_TAC [LEFT_IMP_EXISTS_THM] THEN
+    MAP_EVERY X_GEN_TAC [← q r"k:complex->complex", ← q r"r1:real"] THEN STRIP_TAC THEN
+    MP_TAC (← ISPECL [← q r"h:complex->complex", ← q r"s:complex->bool",
+                   ← q r"ball((h:complex->complex) z,r)"]
+          CONTINUOUS_OPEN_PREIMAGE) THEN
+    ASM_REWRITE_TAC [OPEN_BALL, OPEN_CONTAINS_BALL] THEN
+    DISCH_THEN (MP_TAC o SPEC (← q r"z:complex")) THEN
+    ASM_REWRITE_TAC [IN_ELIM_THM, CENTRE_IN_BALL, SUBSET] THEN
+    DISCH_THEN (X_CHOOSE_THEN (← q r"r2:real") STRIP_ASSUME_TAC) THEN
+    MATCH_MP_TAC ZERO_ORDER_UNIQUE THEN
+    MAP_EVERY EXISTS_TAC
+     [← q r"\w. (k:complex->complex) w pow (zero_order f (h z)) *
+         (g:complex->complex)((h:complex->complex) w)",
+      ← q r"min r1 r2:real"] THEN
+    ASM_SIMP_TAC [REAL_LT_MIN, BALL_MIN_INTER, IN_INTER, CENTRE_IN_BALL,
+                 COMPLEX_ENTIRE, COMPLEX_POW_EQ_0, o_THM] THEN
+    CONJ_TAC THENL
+     [MATCH_MP_TAC HOLOMORPHIC_ON_MUL THEN CONJ_TAC THENL
+       [MATCH_MP_TAC HOLOMORPHIC_ON_POW THEN
+        FIRST_X_ASSUM (MATCH_MP_TAC o MATCH_MP (← REWRITE_RULE [IMP_CONJ]
+          HOLOMORPHIC_ON_SUBSET)) THEN
+        SET_TAC [],
+        REWRITE_TAC [← GSYM o_DEF] THEN
+        MATCH_MP_TAC HOLOMORPHIC_ON_COMPOSE_GEN THEN
+        EXISTS_TAC (← q r"ball((h:complex->complex) z,r)") THEN
+        ASM_SIMP_TAC [IN_INTER] THEN
+        MATCH_MP_TAC HOLOMORPHIC_ON_SUBSET THEN
+        EXISTS_TAC (← q r"s:complex->bool") THEN ASM_REWRITE_TAC [] THEN
+        ASM SET_TAC []],
+      X_GEN_TAC (← q r"w:complex") THEN STRIP_TAC THEN
+      ASM_SIMP_TAC [COMPLEX_POW_MUL, COMPLEX_MUL_ASSOC]])
+
+  /- The order of f - f(z) at z. -/
+
+  let ZERO_ORDER_SUB_NZ ← prove
+   r"!f s z. open s /\ z IN s /\ f holomorphic_on s /\
+           ~(eventually (\w. f w = f z) (at z))
+           ==> ~(zero_order (\w. f w - f z) z = 0)"
+   (REPEAT STRIP_TAC THEN
+    MP_TAC (← ISPECL [← q r"\w. (f:complex->complex) w - f z", ← q r"s:complex->bool",
+                   ← q r"z:complex"] ZERO_ORDER_EQ_0) THEN
+    ASM_SIMP_TAC [COMPLEX_SUB_0, COMPLEX_SUB_REFL, HOLOMORPHIC_ON_SUB,
+                 HOLOMORPHIC_ON_CONST, ETA_AX])
+
+  let ZERO_ORDER_SUB_EQ_1 ← prove
+   r"!f s z. open s /\ z IN s /\ f holomorphic_on s /\
+           ~(complex_derivative f z = Cx(&0))
+           ==> zero_order (\w. f w - f z) z = 1"
+   (REPEAT STRIP_TAC THEN MATCH_MP_TAC ZERO_ORDER_SIMPLE_ZERO THEN
+    REWRITE_TAC [COMPLEX_SUB_REFL] THEN
+    MP_TAC (← ISPECL [← q r"f:complex->complex", ← q r"\w:complex. (f:complex->complex) z",
+                   ← q r"z:complex"] COMPLEX_DERIVATIVE_SUB) THEN
+    REWRITE_TAC [COMPLEX_DIFFERENTIABLE_CONST] THEN ANTS_TAC THENL
+     [ASM_MESON_TAC [HOLOMORPHIC_ON_IMP_DIFFERENTIABLE_AT],
+      DISCH_THEN SUBST1_TAC THEN
+      ASM_REWRITE_TAC [COMPLEX_DERIVATIVE_CONST, COMPLEX_SUB_RZERO]])
+
+  let ZERO_ORDER_INJECTIVE ← prove
+   r"!f s z. open s /\ z IN s /\ f holomorphic_on s /\
+           (!w w'. w IN s /\ w' IN s /\ f w = f w' ==> w = w')
+           ==> zero_order (\w. f w - f z) z = 1"
+   (REPEAT STRIP_TAC THEN MATCH_MP_TAC ZERO_ORDER_SUB_EQ_1 THEN
+    EXISTS_TAC (← q r"s:complex->bool") THEN ASM_REWRITE_TAC [] THEN
+    MP_TAC (← ISPECL [← q r"f:complex->complex", ← q r"s:complex->bool"]
+          HOLOMORPHIC_INJECTIVE_IMP_REGULAR) THEN
+    ANTS_TAC THENL [ASM_MESON_TAC [], ASM_SIMP_TAC []])
+
+  /- The local normal form: near a point z0 where f - f(z0) has order n, f is
+     f(z0) plus the n-th power of a local coordinate p that maps a
+     neighbourhood of z0 onto a disc. -/
+
+  let HOLOMORPHIC_LOCAL_NORMAL_FORM ← prove
+   r"!f s t z0.
+        open s /\ z0 IN s /\ f holomorphic_on s /\ open t /\ z0 IN t /\
+        ~(eventually (\z. f z = f z0) (at z0))
+        ==> ?u p r. open u /\ z0 IN u /\ u SUBSET s /\ u SUBSET t /\
+                    &0 < r /\
+                    p holomorphic_on u /\
+                    (!z w. z IN u /\ w IN u /\ p z = p w ==> z = w) /\
+                    p z0 = Cx(&0) /\
+                    IMAGE p u = ball(Cx(&0),r) /\
+                    (!z. z IN u ==> ~(complex_derivative p z = Cx(&0))) /\
+                    (!z. z IN u
+                         ==> f z - f z0 =
+                             p z pow (zero_order (\z. f z - f z0) z0))"
+   (REPEAT STRIP_TAC THEN
+    MP_TAC (← ISPECL [← q r"\z. (f:complex->complex) z - f z0",
+                   ← q r"s INTER t:complex->bool", ← q r"z0:complex"]
+          ZERO_ORDER_FACTOR_STRONG) THEN
+    ASM_SIMP_TAC [OPEN_INTER, IN_INTER, COMPLEX_SUB_REFL, COMPLEX_SUB_0] THEN
+    ANTS_TAC THENL
+     [MATCH_MP_TAC HOLOMORPHIC_ON_SUB THEN REWRITE_TAC [HOLOMORPHIC_ON_CONST] THEN
+      ASM_MESON_TAC [HOLOMORPHIC_ON_SUBSET, INTER_SUBSET],
+      ALL_TAC] THEN
+    ABBREV_TAC (← q r"n = zero_order (\z. (f:complex->complex) z - f z0) z0") THEN
+    DISCH_THEN (X_CHOOSE_THEN (← q r"g:complex->complex") (X_CHOOSE_THEN (← q r"r0:real")
+      STRIP_ASSUME_TAC)) THEN
+    SUBGOAL_THEN
+     (← q r"?p. p holomorphic_on ball(z0,r0) /\
+        p z0 = Cx(&0) /\ ~(complex_derivative p z0 = Cx(&0)) /\
+        (!w. w IN ball(z0,r0) ==> (f:complex->complex) w - f z0 = p w pow n)")
+    STRIP_ASSUME_TAC THENL
+     [EXISTS_TAC (← q r"\w. (w - z0) * (g:complex->complex) w") THEN
+      ASM_SIMP_TAC [COMPLEX_SUB_REFL, COMPLEX_MUL_LZERO] THEN
+      CONJ_TAC THENL
+       [MATCH_MP_TAC HOLOMORPHIC_ON_MUL THEN
+        ASM_SIMP_TAC [HOLOMORPHIC_ON_SUB, HOLOMORPHIC_ON_ID,
+                     HOLOMORPHIC_ON_CONST],
+        ALL_TAC] THEN
+      MP_TAC (← ISPECL [← q r"\w:complex. w - z0", ← q r"Cx(&1) - Cx(&0)",
+                     ← q r"g:complex->complex", ← q r"complex_derivative g z0",
+                     ← q r"z0:complex"]
+          HAS_COMPLEX_DERIVATIVE_MUL_AT) THEN
+      REWRITE_TAC [] THEN ANTS_TAC THENL
+       [SIMP_TAC [HAS_COMPLEX_DERIVATIVE_ID, HAS_COMPLEX_DERIVATIVE_SUB,
+                 HAS_COMPLEX_DERIVATIVE_CONST,
+                 HAS_COMPLEX_DERIVATIVE_DIFFERENTIABLE] THEN
+        ASM_SMT_TAC [HOLOMORPHIC_ON_IMP_DIFFERENTIABLE_AT, OPEN_BALL,
+                      CENTRE_IN_BALL],
+        DISCH_THEN (SUBST1_TAC o MATCH_MP HAS_COMPLEX_DERIVATIVE_DERIVATIVE) THEN
+        ASM_SIMP_TAC [COMPLEX_SUB_REFL, COMPLEX_MUL_LZERO, COMPLEX_ADD_LID,
+                     COMPLEX_SUB_RZERO, COMPLEX_MUL_LID, CENTRE_IN_BALL]],
+      ALL_TAC] THEN
+    MP_TAC (← ISPECL [← q r"p:complex->complex", ← q r"ball(z0:complex,r0)", ← q r"z0:complex"]
+          HAS_COMPLEX_DERIVATIVE_LOCALLY_INJECTIVE) THEN
+    ASM_REWRITE_TAC [OPEN_BALL, CENTRE_IN_BALL] THEN
+    DISCH_THEN (X_CHOOSE_THEN (← q r"v:complex->bool") STRIP_ASSUME_TAC) THEN
+    ABBREV_TAC (← q r"a = ball(z0:complex,r0) INTER v") THEN
+    SUBGOAL_THEN
+     (← q r"open a /\ (z0:complex) IN a /\ a SUBSET ball(z0,r0) /\
+    (!z w. z IN a /\ w IN a /\ (p:complex->complex) z = p w ==> z = w)")
+    STRIP_ASSUME_TAC THENL
+     [EXPAND_TAC "a" THEN
+      ASM_SIMP_TAC [OPEN_INTER, OPEN_BALL, IN_INTER, CENTRE_IN_BALL,
+                   INTER_SUBSET] THEN
+      ASM_MESON_TAC [],
+      ALL_TAC] THEN
+    SUBGOAL_THEN (← q r"(p:complex->complex) holomorphic_on a") ASSUME_TAC THENL
+     [ASM_SMT_TAC [HOLOMORPHIC_ON_SUBSET], ALL_TAC] THEN
+    MP_TAC (← ISPECL [← q r"p:complex->complex", ← q r"a:complex->bool"]
+          INVARIANCE_OF_DOMAIN) THEN
+    ASM_SIMP_TAC [HOLOMORPHIC_ON_IMP_CONTINUOUS_ON] THEN
+    ANTS_TAC THENL
+     [ASM_SMT_TAC [], GEN_REWRITE_TAC LAND_CONV [OPEN_CONTAINS_BALL]] THEN
+    DISCH_THEN (MP_TAC o SPEC (← q r"Cx(&0)")) THEN ANTS_TAC THENL
+     [ASM SET_TAC [], ALL_TAC] THEN
+    DISCH_THEN (X_CHOOSE_THEN (← q r"r:real") STRIP_ASSUME_TAC) THEN
+    MAP_EVERY EXISTS_TAC
+     [← q r"{z | z IN a /\ (p:complex->complex) z IN ball(Cx(&0),r)}",
+      ← q r"p:complex->complex", ← q r"r:real"] THEN
+    ASM_SIMP_TAC [CONTINUOUS_OPEN_PREIMAGE, HOLOMORPHIC_ON_IMP_CONTINUOUS_ON,
+                 OPEN_BALL, IN_ELIM_THM, CENTRE_IN_BALL] THEN
+    REPEAT CONJ_TAC THENL
+     [ASM SET_TAC [],
+      ASM SET_TAC [],
+      FIRST_X_ASSUM (MATCH_MP_TAC o MATCH_MP (← REWRITE_RULE [IMP_CONJ]
+        HOLOMORPHIC_ON_SUBSET)) THEN SET_TAC [],
+      ASM SET_TAC [],
+      MP_TAC (← ISPECL [← q r"p:complex->complex", ← q r"a:complex->bool"]
+          HOLOMORPHIC_INJECTIVE_IMP_REGULAR) THEN
+      ANTS_TAC THENL [ASM_SMT_TAC [], SIMP_TAC []],
+      ASM SET_TAC []])
+
+  /- The valency of a function in normal form, and hence the local valency of
+     a holomorphic function: near a point of order n every nearby value is
+     taken exactly n times, at points where the derivative is not zero. -/
+
+  let HOLOMORPHIC_NORMAL_FORM_VALENCY ← prove
+   r"!f p u r n z0.
+        open u /\ z0 IN u /\ p holomorphic_on u /\
+        (!z w. z IN u /\ w IN u /\ p z = p w ==> z = w) /\
+        p z0 = Cx(&0) /\ IMAGE p u = ball(Cx(&0),r) /\ ~(n = 0) /\
+        (!z. z IN u ==> f z - f z0 = p z pow n)
+        ==> {z | z IN u /\ f z = f z0} = {z0} /\
+            IMAGE f u = ball(f z0,r pow n) /\
+            (!w. w IN ball(f z0,r pow n) /\ ~(w = f z0)
+                 ==> {z | z IN u /\ f z = w} HAS_SIZE n /\
+                     (!z. z IN u /\ f z = w
+                          ==> ~(complex_derivative f z = Cx(&0))))"
+   (REPEAT GEN_TAC THEN STRIP_TAC THEN FIRST_X_ASSUM (LABEL_TAC "form") THEN
+    MP_TAC (← ISPECL [← q r"p:complex->complex", ← q r"u:complex->bool"]
+          HOLOMORPHIC_INJECTIVE_IMP_REGULAR) THEN
+    ANTS_TAC THENL [ASM_MESON_TAC [], DISCH_THEN (LABEL_TAC "reg")] THEN
+    FIRST_X_ASSUM (X_CHOOSE_THEN (← q r"q:complex->complex") (LABEL_TAC "inv") o
+      GEN_REWRITE_RULE id [INJECTIVE_ON_LEFT_INVERSE]) THEN
+    SUBGOAL_THEN
+     (← q r"&0 < r /\
+    (!z. z IN u ==> norm((p:complex->complex) z) < r) /\
+    (!y. norm y < r ==> ?z. z IN u /\ (p:complex->complex) z = y)")
+    (CONJUNCTS_THEN2 ASSUME_TAC
+      (CONJUNCTS_THEN2 (LABEL_TAC "into") (LABEL_TAC "onto")))
+    THENL
+     [UNDISCH_TAC (← q r"IMAGE (p:complex->complex) u = ball(Cx(&0),r)") THEN
+      GEN_REWRITE_TAC LAND_CONV [EXTENSION] THEN
+      REWRITE_TAC [IN_IMAGE, COMPLEX_IN_BALL_0] THEN DISCH_TAC THEN
+      REPEAT CONJ_TAC THENL
+       [FIRST_X_ASSUM (MP_TAC o SPEC (← q r"Cx(&0)")) THEN
+        REWRITE_TAC [COMPLEX_NORM_0] THEN ASM_MESON_TAC [],
+        ASM_MESON_TAC [],
+        ASM_MESON_TAC []],
+      ALL_TAC] THEN
+    SUBGOAL_THEN (← q r"!y:complex. norm(y pow n) < r pow n <=> norm y < r")
+    (LABEL_TAC "pow") THENL
+     [GEN_TAC THEN REWRITE_TAC [COMPLEX_NORM_POW] THEN EQ_TAC THENL
+       [DISCH_TAC THEN MATCH_MP_TAC REAL_POW_LT2_REV THEN
+        EXISTS_TAC (← q r"n:num") THEN ASM_SIMP_TAC [REAL_LT_IMP_LE],
+        DISCH_TAC THEN MATCH_MP_TAC REAL_POW_LT2 THEN
+        ASM_REWRITE_TAC [NORM_POS_LE]],
+      ALL_TAC] THEN
+    SUBGOAL_THEN
+     (← q r"!w y. norm(w - (f:complex->complex) z0) < r pow n /\
+          y pow n = w - f z0
+          ==> q y IN u /\ (p:complex->complex) (q y) = y /\ f (q y) = w")
+    (LABEL_TAC "root") THENL
+     [REPEAT GEN_TAC THEN STRIP_TAC THEN
+      SUBGOAL_THEN (← q r"?z. z IN u /\ (p:complex->complex) z = y")
+      (X_CHOOSE_THEN (← q r"z:complex") STRIP_ASSUME_TAC) THENL
+       [REMOVE_THEN "onto" MATCH_MP_TAC THEN
+        REMOVE_THEN "pow" (fun th => tactic_of do pure (GEN_REWRITE_TAC id [← GSYM th])) THEN
+        ASM_REWRITE_TAC [],
+        ALL_TAC] THEN
+      SUBGOAL_THEN (← q r"(q:complex->complex) y = z") SUBST1_TAC THENL
+       [ASM_MESON_TAC [], ALL_TAC] THEN
+      ASM_REWRITE_TAC [] THEN
+      REMOVE_THEN "form" (MP_TAC o SPEC (← q r"z:complex")) THEN
+      ASM_REWRITE_TAC [] THEN CONV_TAC COMPLEX_RING,
+      ALL_TAC] THEN
+    REPEAT CONJ_TAC THENL
+     [REWRITE_TAC [EXTENSION, IN_ELIM_THM, IN_SING] THEN
+      X_GEN_TAC (← q r"z:complex") THEN
+      ASM_CASES_TAC (← q r"z:complex = z0") THEN ASM_REWRITE_TAC [] THEN
+      DISCH_THEN (CONJUNCTS_THEN2 ASSUME_TAC MP_TAC) THEN
+      GEN_REWRITE_TAC LAND_CONV [← GSYM COMPLEX_SUB_0] THEN
+      ASM_SIMP_TAC [COMPLEX_POW_EQ_0] THEN DISCH_TAC THEN
+      UNDISCH_TAC (← q r"~(z:complex = z0)") THEN REWRITE_TAC [] THEN
+      REMOVE_THEN "inv" (fun th => tactic_of do pure (
+        MP_TAC (← SPEC (← q r"z:complex") th) THEN MP_TAC (← SPEC (← q r"z0:complex") th))) THEN
+      ASM_REWRITE_TAC [] THEN MESON_TAC [],
+      REWRITE_TAC [EXTENSION, IN_IMAGE, IN_BALL] THEN
+      X_GEN_TAC (← q r"w:complex") THEN
+      ONCE_REWRITE_TAC [DIST_SYM] THEN REWRITE_TAC [dist] THEN EQ_TAC THENL
+       [DISCH_THEN (X_CHOOSE_THEN (← q r"z:complex") STRIP_ASSUME_TAC) THEN
+        ASM_SIMP_TAC [],
+        DISCH_TAC THEN
+        MP_TAC (← SPECL [← q r"w - (f:complex->complex) z0", ← q r"n:num"]
+          EXISTS_COMPLEX_ROOT) THEN
+        ASM_REWRITE_TAC [] THEN DISCH_THEN (X_CHOOSE_TAC (← q r"y:complex")) THEN
+        EXISTS_TAC (← q r"(q:complex->complex) y") THEN ASM_MESON_TAC []],
+      X_GEN_TAC (← q r"w:complex") THEN REWRITE_TAC [IN_BALL] THEN
+      ONCE_REWRITE_TAC [DIST_SYM] THEN REWRITE_TAC [dist] THEN
+      GEN_REWRITE_TAC (LAND_CONV o RAND_CONV o RAND_CONV)
+       [← GSYM COMPLEX_SUB_0] THEN
+      STRIP_TAC THEN CONJ_TAC THENL
+       [MATCH_MP_TAC (← ISPECL
+         [← q r"{y:complex | y pow n = w - (f:complex->complex) z0}",
+          ← q r"{z | z IN u /\ (f:complex->complex) z = w}",
+          ← q r"q:complex->complex", ← q r"p:complex->complex"] BIJECTIONS_HAS_SIZE) THEN
+        REWRITE_TAC [IN_ELIM_THM] THEN REPEAT CONJ_TAC THENL
+         [ASM_SMT_TAC [],
+          X_GEN_TAC (← q r"z:complex") THEN STRIP_TAC THEN ASM_SIMP_TAC [] THEN
+          FIRST_X_ASSUM (SUBST1_TAC o SYM) THEN ASM_SIMP_TAC [],
+          MATCH_MP_TAC HAS_SIZE_COMPLEX_ROOTS THEN ASM_REWRITE_TAC []],
+        X_GEN_TAC (← q r"z:complex") THEN STRIP_TAC THEN
+        MP_TAC (← ISPECL
+         [← q r"\z. (f:complex->complex) z0 + (p:complex->complex) z pow n",
+          ← q r"f:complex->complex",
+          ← q r"Cx(&0) + Cx(&n) * (p:complex->complex) z pow (n - 1) *
+                  complex_derivative p z",
+          ← q r"u:complex->bool", ← q r"z:complex"]
+         HAS_COMPLEX_DERIVATIVE_TRANSFORM_WITHIN_OPEN) THEN
+        ASM_REWRITE_TAC [] THEN ANTS_TAC THENL
+         [CONJ_TAC THENL
+           [X_GEN_TAC (← q r"x:complex") THEN DISCH_TAC THEN
+            REMOVE_THEN "form" (MP_TAC o SPEC (← q r"x:complex")) THEN
+            ASM_REWRITE_TAC [] THEN CONV_TAC COMPLEX_RING,
+            MATCH_MP_TAC HAS_COMPLEX_DERIVATIVE_ADD THEN
+            REWRITE_TAC [HAS_COMPLEX_DERIVATIVE_CONST] THEN
+            MATCH_MP_TAC HAS_COMPLEX_DERIVATIVE_POW_AT THEN
+            REWRITE_TAC [HAS_COMPLEX_DERIVATIVE_DIFFERENTIABLE] THEN
+            ASM_SMT_TAC [HOLOMORPHIC_ON_IMP_DIFFERENTIABLE_AT]],
+          DISCH_THEN (SUBST1_TAC o MATCH_MP
+            HAS_COMPLEX_DERIVATIVE_DERIVATIVE)] THEN
+        ASM_SIMP_TAC [COMPLEX_ADD_LID, COMPLEX_ENTIRE, CX_INJ, REAL_OF_NUM_EQ,
+                     COMPLEX_POW_EQ_0, DE_MORGAN_THM] THEN
+        DISJ1_TAC THEN DISCH_TAC THEN
+        UNDISCH_TAC (← q r"~(w - (f:complex->complex) z0 = Cx(&0))") THEN
+        REMOVE_THEN "form" (MP_TAC o SPEC (← q r"z:complex")) THEN
+        ASM_REWRITE_TAC [COMPLEX_POW_ZERO] THEN SIMP_TAC []]])
+
+  let HOLOMORPHIC_LOCAL_VALENCY ← prove
+   r"!f s t z0.
+        open s /\ z0 IN s /\ f holomorphic_on s /\ open t /\ z0 IN t /\
+        ~(eventually (\z. f z = f z0) (at z0))
+        ==> ?u e. open u /\ z0 IN u /\ u SUBSET s /\ u SUBSET t /\ &0 < e /\
+                  {z | z IN u /\ f z = f z0} = {z0} /\
+                  IMAGE f u = ball(f z0,e) /\
+                  (!w. w IN ball(f z0,e) /\ ~(w = f z0)
+                       ==> {z | z IN u /\ f z = w} HAS_SIZE
+                           zero_order (\z. f z - f z0) z0 /\
+                           (!z. z IN u /\ f z = w
+                                ==> ~(complex_derivative f z = Cx(&0)) /\
+                                    zero_order (\z. f z - w) z = 1))"
+   (REPEAT STRIP_TAC THEN
+    MP_TAC (← SPECL [← q r"f:complex->complex", ← q r"s:complex->bool", ← q r"t:complex->bool",
+                  ← q r"z0:complex"] HOLOMORPHIC_LOCAL_NORMAL_FORM) THEN
+    ASM_REWRITE_TAC [LEFT_IMP_EXISTS_THM] THEN
+    MAP_EVERY X_GEN_TAC [← q r"u:complex->bool", ← q r"p:complex->complex", ← q r"r:real"] THEN
+    STRIP_TAC THEN
+    MP_TAC (← ISPECL [← q r"f:complex->complex", ← q r"p:complex->complex",
+                   ← q r"u:complex->bool", ← q r"r:real",
+                   ← q r"zero_order (\z. (f:complex->complex) z - f z0) z0",
+                   ← q r"z0:complex"] HOLOMORPHIC_NORMAL_FORM_VALENCY) THEN
+    ASM_REWRITE_TAC [] THEN ANTS_TAC THENL
+     [MATCH_MP_TAC ZERO_ORDER_SUB_NZ THEN EXISTS_TAC (← q r"s:complex->bool") THEN
+      ASM_REWRITE_TAC [],
+      DISCH_THEN (CONJUNCTS_THEN2 ASSUME_TAC
+       (CONJUNCTS_THEN2 ASSUME_TAC (LABEL_TAC "val")))] THEN
+    MAP_EVERY EXISTS_TAC
+     [← q r"u:complex->bool",
+      ← q r"(r:real) pow (zero_order (\z. (f:complex->complex) z - f z0) z0)"] THEN
+    ASM_REWRITE_TAC [] THEN CONJ_TAC THENL
+     [MATCH_MP_TAC REAL_POW_LT THEN ASM_REWRITE_TAC [], ALL_TAC] THEN
+    X_GEN_TAC (← q r"w:complex") THEN STRIP_TAC THEN
+    REMOVE_THEN "val" (MP_TAC o SPEC (← q r"w:complex")) THEN
+    ASM_REWRITE_TAC [] THEN
+    MATCH_MP_TAC MONO_AND THEN REWRITE_TAC [] THEN
+    MATCH_MP_TAC MONO_FORALL THEN X_GEN_TAC (← q r"z:complex") THEN
+    DISCH_THEN (fun th => STRIP_TAC THEN MP_TAC th) THEN ASM_REWRITE_TAC [] THEN
+    DISCH_TAC THEN ASM_REWRITE_TAC [] THEN
+    UNDISCH_THEN (← q r"(f:complex->complex) z = w") (SUBST1_TAC o SYM) THEN
+    MATCH_MP_TAC ZERO_ORDER_SUB_EQ_1 THEN EXISTS_TAC (← q r"s:complex->bool") THEN
+    ASM_REWRITE_TAC [] THEN
+    FIRST_X_ASSUM (MATCH_MP_TAC o GEN_REWRITE_RULE id [SUBSET]) THEN
+    ASM_REWRITE_TAC [])
+
+  let HOLOMORPHIC_LOCAL_VALENCY_GEN ← (do
+    let lemma ← prove
+     r"!a b c:A->bool n.
+          a SUBSET c /\ c SUBSET b /\ a HAS_SIZE n /\ b HAS_SIZE n
+          ==> c = b"
+     (REWRITE_TAC [HAS_SIZE] THEN REPEAT STRIP_TAC THEN
+      SUBGOAL_THEN (← q r"a:A->bool = b") SUBST_ALL_TAC THENL
+       [MATCH_MP_TAC CARD_SUBSET_EQ THEN ASM_REWRITE_TAC [] THEN ASM SET_TAC [],
+        ASM SET_TAC []])
+    prove
+     r"!f s z0.
+        open s /\ z0 IN s /\ f holomorphic_on s /\
+        ~(eventually (\z. f z = f z0) (at z0))
+        ==> ?u. open u /\ z0 IN u /\ u SUBSET s /\
+                !t. open t /\ z0 IN t /\ t SUBSET u
+                    ==> {z | z IN t /\ f z = f z0} = {z0} /\
+                        ?e. &0 < e /\
+                            !w. w IN ball(f z0,e) /\ ~(w = f z0)
+                                ==> {z | z IN t /\ f z = w} HAS_SIZE
+                                    zero_order (\z. f z - f z0) z0 /\
+                                    (!z. z IN t /\ f z = w
+                                         ==> ~(complex_derivative f z =
+                                               Cx(&0)) /\
+                                             zero_order (\z. f z - w) z = 1)"
+     (REPEAT STRIP_TAC THEN
+      MP_TAC (← SPECL [← q r"f:complex->complex", ← q r"s:complex->bool", ← q r"s:complex->bool",
+                    ← q r"z0:complex"] HOLOMORPHIC_LOCAL_VALENCY) THEN
+      ASM_REWRITE_TAC [] THEN MATCH_MP_TAC MONO_EXISTS THEN
+      X_GEN_TAC (← q r"u:complex->bool") THEN
+      DISCH_THEN (X_CHOOSE_THEN (← q r"e1:real") STRIP_ASSUME_TAC) THEN
+      FIRST_X_ASSUM (LABEL_TAC "u") THEN
+      ASM_REWRITE_TAC [] THEN X_GEN_TAC (← q r"t:complex->bool") THEN STRIP_TAC THEN
+      CONJ_TAC THENL
+       [UNDISCH_TAC (← q r"{z | z IN u /\ (f:complex->complex) z = f z0} = {z0}") THEN
+        UNDISCH_TAC (← q r"(t:complex->bool) SUBSET u") THEN
+        UNDISCH_TAC (← q r"(z0:complex) IN t") THEN SET_TAC [],
+        ALL_TAC] THEN
+      MP_TAC (← SPECL [← q r"f:complex->complex", ← q r"s:complex->bool", ← q r"t:complex->bool",
+                    ← q r"z0:complex"] HOLOMORPHIC_LOCAL_VALENCY) THEN
+      ASM_REWRITE_TAC [LEFT_IMP_EXISTS_THM] THEN
+      MAP_EVERY X_GEN_TAC [← q r"v:complex->bool", ← q r"e2:real"] THEN STRIP_TAC THEN
+      FIRST_X_ASSUM (LABEL_TAC "v") THEN
+      EXISTS_TAC (← q r"min e1 e2:real") THEN
+      ASM_REWRITE_TAC [REAL_LT_MIN, BALL_MIN_INTER, IN_INTER] THEN
+      X_GEN_TAC (← q r"w:complex") THEN STRIP_TAC THEN
+      REMOVE_THEN "u" (MP_TAC o SPEC (← q r"w:complex")) THEN
+      REMOVE_THEN "v" (MP_TAC o SPEC (← q r"w:complex")) THEN
+      ASM_REWRITE_TAC [] THEN
+      DISCH_THEN (ASSUME_TAC o CONJUNCT1) THEN STRIP_TAC THEN
+      SUBGOAL_THEN
+       (← q r"{z | z IN t /\ (f:complex->complex) z = w} = {z | z IN u /\ f z = w}")
+      ASSUME_TAC THENL
+       [MATCH_MP_TAC lemma THEN
+        MAP_EVERY EXISTS_TAC
+         [← q r"{z | z IN v /\ (f:complex->complex) z = w}",
+          ← q r"zero_order (\z. (f:complex->complex) z - f z0) z0"] THEN
+        ASM_REWRITE_TAC [] THEN
+        UNDISCH_TAC (← q r"(v:complex->bool) SUBSET t") THEN
+        UNDISCH_TAC (← q r"(t:complex->bool) SUBSET u") THEN SET_TAC [],
+        ALL_TAC] THEN
+      ASM_REWRITE_TAC [] THEN X_GEN_TAC (← q r"z:complex") THEN STRIP_TAC THEN
+      FIRST_X_ASSUM MATCH_MP_TAC THEN ASM_REWRITE_TAC [] THEN
+      UNDISCH_TAC (← q r"(t:complex->bool) SUBSET u") THEN
+      UNDISCH_TAC (← q r"(z:complex) IN t") THEN SET_TAC []))
+
+  /- Local symmetries: if f o h = f near a fixed point z0 of h, then the
+     derivative of h at z0 is an n-th root of unity, n the order of f - f(z0). -/
+
+  let HOLOMORPHIC_LOCAL_SYMMETRY ← prove
+   r"!f h d s z0.
+        open s /\ z0 IN s /\ f holomorphic_on s /\
+        ~(eventually (\z. f z = f z0) (at z0)) /\
+        (h has_complex_derivative d) (at z0) /\ h z0 = z0 /\
+        eventually (\z. f(h z) = f z) (at z0)
+        ==> d pow (zero_order (\z. f z - f z0) z0) = Cx(&1)"
+   (REPEAT STRIP_TAC THEN
+    MP_TAC (← ISPECL [← q r"\z. (f:complex->complex) z - f z0", ← q r"s:complex->bool",
+                   ← q r"z0:complex"] ZERO_ORDER_FACTOR_STRONG) THEN
+    ASM_SIMP_TAC [COMPLEX_SUB_REFL, COMPLEX_SUB_0, HOLOMORPHIC_ON_SUB,
+                 HOLOMORPHIC_ON_CONST, ETA_AX] THEN
+    ABBREV_TAC (← q r"n = zero_order (\z. (f:complex->complex) z - f z0) z0") THEN
+    DISCH_THEN (X_CHOOSE_THEN (← q r"g:complex->complex") (X_CHOOSE_THEN (← q r"r:real")
+      STRIP_ASSUME_TAC)) THEN
+    SUBGOAL_THEN
+     (← q r"(h:complex->complex) continuous (at z0) /\
+    (g:complex->complex) continuous (at z0) /\ ~(g z0 = Cx(&0))")
+    STRIP_ASSUME_TAC THENL
+     [ASM_SIMP_TAC [CENTRE_IN_BALL] THEN
+      ASM_SMT_TAC [HAS_COMPLEX_DERIVATIVE_IMP_CONTINUOUS_AT,
+                    HOLOMORPHIC_ON_IMP_DIFFERENTIABLE_AT, OPEN_BALL,
+                    CENTRE_IN_BALL, COMPLEX_DIFFERENTIABLE_IMP_CONTINUOUS_AT],
+      ALL_TAC] THEN
+    MATCH_MP_TAC (← ISPEC (← q r"at (z0:complex)") LIM_UNIQUE) THEN
+    EXISTS_TAC
+     (← q r"\w. (((h:complex->complex) w - h z0) / (w - z0) *
+         (g:complex->complex) (h w) / g w) pow n") THEN
+    REWRITE_TAC [TRIVIAL_LIMIT_AT] THEN CONJ_TAC THENL
+     [SUBGOAL_THEN
+       (← q r"(d:complex) pow n = (d * (g:complex->complex) (h z0) / g z0) pow n")
+      SUBST1_TAC THENL
+       [ASM_SIMP_TAC [COMPLEX_DIV_REFL, COMPLEX_MUL_RID], ALL_TAC] THEN
+      MATCH_MP_TAC LIM_COMPLEX_POW THEN MATCH_MP_TAC LIM_COMPLEX_MUL THEN
+      ASM_REWRITE_TAC [← GSYM HAS_COMPLEX_DERIVATIVE_AT] THEN
+      MATCH_MP_TAC LIM_COMPLEX_DIV THEN
+      ASM_REWRITE_TAC [← GSYM CONTINUOUS_AT] THEN
+      MP_TAC (← ISPECL [← q r"h:complex->complex", ← q r"g:complex->complex", ← q r"z0:complex"]
+            CONTINUOUS_AT_COMPOSE) THEN
+      ASM_REWRITE_TAC [] THEN REWRITE_TAC [CONTINUOUS_AT, o_DEF] THEN
+      ASM_REWRITE_TAC [],
+      ALL_TAC] THEN
+    MATCH_MP_TAC LIM_EVENTUALLY THEN
+    UNDISCH_TAC (← q r"(h:complex->complex) continuous (at z0)") THEN
+    REWRITE_TAC [continuous_at] THEN DISCH_THEN (MP_TAC o SPEC (← q r"r:real")) THEN
+    ASM_REWRITE_TAC [] THEN
+    DISCH_THEN (X_CHOOSE_THEN (← q r"d1:real") STRIP_ASSUME_TAC) THEN
+    UNDISCH_TAC (← q r"eventually (\z. (f:complex->complex) (h z) = f z) (at z0)") THEN
+    REWRITE_TAC [EVENTUALLY_AT] THEN
+    DISCH_THEN (X_CHOOSE_THEN (← q r"d2:real") STRIP_ASSUME_TAC) THEN
+    EXISTS_TAC (← q r"min r (min d1 d2):real") THEN
+    ASM_REWRITE_TAC [REAL_LT_MIN] THEN
+    X_GEN_TAC (← q r"w:complex") THEN STRIP_TAC THEN
+    SUBGOAL_THEN
+     (← q r"w IN ball(z0:complex,r) /\ (h:complex->complex) w IN ball(z0,r) /\
+    ~(w = z0) /\ (f:complex->complex) (h w) = f w")
+    STRIP_ASSUME_TAC THENL
+     [ASM_SIMP_TAC [IN_BALL, DIST_NZ] THEN
+      ONCE_REWRITE_TAC [DIST_SYM] THEN ASM_SIMP_TAC [],
+      ALL_TAC] THEN
+    SUBGOAL_THEN
+     (← q r"((h:complex->complex) w - z0) / (w - z0) *
+    (g:complex->complex) (h w) / g w =
+    ((h w - z0) * g (h w)) / ((w - z0) * g w)")
+    SUBST1_TAC THENL
+     [REWRITE_TAC [complex_div, COMPLEX_INV_MUL] THEN CONV_TAC COMPLEX_RING,
+      REWRITE_TAC [COMPLEX_POW_DIV]] THEN
+    UNDISCH_TAC
+     (← q r"!w. w IN ball(z0,r)
+        ==> (f:complex->complex) w - f z0 = ((w - z0) * g w) pow n") THEN
+    DISCH_THEN (fun th => tactic_of do pure (
+      MP_TAC (← SPEC (← q r"(h:complex->complex) w") th) THEN
+      MP_TAC (← SPEC (← q r"w:complex") th))) THEN
+    ASM_REWRITE_TAC [] THEN
+    DISCH_THEN (fun th1 => DISCH_THEN (fun th2 => tactic_of do pure (
+      SUBST1_TAC (← SYM th2) THEN SUBST1_TAC th1))) THEN
+    MATCH_MP_TAC COMPLEX_DIV_REFL THEN
+    ASM_SIMP_TAC [COMPLEX_POW_EQ_0, COMPLEX_ENTIRE, COMPLEX_SUB_0])
+
+  let HOLOMORPHIC_LOCAL_SYMMETRY_DIVIDES ← prove
+   r"!f h d e s z0.
+        open s /\ z0 IN s /\ f holomorphic_on s /\
+        ~(eventually (\z. f z = f z0) (at z0)) /\
+        (h has_complex_derivative d) (at z0) /\ h z0 = z0 /\
+        eventually (\z. f(h z) = f z) (at z0) /\
+        ~(e = 0) /\ d pow e = Cx(&1) /\
+        (!k. 0 < k /\ k < e ==> ~(d pow k = Cx(&1)))
+        ==> e divides zero_order (\z. f z - f z0) z0"
+   (REPEAT STRIP_TAC THEN
+    MP_TAC (← SPECL [← q r"d:complex", ← q r"e:num",
+                  ← q r"zero_order (\z. (f:complex->complex) z - f z0) z0"]
+          COMPLEX_POW_EQ_1_DIVIDES) THEN
+    ASM_REWRITE_TAC [] THEN DISCH_THEN (SUBST1_TAC o SYM) THEN
+    MATCH_MP_TAC HOLOMORPHIC_LOCAL_SYMMETRY THEN
+    MAP_EVERY EXISTS_TAC [← q r"h:complex->complex", ← q r"s:complex->bool"] THEN
+    ASM_REWRITE_TAC [])
+
+  /- Orders of zeros: multiplication by a function that does not vanish at the
+     point, and composition with a function h that is not constant near the
+     point. (ZERO_ORDER_COMPOSE is the case where the derivative of h is not
+     zero.) Polynomials: the orders of the zeros add up to the degree. By the
+     fundamental theorem of algebra a polynomial of degree n + 1 has a root a,
+     and dividing by z - a lowers the degree and the order at a by 1. -/
+
+  let ZERO_ORDER_MUL_NONZERO ← prove
+   r"!f g s z.
+        open s /\ z IN s /\ f holomorphic_on s /\ g holomorphic_on s /\
+        ~(g z = Cx(&0))
+        ==> zero_order (\w. g w * f w) z = zero_order f z"
+   (REPEAT STRIP_TAC THEN
+    SUBGOAL_THEN (← q r"~(eventually (\w. (g:complex->complex) w = Cx(&0)) (at z))")
+    ASSUME_TAC THENL
+     [MP_TAC (← ISPECL [← q r"g:complex->complex", ← q r"s:complex->bool", ← q r"z:complex"]
+        HOLOMORPHIC_EVENTUALLY_ZERO) THEN
+      ASM_REWRITE_TAC [] THEN DISCH_THEN SUBST1_TAC THEN
+      DISCH_THEN (MP_TAC o SPEC (← q r"0")) THEN
+      ASM_REWRITE_TAC [higher_complex_derivative],
+      ALL_TAC] THEN
+    ASM_CASES_TAC (← q r"eventually (\w. (f:complex->complex) w = Cx(&0)) (at z)") THENL
+     [SUBGOAL_THEN
+       (← q r"eventually (\w. (g:complex->complex) w * f w = Cx(&0)) (at z)")
+      MP_TAC THENL
+       [UNDISCH_TAC
+         (← q r"eventually (\w. (f:complex->complex) w = Cx(&0)) (at z)") THEN
+        MATCH_MP_TAC (← REWRITE_RULE [IMP_CONJ] EVENTUALLY_MONO) THEN
+        SIMP_TAC [COMPLEX_MUL_RZERO],
+        ALL_TAC] THEN
+      MP_TAC (← ISPECL
+       [← q r"\w. (g:complex->complex) w * f w", ← q r"s:complex->bool", ← q r"z:complex"]
+       HOLOMORPHIC_EVENTUALLY_ZERO) THEN
+      MP_TAC (← ISPECL [← q r"f:complex->complex", ← q r"s:complex->bool", ← q r"z:complex"]
+        HOLOMORPHIC_EVENTUALLY_ZERO) THEN
+      ASM_SIMP_TAC [HOLOMORPHIC_ON_MUL] THEN
+      REPEAT DISCH_TAC THEN ASM_REWRITE_TAC [zero_order],
+      MP_TAC (← ISPECL
+       [← q r"g:complex->complex", ← q r"f:complex->complex", ← q r"s:complex->bool",
+        ← q r"z:complex"] ZERO_ORDER_MUL) THEN
+      ASM_SIMP_TAC [ZERO_ORDER_NONZERO, ADD_CLAUSES]])
+
+  let ZERO_ORDER_COMPOSE_GEN ← prove
+   r"!f h s t z.
+        open s /\ z IN s /\ h holomorphic_on s /\
+        ~(eventually (\w. h w = h z) (at z)) /\
+        open t /\ h z IN t /\ f holomorphic_on t /\
+        ~(eventually (\w. f w = Cx(&0)) (at (h z)))
+        ==> zero_order (f o h) z =
+            zero_order f (h z) * zero_order (\w. h w - h z) z"
+   (REPEAT STRIP_TAC THEN
+    SUBGOAL_THEN (← q r"(h:complex->complex) continuous_on s") ASSUME_TAC THENL
+     [ASM_SIMP_TAC [HOLOMORPHIC_ON_IMP_CONTINUOUS_ON], ALL_TAC] THEN
+    MP_TAC (← ISPECL [← q r"f:complex->complex", ← q r"t:complex->bool",
+                   ← q r"(h:complex->complex) z"] ZERO_ORDER_FACTOR) THEN
+    ASM_REWRITE_TAC [LEFT_IMP_EXISTS_THM] THEN
+    MAP_EVERY X_GEN_TAC [← q r"g:complex->complex", ← q r"r:real"] THEN
+    ABBREV_TAC (← q r"n = zero_order f ((h:complex->complex) z)") THEN STRIP_TAC THEN
+    ABBREV_TAC (← q r"m = zero_order (\w. (h:complex->complex) w - h z) z") THEN
+    MP_TAC (← ISPECL [← q r"\w. (h:complex->complex) w - h z", ← q r"s:complex->bool",
+                   ← q r"z:complex"] ZERO_ORDER_FACTOR) THEN
+    ASM_SIMP_TAC [COMPLEX_SUB_0, HOLOMORPHIC_ON_SUB, HOLOMORPHIC_ON_CONST,
+                 ETA_AX] THEN
+    REWRITE_TAC [LEFT_IMP_EXISTS_THM] THEN
+    MAP_EVERY X_GEN_TAC [← q r"k:complex->complex", ← q r"r1:real"] THEN STRIP_TAC THEN
+    MP_TAC (← ISPECL [← q r"h:complex->complex", ← q r"s:complex->bool",
+                   ← q r"ball((h:complex->complex) z,r)"]
+          CONTINUOUS_OPEN_PREIMAGE) THEN
+    ASM_REWRITE_TAC [OPEN_BALL, OPEN_CONTAINS_BALL] THEN
+    DISCH_THEN (MP_TAC o SPEC (← q r"z:complex")) THEN
+    ASM_REWRITE_TAC [IN_ELIM_THM, CENTRE_IN_BALL, SUBSET] THEN
+    DISCH_THEN (X_CHOOSE_THEN (← q r"r2:real") STRIP_ASSUME_TAC) THEN
+    MATCH_MP_TAC ZERO_ORDER_UNIQUE THEN
+    MAP_EVERY EXISTS_TAC
+     [← q r"\w. (k:complex->complex) w pow n *
+         (g:complex->complex)((h:complex->complex) w)",
+      ← q r"min r1 r2:real"] THEN
+    ASM_SIMP_TAC [REAL_LT_MIN, BALL_MIN_INTER, IN_INTER, CENTRE_IN_BALL,
+                 COMPLEX_ENTIRE, COMPLEX_POW_EQ_0, o_THM] THEN
+    CONJ_TAC THENL
+     [MATCH_MP_TAC HOLOMORPHIC_ON_MUL THEN CONJ_TAC THENL
+       [MATCH_MP_TAC HOLOMORPHIC_ON_POW THEN
+        FIRST_X_ASSUM (MATCH_MP_TAC o MATCH_MP (← REWRITE_RULE [IMP_CONJ]
+          HOLOMORPHIC_ON_SUBSET)) THEN
+        SET_TAC [],
+        REWRITE_TAC [← GSYM o_DEF] THEN
+        MATCH_MP_TAC HOLOMORPHIC_ON_COMPOSE_GEN THEN
+        EXISTS_TAC (← q r"ball((h:complex->complex) z,r)") THEN
+        ASM_SIMP_TAC [IN_INTER] THEN
+        MATCH_MP_TAC HOLOMORPHIC_ON_SUBSET THEN
+        EXISTS_TAC (← q r"s:complex->bool") THEN ASM_REWRITE_TAC [] THEN
+        ASM SET_TAC []],
+      X_GEN_TAC (← q r"w:complex") THEN STRIP_TAC THEN
+      ASM_SIMP_TAC [COMPLEX_POW_MUL, COMPLEX_POW_POW, COMPLEX_MUL_ASSOC] THEN
+      REWRITE_TAC [MULT_SYM]])
+
+  let HOLOMORPHIC_ON_COMPLEX_POLYFUN ← prove
+   r"!c n s. (\z. vsum (0..n) (\i. c i * z pow i)) holomorphic_on s"
+   (REPEAT GEN_TAC THEN MATCH_MP_TAC HOLOMORPHIC_ON_VSUM THEN
+    SIMP_TAC [FINITE_NUMSEG, HOLOMORPHIC_ON_POW, HOLOMORPHIC_ON_MUL,
+             HOLOMORPHIC_ON_CONST, HOLOMORPHIC_ON_ID])
+
+  let COMPLEX_POLYFUN_EVENTUALLY_ZERO ← prove
+   r"!c n z. eventually (\w. vsum (0..n) (\i. c i * w pow i) = Cx(&0)) (at z) <=>
+           !i. i IN 0..n ==> c i = Cx(&0)"
+   (REPEAT GEN_TAC THEN EQ_TAC THENL
+     [ONCE_REWRITE_TAC [← GSYM CONTRAPOS_THM] THEN
+      REWRITE_TAC [← GSYM COMPLEX_POLYFUN_EQ_0] THEN DISCH_TAC THEN
+      MATCH_MP_TAC HOLOMORPHIC_NOT_EVENTUALLY_CONST THEN
+      EXISTS_TAC (← q r"(:complex)") THEN
+      ASM_REWRITE_TAC [OPEN_UNIV, CONNECTED_UNIV, IN_UNIV,
+                      HOLOMORPHIC_ON_COMPLEX_POLYFUN],
+      REWRITE_TAC [← GSYM COMPLEX_POLYFUN_EQ_0] THEN
+      SIMP_TAC [EVENTUALLY_TRUE]])
+
+  let NSUM_ZERO_ORDER_COMPLEX_POLYFUN ← prove
+   r"!c n. ~(c n = Cx(&0))
+         ==> nsum {z | vsum (0..n) (\i. c i * z pow i) = Cx(&0)}
+                  (zero_order (\z. vsum (0..n) (\i. c i * z pow i))) = n"
+   (ONCE_REWRITE_TAC [SWAP_FORALL_THM] THEN INDUCT_TAC THEN
+    X_GEN_TAC (← q r"c:num->complex") THENL
+     [REWRITE_TAC [VSUM_SING_NUMSEG, complex_pow, COMPLEX_MUL_RID] THEN
+      SIMP_TAC [EMPTY_GSPEC, NSUM_CLAUSES],
+      ALL_TAC] THEN
+    DISCH_TAC THEN
+    MP_TAC (← ISPECL [← q r"c:num->complex", ← q r"SUC n"] FTA) THEN ANTS_TAC THENL
+     [DISJ2_TAC THEN DISCH_THEN (MP_TAC o SPEC (← q r"SUC n")) THEN
+      ASM_REWRITE_TAC [IN_NUMSEG, LE_REFL] THEN ARITH_TAC,
+      ALL_TAC] THEN
+    DISCH_THEN (X_CHOOSE_TAC (← q r"a:complex")) THEN
+    ABBREV_TAC (← q r"b = \j. vsum(j+1..SUC n) (\i. c i * a pow (i - j - 1))") THEN
+    SUBGOAL_THEN (← q r"!z. vsum(0..SUC n) (\i. c(i) * z pow i) =
+                    (z - a) * vsum(0..n) (\j. b j * z pow j)")
+    ASSUME_TAC THENL
+     [X_GEN_TAC (← q r"z:complex") THEN
+      MP_TAC (← SPECL [← q r"c:num->complex", ← q r"z:complex", ← q r"a:complex", ← q r"SUC n"]
+        COMPLEX_SUB_POLYFUN) THEN
+      ASM_REWRITE_TAC [← ARITH_RULE (← q r"1 <= SUC n"), SUC_SUB1, COMPLEX_SUB_RZERO] THEN
+      DISCH_THEN SUBST1_TAC THEN EXPAND_TAC "b" THEN REWRITE_TAC [],
+      ALL_TAC] THEN
+    SUBGOAL_THEN (← q r"~((b:num->complex) n = Cx(&0))") ASSUME_TAC THENL
+     [EXPAND_TAC "b" THEN
+      REWRITE_TAC [← GSYM ADD1, NUMSEG_SING, VSUM_SING, SUB_REFL, complex_pow,
+                  ← ARITH_RULE (← q r"SUC n - n - 1 = 0")] THEN
+      ASM_REWRITE_TAC [COMPLEX_MUL_RID],
+      ALL_TAC] THEN
+    FIRST_X_ASSUM (MP_TAC o SPEC (← q r"b:num->complex")) THEN ASM_REWRITE_TAC [] THEN
+    DISCH_THEN (LABEL_TAC "ih") THEN
+    SUBGOAL_THEN
+     (← q r"zero_order (\z. (z - a) * vsum (0..n) (\j. b j * z pow j)) =
+    \w. (if w = a then 1 else 0) +
+        zero_order (\z. vsum (0..n) (\j. b j * z pow j)) w")
+    SUBST1_TAC THENL
+     [REWRITE_TAC [FUN_EQ_THM] THEN X_GEN_TAC (← q r"w:complex") THEN
+      MP_TAC (← ISPECL
+       [← q r"\z:complex. z - a", ← q r"\z. vsum (0..n) (\j. b j * z pow j)",
+        ← q r"(:complex)", ← q r"w:complex"] ZERO_ORDER_MUL) THEN
+      ASM_REWRITE_TAC [OPEN_UNIV, IN_UNIV, HOLOMORPHIC_ON_COMPLEX_POLYFUN,
+                      COMPLEX_POLYFUN_EVENTUALLY_ZERO] THEN
+      ANTS_TAC THENL
+       [SIMP_TAC [HOLOMORPHIC_ON_SUB, HOLOMORPHIC_ON_ID,
+                 HOLOMORPHIC_ON_CONST] THEN
+        CONJ_TAC THENL
+         [MATCH_MP_TAC HOLOMORPHIC_NOT_EVENTUALLY_CONST THEN
+          EXISTS_TAC (← q r"(:complex)") THEN
+          SIMP_TAC [OPEN_UNIV, CONNECTED_UNIV, IN_UNIV, HOLOMORPHIC_ON_SUB,
+                   HOLOMORPHIC_ON_ID, HOLOMORPHIC_ON_CONST] THEN
+          DISCH_THEN (MP_TAC o SPEC (← q r"a + Cx(&1)")) THEN
+          CONV_TAC COMPLEX_RING,
+          DISCH_THEN (MP_TAC o SPEC (← q r"n:num")) THEN
+          ASM_REWRITE_TAC [IN_NUMSEG, LE_0, LE_REFL]],
+        DISCH_THEN SUBST1_TAC THEN AP_THM_TAC THEN AP_TERM_TAC THEN
+        COND_CASES_TAC THENL
+         [ASM_REWRITE_TAC [] THEN
+          MP_TAC (← SPECL [← q r"a:complex", ← q r"1"] ZERO_ORDER_SUB_POW) THEN
+          REWRITE_TAC [COMPLEX_POW_1],
+          MATCH_MP_TAC ZERO_ORDER_NONZERO THEN
+          ASM_REWRITE_TAC [COMPLEX_SUB_0]]],
+      ALL_TAC] THEN
+    REWRITE_TAC [COMPLEX_ENTIRE, COMPLEX_SUB_0] THEN
+    REWRITE_TAC [← SET_RULE (← q r"{z:complex | z = a \/ P z} = a INSERT {z | P z}")] THEN
+    SUBGOAL_THEN
+     (← q r"FINITE {z | vsum (0..n) (\j. b j * z pow j) = Cx(&0)}")
+    ASSUME_TAC THENL
+     [REWRITE_TAC [COMPLEX_POLYFUN_FINITE_ROOTS] THEN EXISTS_TAC (← q r"n:num") THEN
+      ASM_REWRITE_TAC [IN_NUMSEG, LE_0, LE_REFL],
+      ALL_TAC] THEN
+    ASM_SIMP_TAC [NSUM_ADD, FINITE_INSERT, NSUM_DELTA, IN_INSERT] THEN
+    REWRITE_TAC [ETA_AX] THEN
+    MATCH_MP_TAC (← ARITH_RULE (← q r"x = n ==> 1 + x = SUC n")) THEN
+    USE_THEN "ih" (fun th => tactic_of do pure (GEN_REWRITE_TAC RAND_CONV [← SYM th])) THEN
+    MATCH_MP_TAC NSUM_SUPERSET THEN
+    REWRITE_TAC [IN_INSERT, IN_ELIM_THM] THEN
+    CONJ_TAC THENL [SET_TAC [], ALL_TAC] THEN
+    X_GEN_TAC (← q r"w:complex") THEN DISCH_THEN (ASSUME_TAC o CONJUNCT2) THEN
+    MATCH_MP_TAC ZERO_ORDER_NONZERO THEN ASM_REWRITE_TAC [])
+
   /- Holomorphism of covering maps and lifts. -/
 
   let COVERING_SPACE_LIFT_IS_HOLOMORPHIC ← prove
@@ -19689,7 +21331,7 @@ def setupKYBL [HolBase] (D : CauchyDeps) (BKYAI : KYAI) (BKYAU : KYAU) (BKYBI : 
     EXISTS_TAC (← q r"f:complex->complex") THEN ASM_REWRITE_TAC [])
 
   pure { HAS_COMPLEX_DERIVATIVE_LOCALLY_INJECTIVE, HAS_COMPLEX_DERIVATIVE_LOCALLY_INVERTIBLE,
-         HOLOMORPHIC_INJECTIVE_IMP_REGULAR, HOLOMORPHIC_ON_INVERSE,
+         HOLOMORPHIC_INJECTIVE_IMP_REGULAR, HOLOMORPHIC_ON_INVERSE, HAS_SIZE_COMPLEX_ROOTS, COMPLEX_POW_EQ_1_DIVIDES, HIGHER_COMPLEX_DERIVATIVE_TRANSFORM_OPEN, HOLOMORPHIC_EVENTUALLY_ZERO, HOLOMORPHIC_NOT_EVENTUALLY_CONST, zero_order, ZERO_ORDER_UNIQUE_DERIVATIVE, HIGHER_COMPLEX_DERIVATIVE_LT_ZERO_ORDER, HIGHER_COMPLEX_DERIVATIVE_ZERO_ORDER, ZERO_ORDER_NONZERO, ZERO_ORDER_EQ_0, ZERO_ORDER_SIMPLE_ZERO, ZERO_ORDER_EQ_1, ZERO_ORDER_FACTOR_STRONG, ZERO_ORDER_FACTOR, ZERO_ORDER_UNIQUE, ZERO_ORDER_TRANSFORM, ZERO_ORDER_SUB_POW, ZERO_ORDER_LMUL, ZERO_ORDER_MUL, ZERO_ORDER_POW, ZERO_ORDER_COMPOSE, ZERO_ORDER_SUB_NZ, ZERO_ORDER_SUB_EQ_1, ZERO_ORDER_INJECTIVE, HOLOMORPHIC_LOCAL_NORMAL_FORM, HOLOMORPHIC_NORMAL_FORM_VALENCY, HOLOMORPHIC_LOCAL_VALENCY, HOLOMORPHIC_LOCAL_VALENCY_GEN, HOLOMORPHIC_LOCAL_SYMMETRY, HOLOMORPHIC_LOCAL_SYMMETRY_DIVIDES, ZERO_ORDER_MUL_NONZERO, ZERO_ORDER_COMPOSE_GEN, HOLOMORPHIC_ON_COMPLEX_POLYFUN, COMPLEX_POLYFUN_EVENTUALLY_ZERO, NSUM_ZERO_ORDER_COMPLEX_POLYFUN,
          COVERING_SPACE_LIFT_IS_HOLOMORPHIC, COVERING_SPACE_LIFT_HOLOMORPHIC }
 /- ------------------------------------------------------------------------- -/
 /- The Schwarz lemma and holomorphic subordination.                          -/
@@ -30906,5 +32548,420 @@ def setupKYCG [HolBase] (D : CauchyDeps) (BKYCF : KYCF) : ExceptT String IO KYCG
       FIRST_X_ASSUM MATCH_MP_TAC THEN ASM SET_TAC []))
 
   pure { JORDAN_SCHOENFLIES, JORDAN_SCHOENFLIES_S2 }
+
+/- ------------------------------------------------------------------------- -/
+/- Rectangles with sides parallel to the axes are intervals of the plane;    -/
+/- their boundary as a closed path, and its winding number about an inner    -/
+/- point (by splitting the rectangle into two triangles); and path integrals -/
+/- along vertical and horizontal segments as integrals over a real interval. -/
+/- (cauchy.ml 26065-26405)                                                  -/
+/- ------------------------------------------------------------------------- -/
+
+structure KYCH where
+  IN_INTERVAL_CX_II : thm
+  IN_SEGMENT_RE_IM : thm
+  RECTANGLE_PATH : thm
+  WINDING_NUMBER_RECTANGLE : thm
+  HAS_PATH_INTEGRAL_VERTICAL_LINEPATH : thm
+  HAS_PATH_INTEGRAL_HORIZONTAL_LINEPATH : thm
+  deriving Inhabited
+
+set_option maxHeartbeats 64000000 in
+set_option maxRecDepth 16384 in
+@[nospecialize]
+def setupKYCH [HolBase] (D : CauchyDeps) (BKYB : KYB) (BKYD : KYD) (BKYE : KYE) (BKYN : KYN) (BKYR : KYR) (BKYS : KYS) (BKYU : KYU) : ExceptT String IO KYCH := do
+  -- @@SCOPE BEGIN
+  let { VALID_PATH_IMP_PATH, .. } := BKYB
+  let { VALID_PATH_JOIN, .. } := BKYD
+  let { HAS_PATH_INTEGRAL_LINEPATH, HAS_PATH_INTEGRAL_TRIVIAL, VALID_PATH_LINEPATH,
+        .. } := BKYE
+  let { WINDING_NUMBER_JOIN, WINDING_NUMBER_REVERSEPATH, .. } := BKYN
+  let { WINDING_NUMBER_EQ, .. } := BKYR
+  let { WINDING_NUMBER_ZERO_OUTSIDE, .. } := BKYS
+  let { WINDING_NUMBER_TRIANGLE, .. } := BKYU
+  let { IN_SEGMENT_COMPONENT, .. } := D.qtopology
+  let { HAS_INTEGRAL_REFL, .. } := D.qintegration
+  let { REVERSEPATH_LINEPATH, .. } := D.qpaths
+  let { CONVEX_HULL_3, INTERIOR_CONVEX_HULL_3_MINIMAL, .. } := D.qconvex
+  let { HAS_INTEGRAL_COMPLEX_RMUL, .. } := D.mt.ra.ts.kno
+  let { complex_mul, IM, IM_DEF, RE, RE_DEF, .. } := D.mt.ra.ts.cn.cxa
+  let { COMPLEX_MUL_RZERO, .. } := D.mt.ra.ts.cn.cxb
+  let { COMPLEX_CMUL, COMPLEX_TRAD, COMPLEX_VEC_0, CX_ADD, CX_DIV, CX_INJ, CX_INV, CX_MUL,
+        CX_SUB, IM_ADD, IM_CMUL, IM_CX, IM_MUL_II, IM_SUB, RE_ADD, RE_CMUL, RE_CX,
+        RE_MUL_II, RE_SUB, .. } := D.mt.ra.ts.cn.cxc
+  let { COMPLEX_RING, .. } := D.mt.ra.ts.cn.cxd
+  let { COMPLEX_FIELD, .. } := D.mt.ra.ts.cn.cxe
+  let { IM_CNJ, RE_CNJ, .. } := D.mt.ra.ts.cn.cxg
+  let { HAS_INTEGRAL_AFFINITY, HAS_INTEGRAL_EQ, HAS_INTEGRAL_UNIQUE,
+        .. } := D.mt.ra.ts.cn.ms.qintegration2
+  let { ASM_REAL_ARITH_TAC, REAL_ARITH, REAL_ARITH_TAC, REAL_FIELD, REAL_RAT_REDUCE_CONV,
+        SET_TAC, .. } := D.mt.ra.ts.cn.cx.cvx
+  let { FORALL_2, REAL_POW_1, .. } := D.mt.ra.ts.cn.cx.cpx
+  let { linepath, .. } := D.mt.ra.ts.cn.ms.ig.qpaths
+  let { CONS_11, .. } := D.mt.ra.ts.cn.ms.ig.qsession
+  let { IMAGE_AFFINITY_INTERVAL, .. } := D.mt.ra.ts.cn.ms.ig.qtopology
+  let { ARITH, DIMINDEX_1, DIMINDEX_2, EQ_TRANS, .. } := D.mt.ra.ts.cn.cx.cvx.core1
+  let { IMP_CONJ, IN_DIFF, .. } := D.mt.ra.ts.cn.cx.cvx.core2
+  let { IN_ELIM_THM, IN_INSERT, IN_UNION, NOT_EXISTS_THM, PAIR_EQ,
+        .. } := D.mt.ra.ts.cn.cx.cvx.core3
+  let { REAL_LE_INV_EQ, REAL_LE_REFL, REAL_LT_IMP_LE, REAL_LT_MUL,
+        .. } := D.mt.ra.ts.cn.cx.cvx.core4
+  let { REAL_MUL_LZERO, REAL_MUL_RZERO, REAL_SUB_REFL, SUBSET,
+        .. } := D.mt.ra.ts.cn.cx.cvx.core5
+  let { UNION_SUBSET, .. } := D.mt.ra.ts.cn.cx.cvx.core6
+  let { HULL_SUBSET, .. } := D.mt.ra.ts.cn.cx.cvx.misc
+  let { COLLINEAR_3_2D, .. } := D.mt.ra.ts.cn.cx.cvx.vec1
+  let { DROP_ADD, DROP_CMUL, DROP_EQ, DROP_VEC, IN_INTERVAL, LIFT_DROP,
+        .. } := D.mt.ra.ts.cn.cx.cvx.vec2
+  let { IN_SEGMENT, INTERVAL_EQ_EMPTY_1, .. } := D.mt.ra.ts.cn.cx.cvx.top4
+  let { SEGMENT_SYM, .. } := D.mt.ra.ts.cn.cx.cvx.top5
+  let { CONVEX_CONNECTED, CONVEX_INTERVAL, SEGMENT_SUBSET_CONVEX,
+        .. } := D.mt.ra.ts.cn.ms.ig.dv.dg.qconvex
+  let { PATH_IMAGE_JOIN, PATH_IMAGE_LINEPATH, PATH_JOIN, PATH_LINEPATH, PATHFINISH_JOIN,
+        PATHFINISH_LINEPATH, PATHSTART_JOIN, PATHSTART_LINEPATH,
+        .. } := D.mt.ra.ts.cn.ms.ig.dv.dg.qpaths2
+  let { DROP_NEG, .. } := D.mt.ra.ts.cn.ms.ig.dv.dg.pt.qvec
+  let { CONVEX_CONVEX_HULL, .. } := D.mt.ra.ts.cn.ms.ig.dv.dg.pt.qcvx2
+  -- @@SCOPE END
+  let IN_INTERVAL_CX_II ← prove
+   r"(!a b c d z.
+        z IN interval[Cx a + ii * Cx c,Cx b + ii * Cx d] <=>
+        a <= Re z /\ Re z <= b /\ c <= Im z /\ Im z <= d) /\
+   (!a b c d z.
+        z IN interval(Cx a + ii * Cx c,Cx b + ii * Cx d) <=>
+        a < Re z /\ Re z < b /\ c < Im z /\ Im z < d)"
+   (REWRITE_TAC [IN_INTERVAL, DIMINDEX_2, FORALL_2, ← GSYM RE_DEF, ← GSYM IM_DEF] THEN
+    REWRITE_TAC [RE_ADD, IM_ADD, RE_CX, IM_CX, RE_MUL_II, IM_MUL_II] THEN
+    REAL_ARITH_TAC)
+
+  let IN_SEGMENT_RE_IM ← prove
+   r"!p q z. z IN segment[p,q]
+           ==> min (Re p) (Re q) <= Re z /\ Re z <= max (Re p) (Re q) /\
+               min (Im p) (Im q) <= Im z /\ Im z <= max (Im p) (Im q)"
+   (REPEAT GEN_TAC THEN DISCH_TAC THEN
+    MP_TAC (← ISPECL [← q r"p:complex", ← q r"q:complex", ← q r"z:complex"]
+      IN_SEGMENT_COMPONENT) THEN
+    ASM_REWRITE_TAC [DIMINDEX_2] THEN
+    DISCH_THEN (fun th => tactic_of do pure (
+      MP_TAC (← SPEC (← q r"1") th) THEN MP_TAC (← SPEC (← q r"2") th))) THEN
+    REWRITE_TAC [ARITH, ← GSYM RE_DEF, ← GSYM IM_DEF] THEN REAL_ARITH_TAC)
+
+  let RECTANGLE_PATH ← prove
+   r"!a b c d.
+        a <= b /\ c <= d
+        ==> valid_path
+             (linepath(Cx a + ii * Cx c,Cx b + ii * Cx c) ++
+              linepath(Cx b + ii * Cx c,Cx b + ii * Cx d) ++
+              linepath(Cx b + ii * Cx d,Cx a + ii * Cx d) ++
+              linepath(Cx a + ii * Cx d,Cx a + ii * Cx c)) /\
+            pathfinish
+             (linepath(Cx a + ii * Cx c,Cx b + ii * Cx c) ++
+              linepath(Cx b + ii * Cx c,Cx b + ii * Cx d) ++
+              linepath(Cx b + ii * Cx d,Cx a + ii * Cx d) ++
+              linepath(Cx a + ii * Cx d,Cx a + ii * Cx c)) =
+            pathstart
+             (linepath(Cx a + ii * Cx c,Cx b + ii * Cx c) ++
+              linepath(Cx b + ii * Cx c,Cx b + ii * Cx d) ++
+              linepath(Cx b + ii * Cx d,Cx a + ii * Cx d) ++
+              linepath(Cx a + ii * Cx d,Cx a + ii * Cx c)) /\
+            path_image
+             (linepath(Cx a + ii * Cx c,Cx b + ii * Cx c) ++
+              linepath(Cx b + ii * Cx c,Cx b + ii * Cx d) ++
+              linepath(Cx b + ii * Cx d,Cx a + ii * Cx d) ++
+              linepath(Cx a + ii * Cx d,Cx a + ii * Cx c))
+            SUBSET interval[Cx a + ii * Cx c,Cx b + ii * Cx d] DIFF
+                   interval(Cx a + ii * Cx c,Cx b + ii * Cx d)"
+   (REPEAT GEN_TAC THEN STRIP_TAC THEN
+    SIMP_TAC [VALID_PATH_JOIN, VALID_PATH_LINEPATH, PATHSTART_JOIN,
+             PATHFINISH_JOIN, PATHSTART_LINEPATH, PATHFINISH_LINEPATH,
+             PATH_IMAGE_JOIN, PATH_IMAGE_LINEPATH] THEN
+    REWRITE_TAC [SUBSET, IN_UNION, IN_DIFF, IN_INTERVAL_CX_II] THEN
+    GEN_TAC THEN STRIP_TAC THEN
+    FIRST_X_ASSUM (MP_TAC o MATCH_MP IN_SEGMENT_RE_IM) THEN
+    REWRITE_TAC [← GSYM COMPLEX_TRAD, RE, IM] THEN ASM_REAL_ARITH_TAC)
+
+  let WINDING_NUMBER_RECTANGLE ← (do
+    let lemma1 ← prove
+     r"!p q g z.
+          path g /\ pathstart g = q /\ ~(z IN segment[p,q]) /\
+          ~(z IN path_image g)
+          ==> winding_number(linepath(p,q) ++ g,z) =
+              winding_number(linepath(p,q),z) + winding_number(g,z)"
+     (REPEAT STRIP_TAC THEN MATCH_MP_TAC WINDING_NUMBER_JOIN THEN
+      ASM_REWRITE_TAC [PATH_LINEPATH, PATHFINISH_LINEPATH,
+                      PATH_IMAGE_LINEPATH])
+    let lemma2 ← prove
+     r"!p q r s z.
+          ~(z IN segment[p,q]) /\ ~(z IN segment[q,r]) /\
+          ~(z IN segment[r,s]) /\ ~(z IN segment[s,p]) /\
+          ~(z IN segment[p,r])
+          ==> winding_number(linepath(p,q) ++ linepath(q,r) ++
+                             linepath(r,s) ++ linepath(s,p),z) =
+              winding_number(linepath(p,q) ++ linepath(q,r) ++
+                             linepath(r,p),z) +
+              winding_number(linepath(p,r) ++ linepath(r,s) ++
+                             linepath(s,p),z)"
+     (REPEAT STRIP_TAC THEN
+      SUBGOAL_THEN (← q r"~(z IN segment[r:complex,p])") ASSUME_TAC THENL
+       [ONCE_REWRITE_TAC [SEGMENT_SYM] THEN ASM_REWRITE_TAC [], ALL_TAC] THEN
+      SUBGOAL_THEN
+       (← q r"path(linepath(r:complex,s) ++ linepath(s,p)) /\
+      path(linepath(q:complex,r) ++ linepath(r,s) ++ linepath(s,p)) /\
+      path(linepath(q:complex,r) ++ linepath(r,p)) /\
+      ~((z:complex) IN path_image(linepath(r,s) ++ linepath(s,p))) /\
+      ~((z:complex) IN
+        path_image(linepath(q,r) ++ linepath(r,s) ++ linepath(s,p))) /\
+      ~((z:complex) IN path_image(linepath(q,r) ++ linepath(r,p)))")
+      STRIP_ASSUME_TAC THENL
+       [SIMP_TAC [PATH_JOIN, PATH_LINEPATH, PATHSTART_JOIN, PATHFINISH_JOIN,
+                 PATHSTART_LINEPATH, PATHFINISH_LINEPATH, PATH_IMAGE_JOIN,
+                 PATH_IMAGE_LINEPATH, IN_UNION] THEN
+        ASM_REWRITE_TAC [],
+        ALL_TAC] THEN
+      MP_TAC (← ISPECL [← q r"r:complex", ← q r"s:complex", ← q r"linepath(s:complex,p)",
+                     ← q r"z:complex"] lemma1) THEN
+      MP_TAC (← ISPECL [← q r"q:complex", ← q r"r:complex",
+                     ← q r"linepath(r:complex,s) ++ linepath(s,p)",
+                     ← q r"z:complex"] lemma1) THEN
+      MP_TAC (← ISPECL [← q r"p:complex", ← q r"q:complex",
+                     ← q r"linepath(q:complex,r) ++ linepath(r,s) ++ linepath(s,p)",
+                     ← q r"z:complex"] lemma1) THEN
+      MP_TAC (← ISPECL [← q r"q:complex", ← q r"r:complex", ← q r"linepath(r:complex,p)",
+                     ← q r"z:complex"] lemma1) THEN
+      MP_TAC (← ISPECL [← q r"p:complex", ← q r"q:complex",
+                     ← q r"linepath(q:complex,r) ++ linepath(r,p)",
+                     ← q r"z:complex"] lemma1) THEN
+      MP_TAC (← ISPECL [← q r"p:complex", ← q r"r:complex",
+                     ← q r"linepath(r:complex,s) ++ linepath(s,p)",
+                     ← q r"z:complex"] lemma1) THEN
+      ASM_REWRITE_TAC [PATH_LINEPATH, PATHSTART_LINEPATH, PATHSTART_JOIN,
+                      PATH_IMAGE_LINEPATH] THEN
+      REPEAT (DISCH_THEN SUBST1_TAC) THEN
+      SUBGOAL_THEN
+       (← q r"winding_number(linepath(r,p),z) = --winding_number(linepath(p,r),z)")
+      SUBST1_TAC THENL
+       [MP_TAC (← ISPECL [← q r"linepath(p:complex,r)", ← q r"z:complex"]
+          WINDING_NUMBER_REVERSEPATH) THEN
+        ASM_REWRITE_TAC [REVERSEPATH_LINEPATH, PATH_LINEPATH,
+                        PATH_IMAGE_LINEPATH],
+        ALL_TAC] THEN
+      CONV_TAC COMPLEX_RING)
+    prove
+     r"!a b c d z.
+        a < Re z /\ Re z < b /\ c < Im z /\ Im z < d
+        ==> winding_number
+             (linepath(Cx a + ii * Cx c,Cx b + ii * Cx c) ++
+              linepath(Cx b + ii * Cx c,Cx b + ii * Cx d) ++
+              linepath(Cx b + ii * Cx d,Cx a + ii * Cx d) ++
+              linepath(Cx a + ii * Cx d,Cx a + ii * Cx c),z) = Cx(&1)"
+     (REPEAT STRIP_TAC THEN
+      SUBGOAL_THEN (← q r"a < b /\ c < d") STRIP_ASSUME_TAC THENL
+       [ASM_REAL_ARITH_TAC, ALL_TAC] THEN
+      ABBREV_TAC (← q r"w = Cx((&2 * a + b) / &3) + ii * Cx((c + &2 * d) / &3)") THEN
+      SUBGOAL_THEN (← q r"Re w = (&2 * a + b) / &3 /\ Im w = (c + &2 * d) / &3")
+      STRIP_ASSUME_TAC THENL
+       [EXPAND_TAC "w" THEN REWRITE_TAC [← GSYM COMPLEX_TRAD, RE, IM], ALL_TAC] THEN
+      MP_TAC (← SPECL [← q r"a:real", ← q r"b:real", ← q r"c:real", ← q r"d:real"] RECTANGLE_PATH) THEN
+      ASM_SIMP_TAC [REAL_LT_IMP_LE] THEN STRIP_TAC THEN
+      MATCH_MP_TAC EQ_TRANS THEN
+      EXISTS_TAC
+       (← q r"winding_number
+     (linepath(Cx a + ii * Cx c,Cx b + ii * Cx c) ++
+      linepath(Cx b + ii * Cx c,Cx b + ii * Cx d) ++
+      linepath(Cx b + ii * Cx d,Cx a + ii * Cx d) ++
+      linepath(Cx a + ii * Cx d,Cx a + ii * Cx c),w)") THEN
+      CONJ_TAC THENL
+       [MATCH_MP_TAC WINDING_NUMBER_EQ THEN
+        EXISTS_TAC (← q r"interval(Cx a + ii * Cx c,Cx b + ii * Cx d)") THEN
+        ASM_SIMP_TAC [VALID_PATH_IMP_PATH, CONVEX_CONNECTED, CONVEX_INTERVAL] THEN
+        ASM_REWRITE_TAC [IN_INTERVAL_CX_II] THEN
+        CONJ_TAC THENL [ASM_REAL_ARITH_TAC, ASM SET_TAC []],
+        ALL_TAC] THEN
+      SUBGOAL_THEN
+       (← q r"~(w IN segment[Cx a + ii * Cx c,Cx b + ii * Cx d])")
+      ASSUME_TAC THENL
+       [REWRITE_TAC [IN_SEGMENT, NOT_EXISTS_THM, ← GSYM COMPLEX_TRAD] THEN
+        X_GEN_TAC (← q r"u:real") THEN STRIP_TAC THEN
+        FIRST_X_ASSUM (fun th => tactic_of do pure (MP_TAC (← AP_TERM (← q r"Re") th) THEN
+                                MP_TAC (← AP_TERM (← q r"Im") th))) THEN
+        ASM_REWRITE_TAC [RE_ADD, IM_ADD, RE_CMUL, IM_CMUL, RE, IM] THEN
+        DISCH_TAC THEN DISCH_TAC THEN
+        SUBGOAL_THEN (← q r"u = &1 / &3") SUBST_ALL_TAC THENL
+         [MATCH_MP_TAC (← REAL_FIELD
+           (← q r"~(b - a = &0) /\ (&2 * a + b) / &3 = (&1 - u) * a + u * b
+        ==> u = &1 / &3")) THEN
+          ASM_REWRITE_TAC [] THEN ASM_REAL_ARITH_TAC,
+          ASM_REAL_ARITH_TAC],
+        ALL_TAC] THEN
+      W (fun (_asl, gl) => tactic_of do
+        pure (MP_TAC (← PART_MATCH (lhand o rand) lemma2 (← liftExcept (lhs gl))))) THEN
+      ANTS_TAC THENL
+       [ASM_REWRITE_TAC [] THEN REPEAT CONJ_TAC THEN
+        DISCH_THEN (MP_TAC o MATCH_MP IN_SEGMENT_RE_IM) THEN
+        ASM_REWRITE_TAC [← GSYM COMPLEX_TRAD, RE, IM] THEN ASM_REAL_ARITH_TAC,
+        DISCH_THEN SUBST1_TAC] THEN
+      MATCH_MP_TAC (← ExceptT.mk (COMPLEX_RING (← q r"x = Cx(&0) /\ y = Cx(&1) ==> x + y = Cx(&1)"))) THEN
+      CONJ_TAC THENL
+       [MATCH_MP_TAC WINDING_NUMBER_ZERO_OUTSIDE THEN
+        EXISTS_TAC (← q r"convex hull {Cx a + ii * Cx c,Cx b + ii * Cx c,
+                             Cx b + ii * Cx d}") THEN
+        REWRITE_TAC [CONVEX_CONVEX_HULL] THEN
+        SIMP_TAC [PATH_JOIN, PATH_LINEPATH, PATHSTART_JOIN, PATHFINISH_JOIN,
+                 PATHSTART_LINEPATH, PATHFINISH_LINEPATH, PATH_IMAGE_JOIN,
+                 PATH_IMAGE_LINEPATH, UNION_SUBSET] THEN
+        CONJ_TAC THENL
+         [REWRITE_TAC [CONVEX_HULL_3, IN_ELIM_THM, NOT_EXISTS_THM,
+                      ← GSYM COMPLEX_TRAD] THEN
+          MAP_EVERY X_GEN_TAC [← q r"u:real", ← q r"v:real", ← q r"t:real"] THEN STRIP_TAC THEN
+          FIRST_X_ASSUM (fun th => tactic_of do pure (MP_TAC (← AP_TERM (← q r"Re") th) THEN
+                                  MP_TAC (← AP_TERM (← q r"Im") th))) THEN
+          ASM_REWRITE_TAC [RE_ADD, IM_ADD, RE_CMUL, IM_CMUL, RE, IM] THEN
+          DISCH_TAC THEN DISCH_TAC THEN
+          SUBGOAL_THEN (← q r"v + t = &1 / &3") ASSUME_TAC THENL
+           [MATCH_MP_TAC (← REAL_FIELD
+             (← q r"~(b - a = &0) /\ u + v + t = &1 /\
+          (&2 * a + b) / &3 = u * a + v * b + t * b
+          ==> v + t = &1 / &3")) THEN
+            ASM_REWRITE_TAC [] THEN ASM_REAL_ARITH_TAC,
+            ALL_TAC] THEN
+          SUBGOAL_THEN (← q r"t = &2 / &3") ASSUME_TAC THENL
+           [MATCH_MP_TAC (← REAL_FIELD
+             (← q r"~(d - c = &0) /\ u + v + t = &1 /\
+          (c + &2 * d) / &3 = u * c + v * c + t * d
+          ==> t = &2 / &3")) THEN
+            ASM_REWRITE_TAC [] THEN ASM_REAL_ARITH_TAC,
+            ASM_REAL_ARITH_TAC],
+          REPEAT CONJ_TAC THEN MATCH_MP_TAC SEGMENT_SUBSET_CONVEX THEN
+          REWRITE_TAC [CONVEX_CONVEX_HULL] THEN
+          CONJ_TAC THEN MATCH_MP_TAC (← REWRITE_RULE [SUBSET] HULL_SUBSET) THEN
+          REWRITE_TAC [IN_INSERT]],
+        ALL_TAC] THEN
+      MP_TAC (← ISPECL [← q r"Cx a + ii * Cx c", ← q r"Cx b + ii * Cx d", ← q r"Cx a + ii * Cx d",
+                     ← q r"w:complex"] WINDING_NUMBER_TRIANGLE) THEN
+      ANTS_TAC THENL
+       [W (MP_TAC o PART_MATCH (lhand o rand) INTERIOR_CONVEX_HULL_3_MINIMAL o
+          rand o snd) THEN
+        ANTS_TAC THENL
+         [REWRITE_TAC [COLLINEAR_3_2D, ← GSYM RE_DEF, ← GSYM IM_DEF] THEN
+          REWRITE_TAC [← GSYM COMPLEX_TRAD, RE, IM] THEN
+          REWRITE_TAC [REAL_SUB_REFL, REAL_MUL_LZERO, REAL_MUL_RZERO] THEN
+          MATCH_MP_TAC (← REAL_ARITH (← q r"&0 < x ==> ~(&0 = x)")) THEN
+          MATCH_MP_TAC REAL_LT_MUL THEN ASM_REAL_ARITH_TAC,
+          DISCH_THEN SUBST1_TAC] THEN
+        REWRITE_TAC [IN_ELIM_THM] THEN
+        MAP_EVERY EXISTS_TAC [← q r"&1 / &3", ← q r"&1 / &3", ← q r"&1 / &3"] THEN
+        CONV_TAC REAL_RAT_REDUCE_CONV THEN EXPAND_TAC "w" THEN
+        REWRITE_TAC [COMPLEX_CMUL, CX_DIV, CX_ADD, CX_MUL] THEN
+        CONV_TAC COMPLEX_FIELD,
+        DISCH_THEN SUBST1_TAC] THEN
+      SUBGOAL_THEN (← q r"&0 < (d - c) * (b - a)") ASSUME_TAC THENL
+       [MATCH_MP_TAC REAL_LT_MUL THEN ASM_REAL_ARITH_TAC, ALL_TAC] THEN
+      SUBGOAL_THEN
+       (← q r"&0 < Im(((Cx b + ii * Cx d) - (Cx a + ii * Cx c)) *
+            cnj((Cx b + ii * Cx d) - w))")
+      (fun th => REWRITE_TAC [th]) THEN
+      SUBGOAL_THEN (← q r"!p q. Im(p * cnj q) = Im p * Re q - Re p * Im q")
+      (fun th => REWRITE_TAC [th]) THENL
+       [REWRITE_TAC [complex_mul, IM, RE_CNJ, IM_CNJ] THEN REAL_ARITH_TAC,
+        ALL_TAC] THEN
+      ASM_REWRITE_TAC [RE_SUB, IM_SUB] THEN
+      REWRITE_TAC [← GSYM COMPLEX_TRAD, RE, IM] THEN ASM_REAL_ARITH_TAC))
+
+  let HAS_PATH_INTEGRAL_VERTICAL_LINEPATH ← prove
+   r"!f x c d i.
+        c <= d /\
+        ((\t. f(Cx x + ii * Cx(drop t))) has_integral i)
+        (interval[lift c,lift d])
+        ==> (f has_path_integral ii * i)
+            (linepath(Cx x + ii * Cx c,Cx x + ii * Cx d))"
+   (REPEAT GEN_TAC THEN ASM_CASES_TAC (← q r"d:real = c") THENL
+     [ASM_REWRITE_TAC [REAL_LE_REFL] THEN
+      DISCH_THEN (MP_TAC o SPEC (← q r"vec 0:complex") o MATCH_MP
+       (← REWRITE_RULE [IMP_CONJ] HAS_INTEGRAL_UNIQUE)) THEN
+      REWRITE_TAC [HAS_INTEGRAL_REFL] THEN DISCH_THEN SUBST1_TAC THEN
+      REWRITE_TAC [COMPLEX_VEC_0, COMPLEX_MUL_RZERO, HAS_PATH_INTEGRAL_TRIVIAL],
+      STRIP_TAC] THEN
+    SUBGOAL_THEN (← q r"c < d") ASSUME_TAC THENL [ASM_REAL_ARITH_TAC, ALL_TAC] THEN
+    REWRITE_TAC [HAS_PATH_INTEGRAL_LINEPATH] THEN
+    FIRST_X_ASSUM (MP_TAC o SPECL [← q r"d - c:real", ← q r"lift c"] o
+      MATCH_MP (← REWRITE_RULE [IMP_CONJ] HAS_INTEGRAL_AFFINITY)) THEN
+    ANTS_TAC THENL [ASM_REAL_ARITH_TAC, ALL_TAC] THEN
+    REWRITE_TAC [DIMINDEX_1, REAL_POW_1] THEN
+    SUBGOAL_THEN
+     (← q r"IMAGE (\t. inv(d - c) % t + --(inv(d - c) % lift c))
+          (interval[lift c,lift d]) = interval[vec 0,vec 1]")
+    SUBST1_TAC THENL
+     [REWRITE_TAC [IMAGE_AFFINITY_INTERVAL, INTERVAL_EQ_EMPTY_1, LIFT_DROP] THEN
+      ASM_SIMP_TAC [← REAL_ARITH (← q r"c < d ==> ~(d < c)"), REAL_LE_INV_EQ,
+                   ← REAL_ARITH (← q r"c < d ==> &0 <= d - c")] THEN
+      AP_TERM_TAC THEN REWRITE_TAC [CONS_11, PAIR_EQ, ← GSYM DROP_EQ] THEN
+      REWRITE_TAC [DROP_ADD, DROP_CMUL, DROP_NEG, LIFT_DROP, DROP_VEC] THEN
+      UNDISCH_TAC (← q r"c < d") THEN CONV_TAC (fun t => REAL_FIELD t),
+      ALL_TAC] THEN
+    DISCH_THEN (MP_TAC o SPEC (← q r"ii * Cx(d - c)") o
+      MATCH_MP HAS_INTEGRAL_COMPLEX_RMUL) THEN
+    SUBGOAL_THEN (← q r"inv(abs(d - c)) % i * ii * Cx(d - c) = ii * i")
+    SUBST1_TAC THENL
+     [ASM_SIMP_TAC [COMPLEX_CMUL, ← REAL_ARITH (← q r"c < d ==> abs(d - c) = d - c")] THEN
+      REWRITE_TAC [CX_INV] THEN
+      SUBGOAL_THEN (← q r"~(Cx(d - c) = Cx(&0))") MP_TAC THENL
+       [REWRITE_TAC [CX_INJ] THEN ASM_REAL_ARITH_TAC, ALL_TAC] THEN
+      CONV_TAC COMPLEX_FIELD,
+      ALL_TAC] THEN
+    MATCH_MP_TAC (← REWRITE_RULE [IMP_CONJ] HAS_INTEGRAL_EQ) THEN
+    X_GEN_TAC (← q r"u:real^1") THEN DISCH_TAC THEN REWRITE_TAC [linepath] THEN
+    REWRITE_TAC [DROP_ADD, DROP_CMUL, LIFT_DROP, COMPLEX_CMUL] THEN
+    BINOP_TAC THENL [AP_TERM_TAC, ALL_TAC] THEN
+    REWRITE_TAC [CX_SUB, CX_MUL, CX_ADD] THEN CONV_TAC COMPLEX_RING)
+
+  let HAS_PATH_INTEGRAL_HORIZONTAL_LINEPATH ← prove
+   r"!f y a b i.
+        a <= b /\
+        ((\t. f(Cx(drop t) + ii * Cx y)) has_integral i)
+        (interval[lift a,lift b])
+        ==> (f has_path_integral i)
+            (linepath(Cx a + ii * Cx y,Cx b + ii * Cx y))"
+   (REPEAT GEN_TAC THEN ASM_CASES_TAC (← q r"b:real = a") THENL
+     [ASM_REWRITE_TAC [REAL_LE_REFL] THEN
+      DISCH_THEN (MP_TAC o SPEC (← q r"vec 0:complex") o MATCH_MP
+       (← REWRITE_RULE [IMP_CONJ] HAS_INTEGRAL_UNIQUE)) THEN
+      REWRITE_TAC [HAS_INTEGRAL_REFL] THEN DISCH_THEN SUBST1_TAC THEN
+      REWRITE_TAC [COMPLEX_VEC_0, HAS_PATH_INTEGRAL_TRIVIAL],
+      STRIP_TAC] THEN
+    SUBGOAL_THEN (← q r"a < b") ASSUME_TAC THENL [ASM_REAL_ARITH_TAC, ALL_TAC] THEN
+    REWRITE_TAC [HAS_PATH_INTEGRAL_LINEPATH] THEN
+    FIRST_X_ASSUM (MP_TAC o SPECL [← q r"b - a:real", ← q r"lift a"] o
+      MATCH_MP (← REWRITE_RULE [IMP_CONJ] HAS_INTEGRAL_AFFINITY)) THEN
+    ANTS_TAC THENL [ASM_REAL_ARITH_TAC, ALL_TAC] THEN
+    REWRITE_TAC [DIMINDEX_1, REAL_POW_1] THEN
+    SUBGOAL_THEN
+     (← q r"IMAGE (\t. inv(b - a) % t + --(inv(b - a) % lift a))
+          (interval[lift a,lift b]) = interval[vec 0,vec 1]")
+    SUBST1_TAC THENL
+     [REWRITE_TAC [IMAGE_AFFINITY_INTERVAL, INTERVAL_EQ_EMPTY_1, LIFT_DROP] THEN
+      ASM_SIMP_TAC [← REAL_ARITH (← q r"a < b ==> ~(b < a)"), REAL_LE_INV_EQ,
+                   ← REAL_ARITH (← q r"a < b ==> &0 <= b - a")] THEN
+      AP_TERM_TAC THEN REWRITE_TAC [CONS_11, PAIR_EQ, ← GSYM DROP_EQ] THEN
+      REWRITE_TAC [DROP_ADD, DROP_CMUL, DROP_NEG, LIFT_DROP, DROP_VEC] THEN
+      UNDISCH_TAC (← q r"a < b") THEN CONV_TAC (fun t => REAL_FIELD t),
+      ALL_TAC] THEN
+    DISCH_THEN (MP_TAC o SPEC (← q r"Cx(b - a)") o
+      MATCH_MP HAS_INTEGRAL_COMPLEX_RMUL) THEN
+    SUBGOAL_THEN (← q r"inv(abs(b - a)) % i * Cx(b - a) = i")
+    SUBST1_TAC THENL
+     [ASM_SIMP_TAC [COMPLEX_CMUL, ← REAL_ARITH (← q r"a < b ==> abs(b - a) = b - a")] THEN
+      REWRITE_TAC [CX_INV] THEN
+      SUBGOAL_THEN (← q r"~(Cx(b - a) = Cx(&0))") MP_TAC THENL
+       [REWRITE_TAC [CX_INJ] THEN ASM_REAL_ARITH_TAC, ALL_TAC] THEN
+      CONV_TAC COMPLEX_FIELD,
+      ALL_TAC] THEN
+    MATCH_MP_TAC (← REWRITE_RULE [IMP_CONJ] HAS_INTEGRAL_EQ) THEN
+    X_GEN_TAC (← q r"u:real^1") THEN DISCH_TAC THEN REWRITE_TAC [linepath] THEN
+    REWRITE_TAC [DROP_ADD, DROP_CMUL, LIFT_DROP, COMPLEX_CMUL] THEN
+    BINOP_TAC THENL [AP_TERM_TAC, ALL_TAC] THEN
+    REWRITE_TAC [CX_SUB, CX_MUL, CX_ADD] THEN CONV_TAC COMPLEX_RING)
+
+  pure { IN_INTERVAL_CX_II, IN_SEGMENT_RE_IM, RECTANGLE_PATH, WINDING_NUMBER_RECTANGLE,
+         HAS_PATH_INTEGRAL_VERTICAL_LINEPATH, HAS_PATH_INTEGRAL_HORIZONTAL_LINEPATH }
 
 end HolMultiLib.Cauchy

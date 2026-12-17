@@ -1,0 +1,226 @@
+/- ---------------------------------------------------------------------- -/
+/- Session wiring for Multivariate/zeta.ml.                        -/
+/- ---------------------------------------------------------------------- -/
+/- File: SessionMultiLib/Zeta.lean
+
+  The session half of the zeta.ml translation: it supplies
+  HolMultiLib.Zeta's dependencies and exports every theorem by name.
+  Importing this module is `needs "Multivariate/zeta.ml"`: its own
+  `needs` are its imports, and each bundle is built by `initialize` when the
+  module is loaded, in file order.
+-/
+
+import SessionLibrary.Multiplicative
+import SessionMultiLib.Gamma
+import SessionMultiLib.FamilySums
+import HolMultiLib.Zeta
+
+open HolCore HolCore.Kernel
+
+namespace SessionMultiLib.Zeta
+
+/- The theorem groups (names only; each group's names come from one file). -/
+
+open SessionLibrary.Binomial in
+def qbinomial : HolMultiLib.Zeta.QBinomialThms :=
+  { BINOM_FACT }
+
+open Session in
+def qsession : HolMultiLib.Zeta.QSessionThms :=
+  { DIVIDES_LE, DIVIDES_ONE, DIVISION, EQ_EXP, EQ_MULT_LCANCEL, LE_MULT_LCANCEL,
+    LE_MULT_RCANCEL, LT_ADD_RCANCEL, LT_MULT_RCANCEL }
+
+open SessionLibrary.Multiplicative in
+def qmultiplicative : HolMultiLib.Zeta.QMultiplicativeThms :=
+  { DIVISORSUM_MOBIUS, REAL_ABS_MOBIUS, REAL_OF_NUM_DIVISOR_SUM }
+
+open SessionLibrary.Prime in
+def qprime : HolMultiLib.Zeta.QPrimeThms :=
+  { COPRIME_1, COPRIME_LEXP, COPRIME_LMUL, DIVIDES_LMUL, DIVIDES_PRIME_PRIME,
+    INDEX_DECOMPOSITION_PRIME, INDEX_UNIQUE, PRIME_0, PRIME_1, PRIME_COPRIME_EQ,
+    PRIME_DIVEXP, PRIME_DIVPROD, PRIME_FACTOR, PRIME_IMP_NZ }
+
+open SessionMultiLib.ComplexAlgebra in
+def qcomplexalgebra : HolMultiLib.Zeta.QComplexAlgebraThms :=
+  { CPRODUCT_SING_NUMSEG }
+
+open SessionMultiLib.Topology in
+def qtopology : HolMultiLib.Zeta.QTopologyThms :=
+  { SERIES_DILATION }
+
+def deps : HolMultiLib.Zeta.ZetaDeps where
+  gm := SessionMultiLib.Gamma.deps
+  gma := SessionMultiLib.Gamma.BGMA
+  gmb := SessionMultiLib.Gamma.BGMB
+  gmc := SessionMultiLib.Gamma.BGMC
+  gmd := SessionMultiLib.Gamma.BGMD
+  gme := SessionMultiLib.Gamma.BGME
+  gmf := SessionMultiLib.Gamma.BGMF
+  gmg := SessionMultiLib.Gamma.BGMG
+  gmh := SessionMultiLib.Gamma.BGMH
+  gmi := SessionMultiLib.Gamma.BGMI
+  gmj := SessionMultiLib.Gamma.BGMJ
+  gmk := SessionMultiLib.Gamma.BGMK
+  fs := SessionMultiLib.FamilySums.deps
+  fsa := SessionMultiLib.FamilySums.BFSA
+  fsb := SessionMultiLib.FamilySums.BFSB
+  fsc := SessionMultiLib.FamilySums.BFSC
+  fsd := SessionMultiLib.FamilySums.BFSD
+  fse := SessionMultiLib.FamilySums.BFSE
+  fsf := SessionMultiLib.FamilySums.BFSF
+  fsg := SessionMultiLib.FamilySums.BFSG
+  fsh := SessionMultiLib.FamilySums.BFSH
+  qbinomial := qbinomial
+  qsession := qsession
+  qmultiplicative := qmultiplicative
+  qprime := qprime
+  qcomplexalgebra := qcomplexalgebra
+  qtopology := qtopology
+
+private def ioB {α : Type} [Inhabited α] (name : String) (x : IO (Except String α)) :
+    IO α := do
+  if !(← Session.bundlesWanted) then return default
+  match ← Session.quietly x with
+  | .ok d => pure d
+  | .error e => throw (IO.userError s!"{name} failed: {e}")
+
+/- The bundles, in zeta.ml order. -/
+
+initialize BZTA : HolMultiLib.Zeta.ZTA ←
+  ioB "setupZTA" (HolMultiLib.Zeta.setupZTA deps).run
+
+-- ZTA
+def NORM_CPOW_OFFSET_LE : thm := BZTA.NORM_CPOW_OFFSET_LE
+def LIM_CPOW_OFFSET : thm := BZTA.LIM_CPOW_OFFSET
+def hurwitz_zeta_em : thm := BZTA.hurwitz_zeta_em
+def hurwitz_zeta : thm := BZTA.hurwitz_zeta
+def HURWITZ_ZETA_EM_DERIVATIVES : thm := BZTA.HURWITZ_ZETA_EM_DERIVATIVES
+def ABSOLUTELY_INTEGRABLE_BERNOULLI_FRAC_CPOW : thm := BZTA.ABSOLUTELY_INTEGRABLE_BERNOULLI_FRAC_CPOW
+def HURWITZ_ZETA_EM_DIFF : thm := BZTA.HURWITZ_ZETA_EM_DIFF
+def HURWITZ_ZETA_EM_INCREMENT : thm := BZTA.HURWITZ_ZETA_EM_INCREMENT
+def HOLOMORPHIC_ON_CPOW_PRIMITIVE : thm := BZTA.HOLOMORPHIC_ON_CPOW_PRIMITIVE
+def HOLOMORPHIC_ON_HURWITZ_ZETA_EM : thm := BZTA.HOLOMORPHIC_ON_HURWITZ_ZETA_EM
+def HURWITZ_ZETA_EM_UNIFORM : thm := BZTA.HURWITZ_ZETA_EM_UNIFORM
+def HURWITZ_ZETA_EM_STEP : thm := BZTA.HURWITZ_ZETA_EM_STEP
+def HURWITZ_ZETA_EM_MONO : thm := BZTA.HURWITZ_ZETA_EM_MONO
+def HURWITZ_ZETA_EM_WEAK : thm := BZTA.HURWITZ_ZETA_EM_WEAK
+def HURWITZ_ZETA_EM : thm := BZTA.HURWITZ_ZETA_EM
+def HOLOMORPHIC_ON_HURWITZ_ZETA_MINUS_POLE : thm := BZTA.HOLOMORPHIC_ON_HURWITZ_ZETA_MINUS_POLE
+def HOLOMORPHIC_ON_HURWITZ_ZETA : thm := BZTA.HOLOMORPHIC_ON_HURWITZ_ZETA
+def COMPLEX_DIFFERENTIABLE_AT_HURWITZ_ZETA : thm := BZTA.COMPLEX_DIFFERENTIABLE_AT_HURWITZ_ZETA
+def CONTINUOUS_AT_HURWITZ_ZETA : thm := BZTA.CONTINUOUS_AT_HURWITZ_ZETA
+def CONTINUOUS_ON_HURWITZ_ZETA : thm := BZTA.CONTINUOUS_ON_HURWITZ_ZETA
+def HURWITZ_ZETA_POLE : thm := BZTA.HURWITZ_ZETA_POLE
+def HURWITZ_ZETA_SUMS : thm := BZTA.HURWITZ_ZETA_SUMS
+def HURWITZ_ZETA_EM_SHIFT : thm := BZTA.HURWITZ_ZETA_EM_SHIFT
+def HURWITZ_ZETA_SHIFT : thm := BZTA.HURWITZ_ZETA_SHIFT
+def HURWITZ_ZETA_1 : thm := BZTA.HURWITZ_ZETA_1
+def HURWITZ_ZETA_0 : thm := BZTA.HURWITZ_ZETA_0
+
+initialize BZTB : HolMultiLib.Zeta.ZTB ←
+  ioB "setupZTB" (HolMultiLib.Zeta.setupZTB deps BZTA).run
+
+-- ZTB
+def HURWITZ_ZETA_TERMINATING : thm := BZTB.HURWITZ_ZETA_TERMINATING
+def VSUM_BERNOULLI_EVEN : thm := BZTB.VSUM_BERNOULLI_EVEN
+def CPRODUCT_NEG_NUM_SHIFT : thm := BZTB.CPRODUCT_NEG_NUM_SHIFT
+def HURWITZ_ZETA_NEG_NUM : thm := BZTB.HURWITZ_ZETA_NEG_NUM
+def riemann_zeta : thm := BZTB.riemann_zeta
+def RIEMANN_ZETA_SUMS : thm := BZTB.RIEMANN_ZETA_SUMS
+def HOLOMORPHIC_ON_RIEMANN_ZETA_MINUS_POLE : thm := BZTB.HOLOMORPHIC_ON_RIEMANN_ZETA_MINUS_POLE
+def HOLOMORPHIC_ON_RIEMANN_ZETA : thm := BZTB.HOLOMORPHIC_ON_RIEMANN_ZETA
+def COMPLEX_DIFFERENTIABLE_AT_RIEMANN_ZETA : thm := BZTB.COMPLEX_DIFFERENTIABLE_AT_RIEMANN_ZETA
+def CONTINUOUS_AT_RIEMANN_ZETA : thm := BZTB.CONTINUOUS_AT_RIEMANN_ZETA
+def CONTINUOUS_ON_RIEMANN_ZETA : thm := BZTB.CONTINUOUS_ON_RIEMANN_ZETA
+def RIEMANN_ZETA_POLE : thm := BZTB.RIEMANN_ZETA_POLE
+def RIEMANN_ZETA_0 : thm := BZTB.RIEMANN_ZETA_0
+def RIEMANN_ZETA_1 : thm := BZTB.RIEMANN_ZETA_1
+def RIEMANN_ZETA_NEG_NUM : thm := BZTB.RIEMANN_ZETA_NEG_NUM
+def RIEMANN_ZETA_NEG_NUM_ALT : thm := BZTB.RIEMANN_ZETA_NEG_NUM_ALT
+def RIEMANN_ZETA_NEG_EVEN : thm := BZTB.RIEMANN_ZETA_NEG_EVEN
+def CNJ_HURWITZ_ZETA_EM : thm := BZTB.CNJ_HURWITZ_ZETA_EM
+def CNJ_HURWITZ_ZETA : thm := BZTB.CNJ_HURWITZ_ZETA
+def REAL_HURWITZ_ZETA : thm := BZTB.REAL_HURWITZ_ZETA
+def CNJ_RIEMANN_ZETA : thm := BZTB.CNJ_RIEMANN_ZETA
+def REAL_RIEMANN_ZETA : thm := BZTB.REAL_RIEMANN_ZETA
+
+initialize BZTC : HolMultiLib.Zeta.ZTC ←
+  ioB "setupZTC" (HolMultiLib.Zeta.setupZTC deps BZTA BZTB).run
+
+-- ZTC
+def VSUM_RESIDUE_CLASSES : thm := BZTC.VSUM_RESIDUE_CLASSES
+def SERIES_RESIDUE_CLASSES : thm := BZTC.SERIES_RESIDUE_CLASSES
+def dirichlet_lfunction : thm := BZTC.dirichlet_lfunction
+def DIRICHLET_LFUNCTION_HURWITZ : thm := BZTC.DIRICHLET_LFUNCTION_HURWITZ
+def DIRICHLET_LFUNCTION_1 : thm := BZTC.DIRICHLET_LFUNCTION_1
+def PERIODIC_OFFSET_MULT : thm := BZTC.PERIODIC_OFFSET_MULT
+def PERIODIC_NORM_BOUND : thm := BZTC.PERIODIC_NORM_BOUND
+def DIRICHLET_LFUNCTION_SUMS : thm := BZTC.DIRICHLET_LFUNCTION_SUMS
+def HOLOMORPHIC_ON_DIRICHLET_LFUNCTION_MINUS_POLE : thm := BZTC.HOLOMORPHIC_ON_DIRICHLET_LFUNCTION_MINUS_POLE
+def HOLOMORPHIC_ON_DIRICHLET_LFUNCTION : thm := BZTC.HOLOMORPHIC_ON_DIRICHLET_LFUNCTION
+def COMPLEX_DIFFERENTIABLE_AT_DIRICHLET_LFUNCTION : thm := BZTC.COMPLEX_DIFFERENTIABLE_AT_DIRICHLET_LFUNCTION
+def CONTINUOUS_AT_DIRICHLET_LFUNCTION : thm := BZTC.CONTINUOUS_AT_DIRICHLET_LFUNCTION
+def CONTINUOUS_ON_DIRICHLET_LFUNCTION : thm := BZTC.CONTINUOUS_ON_DIRICHLET_LFUNCTION
+def HOLOMORPHIC_ON_DIRICHLET_LFUNCTION_ZEROSUM : thm := BZTC.HOLOMORPHIC_ON_DIRICHLET_LFUNCTION_ZEROSUM
+def DIRICHLET_LFUNCTION_FINITE_PART : thm := BZTC.DIRICHLET_LFUNCTION_FINITE_PART
+def DIRICHLET_LFUNCTION_POLE : thm := BZTC.DIRICHLET_LFUNCTION_POLE
+def DIRICHLET_LFUNCTION_TRIVIAL : thm := BZTC.DIRICHLET_LFUNCTION_TRIVIAL
+def DIRICHLET_LFUNCTION_NEG_NUM : thm := BZTC.DIRICHLET_LFUNCTION_NEG_NUM
+def CNJ_DIRICHLET_LFUNCTION : thm := BZTC.CNJ_DIRICHLET_LFUNCTION
+def DIRICHLET_LFUNCTION_EQ : thm := BZTC.DIRICHLET_LFUNCTION_EQ
+def DIRICHLET_LFUNCTION_LMUL : thm := BZTC.DIRICHLET_LFUNCTION_LMUL
+def DIRICHLET_LFUNCTION_RMUL : thm := BZTC.DIRICHLET_LFUNCTION_RMUL
+def DIRICHLET_LFUNCTION_NEG : thm := BZTC.DIRICHLET_LFUNCTION_NEG
+def DIRICHLET_LFUNCTION_ADD : thm := BZTC.DIRICHLET_LFUNCTION_ADD
+def DIRICHLET_LFUNCTION_SUB : thm := BZTC.DIRICHLET_LFUNCTION_SUB
+
+initialize BZTD : HolMultiLib.Zeta.ZTD ←
+  ioB "setupZTD" (HolMultiLib.Zeta.setupZTD deps BZTA BZTB BZTC).run
+
+-- ZTD
+def DIRICHLET_LFUNCTION_UNIQUE : thm := BZTD.DIRICHLET_LFUNCTION_UNIQUE
+def VSUM_PERIODIC_MULT : thm := BZTD.VSUM_PERIODIC_MULT
+def DIRICHLET_LFUNCTION_PERIOD : thm := BZTD.DIRICHLET_LFUNCTION_PERIOD
+def DIRICHLET_LFUNCTION_ONE : thm := BZTD.DIRICHLET_LFUNCTION_ONE
+def VSUM_MULTIPLES : thm := BZTD.VSUM_MULTIPLES
+def DIRICHLET_LFUNCTION_DELETE_MULTIPLES : thm := BZTD.DIRICHLET_LFUNCTION_DELETE_MULTIPLES
+def DIRICHLET_LFUNCTION_EULER_FACTOR : thm := BZTD.DIRICHLET_LFUNCTION_EULER_FACTOR
+def RIEMANN_ZETA_NUM_SUMS : thm := BZTD.RIEMANN_ZETA_NUM_SUMS
+def REAL_SUMS_RIEMANN_ZETA_NUM : thm := BZTD.REAL_SUMS_RIEMANN_ZETA_NUM
+def RIEMANN_ZETA_NUM_GE_1 : thm := BZTD.RIEMANN_ZETA_NUM_GE_1
+def RIEMANN_ZETA_NUM_NONZERO : thm := BZTD.RIEMANN_ZETA_NUM_NONZERO
+def HURWITZ_ZETA_LIM : thm := BZTD.HURWITZ_ZETA_LIM
+def RIEMANN_ZETA_LIM : thm := BZTD.RIEMANN_ZETA_LIM
+
+initialize BZTE : HolMultiLib.Zeta.ZTE ←
+  ioB "setupZTE" (HolMultiLib.Zeta.setupZTE deps BZTB).run
+
+-- ZTE
+def REAL_SUMMABLE_DIRICHLET_SERIES_BOUND : thm := BZTE.REAL_SUMMABLE_DIRICHLET_SERIES_BOUND
+def DIRICHLET_SERIES_MUL : thm := BZTE.DIRICHLET_SERIES_MUL
+def DIRICHLET_SERIES_DIVISOR_SUM : thm := BZTE.DIRICHLET_SERIES_DIVISOR_SUM
+def DIRICHLET_SERIES_MOBIUS : thm := BZTE.DIRICHLET_SERIES_MOBIUS
+def RIEMANN_ZETA_NONZERO_RE_GT_1 : thm := BZTE.RIEMANN_ZETA_NONZERO_RE_GT_1
+
+initialize BZTF : HolMultiLib.Zeta.ZTF ←
+  ioB "setupZTF" (HolMultiLib.Zeta.setupZTF deps).run
+
+-- ZTF
+def SUMMABLE_PRIME_POWERS : thm := BZTF.SUMMABLE_PRIME_POWERS
+def EULER_PRODUCT_FINITE : thm := BZTF.EULER_PRODUCT_FINITE
+def EULER_PRODUCT_MULTIPLICATIVE : thm := BZTF.EULER_PRODUCT_MULTIPLICATIVE
+def SERIES_HECKE_RECURRENCE : thm := BZTF.SERIES_HECKE_RECURRENCE
+def REAL_SUMMABLE_DIRICHLET_SERIES_MONO : thm := BZTF.REAL_SUMMABLE_DIRICHLET_SERIES_MONO
+def SUMMABLE_DIRICHLET_SERIES_ABSCONV : thm := BZTF.SUMMABLE_DIRICHLET_SERIES_ABSCONV
+def DIRICHLET_SERIES_ABSCONV_IMP_BOUND : thm := BZTF.DIRICHLET_SERIES_ABSCONV_IMP_BOUND
+def DIRICHLET_SERIES_DILATION : thm := BZTF.DIRICHLET_SERIES_DILATION
+def SERIES_HECKE_RECURRENCE_PRIME_POWERS : thm := BZTF.SERIES_HECKE_RECURRENCE_PRIME_POWERS
+def SUMS_HECKE_RECURRENCE_PRIME_POWERS : thm := BZTF.SUMS_HECKE_RECURRENCE_PRIME_POWERS
+def EULER_PRODUCT_HECKE_RECURRENCE : thm := BZTF.EULER_PRODUCT_HECKE_RECURRENCE
+def EULER_PRODUCT_HECKE_RECURRENCE_COPRIME : thm := BZTF.EULER_PRODUCT_HECKE_RECURRENCE_COPRIME
+
+/-- `needs "Multivariate/zeta.ml"`: importing this module has built every
+    bundle; this is a no-op kept for symmetry with the other wiring files. -/
+def ensureZeta : IO Unit := pure ()
+
+end SessionMultiLib.Zeta

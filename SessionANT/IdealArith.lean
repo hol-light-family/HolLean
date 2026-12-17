@@ -57,6 +57,7 @@ def core1 : HolANT.IdealArith.CoreThms1 where
   HAS_SIZE := Session.HAS_SIZE
   HAS_SIZE_INDEX := Session.HAS_SIZE_INDEX
   IDEAL_GENERATED_0 := SessionLibrary.RingTheory.«IDEAL_GENERATED_0»
+  IDEAL_GENERATED_BY_EPIMORPHIC_IMAGE := SessionLibrary.RingTheory.«IDEAL_GENERATED_BY_EPIMORPHIC_IMAGE»
   IDEAL_GENERATED_BY_HOMOMORPHIC_IMAGE := SessionLibrary.RingTheory.«IDEAL_GENERATED_BY_HOMOMORPHIC_IMAGE»
   IDEAL_GENERATED_BY_IDEAL_GENERATED := SessionLibrary.RingTheory.«IDEAL_GENERATED_BY_IDEAL_GENERATED»
   IDEAL_GENERATED_EXPLICIT := SessionLibrary.RingTheory.«IDEAL_GENERATED_EXPLICIT»
@@ -68,6 +69,7 @@ def core1 : HolANT.IdealArith.CoreThms1 where
   IDEAL_GENERATED_MONO := SessionLibrary.RingTheory.«IDEAL_GENERATED_MONO»
   IDEAL_GENERATED_RING_IDEAL := SessionLibrary.RingTheory.«IDEAL_GENERATED_RING_IDEAL»
   IDEAL_GENERATED_SCALE := SessionLibrary.RingTheory.«IDEAL_GENERATED_SCALE»
+  IDEAL_GENERATED_SING := SessionLibrary.RingTheory.«IDEAL_GENERATED_SING»
   IDEAL_GENERATED_SING_ALT := SessionLibrary.RingTheory.«IDEAL_GENERATED_SING_ALT»
   IDEAL_GENERATED_SING_EQ_CARRIER := SessionLibrary.RingTheory.«IDEAL_GENERATED_SING_EQ_CARRIER»
   IDEAL_GENERATED_SUBSET := SessionLibrary.RingTheory.«IDEAL_GENERATED_SUBSET»
@@ -129,6 +131,7 @@ def core1 : HolANT.IdealArith.CoreThms1 where
   NOT_IMP := Session.NOT_IMP
   NOT_IN_EMPTY := Session.NOT_IN_EMPTY
   NOT_SUC := Session.NOT_SUC
+  NSUM_CLAUSES := Session.NSUM_CLAUSES
   PAIRWISE_INSERT := Session.PAIRWISE_INSERT
   PAIR_EQ := Session.PAIR_EQ
   PRIME_IDEAL_IMP_PSUBSET := SessionLibrary.RingTheory.«PRIME_IDEAL_IMP_PSUBSET»
@@ -141,10 +144,12 @@ def core1 : HolANT.IdealArith.CoreThms1 where
   PROPER_IDEAL_ALT := SessionLibrary.RingTheory.«PROPER_IDEAL_ALT»
   PROPER_IDEAL_IMP_PSUBSET := SessionLibrary.RingTheory.«PROPER_IDEAL_IMP_PSUBSET»
   PROPER_IMP_RING_IDEAL := SessionLibrary.RingTheory.«PROPER_IMP_RING_IDEAL»
+  PSUBSET := Session.PSUBSET
   PSUBSET_ALT := Session.PSUBSET_ALT
   QUOTIENT_RING_0 := SessionLibrary.RingTheory.«QUOTIENT_RING_0»
   QUOTIENT_RING_1 := SessionLibrary.RingTheory.«QUOTIENT_RING_1»
   QUOTIENT_RING_CARRIER := SessionLibrary.RingTheory.«QUOTIENT_RING_CARRIER»
+  QUOTIENT_RING_MUL := SessionLibrary.RingTheory.«QUOTIENT_RING_MUL»
   QUOTIENT_RING_UNIVERSAL_EXPLICIT := SessionLibrary.RingTheory.«QUOTIENT_RING_UNIVERSAL_EXPLICIT»
   RADICAL_INTER := SessionLibrary.RingTheory.«RADICAL_INTER»
   RADICAL_MONO := SessionLibrary.RingTheory.«RADICAL_MONO»
@@ -180,6 +185,7 @@ def core2 : HolANT.IdealArith.CoreThms2 where
   RING_DET_HOMOMORPHISM := SessionLibrary.RingDet.«RING_DET_HOMOMORPHISM»
   RING_DET_I := SessionLibrary.RingDet.«RING_DET_I»
   RING_EPIMORPHISM_IMP_HOMOMORPHISM := SessionLibrary.RingTheory.«RING_EPIMORPHISM_IMP_HOMOMORPHISM»
+  RING_EPIMORPHISM_RING_COSET := SessionLibrary.RingTheory.«RING_EPIMORPHISM_RING_COSET»
   RING_FRACTIONATE_IN_CARRIER := SessionLibrary.RingTheory.«RING_FRACTIONATE_IN_CARRIER»
   RING_HOMOMORPHISM_0 := SessionLibrary.RingTheory.«RING_HOMOMORPHISM_0»
   RING_HOMOMORPHISM_1 := SessionLibrary.RingTheory.«RING_HOMOMORPHISM_1»
@@ -289,6 +295,7 @@ def core2 : HolANT.IdealArith.CoreThms2 where
   o_DEF := Session.o_DEF
   o_THM := Session.o_THM
   prime_ideal := SessionLibrary.RingTheory.«prime_ideal»
+  proper_ideal := SessionLibrary.RingTheory.«proper_ideal»
   radical := SessionLibrary.RingTheory.«radical»
   ring_divides := SessionLibrary.RingTheory.«ring_divides»
   ring_epimorphism := SessionLibrary.RingTheory.«ring_epimorphism»
@@ -380,7 +387,7 @@ initialize BIdealArith02 : HolANT.IdealArith.IdealArith02 ←
 initialize BIdealArith03 : HolANT.IdealArith.IdealArith03 ←
   ioB "setupIdealArith03" (HolANT.IdealArith.setupIdealArith03 deps BIdealArith01 BIdealArith02).run
 initialize BIdealArith04 : HolANT.IdealArith.IdealArith04 ←
-  ioB "setupIdealArith04" (HolANT.IdealArith.setupIdealArith04 deps BIdealArith01 BIdealArith03).run
+  ioB "setupIdealArith04" (HolANT.IdealArith.setupIdealArith04 deps BIdealArith01 BIdealArith02 BIdealArith03).run
 
 -- IdealArith01
 def ideal_prod : thm := BIdealArith01.ideal_prod
@@ -500,6 +507,12 @@ def NAKAYAMA_LEMMA_LOCAL : thm := BIdealArith03.NAKAYAMA_LEMMA_LOCAL
 -- IdealArith04
 def LOCAL_RING_GENERATORS_EXCHANGE : thm := BIdealArith04.LOCAL_RING_GENERATORS_EXCHANGE
 def FINITELY_GENERATED_IDEAL_IDEMPOTENT : thm := BIdealArith04.FINITELY_GENERATED_IDEAL_IDEMPOTENT
+def RING_PRODUCT_IN_IDEAL_POW : thm := BIdealArith04.RING_PRODUCT_IN_IDEAL_POW
+def IDEAL_POW_ZERO_IDEAL : thm := BIdealArith04.IDEAL_POW_ZERO_IDEAL
+def IDEAL_QUOTIENT_BY_IDEAL_GENERATED : thm := BIdealArith04.IDEAL_QUOTIENT_BY_IDEAL_GENERATED
+def QUOTIENT_RING_ANNIHILATOR_IMAGE : thm := BIdealArith04.QUOTIENT_RING_ANNIHILATOR_IMAGE
+def MAXIMAL_IDEAL_POW_COMAXIMAL : thm := BIdealArith04.MAXIMAL_IDEAL_POW_COMAXIMAL
+def IDEAL_POW_QUOTIENT_RING_IMAGE : thm := BIdealArith04.IDEAL_POW_QUOTIENT_RING_IMAGE
 
 /-- `needs "ANT/ideal_arith.ml"`: already done by importing this module. -/
 def ensureIdealArith : IO Unit := pure ()

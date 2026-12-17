@@ -137,7 +137,8 @@ structure CoreThms1 where
    COMPLEX_MUL_CNJ COMPLEX_MUL_LZERO COMPLEX_NORM_CNJ COMPLEX_NORM_CX
    COMPLEX_NORM_LE_RE_IM COMPLEX_NORM_MUL COMPLEX_NORM_POW COMPLEX_POW_II_2
    COMPLEX_POW_ONE COMPLEX_RING_CLAUSES COMPLEX_RING_OF_INT COMPLEX_RING_SUM
-   COMPLEX_VEC_0 CX_ADD CX_INJ CX_MUL CX_NEG CX_POW
+   COMPLEX_VEC_0 CX_ADD CX_INJ
+   CX_MUL CX_NEG CX_POW DEDEKIND_IDEAL_CLASS_IN_SUBGROUP_PRIMES
    DEDEKIND_IDEAL_HAS_PRINCIPAL_MULTIPLE DEDEKIND_IDEAL_PROD_CANCEL
    DEDEKIND_IDEAL_SUBSET_IFF_DIVIDES DEDEKIND_IMP_INTEGRAL_DOMAIN
    DEDEKIND_IMP_NOETHERIAN DEDEKIND_RING_OF_INTEGERS DIVIDES_0 DIVIDES_LE
@@ -454,7 +455,7 @@ def setupMinkowskiTheory01 [HolBase] (D : MinkowskiTheoryDeps) :
             ==> ?x. x IN j /\ ~(x = ring_0 k) /\
                     !g. g IN complex_embeddings k
                         ==> abs(Re(g x) + Im(g x)) <= c g"
-      (REPEAT STRIP_TAC THEN FIRST_ASSUM ((X_CHOOSE_TAC (← q r"w:num->A")) o (MATCH_MP RING_OF_INTEGERS_FREE)) THEN FIRST_ASSUM (MP_TAC o (MATCH_MP COMPLEX_EMBEDDINGS_HAS_SIZE)) THEN ABBREV_TAC (← q r"n = extension_degree (subfield_generated k {ring_0 k},k) (I:A->A)") THEN DISCH_THEN (MP_TAC o (MATCH_MP HAS_SIZE_INDEX)) THEN REWRITE_TAC [EXISTS_UNIQUE_THM] THEN DISCH_THEN (X_CHOOSE_THEN (← q r"e:num->A->complex") STRIP_ASSUME_TAC) THEN SUBGOAL_THEN (← q r"(!i j. i < n /\ j < n /\ (e:num->A->complex) i = e j ==> i = j) /\
+      (REPEAT STRIP_TAC THEN FIRST_ASSUM ((X_CHOOSE_TAC (← q r"w:num->A")) o (MATCH_MP RING_OF_INTEGERS_FREE)) THEN FIRST_ASSUM (MP_TAC o (MATCH_MP COMPLEX_EMBEDDINGS_HAS_SIZE)) THEN ABBREV_TAC (← q r"n = extension_degree (subfield_generated k {},k) (I:A->A)") THEN DISCH_THEN (MP_TAC o (MATCH_MP HAS_SIZE_INDEX)) THEN REWRITE_TAC [EXISTS_UNIQUE_THM] THEN DISCH_THEN (X_CHOOSE_THEN (← q r"e:num->A->complex") STRIP_ASSUME_TAC) THEN SUBGOAL_THEN (← q r"(!i j. i < n /\ j < n /\ (e:num->A->complex) i = e j ==> i = j) /\
       IMAGE e {i | i < n} = complex_embeddings k") STRIP_ASSUME_TAC THENL [REWRITE_TAC [EXTENSION, IN_IMAGE, IN_ELIM_THM] THEN POP_ASSUM MP_TAC THEN POP_ASSUM MP_TAC THEN MESON_TAC [], ALL_TAC] THEN MP_TAC (← ISPECL [(← q r"k:A ring"), (← q r"j:A->bool"), (← q r"n:num"), (← q r"w:num->A"), (← q r"e:num->A->complex"), (← q r"(c:(A->complex)->real) o (e:num->A->complex)")] box) THEN ANTS_TAC THENL [ASM_REWRITE_TAC [o_THM] THEN REPEAT CONJ_TAC THENL [UNDISCH_TAC (← q r"IMAGE (e:num->A->complex) {i | i < n} =
                      complex_embeddings k") THEN REWRITE_TAC [EXTENSION, IN_IMAGE, IN_ELIM_THM] THEN MESON_TAC [], ASM_SIMP_TAC [], MP_TAC (← ISPECL [(← q r"e:num->A->complex"), (← q r"c:(A->complex)->real"), (← q r"{i:num | i < n}")] PRODUCT_IMAGE) THEN ASM_REWRITE_TAC [IN_ELIM_THM] THEN DISCH_THEN (SUBST1_TAC o SYM) THEN FIRST_ASSUM ACCEPT_TAC], MATCH_MP_TAC MONO_EXISTS THEN X_GEN_TAC (← q r"x:A") THEN STRIP_TAC THEN ASM_REWRITE_TAC []] THEN UNDISCH_TAC (← q r"IMAGE (e:num->A->complex) {i | i < n} =
                  complex_embeddings k") THEN REWRITE_TAC [EXTENSION, IN_IMAGE, IN_ELIM_THM] THEN DISCH_TAC THEN X_GEN_TAC (← q r"h:A->complex") THEN FIRST_X_ASSUM (MP_TAC o (SPEC (← q r"h:A->complex"))) THEN DISCH_THEN (fun th => tactic_of do pure (REWRITE_TAC [(← GSYM th)])) THEN DISCH_THEN (X_CHOOSE_THEN (← q r"i:num") (CONJUNCTS_THEN2 SUBST1_TAC ASSUME_TAC)) THEN FIRST_X_ASSUM (MP_TAC o ((SPEC (← q r"i:num")) o (checkM (fun th => (do let z163 ← (do let z164 ← (pure th); pure (concl z164)); canM (fun z165 => (do let z166 ← (pure z165); find_termM (fun z167 => (do let z169 ← (pure z167); let z168 ← (q r"Re"); pure (z168 == z169))) z166)) z163))))) THEN ASM_REWRITE_TAC [o_THM])
@@ -486,7 +487,7 @@ def setupMinkowskiTheory01 [HolBase] (D : MinkowskiTheoryDeps) :
                   sqrt(abs(real_of_int(number_field_discriminant k))) *
                   &(ideal_norm (ring_of_integers k) j)"
       (REPEAT STRIP_TAC THEN ABBREV_TAC (← q r"C = sqrt(abs(real_of_int(number_field_discriminant(k:A ring)))) *
-                    &(ideal_norm (ring_of_integers k) j)") THEN FIRST_ASSUM (MP_TAC o (MATCH_MP COMPLEX_EMBEDDINGS_HAS_SIZE)) THEN FIRST_ASSUM (MP_TAC o (MATCH_MP NUMBER_FIELD_DEGREE_POS)) THEN ABBREV_TAC (← q r"n = extension_degree (subfield_generated k {ring_0 k},k) (I:A->A)") THEN REWRITE_TAC [HAS_SIZE] THEN REPEAT STRIP_TAC THEN SUBGOAL_THEN (← q r"&0:real < C") ASSUME_TAC THENL [EXPAND_TAC "C" THEN MATCH_MP_TAC REAL_LT_MUL THEN CONJ_TAC THENL [MATCH_MP_TAC SQRT_POS_LT THEN REWRITE_TAC [(← GSYM REAL_ABS_NZ), REAL_OF_INT_CLAUSES] THEN ASM_SIMP_TAC [NUMBER_FIELD_DISCRIMINANT_NONZERO], REWRITE_TAC [REAL_OF_NUM_LT, (← ARITH_RULE (← q r"0 < n <=> 1 <= n"))] THEN MATCH_MP_TAC IDEAL_NORM_POS THEN ASM_SIMP_TAC [RING_OF_INTEGERS_FINITE_QUOTIENT]], ALL_TAC] THEN MP_TAC (← ISPECL [(← q r"k:A ring"), (← q r"j:A->bool"), (← q r"\g:A->complex. root n C")] NUMBER_FIELD_IDEAL_MINKOWSKI) THEN ASM_SIMP_TAC [PRODUCT_CONST, REAL_POW_ROOT, REAL_LT_IMP_LE, LE_1, REAL_LE_REFL, ROOT_POS_LT] THEN MATCH_MP_TAC MONO_EXISTS THEN X_GEN_TAC (← q r"x:A") THEN STRIP_TAC THEN ASM_REWRITE_TAC [] THEN SUBGOAL_THEN (← q r"(x:A) IN ring_carrier(ring_of_integers k)") ASSUME_TAC THENL [ASM_MESON_TAC [ring_ideal, SUBSET], ALL_TAC] THEN ASM_SIMP_TAC [NUMBER_FIELD_IDEAL_NORM_PRINCIPAL_EMBEDDINGS] THEN TRANS_TAC REAL_LE_TRANS (← q r"product (complex_embeddings(k:A ring)) (\g:A->complex. root n C)") THEN CONJ_TAC THENL [MATCH_MP_TAC PRODUCT_LE THEN ASM_SIMP_TAC [NORM_POS_LE], ASM_SIMP_TAC [PRODUCT_CONST, REAL_POW_ROOT, REAL_LT_IMP_LE, LE_1, REAL_LE_REFL]])
+                    &(ideal_norm (ring_of_integers k) j)") THEN FIRST_ASSUM (MP_TAC o (MATCH_MP COMPLEX_EMBEDDINGS_HAS_SIZE)) THEN FIRST_ASSUM (MP_TAC o (MATCH_MP NUMBER_FIELD_DEGREE_POS)) THEN ABBREV_TAC (← q r"n = extension_degree (subfield_generated k {},k) (I:A->A)") THEN REWRITE_TAC [HAS_SIZE] THEN REPEAT STRIP_TAC THEN SUBGOAL_THEN (← q r"&0:real < C") ASSUME_TAC THENL [EXPAND_TAC "C" THEN MATCH_MP_TAC REAL_LT_MUL THEN CONJ_TAC THENL [MATCH_MP_TAC SQRT_POS_LT THEN REWRITE_TAC [(← GSYM REAL_ABS_NZ), REAL_OF_INT_CLAUSES] THEN ASM_SIMP_TAC [NUMBER_FIELD_DISCRIMINANT_NONZERO], REWRITE_TAC [REAL_OF_NUM_LT, (← ARITH_RULE (← q r"0 < n <=> 1 <= n"))] THEN MATCH_MP_TAC IDEAL_NORM_POS THEN ASM_SIMP_TAC [RING_OF_INTEGERS_FINITE_QUOTIENT]], ALL_TAC] THEN MP_TAC (← ISPECL [(← q r"k:A ring"), (← q r"j:A->bool"), (← q r"\g:A->complex. root n C")] NUMBER_FIELD_IDEAL_MINKOWSKI) THEN ASM_SIMP_TAC [PRODUCT_CONST, REAL_POW_ROOT, REAL_LT_IMP_LE, LE_1, REAL_LE_REFL, ROOT_POS_LT] THEN MATCH_MP_TAC MONO_EXISTS THEN X_GEN_TAC (← q r"x:A") THEN STRIP_TAC THEN ASM_REWRITE_TAC [] THEN SUBGOAL_THEN (← q r"(x:A) IN ring_carrier(ring_of_integers k)") ASSUME_TAC THENL [ASM_MESON_TAC [ring_ideal, SUBSET], ALL_TAC] THEN ASM_SIMP_TAC [NUMBER_FIELD_IDEAL_NORM_PRINCIPAL_EMBEDDINGS] THEN TRANS_TAC REAL_LE_TRANS (← q r"product (complex_embeddings(k:A ring)) (\g:A->complex. root n C)") THEN CONJ_TAC THENL [MATCH_MP_TAC PRODUCT_LE THEN ASM_SIMP_TAC [NORM_POS_LE], ASM_SIMP_TAC [PRODUCT_CONST, REAL_POW_ROOT, REAL_LT_IMP_LE, LE_1, REAL_LE_REFL]])
 
   let NUMBER_FIELD_IDEAL_CLASS_MINKOWSKI ← do
     -- the rules of the tactics, in OCaml's order (right to left)
@@ -523,6 +524,8 @@ structure MinkowskiTheory02 where
   NUMBER_FIELD_DISCRIMINANT_ABS_GT_1 : thm
   NUMBER_FIELD_RAMIFIED_PRIME_EXISTS : thm
   COMPLEX_NORM_POW_2_VSUM_FORM : thm
+  NUMBER_FIELD_CLASS_GROUP_BOUND : thm
+  NUMBER_FIELD_PID_BOUND : thm
   deriving Inhabited
 
 set_option maxHeartbeats 64000000 in
@@ -537,7 +540,8 @@ def setupMinkowskiTheory02 [HolBase] (D : MinkowskiTheoryDeps) (BMinkowskiTheory
   let { ARITH, CARD_EQ_0, CARD_LE_2, CARD_SUBSET, CLASS_GROUP, CLASS_GROUP_MUL, CNJ_CX,
         CNJ_MUL, CNJ_VSUM, COMPLEX_EMBEDDINGS_HAS_SIZE, COMPLEX_EMBEDDINGS_NONEMPTY,
         COMPLEX_EMBEDDINGS_NORM_EQ, COMPLEX_MUL_CNJ, COMPLEX_POW_ONE,
-        COMPLEX_RING_CLAUSES, CX_INJ, CX_MUL, CX_POW, DEDEKIND_IDEAL_PROD_CANCEL,
+        COMPLEX_RING_CLAUSES, CX_INJ, CX_MUL, CX_POW,
+        DEDEKIND_IDEAL_CLASS_IN_SUBGROUP_PRIMES, DEDEKIND_IDEAL_PROD_CANCEL,
         DEDEKIND_IDEAL_SUBSET_IFF_DIVIDES, DEDEKIND_IMP_INTEGRAL_DOMAIN,
         DEDEKIND_IMP_NOETHERIAN, DEDEKIND_RING_OF_INTEGERS, DIVIDES_0, DIVIDES_LE,
         EQ_TRANS, ETA_AX, EXISTS_UNIQUE_THM, EXTENSION, FINITE_COMPLEX_EMBEDDINGS,
@@ -623,7 +627,7 @@ def setupMinkowskiTheory02 [HolBase] (D : MinkowskiTheoryDeps) (BMinkowskiTheory
     prove
       r"!k:A ring.
           number_field k /\
-          extension_degree (subfield_generated k {ring_0 k},k) I = 1
+          extension_degree (subfield_generated k {},k) I = 1
           ==> number_field_discriminant k = &1"
       (REPEAT STRIP_TAC THEN FIRST_ASSUM (ASSUME_TAC o (CONJUNCT1 o (GEN_REWRITE_RULE id [number_field]))) THEN SUBGOAL_THEN (← q r"ring_carrier(ring_of_integers (k:A ring)) =
     {ring_of_int k n | n IN (:int)}") ASSUME_TAC THENL [MP_TAC (← ISPEC (← q r"k:A ring") RING_OF_INTEGERS_PRIME_SUBFIELD) THEN MP_TAC (← ISPEC (← q r"k:A ring") NUMBER_FIELD_DEGREE_EQ_1) THEN MP_TAC (← ISPEC (← q r"k:A ring") RING_OF_INTEGERS_SUBSET) THEN ASM_SIMP_TAC [NUMBER_FIELD_IMP_FIELD] THEN SET_TAC [], ALL_TAC] THEN SUBGOAL_THEN (← q r"{i:num | i < 1} = {0}") ASSUME_TAC THENL [REWRITE_TAC [EXTENSION, IN_ELIM_THM, IN_SING] THEN ARITH_TAC, ALL_TAC] THEN SUBGOAL_THEN (← q r"free_basis (integer_ring,ring_of_integers k) (ring_of_int k) 1
@@ -648,9 +652,9 @@ def setupMinkowskiTheory02 [HolBase] (D : MinkowskiTheoryDeps) (BMinkowskiTheory
     prove
       r"!k:A ring.
             number_field k /\
-            ~(extension_degree (subfield_generated k {ring_0 k},k) I = 1)
+            ~(extension_degree (subfield_generated k {},k) I = 1)
             ==> &1 < abs(number_field_discriminant k)"
-      (REPEAT STRIP_TAC THEN ASM_CASES_TAC (← q r"extension_degree (subfield_generated k {ring_0 k},k) (I:A->A) = 2") THENL [MP_TAC (← ISPEC (← q r"k:A ring") QUADRATIC_FIELD_SQRT) THEN ASM_REWRITE_TAC [EXISTS_UNIQUE_THM] THEN DISCH_THEN ((X_CHOOSE_THEN (← q r"d:int") STRIP_ASSUME_TAC) o CONJUNCT1) THEN MP_TAC (← ISPECL [(← q r"k:A ring"), (← q r"x:A"), (← q r"d:int")] QUADRATIC_FIELD_DISCRIMINANT) THEN ASM_REWRITE_TAC [] THEN DISCH_THEN SUBST1_TAC THEN SUBGOAL_THEN (← q r"~(d:int = &0)") ASSUME_TAC THENL [DISCH_TAC THEN UNDISCH_TAC (← q r"squarefree(num_of_int(abs(d:int)))") THEN ASM_REWRITE_TAC [INT_ABS_NUM, NUM_OF_INT_OF_NUM] THEN REWRITE_TAC [squarefree, NOT_FORALL_THM, NOT_IMP] THEN EXISTS_TAC (← q r"2") THEN REWRITE_TAC [DIVIDES_0] THEN ARITH_TAC, ALL_TAC] THEN ASM_CASES_TAC (← q r"d:int = -- &1") THENL [ASM_REWRITE_TAC [(← GSYM INT_REM_EQ)] THEN CONV_TAC INT_REDUCE_CONV, COND_CASES_TAC THEN ASM_INT_ARITH_TAC], ALL_TAC] THEN REWRITE_TAC [(← GSYM INT_NOT_LE)] THEN DISCH_TAC THEN SUBGOAL_THEN (← q r"abs(real_of_int(number_field_discriminant(k:A ring))) = &1") ASSUME_TAC THENL [MP_TAC (← ISPEC (← q r"k:A ring") NUMBER_FIELD_DISCRIMINANT_NONZERO) THEN ASM_REWRITE_TAC [REAL_OF_INT_CLAUSES] THEN ASM_INT_ARITH_TAC, ALL_TAC] THEN FIRST_ASSUM (MP_TAC o (MATCH_MP COMPLEX_EMBEDDINGS_HAS_SIZE)) THEN FIRST_ASSUM (MP_TAC o (MATCH_MP NUMBER_FIELD_DEGREE_POS)) THEN ABBREV_TAC (← q r"n = extension_degree (subfield_generated k {ring_0 k},k) (I:A->A)") THEN REWRITE_TAC [HAS_SIZE] THEN REPEAT STRIP_TAC THEN ABBREV_TAC (← q r"P = \g:A->complex.
+      (REPEAT STRIP_TAC THEN ASM_CASES_TAC (← q r"extension_degree (subfield_generated k {},k) (I:A->A) = 2") THENL [MP_TAC (← ISPEC (← q r"k:A ring") QUADRATIC_FIELD_SQRT) THEN ASM_REWRITE_TAC [EXISTS_UNIQUE_THM] THEN DISCH_THEN ((X_CHOOSE_THEN (← q r"d:int") STRIP_ASSUME_TAC) o CONJUNCT1) THEN MP_TAC (← ISPECL [(← q r"k:A ring"), (← q r"x:A"), (← q r"d:int")] QUADRATIC_FIELD_DISCRIMINANT) THEN ASM_REWRITE_TAC [] THEN DISCH_THEN SUBST1_TAC THEN SUBGOAL_THEN (← q r"~(d:int = &0)") ASSUME_TAC THENL [DISCH_TAC THEN UNDISCH_TAC (← q r"squarefree(num_of_int(abs(d:int)))") THEN ASM_REWRITE_TAC [INT_ABS_NUM, NUM_OF_INT_OF_NUM] THEN REWRITE_TAC [squarefree, NOT_FORALL_THM, NOT_IMP] THEN EXISTS_TAC (← q r"2") THEN REWRITE_TAC [DIVIDES_0] THEN ARITH_TAC, ALL_TAC] THEN ASM_CASES_TAC (← q r"d:int = -- &1") THENL [ASM_REWRITE_TAC [(← GSYM INT_REM_EQ)] THEN CONV_TAC INT_REDUCE_CONV, COND_CASES_TAC THEN ASM_INT_ARITH_TAC], ALL_TAC] THEN REWRITE_TAC [(← GSYM INT_NOT_LE)] THEN DISCH_TAC THEN SUBGOAL_THEN (← q r"abs(real_of_int(number_field_discriminant(k:A ring))) = &1") ASSUME_TAC THENL [MP_TAC (← ISPEC (← q r"k:A ring") NUMBER_FIELD_DISCRIMINANT_NONZERO) THEN ASM_REWRITE_TAC [REAL_OF_INT_CLAUSES] THEN ASM_INT_ARITH_TAC, ALL_TAC] THEN FIRST_ASSUM (MP_TAC o (MATCH_MP COMPLEX_EMBEDDINGS_HAS_SIZE)) THEN FIRST_ASSUM (MP_TAC o (MATCH_MP NUMBER_FIELD_DEGREE_POS)) THEN ABBREV_TAC (← q r"n = extension_degree (subfield_generated k {},k) (I:A->A)") THEN REWRITE_TAC [HAS_SIZE] THEN REPEAT STRIP_TAC THEN ABBREV_TAC (← q r"P = \g:A->complex.
             {h | h IN complex_embeddings k /\
                  !x. x IN ring_carrier k ==> norm(h x) = norm(g x)}") THEN SUBGOAL_THEN (← q r"!(g:A->complex) (h:A->complex).
           h IN P g <=>
@@ -674,7 +678,7 @@ def setupMinkowskiTheory02 [HolBase] (D : MinkowskiTheoryDeps) (BMinkowskiTheory
     prove
       r"!k:A ring.
           number_field k /\
-          ~(extension_degree (subfield_generated k {ring_0 k},k) I = 1)
+          ~(extension_degree (subfield_generated k {},k) I = 1)
           ==> ?p P. prime p /\ prime_ideal (ring_of_integers k) P /\
                     ring_of_num k p IN P /\
                     1 < ramification_index (integer_ring,ring_of_integers k)
@@ -693,10 +697,43 @@ def setupMinkowskiTheory02 [HolBase] (D : MinkowskiTheoryDeps) (BMinkowskiTheory
         sum t (\i. sum t (\j. Re(cnj(M l i) * M l j) * c i * c j))") (fun th => REWRITE_TAC [th]) THENL [X_GEN_TAC (← q r"l:L") THEN GEN_REWRITE_TAC LAND_CONV [(← GSYM RE_CX)] THEN REWRITE_TAC [CX_POW, (← GSYM (← CONJUNCT1 (← SPEC_ALL COMPLEX_MUL_CNJ)))] THEN ASM_SIMP_TAC [CNJ_VSUM, CNJ_MUL, CNJ_CX] THEN ASM_SIMP_TAC [(← GSYM VSUM_COMPLEX_RMUL), (← GSYM VSUM_COMPLEX_LMUL), RE_VSUM] THEN MATCH_MP_TAC SUM_EQ THEN X_GEN_TAC (← q r"i:K") THEN DISCH_TAC THEN REWRITE_TAC [] THEN MATCH_MP_TAC SUM_EQ THEN X_GEN_TAC (← q r"j:K") THEN DISCH_TAC THEN REWRITE_TAC [] THEN REWRITE_TAC [(← prove r"!a b x y. (Cx a * x) * (Cx b * y) = Cx(a * b) * (x * y)" (REWRITE_TAC [CX_MUL] THEN CONV_TAC COMPLEX_RING))] THEN REWRITE_TAC [RE_MUL_CX] THEN REAL_ARITH_TAC, ALL_TAC] THEN TRANS_TAC EQ_TRANS (← q r"sum t (\i. sum s (\l. sum t (\j.
        Re(cnj((M:L->K->complex) l i) * M l j) * c i * c j)))") THEN CONJ_TAC THENL [GEN_REWRITE_TAC LAND_CONV [(← MATCH_MP SUM_SWAP (← CONJ (← ASSUME (← q r"FINITE(s:L->bool)")) (← ASSUME (← q r"FINITE(t:K->bool)"))))] THEN REWRITE_TAC [], MATCH_MP_TAC SUM_EQ THEN X_GEN_TAC (← q r"i:K") THEN DISCH_TAC THEN REWRITE_TAC [] THEN GEN_REWRITE_TAC LAND_CONV [(← MATCH_MP SUM_SWAP (← CONJ (← ASSUME (← q r"FINITE(s:L->bool)")) (← ASSUME (← q r"FINITE(t:K->bool)"))))] THEN REWRITE_TAC [] THEN MATCH_MP_TAC SUM_EQ THEN X_GEN_TAC (← q r"j:K") THEN DISCH_TAC THEN ASM_SIMP_TAC [(← REWRITE_RULE [ETA_AX] RE_VSUM), SUM_RMUL]])
 
+  let NUMBER_FIELD_CLASS_GROUP_BOUND ← do
+    -- the rules of the tactics, in OCaml's order (right to left)
+    prove
+      r"!k:A ring Q.
+          number_field k /\
+          (!m m'. m' <= m /\ Q m ==> Q m') /\
+          (!j. ring_ideal (ring_of_integers k) j /\ ~(j = {ring_0 k})
+               ==> ?j'. j' IN ideal_class (ring_of_integers k) j /\
+                        Q(ideal_norm (ring_of_integers k) j'))
+          ==> subgroup_generated (class_group(ring_of_integers k))
+                {ideal_class (ring_of_integers k) P | P |
+                 prime_ideal (ring_of_integers k) P /\ ~(P = {ring_0 k}) /\
+                 Q(ideal_norm (ring_of_integers k) P)} =
+              class_group(ring_of_integers k)"
+      (REPEAT STRIP_TAC THEN SUBGOAL_THEN (← q r"dedekind_domain(ring_of_integers k:A ring)") ASSUME_TAC THENL [ASM_SIMP_TAC [DEDEKIND_RING_OF_INTEGERS], ALL_TAC] THEN REWRITE_TAC [SUBGROUP_GENERATED_SUPERSET] THEN ASM_SIMP_TAC [CLASS_GROUP, SUBSET, ideal_classes, FORALL_IN_GSPEC, RING_OF_INTEGERS] THEN X_GEN_TAC (← q r"j:A->bool") THEN STRIP_TAC THEN FIRST_X_ASSUM (MP_TAC o (SPEC (← q r"j:A->bool"))) THEN ASM_REWRITE_TAC [] THEN DISCH_THEN (X_CHOOSE_THEN (← q r"j':A->bool") STRIP_ASSUME_TAC) THEN FIRST_ASSUM (STRIP_ASSUME_TAC o ((REWRITE_RULE [RING_OF_INTEGERS]) o (GEN_REWRITE_RULE id [IN_IDEAL_CLASS]))) THEN MP_TAC (← ISPECL [(← q r"ring_of_integers k:A ring"), (← q r"j:A->bool"), (← q r"j':A->bool")] IDEAL_CLASS_EQ) THEN ASM_SIMP_TAC [DEDEKIND_IMP_INTEGRAL_DOMAIN, RING_OF_INTEGERS] THEN DISCH_THEN SUBST1_TAC THEN MP_TAC (← ISPECL [(← q r"ring_of_integers k:A ring"), (← q r"j':A->bool")] DEDEKIND_IDEAL_CLASS_IN_SUBGROUP_PRIMES) THEN ASM_REWRITE_TAC [RING_OF_INTEGERS] THEN MATCH_MP_TAC (← SET_RULE (← q r"s SUBSET t ==> (x:(A->bool)->bool) IN s ==> x IN t")) THEN MATCH_MP_TAC SUBGROUP_GENERATED_MONO THEN MATCH_MP_TAC (← SET_RULE (← q r"(!p. P p /\ Q p /\ R p ==> S p)
+    ==> {(f:(A->bool)->(A->bool)->bool) p | p | P p /\ Q p /\ R p} SUBSET
+        {f p | p | P p /\ Q p /\ S p}")) THEN X_GEN_TAC (← q r"p:A->bool") THEN STRIP_TAC THEN FIRST_X_ASSUM (MATCH_MP_TAC o (checkM (fun z2 => (do let z3 ← (do let z4 ← (pure z2); pure (concl z4)); pure (is_forall z3))))) THEN EXISTS_TAC (← q r"ideal_norm (ring_of_integers k) (j':A->bool)") THEN ASM_REWRITE_TAC [] THEN MP_TAC (← ISPECL [(← q r"ring_of_integers k:A ring"), (← q r"j':A->bool"), (← q r"p:A->bool")] IDEAL_NORM_SUBSET_DIVIDES) THEN ASM_SIMP_TAC [PRIME_IMP_RING_IDEAL, RING_OF_INTEGERS_FINITE_QUOTIENT] THEN DISCH_THEN (MP_TAC o (MATCH_MP DIVIDES_LE)) THEN MATCH_MP_TAC (← ARITH_RULE (← q r"1 <= n ==> (m <= n \/ n = 0 ==> m <= n)")) THEN ASM_SIMP_TAC [IDEAL_NORM_POS, RING_OF_INTEGERS_FINITE_QUOTIENT])
+
+  let NUMBER_FIELD_PID_BOUND ← prove
+    r"!k:A ring Q.
+        number_field k /\
+        (!m m'. m' <= m /\ Q m ==> Q m') /\
+        (!j. ring_ideal (ring_of_integers k) j /\ ~(j = {ring_0 k})
+             ==> ?j'. j' IN ideal_class (ring_of_integers k) j /\
+                      Q(ideal_norm (ring_of_integers k) j')) /\
+        (!P. prime_ideal (ring_of_integers k) P /\ ~(P = {ring_0 k}) /\
+             Q(ideal_norm (ring_of_integers k) P)
+             ==> ?a. a IN ring_carrier(ring_of_integers k) /\
+                     P = ideal_generated (ring_of_integers k) {a})
+        ==> PID(ring_of_integers k)"
+    (REPEAT STRIP_TAC THEN SUBGOAL_THEN (← q r"dedekind_domain(ring_of_integers k:A ring)") ASSUME_TAC THENL [ASM_SIMP_TAC [DEDEKIND_RING_OF_INTEGERS], ALL_TAC] THEN ASM_SIMP_TAC [(← GSYM TRIVIAL_CLASS_GROUP)] THEN MP_TAC (← ISPECL [(← q r"k:A ring"), (← q r"Q:num->bool")] NUMBER_FIELD_CLASS_GROUP_BOUND) THEN ASM_REWRITE_TAC [] THEN DISCH_THEN (SUBST1_TAC o SYM) THEN MATCH_MP_TAC TRIVIAL_GROUP_SUBGROUP_GENERATED_TRIVIAL THEN REWRITE_TAC [SUBSET, FORALL_IN_GSPEC, IN_SING] THEN X_GEN_TAC (← q r"p:A->bool") THEN STRIP_TAC THEN ASM_SIMP_TAC [IDEAL_CLASS_EQ_ID, principal_ideal, RING_OF_INTEGERS] THEN FIRST_X_ASSUM (MP_TAC o (SPEC (← q r"p:A->bool"))) THEN ASM_REWRITE_TAC [] THEN MESON_TAC [])
+
   -- @@RETURN BEGIN
   return { NUMBER_FIELD_CLASS_GROUP_MINKOWSKI, NUMBER_FIELD_PID_MINKOWSKI,
            NUMBER_FIELD_DISCRIMINANT_DEGREE_1, NUMBER_FIELD_DISCRIMINANT_ABS_GT_1,
-           NUMBER_FIELD_RAMIFIED_PRIME_EXISTS, COMPLEX_NORM_POW_2_VSUM_FORM }
+           NUMBER_FIELD_RAMIFIED_PRIME_EXISTS, COMPLEX_NORM_POW_2_VSUM_FORM,
+           NUMBER_FIELD_CLASS_GROUP_BOUND, NUMBER_FIELD_PID_BOUND }
   -- @@RETURN END
 
 end HolANT.MinkowskiTheory

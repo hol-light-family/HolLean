@@ -89,19 +89,22 @@ namespace HolANT.SplittingTypes
 
 /-- Theorems used from the core library and the parent Library files. -/
 structure CoreThms1 where
-  (ARITH_EQ CARD_EQ_0 CARD_EQ_NSUM CARD_SING CONJ_ASSOC DE_MORGAN_THM
+  (ARITH_EQ CARD_CLAUSES CARD_EQ_0 CARD_EQ_NSUM CARD_SING CONJ_ASSOC DE_MORGAN_THM
    DIVIDES_ZERO EQ_MULT_LCANCEL EQ_MULT_RCANCEL EQ_TRANS EXISTS_IN_IMAGE
    EXISTS_UNIQUE_THM EXTENSION FIELD_EXTENSION_SUBRING_GENERATED_FINITE
-   FIELD_IMP_NONTRIVIAL_RING FIELD_RING_HOMOMORPHISM_MONOMORPHISM
+   FIELD_IMP_NONTRIVIAL_RING FIELD_RING_HOMOMORPHISM_MONOMORPHISM FINITE_EMPTY
    FINITE_EQ_FIELD_EXTENSION FINITE_FIELD_IMP_PERFECT FINITE_IMAGE
-   FINITE_IMP_ALGEBRAIC_EXTENSION FINITE_INTEGRAL_DOMAIN_IMP_FIELD FINITE_SING
+   FINITE_IMP_ALGEBRAIC_EXTENSION FINITE_INSERT
+   FINITE_INTEGRAL_DOMAIN_IMP_FIELD FINITE_SING
    FINITE_SUBRING_GENERATED FINITE_SUBSET FINITE_UNIONS
    FIRST_RING_ISOMORPHISM_THEOREM FORALL_IN_IMAGE FORALL_IN_INSERT
    IDEAL_GENERATED_IMAGE_IDEAL_GENERATED IDEAL_GENERATED_INC
    IDEAL_GENERATED_MINIMAL_EQ IDEAL_GENERATED_SUBSET IDEAL_POW_1
    IDEAL_PRODUCT_EQ IDEAL_PRODUCT_SING IMAGE_CLAUSES IMAGE_I IMP_CONJ IMP_IMP
-   INTEGER_RING INTEGRAL_DOMAIN_QUOTIENT_RING IN_ELIM_THM IN_RING_IDEAL_0
-   IN_SING IN_UNIONS ISOMORPHIC_RING_PERFECT_FIELD MULT_CLAUSES MULT_EQ_0
+   INTEGER_RING INTEGRAL_DOMAIN_QUOTIENT_RING
+   IN_ELIM_THM IN_INSERT IN_RING_IDEAL_0
+   IN_SING IN_UNIONS ISOMORPHIC_RING_PERFECT_FIELD
+   MONO_EXISTS MONO_OR MULT_CLAUSES MULT_EQ_0
    MULT_EQ_1 NOT_EXISTS_THM NOT_FORALL_THM NOT_IMP NOT_IN_EMPTY NOT_LT NSUM_ADD
    NSUM_EQ NSUM_EQ_0_IFF NSUM_SING NUMBER_FIELD_FINITE_RAMIFIED_PRIMES
    NUMBER_FIELD_FUNDAMENTAL_IDENTITY NUMBER_FIELD_FUNDAMENTAL_IDENTITY_Q
@@ -109,7 +112,8 @@ structure CoreThms1 where
    NUMBER_FIELD_PRIME_FACTORIZATION NUMBER_FIELD_PRIME_FACTORIZATION_Q
    NUMBER_FIELD_PRIME_FACTORIZATION_UNIQUE
    NUMBER_FIELD_PRIME_FACTORIZATION_UNIQUE_Q NUMBER_FIELD_PRIME_IDEALS_ABOVE
-   NUMBER_FIELD_PRIME_IDEALS_ABOVE_Q NUMBER_FIELD_RAMIFICATION_INDEX_TOWER_Q
+   NUMBER_FIELD_PRIME_IDEALS_ABOVE_Q
+   NUMBER_FIELD_QUADRATIC_PRIME_IDEALS_ABOVE NUMBER_FIELD_RAMIFICATION_INDEX_TOWER_Q
    NUMBER_FIELD_RAMIFICATION_RESIDUE_BOUNDS
    NUMBER_FIELD_RAMIFICATION_RESIDUE_BOUNDS_Q NUMBER_FIELD_RAMIFIED_DISCRIMINANT
    NUMBER_FIELD_SUBFIELD_GENERATED PERFECT_FIELD_IMP_SEPARABLE_EXTENSION
@@ -471,7 +475,7 @@ def setupSplittingTypes01 [HolBase] (D : SplittingTypesDeps) :
                         (ring_of_int k) P *
                       residue_degree (integer_ring,ring_of_integers k)
                         (ring_of_int k) P) =
-            extension_degree (subfield_generated k {ring_0 k},k) I"
+            extension_degree (subfield_generated k {},k) I"
     (REPEAT GEN_TAC THEN DISCH_TAC THEN ASM_SIMP_TAC [NUMBER_FIELD_PRIME_IDEALS_ABOVE_Q, IN_ELIM_THM, NUMBER_FIELD_FUNDAMENTAL_IDENTITY_Q] THEN REPEAT CONJ_TAC THENL [X_GEN_TAC (← q r"P:A->bool") THEN STRIP_TAC THEN MP_TAC (← ISPECL [(← q r"k:A ring"), (← q r"P:A->bool"), (← q r"p:num")] NUMBER_FIELD_RAMIFICATION_RESIDUE_BOUNDS_Q) THEN ASM_SIMP_TAC [], ASM_SIMP_TAC [NUMBER_FIELD_PRIME_FACTORIZATION_Q], REPEAT GEN_TAC THEN STRIP_TAC THEN MATCH_MP_TAC NUMBER_FIELD_PRIME_FACTORIZATION_UNIQUE_Q THEN ASM_REWRITE_TAC []])
 
   let NUMBER_FIELD_UNRAMIFIED_DISCRIMINANT ← prove
@@ -501,7 +505,7 @@ def setupSplittingTypes01 [HolBase] (D : SplittingTypesDeps) :
                (ring_of_int k) (ideal_generated integer_ring {&p}) <=>
              CARD {P | prime_ideal (ring_of_integers k) P /\
                        ring_of_num k p IN P} =
-             extension_degree (subfield_generated k {ring_0 k},k) I)"
+             extension_degree (subfield_generated k {},k) I)"
     (REPEAT GEN_TAC THEN STRIP_TAC THEN ASM_SIMP_TAC [(← REWRITE_RULE [RING_OF_INTEGERS] (← ISPEC (← q r"ring_of_integers k:A ring") SPLITTING_TYPES_INTEGER_RING))] THEN MP_TAC (← ISPECL [(← q r"k:A ring"), (← q r"p:num")] NUMBER_FIELD_PRIME_DECOMPOSITION_Q) THEN ASM_REWRITE_TAC [] THEN DISCH_THEN (fun z1 => tactic_of do pure (MP_TAC (← (do let z2 ← (do pure (CONJUNCTS (← MATCH_MP IDEAL_PRODUCT_SPLITTING_TYPES z1))); let z3 ← (pure 1); liftExcept (el z3 z2))))) THEN SIMP_TAC [IN_ELIM_THM])
 
   let NUMBER_FIELD_INERT_RESIDUE_DEGREE ← prove
@@ -513,7 +517,7 @@ def setupSplittingTypes01 [HolBase] (D : SplittingTypesDeps) :
                       ring_of_num k p IN Q} = {P} /\
                  residue_degree (integer_ring,ring_of_integers k)
                    (ring_of_int k) P =
-                 extension_degree (subfield_generated k {ring_0 k},k) I)"
+                 extension_degree (subfield_generated k {},k) I)"
     (REPEAT GEN_TAC THEN STRIP_TAC THEN ASM_SIMP_TAC [(← REWRITE_RULE [RING_OF_INTEGERS] (← ISPEC (← q r"ring_of_integers k:A ring") SPLITTING_TYPES_INTEGER_RING))] THEN MP_TAC (← ISPECL [(← q r"k:A ring"), (← q r"p:num")] NUMBER_FIELD_PRIME_DECOMPOSITION_Q) THEN ASM_REWRITE_TAC [] THEN DISCH_THEN (fun z1 => tactic_of do pure (MP_TAC (← (do let z2 ← (do pure (CONJUNCTS (← MATCH_MP IDEAL_PRODUCT_SPLITTING_TYPES z1))); let z3 ← (pure 2); liftExcept (el z3 z2))))) THEN SIMP_TAC [IN_ELIM_THM])
 
   let NUMBER_FIELD_TOTALLY_RAMIFIED_RAMIFICATION_INDEX ← prove
@@ -525,7 +529,7 @@ def setupSplittingTypes01 [HolBase] (D : SplittingTypesDeps) :
                       ring_of_num k p IN Q} = {P} /\
                  ramification_index (integer_ring,ring_of_integers k)
                    (ring_of_int k) P =
-                 extension_degree (subfield_generated k {ring_0 k},k) I)"
+                 extension_degree (subfield_generated k {},k) I)"
     (REPEAT GEN_TAC THEN STRIP_TAC THEN ASM_SIMP_TAC [(← REWRITE_RULE [RING_OF_INTEGERS] (← ISPEC (← q r"ring_of_integers k:A ring") SPLITTING_TYPES_INTEGER_RING))] THEN MP_TAC (← ISPECL [(← q r"k:A ring"), (← q r"p:num")] NUMBER_FIELD_PRIME_DECOMPOSITION_Q) THEN ASM_REWRITE_TAC [] THEN DISCH_THEN (fun z1 => tactic_of do pure (MP_TAC (← (do let z2 ← (do pure (CONJUNCTS (← MATCH_MP IDEAL_PRODUCT_SPLITTING_TYPES z1))); let z3 ← (pure 3); liftExcept (el z3 z2))))) THEN SIMP_TAC [IN_ELIM_THM])
 
   let NUMBER_FIELD_TOTALLY_RAMIFIED_IDEAL_POW ← prove
@@ -536,7 +540,7 @@ def setupSplittingTypes01 [HolBase] (D : SplittingTypesDeps) :
              ?P. prime_ideal (ring_of_integers k) P /\
                  ideal_generated (ring_of_integers k) {ring_of_num k p} =
                  ideal_pow (ring_of_integers k) P
-                   (extension_degree (subfield_generated k {ring_0 k},k) I))"
+                   (extension_degree (subfield_generated k {},k) I))"
     (REPEAT GEN_TAC THEN STRIP_TAC THEN ASM_SIMP_TAC [(← REWRITE_RULE [RING_OF_INTEGERS] (← ISPEC (← q r"ring_of_integers k:A ring") SPLITTING_TYPES_INTEGER_RING))] THEN MP_TAC (← ISPECL [(← q r"k:A ring"), (← q r"p:num")] NUMBER_FIELD_PRIME_DECOMPOSITION_Q) THEN ASM_REWRITE_TAC [] THEN DISCH_THEN (fun z1 => tactic_of do pure (MP_TAC (← (do let z2 ← (do pure (CONJUNCTS (← MATCH_MP IDEAL_PRODUCT_SPLITTING_TYPES z1))); let z3 ← (pure 4); liftExcept (el z3 z2))))) THEN SIMP_TAC [IN_ELIM_THM])
 
   let NUMBER_FIELD_INERT_IMP_UNRAMIFIED ← prove
@@ -551,7 +555,7 @@ def setupSplittingTypes01 [HolBase] (D : SplittingTypesDeps) :
   let NUMBER_FIELD_SPLITTING_TYPES_EXCLUSIVE ← prove
     r"!k:A ring p.
         number_field k /\ prime p /\
-        1 < extension_degree (subfield_generated k {ring_0 k},k) I
+        1 < extension_degree (subfield_generated k {},k) I
         ==> (totally_ramified (integer_ring,ring_of_integers k)
                (ring_of_int k) (ideal_generated integer_ring {&p})
              ==> ~(unramified (integer_ring,ring_of_integers k)
@@ -646,6 +650,7 @@ structure SplittingTypes02 where
   FINITE_RAMIFIED : thm
   SPLITTING_TYPES_PRIME_SUBFIELD : thm
   NUMBER_FIELD_SUBFIELD_UNRAMIFIED_DISCRIMINANT : thm
+  SPLITTING_TYPES_QUADRATIC : thm
   deriving Inhabited
 
 set_option maxHeartbeats 64000000 in
@@ -654,14 +659,15 @@ set_option maxRecDepth 16384 in
 def setupSplittingTypes02 [HolBase] (D : SplittingTypesDeps) (BSplittingTypes01 : SplittingTypes01) :
     ExceptT String IO SplittingTypes02 := do
   -- @@SCOPE BEGIN
-  let { ARITH_RULE, ASM_MESON_TAC, MESON, MESON_TAC, SET_TAC, .. } := D
-  let { DIVIDES_ZERO, EXISTS_IN_IMAGE, EXISTS_UNIQUE_THM, EXTENSION, FINITE_IMAGE,
-        FINITE_SUBSET, FINITE_UNIONS, FORALL_IN_IMAGE,
-        IDEAL_GENERATED_IMAGE_IDEAL_GENERATED, IDEAL_GENERATED_INC,
-        IDEAL_GENERATED_SUBSET, IMAGE_I, IMP_IMP, IN_ELIM_THM, IN_SING, IN_UNIONS,
-        MULT_EQ_1, NOT_EXISTS_THM, NOT_FORALL_THM, NOT_IMP, NOT_LT,
-        NUMBER_FIELD_FINITE_RAMIFIED_PRIMES, NUMBER_FIELD_HOMOMORPHIC_PREIMAGE,
-        NUMBER_FIELD_IMP_FIELD, NUMBER_FIELD_PRIME_IDEALS_ABOVE_Q,
+  let { ARITH_RULE, ASM_MESON_TAC, MESON, MESON_TAC, NUM_REDUCE_CONV, SET_TAC, .. } := D
+  let { CARD_CLAUSES, DIVIDES_ZERO, EXISTS_IN_IMAGE, EXISTS_UNIQUE_THM, EXTENSION,
+        FINITE_EMPTY, FINITE_IMAGE, FINITE_INSERT, FINITE_SUBSET, FINITE_UNIONS,
+        FORALL_IN_IMAGE, IDEAL_GENERATED_IMAGE_IDEAL_GENERATED, IDEAL_GENERATED_INC,
+        IDEAL_GENERATED_SUBSET, IMAGE_I, IMP_IMP, IN_ELIM_THM, IN_INSERT, IN_SING,
+        IN_UNIONS, MONO_EXISTS, MONO_OR, MULT_EQ_1, NOT_EXISTS_THM, NOT_FORALL_THM,
+        NOT_IMP, NOT_IN_EMPTY, NOT_LT, NUMBER_FIELD_FINITE_RAMIFIED_PRIMES,
+        NUMBER_FIELD_HOMOMORPHIC_PREIMAGE, NUMBER_FIELD_IMP_FIELD,
+        NUMBER_FIELD_PRIME_IDEALS_ABOVE_Q, NUMBER_FIELD_QUADRATIC_PRIME_IDEALS_ABOVE,
         NUMBER_FIELD_RAMIFICATION_INDEX_TOWER_Q,
         NUMBER_FIELD_RAMIFICATION_RESIDUE_BOUNDS_Q, NUMBER_FIELD_RAMIFIED_DISCRIMINANT,
         NUMBER_FIELD_SUBFIELD_GENERATED, PRIME_IMP_NZ, PRIME_IMP_RING_IDEAL,
@@ -797,57 +803,67 @@ def setupSplittingTypes02 [HolBase] (D : SplittingTypesDeps) (BSplittingTypes01 
     r"!k:A ring p.
         number_field k /\ prime p
         ==> (unramified
-               (ring_of_integers(subfield_generated k {ring_0 k}),
+               (ring_of_integers(subfield_generated k {}),
                 ring_of_integers k) I
                (ideal_generated
-                  (ring_of_integers(subfield_generated k {ring_0 k}))
+                  (ring_of_integers(subfield_generated k {}))
                   {ring_of_num k p}) <=>
              unramified (integer_ring,ring_of_integers k)
                (ring_of_int k) (ideal_generated integer_ring {&p})) /\
             (totally_split
-               (ring_of_integers(subfield_generated k {ring_0 k}),
+               (ring_of_integers(subfield_generated k {}),
                 ring_of_integers k) I
                (ideal_generated
-                  (ring_of_integers(subfield_generated k {ring_0 k}))
+                  (ring_of_integers(subfield_generated k {}))
                   {ring_of_num k p}) <=>
              totally_split (integer_ring,ring_of_integers k)
                (ring_of_int k) (ideal_generated integer_ring {&p})) /\
             (inert
-               (ring_of_integers(subfield_generated k {ring_0 k}),
+               (ring_of_integers(subfield_generated k {}),
                 ring_of_integers k) I
                (ideal_generated
-                  (ring_of_integers(subfield_generated k {ring_0 k}))
+                  (ring_of_integers(subfield_generated k {}))
                   {ring_of_num k p}) <=>
              inert (integer_ring,ring_of_integers k)
                (ring_of_int k) (ideal_generated integer_ring {&p})) /\
             (totally_ramified
-               (ring_of_integers(subfield_generated k {ring_0 k}),
+               (ring_of_integers(subfield_generated k {}),
                 ring_of_integers k) I
                (ideal_generated
-                  (ring_of_integers(subfield_generated k {ring_0 k}))
+                  (ring_of_integers(subfield_generated k {}))
                   {ring_of_num k p}) <=>
              totally_ramified (integer_ring,ring_of_integers k)
                (ring_of_int k) (ideal_generated integer_ring {&p}))"
-    (REPEAT GEN_TAC THEN STRIP_TAC THEN ABBREV_TAC (← q r"q = ring_of_integers(subfield_generated k {ring_0 k:A})") THEN SUBGOAL_THEN (← q r"ring_homomorphism(q,ring_of_integers k) (I:A->A) /\
-    ring_of_num k p IN ring_carrier q") STRIP_ASSUME_TAC THENL [EXPAND_TAC "q" THEN REWRITE_TAC [(← REWRITE_RULE [RING_OF_INTEGERS, RING_OF_NUM_SUBFIELD_GENERATED] (← ISPEC (← q r"ring_of_integers(subfield_generated k {ring_0 k:A})") RING_OF_NUM))] THEN MATCH_MP_TAC RING_HOMOMORPHISM_RING_OF_INTEGERS THEN REWRITE_TAC [RING_HOMOMORPHISM_SUBFIELD_INCLUSION], ALL_TAC] THEN SUBGOAL_THEN (← q r"~(ring_of_num k p = ring_0 k:A)") ASSUME_TAC THENL [REWRITE_TAC [RING_OF_NUM_EQ_0] THEN FIRST_ASSUM (fun th => tactic_of do pure (REWRITE_TAC [(← CONJUNCT1 (← REWRITE_RULE [number_field] th))])) THEN ASM_SIMP_TAC [DIVIDES_ZERO, PRIME_IMP_NZ], ALL_TAC] THEN MP_TAC (← ISPECL [(← q r"q:A ring"), (← q r"k:A ring"), (← q r"I:A->A"), (← q r"ideal_generated q {ring_of_num k p:A}")] RING_OF_INTEGERS_UNRAMIFIED_EQ_WEAKLY_UNRAMIFIED) THEN ANTS_TAC THENL [ASM_REWRITE_TAC [IMAGE_I, SUBSET, IN_SING, NOT_FORALL_THM, NOT_IMP] THEN EXISTS_TAC (← q r"ring_of_num k p:A") THEN ASM_REWRITE_TAC [] THEN MATCH_MP_TAC IDEAL_GENERATED_INC THEN ASM_REWRITE_TAC [SING_SUBSET, IN_SING], DISCH_THEN SUBST1_TAC] THEN ASM_SIMP_TAC [NUMBER_FIELD_UNRAMIFIED_EQ_WEAKLY_UNRAMIFIED_Q, PRIME_IMP_NZ, (← REWRITE_RULE [RING_OF_INTEGERS] (← ISPEC (← q r"ring_of_integers k:A ring") SPLITTING_TYPES_INTEGER_RING))] THEN MATCH_MP_TAC SPLITTING_TYPES_PRINCIPAL THEN ASM_SIMP_TAC [IMAGE_I, IDEAL_GENERATED_IMAGE_IDEAL_GENERATED, SING_SUBSET, (← REWRITE_RULE [RING_OF_INTEGERS] (← ISPEC (← q r"ring_of_integers k:A ring") RING_OF_NUM))] THEN CONJ_TAC THENL [MP_TAC (← CONJUNCT1 (← REWRITE_RULE [ring_homomorphism] (← ASSUME (← q r"ring_homomorphism(q,ring_of_integers k) (I:A->A)")))) THEN REWRITE_TAC [IMAGE_I] THEN MESON_TAC [IDEAL_GENERATED_SUBSET, SUBSET_TRANS], X_GEN_TAC (← q r"P:A->bool") THEN STRIP_TAC THEN SUBGOAL_THEN (← q r"~(P = {ring_0 k:A})") ASSUME_TAC THENL [DISCH_THEN SUBST_ALL_TAC THEN UNDISCH_TAC (← q r"ring_of_num k p IN {ring_0 k:A}") THEN REWRITE_TAC [IN_SING, RING_OF_NUM_EQ_0] THEN FIRST_ASSUM (fun th => tactic_of do pure (REWRITE_TAC [(← CONJUNCT1 (← REWRITE_RULE [number_field] th))])) THEN ASM_SIMP_TAC [DIVIDES_ZERO, PRIME_IMP_NZ], EXPAND_TAC "q" THEN ASM_SIMP_TAC [RAMIFICATION_INDEX_PRIME_SUBFIELD, RESIDUE_DEGREE_PRIME_SUBFIELD, NUMBER_FIELD_IMP_FIELD, PRIME_IMP_RING_IDEAL]]])
+    (REPEAT GEN_TAC THEN STRIP_TAC THEN ABBREV_TAC (← q r"q = ring_of_integers(subfield_generated (k:A ring) {})") THEN SUBGOAL_THEN (← q r"ring_homomorphism(q,ring_of_integers k) (I:A->A) /\
+    ring_of_num k p IN ring_carrier q") STRIP_ASSUME_TAC THENL [EXPAND_TAC "q" THEN REWRITE_TAC [(← REWRITE_RULE [RING_OF_INTEGERS, RING_OF_NUM_SUBFIELD_GENERATED] (← ISPEC (← q r"ring_of_integers(subfield_generated (k:A ring) {})") RING_OF_NUM))] THEN MATCH_MP_TAC RING_HOMOMORPHISM_RING_OF_INTEGERS THEN REWRITE_TAC [RING_HOMOMORPHISM_SUBFIELD_INCLUSION], ALL_TAC] THEN SUBGOAL_THEN (← q r"~(ring_of_num k p = ring_0 k:A)") ASSUME_TAC THENL [REWRITE_TAC [RING_OF_NUM_EQ_0] THEN FIRST_ASSUM (fun th => tactic_of do pure (REWRITE_TAC [(← CONJUNCT1 (← REWRITE_RULE [number_field] th))])) THEN ASM_SIMP_TAC [DIVIDES_ZERO, PRIME_IMP_NZ], ALL_TAC] THEN MP_TAC (← ISPECL [(← q r"q:A ring"), (← q r"k:A ring"), (← q r"I:A->A"), (← q r"ideal_generated q {ring_of_num k p:A}")] RING_OF_INTEGERS_UNRAMIFIED_EQ_WEAKLY_UNRAMIFIED) THEN ANTS_TAC THENL [ASM_REWRITE_TAC [IMAGE_I, SUBSET, IN_SING, NOT_FORALL_THM, NOT_IMP] THEN EXISTS_TAC (← q r"ring_of_num k p:A") THEN ASM_REWRITE_TAC [] THEN MATCH_MP_TAC IDEAL_GENERATED_INC THEN ASM_REWRITE_TAC [SING_SUBSET, IN_SING], DISCH_THEN SUBST1_TAC] THEN ASM_SIMP_TAC [NUMBER_FIELD_UNRAMIFIED_EQ_WEAKLY_UNRAMIFIED_Q, PRIME_IMP_NZ, (← REWRITE_RULE [RING_OF_INTEGERS] (← ISPEC (← q r"ring_of_integers k:A ring") SPLITTING_TYPES_INTEGER_RING))] THEN MATCH_MP_TAC SPLITTING_TYPES_PRINCIPAL THEN ASM_SIMP_TAC [IMAGE_I, IDEAL_GENERATED_IMAGE_IDEAL_GENERATED, SING_SUBSET, (← REWRITE_RULE [RING_OF_INTEGERS] (← ISPEC (← q r"ring_of_integers k:A ring") RING_OF_NUM))] THEN CONJ_TAC THENL [MP_TAC (← CONJUNCT1 (← REWRITE_RULE [ring_homomorphism] (← ASSUME (← q r"ring_homomorphism(q,ring_of_integers k) (I:A->A)")))) THEN REWRITE_TAC [IMAGE_I] THEN MESON_TAC [IDEAL_GENERATED_SUBSET, SUBSET_TRANS], X_GEN_TAC (← q r"P:A->bool") THEN STRIP_TAC THEN SUBGOAL_THEN (← q r"~(P = {ring_0 k:A})") ASSUME_TAC THENL [DISCH_THEN SUBST_ALL_TAC THEN UNDISCH_TAC (← q r"ring_of_num k p IN {ring_0 k:A}") THEN REWRITE_TAC [IN_SING, RING_OF_NUM_EQ_0] THEN FIRST_ASSUM (fun th => tactic_of do pure (REWRITE_TAC [(← CONJUNCT1 (← REWRITE_RULE [number_field] th))])) THEN ASM_SIMP_TAC [DIVIDES_ZERO, PRIME_IMP_NZ], EXPAND_TAC "q" THEN ASM_SIMP_TAC [RAMIFICATION_INDEX_PRIME_SUBFIELD, RESIDUE_DEGREE_PRIME_SUBFIELD, NUMBER_FIELD_IMP_FIELD, PRIME_IMP_RING_IDEAL]]])
 
   let NUMBER_FIELD_SUBFIELD_UNRAMIFIED_DISCRIMINANT ← prove
     r"!(m:A ring) X q.
         number_field m /\ prime q /\
         ~(&q divides number_field_discriminant(subfield_generated m X))
-        ==> unramified (ring_of_integers(subfield_generated m {ring_0 m}),
+        ==> unramified (ring_of_integers(subfield_generated m {}),
                         ring_of_integers(subfield_generated m X)) I
               (ideal_generated
-                 (ring_of_integers(subfield_generated m {ring_0 m}))
+                 (ring_of_integers(subfield_generated m {}))
                  {ring_of_num m q})"
     (REPEAT STRIP_TAC THEN MP_TAC (← ISPECL [(← q r"subfield_generated m (X:A->bool)"), (← q r"q:num")] SPLITTING_TYPES_PRIME_SUBFIELD) THEN MP_TAC (← ISPECL [(← q r"subfield_generated m (X:A->bool)"), (← q r"q:num")] NUMBER_FIELD_UNRAMIFIED_DISCRIMINANT) THEN ASM_SIMP_TAC [NUMBER_FIELD_SUBFIELD_GENERATED, PRIME_SUBFIELD_SUBFIELD_GENERATED, RING_OF_NUM_SUBFIELD_GENERATED])
+
+  let SPLITTING_TYPES_QUADRATIC ← prove
+    r"!k:A ring l:B ring h p.
+        field k /\ number_field l /\ ring_homomorphism(k,l) h /\
+        extension_degree (k,l) h = 2 /\
+        prime_ideal (ring_of_integers k) p /\ ~(p = {ring_0 k})
+        ==> totally_split (ring_of_integers k,ring_of_integers l) h p \/
+            inert (ring_of_integers k,ring_of_integers l) h p \/
+            totally_ramified (ring_of_integers k,ring_of_integers l) h p"
+    (REPEAT GEN_TAC THEN STRIP_TAC THEN MP_TAC (← ISPECL [(← q r"k:A ring"), (← q r"l:B ring"), (← q r"h:A->B"), (← q r"p:A->bool")] NUMBER_FIELD_QUADRATIC_PRIME_IDEALS_ABOVE) THEN ASM_SIMP_TAC [TOTALLY_SPLIT_CARD, INERT_RESIDUE_DEGREE, TOTALLY_RAMIFIED_RAMIFICATION_INDEX] THEN MATCH_MP_TAC MONO_OR THEN CONJ_TAC THENL [STRIP_TAC THEN ASM_SIMP_TAC [CARD_CLAUSES, FINITE_INSERT, FINITE_EMPTY, IN_INSERT, NOT_IN_EMPTY] THEN CONV_TAC NUM_REDUCE_CONV, MATCH_MP_TAC MONO_OR THEN CONJ_TAC THEN MATCH_MP_TAC MONO_EXISTS THEN SIMP_TAC []])
 
   -- @@RETURN BEGIN
   return { UNRAMIFIED_FACTORIZATION, TOTALLY_SPLIT_CARD, INERT_RESIDUE_DEGREE,
            TOTALLY_RAMIFIED_RAMIFICATION_INDEX, TOTALLY_RAMIFIED_IDEAL_POW,
            INERT_IMP_UNRAMIFIED, SPLITTING_TYPES_EXCLUSIVE, UNRAMIFIED_DISCRIMINANT,
            FINITE_RAMIFIED, SPLITTING_TYPES_PRIME_SUBFIELD,
-           NUMBER_FIELD_SUBFIELD_UNRAMIFIED_DISCRIMINANT }
+           NUMBER_FIELD_SUBFIELD_UNRAMIFIED_DISCRIMINANT, SPLITTING_TYPES_QUADRATIC }
   -- @@RETURN END
 
 end HolANT.SplittingTypes

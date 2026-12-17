@@ -38,8 +38,9 @@ structure QPathsThms where
 
 structure QTopologyThms where
   (BILINEAR_UNIFORMLY_CONTINUOUS_ON_COMPOSE BOUNDED_PARTIAL_SUMS continuous
-   CONTINUOUS_AT_BALL CONTINUOUS_ON_OPEN_AVOID CONTINUOUS_TRIVIAL_LIMIT
-   INFSUM_RESTRICT INFSUM_UNIQUE LIM_AT_INFINITY LIM_AT_INFINITY_POS LIM_AT_LE
+   CONTINUOUS_AT_BALL CONTINUOUS_MAP_COMPONENTWISE_REAL
+   CONTINUOUS_MAP_EUCLIDEAN_EUCLIDEAN CONTINUOUS_ON_OPEN_AVOID CONTINUOUS_TRIVIAL_LIMIT
+   EVENTUALLY_BOUNDED_CONST INFSUM_RESTRICT INFSUM_UNIQUE LIM_AT_INFINITY LIM_AT_INFINITY_POS LIM_AT_LE
    LIM_COMPONENT_EQ LIM_CONTINUOUS LIM_TRANSFORM_AWAY_AT
    LINEAR_UNIFORMLY_CONTINUOUS_ON SEQUENCE_CAUCHY_WLOG SERIES_BILINEAR
    SERIES_BILINEAR_UNIQUE SERIES_CAUCHY SERIES_COMPARISON SERIES_COMPARISON_UNIFORM
@@ -53,7 +54,7 @@ structure QTopologyThms where
 
 structure QDerivativesThms where
   (DIFF_CHAIN_AT DIFFERENTIABLE_BOUND FRECHET_DERIVATIVE_AT
-   FRECHET_DERIVATIVE_UNIQUE_AT HAS_DERIVATIVE_BILINEAR_WITHIN
+   FRECHET_DERIVATIVE_UNIQUE_AT HAS_DERIVATIVE_AT HAS_DERIVATIVE_BILINEAR_WITHIN
    HAS_DERIVATIVE_INVERSE_BASIC HAS_DERIVATIVE_INVERSE_STRONG
    HAS_DERIVATIVE_INVERSE_STRONG_X HAS_DERIVATIVE_SEQUENCE HAS_DERIVATIVE_SERIES
    HAS_DERIVATIVE_TRANSFORM_WITHIN HAS_DERIVATIVE_TRANSFORM_WITHIN_OPEN
@@ -72,7 +73,7 @@ structure QVectorsThms where
   deriving Inhabited
 
 structure QSessionThms where
-  (FACT FACT_LT REAL_EQ_SUB_RADD REAL_POS_EQ_SQUARE REAL_POW_1_LT SUM_DIFFS
+  (FACT FACT_LT INT_IMAGE REAL_EQ_SUB_RADD REAL_POS_EQ_SQUARE REAL_POW_1_LT SUM_DIFFS
    SUM_EQ_0_NUMSEG : thm)
   deriving Inhabited
 
@@ -90,6 +91,11 @@ structure QFloorThms where
   (FORALL_INTEGER rational : thm)
   deriving Inhabited
 
+structure QMetricThms where
+  (CONTINUOUS_MAP_CONST CONTINUOUS_MAP_REAL_ADD CONTINUOUS_MAP_REAL_CONST
+   CONTINUOUS_MAP_REAL_MUL CONTINUOUS_MAP_REAL_SUB : thm)
+  deriving Inhabited
+
 structure CanalDeps where
   ms : HolMultiLib.Measure.MeasureDeps
   cx : HolMultiLib.ComplexAlgebra.ComplexAlgebraDeps
@@ -104,6 +110,7 @@ structure CanalDeps where
   cxi : HolMultiLib.ComplexAlgebra.CXI
   cxj : HolMultiLib.ComplexAlgebra.CXJ
   cxk : HolMultiLib.ComplexAlgebra.CXK
+  cxo : HolMultiLib.ComplexAlgebra.CXO
   cxl : HolMultiLib.Complexes.CXL
   cxm : HolMultiLib.Complexes.CXM
   cxn : HolMultiLib.Complexes.CXN
@@ -118,6 +125,7 @@ structure CanalDeps where
   qintegration : QIntegrationThms
   qmeasure : QMeasureThms
   qfloor : QFloorThms
+  qmetric : QMetricThms
 
 /- ------------------------------------------------------------------------- -/
 /- prioritize_complex(); some topological facts formulated for the complex  -/
@@ -862,6 +870,9 @@ structure KNC where
   SUMMABLE_COMPLEX_LMUL : thm
   SUMMABLE_COMPLEX_RMUL : thm
   SUMMABLE_COMPLEX_DIV : thm
+  INFSUM_COMPLEX_LMUL : thm
+  INFSUM_COMPLEX_RMUL : thm
+  INFSUM_COMPLEX_DIV : thm
   SERIES_COMPLEX_MUL : thm
   SERIES_COMPLEX_MUL_UNIQUE : thm
   SUMMABLE_COMPLEX_MUL_LEFT : thm
@@ -900,10 +911,10 @@ def setupKNC [HolBase] (D : CanalDeps) (BKNB : KNB) : ExceptT String IO KNC := d
   let { COMPLEX_MUL_SYM, .. } := D.cxb
   let { BILINEAR_COMPLEX_MUL, LINEAR_COMPLEX_MUL, .. } := D.cxh
   let { CPRODUCT_CLAUSES, .. } := D.cxk
-  let { BILINEAR_UNIFORMLY_CONTINUOUS_ON_COMPOSE, continuous,
+  let { BILINEAR_UNIFORMLY_CONTINUOUS_ON_COMPOSE, continuous, INFSUM_UNIQUE,
         LINEAR_UNIFORMLY_CONTINUOUS_ON, SERIES_BILINEAR, SERIES_BILINEAR_UNIQUE,
         SERIES_LINEAR, summable, SUMMABLE_BILINEAR_LEFT, SUMMABLE_BILINEAR_RIGHT,
-        UNIFORMLY_CONTINUOUS_ON_COMPOSE, .. } := D.qtopology
+        SUMS_INFSUM, UNIFORMLY_CONTINUOUS_ON_COMPOSE, .. } := D.qtopology
   let { ASM_MESON_TAC, MESON_TAC, .. } := D.cx.cvx
   let { CONTINUOUS_ON, NETLIMIT_AT, .. } := D.ms.ig.qtopology
   let { ETA_AX, FINITE_INDUCT_STRONG, .. } := D.cx.cvx.core1
@@ -944,6 +955,21 @@ def setupKNC [HolBase] (D : CanalDeps) (BKNB : KNB) : ExceptT String IO KNC := d
   let SUMMABLE_COMPLEX_DIV ← prove
    r"!f c s. summable s f ==> summable s (\x. f x / c)"
    (REWRITE_TAC [summable] THEN MESON_TAC [SERIES_COMPLEX_DIV])
+
+  let INFSUM_COMPLEX_LMUL ← prove
+   r"!s a c. summable s a ==> infsum s (\m. c * a m) = c * infsum s a"
+   (REPEAT STRIP_TAC THEN MATCH_MP_TAC INFSUM_UNIQUE THEN
+    MATCH_MP_TAC SERIES_COMPLEX_LMUL THEN ASM_REWRITE_TAC [SUMS_INFSUM])
+
+  let INFSUM_COMPLEX_RMUL ← prove
+   r"!s a c. summable s a ==> infsum s (\m. a m * c) = infsum s a * c"
+   (REPEAT STRIP_TAC THEN MATCH_MP_TAC INFSUM_UNIQUE THEN
+    MATCH_MP_TAC SERIES_COMPLEX_RMUL THEN ASM_REWRITE_TAC [SUMS_INFSUM])
+
+  let INFSUM_COMPLEX_DIV ← prove
+   r"!s a c. summable s a ==> infsum s (\m. a m / c) = infsum s a / c"
+   (REPEAT STRIP_TAC THEN MATCH_MP_TAC INFSUM_UNIQUE THEN
+    MATCH_MP_TAC SERIES_COMPLEX_DIV THEN ASM_REWRITE_TAC [SUMS_INFSUM])
 
   let SERIES_COMPLEX_MUL ← prove
    r"!x y a b.
@@ -1121,7 +1147,7 @@ def setupKNC [HolBase] (D : CanalDeps) (BKNB : KNB) : ExceptT String IO KNC := d
     REWRITE_TAC [UNIFORMLY_CONTINUOUS_ON_COMPLEX_LMUL])
 
   pure { SERIES_COMPLEX_LMUL, SERIES_COMPLEX_RMUL, SERIES_COMPLEX_DIV,
-         SUMMABLE_COMPLEX_LMUL, SUMMABLE_COMPLEX_RMUL, SUMMABLE_COMPLEX_DIV,
+         SUMMABLE_COMPLEX_LMUL, SUMMABLE_COMPLEX_RMUL, SUMMABLE_COMPLEX_DIV, INFSUM_COMPLEX_LMUL, INFSUM_COMPLEX_RMUL, INFSUM_COMPLEX_DIV,
          SERIES_COMPLEX_MUL, SERIES_COMPLEX_MUL_UNIQUE, SUMMABLE_COMPLEX_MUL_LEFT,
          SUMMABLE_COMPLEX_MUL_RIGHT, CONTINUOUS_COMPLEX_MUL, CONTINUOUS_COMPLEX_LMUL,
          CONTINUOUS_COMPLEX_RMUL, CONTINUOUS_COMPLEX_INV, CONTINUOUS_COMPLEX_DIV,
@@ -1346,6 +1372,7 @@ structure KNE where
   HAS_COMPLEX_DERIVATIVE_CHAIN : thm
   HAS_COMPLEX_DERIVATIVE_CHAIN_UNIV : thm
   COMPLEX_DERIVATIVE_UNIQUE_AT : thm
+  COMPLEX_DERIVATIVE_UNIQUE_WITHIN_OPEN : thm
   HIGHER_COMPLEX_DERIVATIVE_1 : thm
   deriving Inhabited
 
@@ -1596,6 +1623,18 @@ def setupKNE [HolBase] (D : CanalDeps) : ExceptT String IO KNE := do
     DISCH_THEN (MP_TAC o C AP_THM (← q r"Cx(&1)")) THEN
     REWRITE_TAC [COMPLEX_MUL_RID])
 
+  let COMPLEX_DERIVATIVE_UNIQUE_WITHIN_OPEN ← prove
+   r"!f g f' g' s z.
+        (f has_complex_derivative f') (at z) /\
+        (g has_complex_derivative g') (at z) /\
+        open s /\ z IN s /\ (!w. w IN s ==> f w = g w)
+        ==> f' = g'"
+   (REPEAT STRIP_TAC THEN MATCH_MP_TAC COMPLEX_DERIVATIVE_UNIQUE_AT THEN
+    MAP_EVERY EXISTS_TAC [← q r"g:complex->complex", ← q r"z:complex"] THEN
+    ASM_REWRITE_TAC [] THEN
+    MATCH_MP_TAC HAS_COMPLEX_DERIVATIVE_TRANSFORM_WITHIN_OPEN THEN
+    ASM_MESON_TAC [])
+
   let HIGHER_COMPLEX_DERIVATIVE_1 ← prove
    r"!f z. higher_complex_derivative 1 f z = complex_derivative f z"
    (REWRITE_TAC [← ExceptT.mk (num_CONV (← q r"1")), higher_complex_derivative])
@@ -1619,7 +1658,7 @@ def setupKNE [HolBase] (D : CanalDeps) : ExceptT String IO KNE := do
          HAS_COMPLEX_DERIVATIVE_ZERO_CONNECTED_CONSTANT,
          HAS_COMPLEX_DERIVATIVE_ZERO_CONNECTED_UNIQUE, COMPLEX_DIFF_CHAIN_WITHIN,
          COMPLEX_DIFF_CHAIN_AT, HAS_COMPLEX_DERIVATIVE_CHAIN,
-         HAS_COMPLEX_DERIVATIVE_CHAIN_UNIV, COMPLEX_DERIVATIVE_UNIQUE_AT,
+         HAS_COMPLEX_DERIVATIVE_CHAIN_UNIV, COMPLEX_DERIVATIVE_UNIQUE_AT, COMPLEX_DERIVATIVE_UNIQUE_WITHIN_OPEN,
          HIGHER_COMPLEX_DERIVATIVE_1 }
 /- ------------------------------------------------------------------------- -/
 /- A more direct characterization; arithmetical combining theorems.         -/
@@ -5383,5 +5422,500 @@ def setupKNS [HolBase] (D : CanalDeps) : ExceptT String IO KNS := do
     ASM_MESON_TAC [REAL_CX])
 
   pure { MEASURABLE_COMPLEX_ENDOMORPHISM, REAL_COMPLEX_ENDOMORPHISM }
+
+/- ------------------------------------------------------------------------- -/
+/- New in 18bf208: continuous maps into the complex numbers; vector         -/
+/- derivatives of complex multiples and after a holomorphic function; a     -/
+/- quadratic remainder estimate gives a complex derivative.                 -/
+/- (canal.ml 4057-4246)                                                     -/
+/- ------------------------------------------------------------------------- -/
+
+structure KNT where
+  CONTINUOUS_MAP_CX : thm
+  CONTINUOUS_MAP_RE : thm
+  CONTINUOUS_MAP_IM : thm
+  CONTINUOUS_MAP_COMPLEX_MUL : thm
+  CONTINUOUS_MAP_COMPLEX_LMUL : thm
+  CONTINUOUS_MAP_COMPLEX_RMUL : thm
+  CONTINUOUS_MAP_COMPLEX_POW : thm
+  CONTINUOUS_MAP_COMPLEX_DIV : thm
+  CONTINUOUS_MAP_CNJ : thm
+  CONTINUOUS_MAP_CPRODUCT : thm
+  HAS_VECTOR_DERIVATIVE_COMPLEX_LMUL : thm
+  HAS_VECTOR_DERIVATIVE_COMPLEX_RMUL : thm
+  HAS_VECTOR_DERIVATIVE_COMPLEX_CHAIN_WITHIN : thm
+  HAS_VECTOR_DERIVATIVE_COMPLEX_CHAIN_AT : thm
+  HAS_COMPLEX_DERIVATIVE_QUADRATIC_REMAINDER : thm
+  deriving Inhabited
+
+set_option maxHeartbeats 32000000 in
+set_option maxRecDepth 8192 in
+@[nospecialize]
+def setupKNT [HolBase] (D : CanalDeps) (BKNC : KNC) (BKNE : KNE) (BKNM : KNM) : ExceptT String IO KNT := do
+  -- @@SCOPE BEGIN
+  let { CONTINUOUS_MAP_COMPLEX_INV, .. } := BKNC
+  let { has_complex_derivative, .. } := BKNE
+  let { CONTINUOUS_ON_CNJ, .. } := BKNM
+  let { complex_div, complex_mul, complex_pow, IM, IM_DEF, RE, RE_DEF, .. } := D.cxa
+  let { COMPLEX_MUL_RZERO, COMPLEX_MUL_SYM, .. } := D.cxb
+  let { COMPLEX_CMUL, COMPLEX_VEC_0, CX_ADD, CX_MUL, IM_CX, RE_CX, .. } := D.cxc
+  let { COMPLEX_RING, .. } := D.cxd
+  let { LINEAR_COMPLEX_MUL, .. } := D.cxh
+  let { CPRODUCT_CLAUSES, .. } := D.cxk
+  let { CONTINUOUS_MAP_COMPONENTWISE_REAL, CONTINUOUS_MAP_EUCLIDEAN_EUCLIDEAN,
+        .. } := D.qtopology
+  let { DIFF_CHAIN_AT, HAS_DERIVATIVE_AT, .. } := D.qderivatives
+  let { CONTINUOUS_MAP_CONST, CONTINUOUS_MAP_REAL_ADD, CONTINUOUS_MAP_REAL_CONST,
+        CONTINUOUS_MAP_REAL_MUL, CONTINUOUS_MAP_REAL_SUB, .. } := D.qmetric
+  let { HAS_DERIVATIVE_AT_WITHIN, .. } := D.ms.qderivatives
+  let { ASM_REAL_ARITH_TAC, INDUCT_TAC, REAL_ARITH_TAC, REAL_RING, .. } := D.cx.cvx
+  let { FORALL_2, .. } := D.cx.cpx
+  let { DIFF_CHAIN_WITHIN, has_derivative, has_vector_derivative,
+        .. } := D.ms.ig.qderivatives
+  let { DIMINDEX_2, EQ_IMP, ETA_AX, FINITE_INDUCT_STRONG, .. } := D.cx.cvx.core1
+  let { FORALL_IN_INSERT, FUN_EQ_THM, IMP_CONJ, .. } := D.cx.cvx.core2
+  let { IN_UNIV, .. } := D.cx.cvx.core3
+  let { REAL_LE_POW_2, REAL_LE_RMUL, REAL_LET_TRANS, REAL_LT_DIV, REAL_LT_LDIV_EQ,
+        REAL_LT_MIN, REAL_LT_RDIV_EQ, .. } := D.cx.cvx.core4
+  let { RIGHT_FORALL_IMP_THM, .. } := D.cx.cvx.core5
+  let { o_DEF, o_THM, .. } := D.cx.cvx.core6
+  let { DROP_ADD, DROP_CMUL, .. } := D.cx.cvx.vec2
+  let { linear, .. } := D.cx.cvx.vec4
+  let { TOPSPACE_EUCLIDEAN, .. } := D.cx.cvx.top5
+  let { LIM_LINEAR, .. } := D.ms.ig.dv.qtopology2
+  let { CONTINUOUS_MAP_COMPOSE, .. } := D.ms.ig.dv.dg.qmetric
+  let { REAL_LT_RMUL, .. } := D.ms.ig.dv.dg.pt.qses
+  -- @@SCOPE END
+
+  let CONTINUOUS_MAP_CX ← prove
+   r"!top (f:A->real).
+        continuous_map (top,euclideanreal) f
+        ==> continuous_map (top,euclidean) (\x. Cx(f x))"
+   (REPEAT STRIP_TAC THEN
+    REWRITE_TAC [CONTINUOUS_MAP_COMPONENTWISE_REAL, DIMINDEX_2, FORALL_2] THEN
+    ASM_REWRITE_TAC [← GSYM RE_DEF, ← GSYM IM_DEF, RE_CX, IM_CX, ETA_AX,
+                     CONTINUOUS_MAP_REAL_CONST])
+
+  let CONTINUOUS_MAP_RE ← prove
+   r"!top (f:A->complex).
+        continuous_map (top,euclidean) f
+        ==> continuous_map (top,euclideanreal) (\x. Re(f x))"
+   (REWRITE_TAC [CONTINUOUS_MAP_COMPONENTWISE_REAL, DIMINDEX_2, FORALL_2] THEN
+    SIMP_TAC [← GSYM RE_DEF])
+
+  let CONTINUOUS_MAP_IM ← prove
+   r"!top (f:A->complex).
+        continuous_map (top,euclidean) f
+        ==> continuous_map (top,euclideanreal) (\x. Im(f x))"
+   (REWRITE_TAC [CONTINUOUS_MAP_COMPONENTWISE_REAL, DIMINDEX_2, FORALL_2] THEN
+    SIMP_TAC [← GSYM IM_DEF])
+
+  let CONTINUOUS_MAP_COMPLEX_MUL ← prove
+   r"!top (f:A->complex) g.
+        continuous_map (top,euclidean) f /\ continuous_map (top,euclidean) g
+        ==> continuous_map (top,euclidean) (\x. f x * g x)"
+   (REWRITE_TAC [CONTINUOUS_MAP_COMPONENTWISE_REAL, DIMINDEX_2, FORALL_2] THEN
+    REWRITE_TAC [← GSYM RE_DEF, ← GSYM IM_DEF, complex_mul, RE, IM] THEN
+    REPEAT STRIP_TAC THEN
+    ASM_SIMP_TAC [CONTINUOUS_MAP_REAL_SUB, CONTINUOUS_MAP_REAL_ADD,
+                  CONTINUOUS_MAP_REAL_MUL])
+
+  let CONTINUOUS_MAP_COMPLEX_LMUL ← prove
+   r"!top c (f:A->complex).
+        continuous_map (top,euclidean) f
+        ==> continuous_map (top,euclidean) (\x. c * f x)"
+   (SIMP_TAC [CONTINUOUS_MAP_COMPLEX_MUL, CONTINUOUS_MAP_CONST,
+              TOPSPACE_EUCLIDEAN, IN_UNIV])
+
+  let CONTINUOUS_MAP_COMPLEX_RMUL ← prove
+   r"!top c (f:A->complex).
+        continuous_map (top,euclidean) f
+        ==> continuous_map (top,euclidean) (\x. f x * c)"
+   (SIMP_TAC [CONTINUOUS_MAP_COMPLEX_MUL, CONTINUOUS_MAP_CONST,
+              TOPSPACE_EUCLIDEAN, IN_UNIV])
+
+  let CONTINUOUS_MAP_COMPLEX_POW ← prove
+   r"!top (f:A->complex) n.
+        continuous_map (top,euclidean) f
+        ==> continuous_map (top,euclidean) (\x. f x pow n)"
+   (REWRITE_TAC [RIGHT_FORALL_IMP_THM] THEN REPEAT GEN_TAC THEN DISCH_TAC THEN
+    INDUCT_TAC THEN
+    ASM_SIMP_TAC [complex_pow, CONTINUOUS_MAP_COMPLEX_MUL, CONTINUOUS_MAP_CONST,
+                  TOPSPACE_EUCLIDEAN, IN_UNIV])
+
+  let CONTINUOUS_MAP_COMPLEX_DIV ← prove
+   r"!top (f:A->complex) g.
+        continuous_map (top,euclidean) f /\ continuous_map (top,euclidean) g /\
+        (!x. x IN topspace top ==> ~(g x = Cx(&0)))
+        ==> continuous_map (top,euclidean) (\x. f x / g x)"
+   (SIMP_TAC [complex_div, CONTINUOUS_MAP_COMPLEX_MUL,
+              CONTINUOUS_MAP_COMPLEX_INV])
+
+  let CONTINUOUS_MAP_CNJ ← prove
+   r"!top (f:A->complex).
+        continuous_map (top,euclidean) f
+        ==> continuous_map (top,euclidean) (\x. cnj(f x))"
+   (REPEAT STRIP_TAC THEN
+    SUBGOAL_THEN (← q r"(\x. cnj((f:A->complex) x)) = cnj o f") SUBST1_TAC THENL
+     [REWRITE_TAC [o_DEF], ALL_TAC] THEN
+    MATCH_MP_TAC CONTINUOUS_MAP_COMPOSE THEN
+    EXISTS_TAC (← q r"euclidean:complex topology") THEN
+    ASM_REWRITE_TAC [CONTINUOUS_MAP_EUCLIDEAN_EUCLIDEAN, CONTINUOUS_ON_CNJ])
+
+  let CONTINUOUS_MAP_CPRODUCT ← prove
+   r"!top (f:A->K->complex) k.
+        FINITE k /\
+        (!i. i IN k ==> continuous_map (top,euclidean) (\x. f x i))
+        ==> continuous_map (top,euclidean) (\x. cproduct k (f x))"
+   (GEN_TAC THEN GEN_TAC THEN REWRITE_TAC [IMP_CONJ] THEN
+    MATCH_MP_TAC FINITE_INDUCT_STRONG THEN
+    SIMP_TAC [CPRODUCT_CLAUSES, FORALL_IN_INSERT, CONTINUOUS_MAP_CONST,
+              TOPSPACE_EUCLIDEAN, IN_UNIV, CONTINUOUS_MAP_COMPLEX_MUL])
+
+  let HAS_VECTOR_DERIVATIVE_COMPLEX_LMUL ← prove
+   r"!(f:real^1->complex) f' a net.
+        (f has_vector_derivative f') net
+        ==> ((\t. a * f t) has_vector_derivative (a * f')) net"
+   (REPEAT GEN_TAC THEN REWRITE_TAC [has_vector_derivative, has_derivative] THEN
+    STRIP_TAC THEN CONJ_TAC THENL
+     [REWRITE_TAC [linear, DROP_ADD, DROP_CMUL, COMPLEX_CMUL, CX_ADD, CX_MUL] THEN
+      CONV_TAC COMPLEX_RING,
+      FIRST_X_ASSUM (MP_TAC o ISPEC (← q r"\z:complex. a * z") o MATCH_MP
+       (← REWRITE_RULE [IMP_CONJ] LIM_LINEAR)) THEN
+      REWRITE_TAC [LINEAR_COMPLEX_MUL] THEN
+      MATCH_MP_TAC EQ_IMP THEN AP_THM_TAC THEN BINOP_TAC THENL
+       [REWRITE_TAC [FUN_EQ_THM, COMPLEX_CMUL] THEN CONV_TAC COMPLEX_RING,
+        REWRITE_TAC [COMPLEX_VEC_0, COMPLEX_MUL_RZERO]]])
+
+  let HAS_VECTOR_DERIVATIVE_COMPLEX_RMUL ← prove
+   r"!(f:real^1->complex) f' a net.
+        (f has_vector_derivative f') net
+        ==> ((\t. f t * a) has_vector_derivative (f' * a)) net"
+   (ONCE_REWRITE_TAC [COMPLEX_MUL_SYM] THEN
+    REWRITE_TAC [HAS_VECTOR_DERIVATIVE_COMPLEX_LMUL])
+
+  let HAS_VECTOR_DERIVATIVE_COMPLEX_CHAIN_WITHIN ← prove
+   r"!(f:real^1->complex) f' (g:complex->complex) g' x s.
+       (f has_vector_derivative f') (at x within s) /\
+       (g has_complex_derivative g') (at (f x))
+       ==> ((g o f) has_vector_derivative (g' * f')) (at x within s)"
+   (REPEAT GEN_TAC THEN
+    REWRITE_TAC [has_vector_derivative, has_complex_derivative] THEN
+    STRIP_TAC THEN
+    MP_TAC (← ISPECL [← q r"f:real^1->complex", ← q r"g:complex->complex",
+                     ← q r"\y:real^1. drop y % (f':complex)", ← q r"\z:complex. g' * z",
+                     ← q r"x:real^1", ← q r"s:real^1->bool"] DIFF_CHAIN_WITHIN) THEN
+    ASM_SIMP_TAC [HAS_DERIVATIVE_AT_WITHIN] THEN
+    MATCH_MP_TAC EQ_IMP THEN AP_THM_TAC THEN AP_TERM_TAC THEN
+    REWRITE_TAC [FUN_EQ_THM, o_THM, COMPLEX_CMUL] THEN CONV_TAC COMPLEX_RING)
+
+  let HAS_VECTOR_DERIVATIVE_COMPLEX_CHAIN_AT ← prove
+   r"!(f:real^1->complex) f' (g:complex->complex) g' x.
+        (f has_vector_derivative f') (at x) /\
+        (g has_complex_derivative g') (at (f x))
+        ==> ((g o f) has_vector_derivative (g' * f')) (at x)"
+   (REPEAT GEN_TAC THEN
+    REWRITE_TAC [has_vector_derivative, has_complex_derivative] THEN
+    DISCH_THEN (MP_TAC o MATCH_MP DIFF_CHAIN_AT) THEN
+    MATCH_MP_TAC EQ_IMP THEN AP_THM_TAC THEN AP_TERM_TAC THEN
+    REWRITE_TAC [FUN_EQ_THM, o_THM, COMPLEX_CMUL] THEN CONV_TAC COMPLEX_RING)
+
+  let HAS_COMPLEX_DERIVATIVE_QUADRATIC_REMAINDER ← prove
+   r"!(f:complex->complex) f' z0 r K.
+        &0 < r /\
+        (!h. norm h <= r
+             ==> norm(f(z0 + h) - f z0 - f' * h) <= K * norm h pow 2)
+        ==> (f has_complex_derivative f') (at z0)"
+   (REPEAT GEN_TAC THEN STRIP_TAC THEN
+    REWRITE_TAC [has_complex_derivative, HAS_DERIVATIVE_AT,
+                 LINEAR_COMPLEX_MUL] THEN
+    X_GEN_TAC (← q r"e:real") THEN DISCH_TAC THEN
+    SUBGOAL_THEN (← q r"&0 < abs(K:real) + &1") ASSUME_TAC THENL
+     [REAL_ARITH_TAC, ALL_TAC] THEN
+    EXISTS_TAC (← q r"min r (e / (abs K + &1))") THEN
+    ASM_SIMP_TAC [REAL_LT_MIN, REAL_LT_DIV] THEN
+    X_GEN_TAC (← q r"y:complex") THEN STRIP_TAC THEN
+    FIRST_X_ASSUM (MP_TAC o SPEC (← q r"y - z0:complex")) THEN
+    REWRITE_TAC [← ExceptT.mk (COMPLEX_RING (← q r"z0 + (y - z0):complex = y"))] THEN
+    ANTS_TAC THENL [ASM_REAL_ARITH_TAC, DISCH_TAC] THEN
+    ASM_SIMP_TAC [REAL_LT_LDIV_EQ] THEN
+    TRANS_TAC REAL_LET_TRANS (← q r"K * norm(y - z0:complex) pow 2") THEN
+    ASM_REWRITE_TAC [] THEN
+    UNDISCH_TAC (← q r"norm(y - z0:complex) < e / (abs K + &1)") THEN
+    ASM_SIMP_TAC [REAL_LT_RDIV_EQ] THEN DISCH_TAC THEN
+    TRANS_TAC REAL_LET_TRANS (← q r"(abs K + &1) * norm(y - z0:complex) pow 2") THEN
+    CONJ_TAC THENL
+     [MATCH_MP_TAC REAL_LE_RMUL THEN REWRITE_TAC [REAL_LE_POW_2] THEN
+      REAL_ARITH_TAC,
+      ALL_TAC] THEN
+    SUBGOAL_THEN (← q r"(abs K + &1) * norm(y - z0:complex) pow 2 =
+                  (norm(y - z0) * (abs K + &1)) * norm(y - z0)")
+    SUBST1_TAC THENL [CONV_TAC REAL_RING, ALL_TAC] THEN
+    MATCH_MP_TAC REAL_LT_RMUL THEN ASM_REWRITE_TAC [])
+
+  pure { CONTINUOUS_MAP_CX, CONTINUOUS_MAP_RE, CONTINUOUS_MAP_IM,
+         CONTINUOUS_MAP_COMPLEX_MUL, CONTINUOUS_MAP_COMPLEX_LMUL,
+         CONTINUOUS_MAP_COMPLEX_RMUL, CONTINUOUS_MAP_COMPLEX_POW,
+         CONTINUOUS_MAP_COMPLEX_DIV, CONTINUOUS_MAP_CNJ, CONTINUOUS_MAP_CPRODUCT,
+         HAS_VECTOR_DERIVATIVE_COMPLEX_LMUL, HAS_VECTOR_DERIVATIVE_COMPLEX_RMUL,
+         HAS_VECTOR_DERIVATIVE_COMPLEX_CHAIN_WITHIN,
+         HAS_VECTOR_DERIVATIVE_COMPLEX_CHAIN_AT,
+         HAS_COMPLEX_DERIVATIVE_QUADRATIC_REMAINDER }
+
+/- ------------------------------------------------------------------------- -/
+/- New in 18bf208: integer powers (complex_zpow) of nonvanishing continuous -/
+/- and holomorphic functions, and their derivatives.                        -/
+/- (canal.ml 4237-4308)                                                     -/
+/- ------------------------------------------------------------------------- -/
+
+structure KNU where
+  CONTINUOUS_ON_COMPLEX_ZPOW : thm
+  HOLOMORPHIC_ON_COMPLEX_ZPOW : thm
+  HAS_COMPLEX_DERIVATIVE_COMPLEX_ZPOW_WITHIN : thm
+  HAS_COMPLEX_DERIVATIVE_COMPLEX_ZPOW_AT : thm
+  deriving Inhabited
+
+set_option maxHeartbeats 32000000 in
+set_option maxRecDepth 8192 in
+@[nospecialize]
+def setupKNU [HolBase] (D : CanalDeps) (BKNC : KNC) (BKNF : KNF) (BKNH : KNH) : ExceptT String IO KNU := do
+  -- @@SCOPE BEGIN
+  let { CONTINUOUS_ON_COMPLEX_INV, CONTINUOUS_ON_COMPLEX_POW, .. } := BKNC
+  let { HAS_COMPLEX_DERIVATIVE_INV_WITHIN, HAS_COMPLEX_DERIVATIVE_POW_WITHIN, .. } := BKNF
+  let { HOLOMORPHIC_ON_INV, HOLOMORPHIC_ON_POW, .. } := BKNH
+  let { complex_pow, .. } := D.cxa
+  let { COMPLEX_MUL_ASSOC, COMPLEX_MUL_LZERO, .. } := D.cxb
+  let { COMPLEX_POW_EQ_0, CX_NEG, .. } := D.cxc
+  let { COMPLEX_FIELD, .. } := D.cxe
+  let { COMPLEX_ZPOW_1, COMPLEX_ZPOW_POW, COMPLEX_ZPOW_SUB, .. } := D.cxo
+  let { INT_IMAGE, .. } := D.qsession
+  let { SUC_SUB1, .. } := D.ms.qsession
+  let { INDUCT_TAC, MESON, .. } := D.cx.cvx
+  let { IMP_CONJ, .. } := D.cx.cvx.core2
+  let { WITHIN_UNIV, .. } := D.ms.ig.dv.qtopology2
+  let { int_neg_th, int_of_num_th, .. } := D.ms.ig.dv.dg.qsession
+  -- @@SCOPE END
+
+  let CONTINUOUS_ON_COMPLEX_ZPOW ← prove
+   r"!f:real^N->complex s n.
+        f continuous_on s /\ (!x. x IN s ==> ~(f x = Cx(&0)))
+        ==> (\x. complex_zpow (f x) n) continuous_on s"
+   (REPEAT STRIP_TAC THEN
+    DISJ_CASES_THEN (X_CHOOSE_THEN (← q r"m:num") SUBST1_TAC)
+     (← SPEC (← q r"n:int") INT_IMAGE) THEN
+    REWRITE_TAC [COMPLEX_ZPOW_POW] THENL
+     [ASM_SIMP_TAC [CONTINUOUS_ON_COMPLEX_POW],
+      MATCH_MP_TAC CONTINUOUS_ON_COMPLEX_INV THEN
+      ASM_SIMP_TAC [CONTINUOUS_ON_COMPLEX_POW, COMPLEX_POW_EQ_0]])
+
+  let HOLOMORPHIC_ON_COMPLEX_ZPOW ← prove
+   r"!f s n. f holomorphic_on s /\ (!z. z IN s ==> ~(f z = Cx(&0)))
+           ==> (\z. complex_zpow (f z) n) holomorphic_on s"
+   (REPEAT STRIP_TAC THEN
+    DISJ_CASES_THEN (X_CHOOSE_THEN (← q r"m:num") SUBST1_TAC)
+     (← SPEC (← q r"n:int") INT_IMAGE) THEN
+    REWRITE_TAC [COMPLEX_ZPOW_POW] THENL
+     [ASM_SIMP_TAC [HOLOMORPHIC_ON_POW],
+      MATCH_MP_TAC HOLOMORPHIC_ON_INV THEN
+      ASM_SIMP_TAC [HOLOMORPHIC_ON_POW, COMPLEX_POW_EQ_0]])
+
+  let HAS_COMPLEX_DERIVATIVE_COMPLEX_ZPOW_WITHIN ← (do
+    let lemma ← prove
+     r"!x m. ~(x = Cx(&0))
+           ==> Cx(&m) * x pow (m - 1) = Cx(&m) * x pow m / x"
+     (GEN_TAC THEN INDUCT_TAC THEN
+      REWRITE_TAC [COMPLEX_MUL_LZERO, SUC_SUB1, complex_pow] THEN
+      CONV_TAC COMPLEX_FIELD)
+    prove
+     r"!f f' z s n.
+        (f has_complex_derivative f') (at z within s) /\ ~(f z = Cx(&0))
+        ==> ((\w. complex_zpow (f w) n) has_complex_derivative
+             Cx(real_of_int n) * complex_zpow (f z) (n - &1) * f')
+            (at z within s)"
+     (REPEAT GEN_TAC THEN STRIP_TAC THEN
+      ASM_SIMP_TAC [COMPLEX_ZPOW_SUB, COMPLEX_ZPOW_1] THEN
+      FIRST_ASSUM (MP_TAC o MATCH_MP HAS_COMPLEX_DERIVATIVE_POW_WITHIN) THEN
+      DISJ_CASES_THEN (X_CHOOSE_THEN (← q r"m:num") SUBST1_TAC)
+       (← SPEC (← q r"n:int") INT_IMAGE) THEN
+      DISCH_THEN (MP_TAC o SPEC (← q r"m:num")) THEN
+      REWRITE_TAC [COMPLEX_ZPOW_POW, int_neg_th, int_of_num_th, CX_NEG] THENL
+       [ASM_SIMP_TAC [COMPLEX_MUL_ASSOC, lemma],
+        DISCH_THEN (MP_TAC o MATCH_MP
+         (← REWRITE_RULE [IMP_CONJ] HAS_COMPLEX_DERIVATIVE_INV_WITHIN)) THEN
+        ASM_REWRITE_TAC [COMPLEX_POW_EQ_0] THEN
+        MATCH_MP_TAC (← MESON []
+         (← q r"d = d' ==> (h has_complex_derivative d) net
+                     ==> (h has_complex_derivative d') net")) THEN
+        ASM_SIMP_TAC [COMPLEX_MUL_ASSOC, lemma] THEN
+        SUBGOAL_THEN (← q r"~((f:complex->complex) z pow m = Cx(&0))") MP_TAC THENL
+         [ASM_REWRITE_TAC [COMPLEX_POW_EQ_0], ALL_TAC] THEN
+        UNDISCH_TAC (← q r"~((f:complex->complex) z = Cx(&0))") THEN
+        CONV_TAC COMPLEX_FIELD]))
+
+  let HAS_COMPLEX_DERIVATIVE_COMPLEX_ZPOW_AT ← prove
+   r"!f f' z n.
+        (f has_complex_derivative f') (at z) /\ ~(f z = Cx(&0))
+        ==> ((\w. complex_zpow (f w) n) has_complex_derivative
+             Cx(real_of_int n) * complex_zpow (f z) (n - &1) * f') (at z)"
+   (ONCE_REWRITE_TAC [← GSYM WITHIN_UNIV] THEN
+    REWRITE_TAC [HAS_COMPLEX_DERIVATIVE_COMPLEX_ZPOW_WITHIN])
+
+  pure { CONTINUOUS_ON_COMPLEX_ZPOW, HOLOMORPHIC_ON_COMPLEX_ZPOW,
+         HAS_COMPLEX_DERIVATIVE_COMPLEX_ZPOW_WITHIN,
+         HAS_COMPLEX_DERIVATIVE_COMPLEX_ZPOW_AT }
+
+/- ------------------------------------------------------------------------- -/
+/- New in 18bf208: vertical strips; eventually bounded complex functions;   -/
+/- the derivative of z |-> cnj(f(--cnj z)).                                 -/
+/- (canal.ml 4309-4419)                                                     -/
+/- ------------------------------------------------------------------------- -/
+
+structure KNV where
+  OPEN_VERTICAL_STRIP : thm
+  CLOSED_VERTICAL_STRIP : thm
+  EVENTUALLY_BOUNDED_COMPLEX_MUL : thm
+  EVENTUALLY_BOUNDED_COMPLEX_POW : thm
+  EVENTUALLY_BOUNDED_CPRODUCT : thm
+  LIM_NULL_COMPLEX_LMUL_EVENTUALLY_BOUNDED : thm
+  LIM_NULL_COMPLEX_RMUL_EVENTUALLY_BOUNDED : thm
+  HAS_COMPLEX_DERIVATIVE_CNJ_NEG_CNJ : thm
+  deriving Inhabited
+
+set_option maxHeartbeats 32000000 in
+set_option maxRecDepth 8192 in
+@[nospecialize]
+def setupKNV [HolBase] (D : CanalDeps) (BKNA : KNA) (BKNB : KNB) (BKNE : KNE) : ExceptT String IO KNV := do
+  -- @@SCOPE BEGIN
+  let { CLOSED_HALFSPACE_RE_GE, CLOSED_HALFSPACE_RE_LE, OPEN_HALFSPACE_RE_GT,
+        OPEN_HALFSPACE_RE_LT, .. } := BKNA
+  let { LIM_NULL_COMPLEX_LMUL_BOUNDED, .. } := BKNB
+  let { has_complex_derivative, .. } := BKNE
+  let { complex_pow, .. } := D.cxa
+  let { COMPLEX_MUL_SYM, .. } := D.cxb
+  let { COMPLEX_CMUL, .. } := D.cxc
+  let { COMPLEX_RING, .. } := D.cxd
+  let { COMPLEX_NORM_MUL, .. } := D.cxf
+  let { CNJ_ADD, CNJ_CNJ, CNJ_CX, CNJ_MUL, CNJ_NEG, .. } := D.cxg
+  let { LINEAR_CNJ, .. } := D.cxh
+  let { CPRODUCT_CLAUSES, .. } := D.cxk
+  let { EVENTUALLY_BOUNDED_CONST, .. } := D.qtopology
+  let { DIFF_CHAIN_AT, .. } := D.qderivatives
+  let { HAS_DERIVATIVE_LINEAR, .. } := D.ms.qderivatives
+  let { ASM_MESON_TAC, ASM_REAL_ARITH_TAC, INDUCT_TAC, SET_RULE, .. } := D.cx.cvx
+  let { EQ_IMP, FINITE_INDUCT_STRONG, .. } := D.cx.cvx.core1
+  let { FORALL_IN_INSERT, FUN_EQ_THM, IMP_CONJ, IMP_CONJ_ALT, IMP_IMP,
+        .. } := D.cx.cvx.core2
+  let { REAL_LE_MUL2, .. } := D.cx.cvx.core4
+  let { o_THM, real_ge, real_gt, .. } := D.cx.cvx.core6
+  let { NORM_POS_LE, .. } := D.cx.cvx.vec3
+  let { linear, .. } := D.cx.cvx.vec4
+  let { EVENTUALLY_MONO, .. } := D.cx.cvx.met
+  let { CLOSED_INTER, .. } := D.cx.cvx.top1
+  let { OPEN_INTER, .. } := D.cx.cvx.top5
+  let { EVENTUALLY_AND, .. } := D.ms.ig.dv.dg.qmetric
+  -- @@SCOPE END
+
+  let OPEN_VERTICAL_STRIP ← prove
+   r"!a b. open {s | a < Re s /\ Re s < b}"
+   (REPEAT GEN_TAC THEN
+    REWRITE_TAC [← SET_RULE
+     (← q r"{s:complex | P s /\ Q s} = {s | P s} INTER {s | Q s}")] THEN
+    MATCH_MP_TAC OPEN_INTER THEN
+    REWRITE_TAC [OPEN_HALFSPACE_RE_LT, ← GSYM real_gt, OPEN_HALFSPACE_RE_GT])
+
+  let CLOSED_VERTICAL_STRIP ← prove
+   r"!a b. closed {s | a <= Re s /\ Re s <= b}"
+   (REPEAT GEN_TAC THEN
+    REWRITE_TAC [← SET_RULE
+     (← q r"{s:complex | P s /\ Q s} = {s | P s} INTER {s | Q s}")] THEN
+    MATCH_MP_TAC CLOSED_INTER THEN
+    REWRITE_TAC [CLOSED_HALFSPACE_RE_LE, ← GSYM real_ge, CLOSED_HALFSPACE_RE_GE])
+
+  let EVENTUALLY_BOUNDED_COMPLEX_MUL ← prove
+   r"!net:(A)net f g.
+        (?B. eventually (\x. norm(f x) <= B) net) /\
+        (?B. eventually (\x. norm(g x) <= B) net)
+        ==> ?B. eventually (\x. norm(f x * g x) <= B) net"
+   (REPEAT GEN_TAC THEN
+    DISCH_THEN (CONJUNCTS_THEN2
+     (X_CHOOSE_TAC (← q r"B1:real")) (X_CHOOSE_TAC (← q r"B2:real"))) THEN
+    EXISTS_TAC (← q r"abs B1 * abs B2:real") THEN
+    POP_ASSUM MP_TAC THEN POP_ASSUM MP_TAC THEN
+    REWRITE_TAC [IMP_IMP, ← GSYM EVENTUALLY_AND] THEN
+    MATCH_MP_TAC (← REWRITE_RULE [IMP_CONJ] EVENTUALLY_MONO) THEN
+    REWRITE_TAC [COMPLEX_NORM_MUL] THEN REPEAT STRIP_TAC THEN
+    MATCH_MP_TAC REAL_LE_MUL2 THEN REWRITE_TAC [NORM_POS_LE] THEN
+    ASM_REAL_ARITH_TAC)
+
+  let EVENTUALLY_BOUNDED_COMPLEX_POW ← prove
+   r"!net:(A)net f n.
+        (?B. eventually (\x. norm(f x) <= B) net)
+        ==> ?B. eventually (\x. norm(f x pow n) <= B) net"
+   (GEN_TAC THEN GEN_TAC THEN INDUCT_TAC THEN
+    REWRITE_TAC [complex_pow, EVENTUALLY_BOUNDED_CONST] THEN
+    DISCH_TAC THEN MATCH_MP_TAC EVENTUALLY_BOUNDED_COMPLEX_MUL THEN
+    ASM_SIMP_TAC [])
+
+  let EVENTUALLY_BOUNDED_CPRODUCT ← prove
+   r"!net:(A)net (f:B->A->complex) s.
+        FINITE s /\
+        (!i. i IN s ==> ?B. eventually (\x. norm(f i x) <= B) net)
+        ==> ?B. eventually (\x. norm(cproduct s (\i. f i x)) <= B) net"
+   (GEN_TAC THEN GEN_TAC THEN REWRITE_TAC [IMP_CONJ] THEN
+    MATCH_MP_TAC FINITE_INDUCT_STRONG THEN
+    SIMP_TAC [CPRODUCT_CLAUSES, EVENTUALLY_BOUNDED_CONST, FORALL_IN_INSERT] THEN
+    REPEAT STRIP_TAC THEN
+    MP_TAC (← ISPECL
+     [← q r"net:(A)net", ← q r"(f:B->A->complex) x",
+      ← q r"\y:A. cproduct s (\i:B. (f:B->A->complex) i y)"]
+     EVENTUALLY_BOUNDED_COMPLEX_MUL) THEN
+    ASM_SIMP_TAC [] THEN DISCH_THEN MATCH_MP_TAC THEN ASM_MESON_TAC [])
+
+  let LIM_NULL_COMPLEX_LMUL_EVENTUALLY_BOUNDED ← prove
+   r"!net:(A)net f g.
+        (?B. eventually (\x. norm(f x) <= B) net) /\ (g --> Cx(&0)) net
+        ==> ((\x. f x * g x) --> Cx(&0)) net"
+   (REPEAT GEN_TAC THEN
+    DISCH_THEN (CONJUNCTS_THEN2 (X_CHOOSE_TAC (← q r"B:real")) ASSUME_TAC) THEN
+    MATCH_MP_TAC LIM_NULL_COMPLEX_LMUL_BOUNDED THEN EXISTS_TAC (← q r"B:real") THEN
+    ASM_REWRITE_TAC [] THEN
+    FIRST_X_ASSUM (MATCH_MP_TAC o MATCH_MP
+     (← REWRITE_RULE [IMP_CONJ_ALT] EVENTUALLY_MONO)) THEN
+    SIMP_TAC [])
+
+  let LIM_NULL_COMPLEX_RMUL_EVENTUALLY_BOUNDED ← prove
+   r"!net:(A)net f g.
+        (f --> Cx(&0)) net /\ (?B. eventually (\x. norm(g x) <= B) net)
+        ==> ((\x. f x * g x) --> Cx(&0)) net"
+   (REPEAT STRIP_TAC THEN ONCE_REWRITE_TAC [COMPLEX_MUL_SYM] THEN
+    MATCH_MP_TAC LIM_NULL_COMPLEX_LMUL_EVENTUALLY_BOUNDED THEN
+    ASM_REWRITE_TAC [] THEN ASM_MESON_TAC [])
+
+  let HAS_COMPLEX_DERIVATIVE_CNJ_NEG_CNJ ← prove
+   r"!f f' z.
+        (f has_complex_derivative f') (at(--cnj z))
+        ==> ((\z. cnj(f(--cnj z))) has_complex_derivative --cnj f') (at z)"
+   (REPEAT GEN_TAC THEN REWRITE_TAC [has_complex_derivative] THEN DISCH_TAC THEN
+    MP_TAC (← ISPECL
+     [← q r"\z:complex. --cnj z", ← q r"f:complex->complex", ← q r"\z:complex. --cnj z",
+      ← q r"\x:complex. f' * x", ← q r"z:complex"] DIFF_CHAIN_AT) THEN
+    ASM_REWRITE_TAC [] THEN ANTS_TAC THENL
+     [MATCH_MP_TAC HAS_DERIVATIVE_LINEAR THEN
+      REWRITE_TAC [linear, CNJ_ADD, COMPLEX_CMUL, CNJ_MUL, CNJ_CX] THEN
+      CONJ_TAC THEN REPEAT GEN_TAC THEN CONV_TAC COMPLEX_RING,
+      DISCH_TAC] THEN
+    MP_TAC (← ISPECL
+     [← q r"(f:complex->complex) o (\z:complex. --cnj z)", ← q r"cnj",
+      ← q r"(\x:complex. f' * x) o (\z:complex. --cnj z)", ← q r"cnj", ← q r"z:complex"]
+     DIFF_CHAIN_AT) THEN
+    ASM_SIMP_TAC [HAS_DERIVATIVE_LINEAR, LINEAR_CNJ] THEN
+    MATCH_MP_TAC EQ_IMP THEN AP_THM_TAC THEN BINOP_TAC THEN
+    REWRITE_TAC [FUN_EQ_THM, o_THM, CNJ_MUL, CNJ_NEG, CNJ_CNJ] THEN
+    REPEAT GEN_TAC THEN CONV_TAC COMPLEX_RING)
+
+  pure { OPEN_VERTICAL_STRIP, CLOSED_VERTICAL_STRIP, EVENTUALLY_BOUNDED_COMPLEX_MUL,
+         EVENTUALLY_BOUNDED_COMPLEX_POW, EVENTUALLY_BOUNDED_CPRODUCT,
+         LIM_NULL_COMPLEX_LMUL_EVENTUALLY_BOUNDED,
+         LIM_NULL_COMPLEX_RMUL_EVENTUALLY_BOUNDED, HAS_COMPLEX_DERIVATIVE_CNJ_NEG_CNJ }
 
 end HolMultiLib.Canal

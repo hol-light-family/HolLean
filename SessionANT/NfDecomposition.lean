@@ -85,6 +85,7 @@ def core1 : HolANT.NfDecomposition.CoreThms1 where
   EXISTS_UNIQUE_THM := Session.EXISTS_UNIQUE_THM
   EXTENSION := Session.EXTENSION
   EXTENSION_DEGREE_RESIDUE_CONJUGATE := SessionANT.Decomposition.«EXTENSION_DEGREE_RESIDUE_CONJUGATE»
+  FIELD_HOMOMORPHISM_INV := SessionLibrary.RingTheory.«FIELD_HOMOMORPHISM_INV»
   FIELD_IMP_INTEGRAL_DOMAIN := SessionLibrary.RingTheory.«FIELD_IMP_INTEGRAL_DOMAIN»
   FIELD_IMP_NONTRIVIAL_RING := SessionLibrary.RingTheory.«FIELD_IMP_NONTRIVIAL_RING»
   FIELD_QUOTIENT_RING := SessionLibrary.RingTheory.«FIELD_QUOTIENT_RING»
@@ -92,11 +93,13 @@ def core1 : HolANT.NfDecomposition.CoreThms1 where
   FIELD_SUBFIELD_GENERATED := SessionLibrary.FieldTheory.«FIELD_SUBFIELD_GENERATED»
   FINITE_GALOIS_GROUP := SessionLibrary.Galois.«FINITE_GALOIS_GROUP»
   FINITE_IMAGE := Session.FINITE_IMAGE
+  FINITE_IMP_ALGEBRAIC_EXTENSION := SessionLibrary.FieldTheory.«FINITE_IMP_ALGEBRAIC_EXTENSION»
   FINITE_INTEGRAL_DOMAIN_IMP_FIELD := SessionLibrary.RingTheory.«FINITE_INTEGRAL_DOMAIN_IMP_FIELD»
   FINITE_QUOTIENT_RING_HOMOMORPHIC_PREIMAGE := SessionANT.RelativeSplit.«FINITE_QUOTIENT_RING_HOMOMORPHIC_PREIMAGE»
   FINITE_RESTRICT := Session.FINITE_RESTRICT
   FINITE_SUBRING_GENERATED := SessionLibrary.RingTheory.«FINITE_SUBRING_GENERATED»
   FINITE_SUBSET := Session.FINITE_SUBSET
+  FIXED_FIELD_GALOIS_GROUP := SessionLibrary.Galois.«FIXED_FIELD_GALOIS_GROUP»
   FORALL_IN_IMAGE := Session.FORALL_IN_IMAGE
   FROBENIUS_ELEMENT := SessionANT.Decomposition.«FROBENIUS_ELEMENT»
   FROBENIUS_ELEMENT_CONJUGATE := SessionANT.Decomposition.«FROBENIUS_ELEMENT_CONJUGATE»
@@ -136,6 +139,8 @@ def core1 : HolANT.NfDecomposition.CoreThms1 where
   INERTIA_GROUP := SessionANT.Decomposition.«INERTIA_GROUP»
   INTEGRAL_DOMAIN_MUL_EQ_0 := SessionLibrary.RingTheory.«INTEGRAL_DOMAIN_MUL_EQ_0»
   INTEGRAL_DOMAIN_SUBRING_GENERATED := SessionLibrary.RingTheory.«INTEGRAL_DOMAIN_SUBRING_GENERATED»
+  INT_ABS_NUM := Session.INT_ABS_NUM
+  INT_OF_NUM_EQ := Session.INT_OF_NUM_EQ
   IN_ELIM_THM := Session.IN_ELIM_THM
   IN_IMAGE := Session.IN_IMAGE
   IN_RING_IDEAL_0 := SessionLibrary.RingTheory.«IN_RING_IDEAL_0»
@@ -159,25 +164,34 @@ def core2 : HolANT.NfDecomposition.CoreThms2 where
   NUMBER_FIELD_IMP_FIELD := SessionANT.Numfield.«NUMBER_FIELD_IMP_FIELD»
   NUMBER_FIELD_PRIME_IDEAL_ABOVE := SessionANT.RelativeSplit.«NUMBER_FIELD_PRIME_IDEAL_ABOVE»
   NUMBER_FIELD_TOWER_LAW := SessionANT.RelativeSplit.«NUMBER_FIELD_TOWER_LAW»
+  NUM_OF_INT_OF_NUM := Session.NUM_OF_INT_OF_NUM
   PERMUTES_INVERSE := SessionLibrary.Permutations.«PERMUTES_INVERSE»
   PERMUTES_INVERSES := SessionLibrary.Permutations.«PERMUTES_INVERSES»
   PERMUTES_IN_IMAGE := SessionLibrary.Permutations.«PERMUTES_IN_IMAGE»
   PRIME_IDEAL_IMP_SUBSET := SessionLibrary.RingTheory.«PRIME_IDEAL_IMP_SUBSET»
+  PRIME_IMP_NZ := SessionLibrary.Prime.«PRIME_IMP_NZ»
   PRIME_IMP_RING_IDEAL := SessionLibrary.RingTheory.«PRIME_IMP_RING_IDEAL»
+  PRIME_SUBFIELD_IDEAL_NORM_INTEGER := SessionANT.RingOfIntegers.«PRIME_SUBFIELD_IDEAL_NORM_INTEGER»
+  QUADRATIC_IMP_GALOIS_EXTENSION := SessionLibrary.Galois.«QUADRATIC_IMP_GALOIS_EXTENSION»
   QUOTIENT_RING_CARRIER := SessionLibrary.RingTheory.«QUOTIENT_RING_CARRIER»
+  RAMIFICATION_INDEX_PRIME_SUBFIELD := SessionANT.RelativeSplit.«RAMIFICATION_INDEX_PRIME_SUBFIELD»
   RAMIFICATION_INDEX_TOWER := SessionANT.RelativeSplit.«RAMIFICATION_INDEX_TOWER»
   RESIDUE_DEGREE_QUOTIENT_RING := SessionANT.RelativeSplit.«RESIDUE_DEGREE_QUOTIENT_RING»
   RING_0 := SessionLibrary.RingTheory.«RING_0»
+  RING_1 := SessionLibrary.RingTheory.«RING_1»
   RING_CARRIER_SUBRING_GENERATED_SUBSET := SessionLibrary.RingTheory.«RING_CARRIER_SUBRING_GENERATED_SUBSET»
   RING_COSET_EQ := SessionLibrary.RingTheory.«RING_COSET_EQ»
   RING_EPIMORPHISM_IMP_HOMOMORPHISM := SessionLibrary.RingTheory.«RING_EPIMORPHISM_IMP_HOMOMORPHISM»
   RING_EPIMORPHISM_RING_COSET := SessionLibrary.RingTheory.«RING_EPIMORPHISM_RING_COSET»
   RING_HOMOMORPHISM_0 := SessionLibrary.RingTheory.«RING_HOMOMORPHISM_0»
+  RING_HOMOMORPHISM_1 := SessionLibrary.RingTheory.«RING_HOMOMORPHISM_1»
+  RING_HOMOMORPHISM_MUL := SessionLibrary.RingTheory.«RING_HOMOMORPHISM_MUL»
   RING_HOMOMORPHISM_POW := SessionLibrary.RingTheory.«RING_HOMOMORPHISM_POW»
   RING_HOMOMORPHISM_RING_OF_INTEGERS := SessionANT.Numfield.«RING_HOMOMORPHISM_RING_OF_INTEGERS»
   RING_HOMOMORPHISM_SUBFIELD_INCLUSION := SessionLibrary.FieldTheory.«RING_HOMOMORPHISM_SUBFIELD_INCLUSION»
   RING_IDEAL_IDEAL_GENERATED := SessionLibrary.RingTheory.«RING_IDEAL_IDEAL_GENERATED»
   RING_IDEAL_IMP_SUBSET := SessionLibrary.RingTheory.«RING_IDEAL_IMP_SUBSET»
+  RING_INV := SessionLibrary.RingTheory.«RING_INV»
   RING_ISOMORPHISM_IMP_EPIMORPHISM := SessionLibrary.RingTheory.«RING_ISOMORPHISM_IMP_EPIMORPHISM»
   RING_ISOMORPHISM_IMP_HOMOMORPHISM := SessionLibrary.RingTheory.«RING_ISOMORPHISM_IMP_HOMOMORPHISM»
   RING_ISOMORPHISM_IMP_MONOMORPHISM := SessionLibrary.RingTheory.«RING_ISOMORPHISM_IMP_MONOMORPHISM»
@@ -186,18 +200,27 @@ def core2 : HolANT.NfDecomposition.CoreThms2 where
   RING_MONOMORPHISM_INCLUSION := SessionLibrary.RingTheory.«RING_MONOMORPHISM_INCLUSION»
   RING_MONOMORPHISM_INTO_SUBRING := SessionLibrary.RingTheory.«RING_MONOMORPHISM_INTO_SUBRING»
   RING_MONOMORPHISM_RING_OF_INTEGERS := SessionANT.Numfield.«RING_MONOMORPHISM_RING_OF_INTEGERS»
+  RING_MUL := SessionLibrary.RingTheory.«RING_MUL»
+  RING_MUL_RINV := SessionLibrary.RingTheory.«RING_MUL_RINV»
   RING_OF_INTEGERS := SessionANT.Numfield.«RING_OF_INTEGERS»
   RING_OF_INTEGERS_FINITE_QUOTIENT := SessionANT.RingOfIntegers.«RING_OF_INTEGERS_FINITE_QUOTIENT»
   RING_OF_INTEGERS_FRACTION_FIELD := SessionANT.NfValuation.«RING_OF_INTEGERS_FRACTION_FIELD»
   RING_OF_INTEGERS_MONOMORPHIC_PREIMAGE_EQ := SessionANT.RelativeSplit.«RING_OF_INTEGERS_MONOMORPHIC_PREIMAGE_EQ»
   RING_OF_INTEGERS_PRIME_IDEAL_BELOW := SessionANT.RelativeSplit.«RING_OF_INTEGERS_PRIME_IDEAL_BELOW»
   RING_OF_INTEGERS_PRIME_IDEAL_CONTRACTION := SessionANT.RelativeSplit.«RING_OF_INTEGERS_PRIME_IDEAL_CONTRACTION»
+  RING_OF_INTEGERS_PRIME_SUBFIELD_IDEAL := SessionANT.RelativeSplit.«RING_OF_INTEGERS_PRIME_SUBFIELD_IDEAL»
   RING_OF_INTEGERS_SUBRING := SessionANT.Numfield.«RING_OF_INTEGERS_SUBRING»
   RING_OF_INTEGERS_SUBSET := SessionANT.Numfield.«RING_OF_INTEGERS_SUBSET»
+  RING_OF_INTEGERS_UNIT_INV := SessionANT.Numfield.«RING_OF_INTEGERS_UNIT_INV»
+  RING_OF_INT_OF_NUM := SessionLibrary.RingTheory.«RING_OF_INT_OF_NUM»
   RING_POW := SessionLibrary.RingTheory.«RING_POW»
   RING_POW_SUBRING_GENERATED := SessionLibrary.RingTheory.«RING_POW_SUBRING_GENERATED»
   RING_SUB_SUBRING_GENERATED := SessionLibrary.RingTheory.«RING_SUB_SUBRING_GENERATED»
+  RING_UNIT_HOMOMORPHIC_IMAGE := SessionLibrary.RingTheory.«RING_UNIT_HOMOMORPHIC_IMAGE»
+  RING_UNIT_IN_CARRIER := SessionLibrary.RingTheory.«RING_UNIT_IN_CARRIER»
+  SEPARABLE_EXTENSION_CHAR0 := SessionLibrary.FieldTheory.«SEPARABLE_EXTENSION_CHAR0»
   SING_SUBSET := Session.SING_SUBSET
+  SUBFIELD_GENERATED := SessionLibrary.FieldTheory.«SUBFIELD_GENERATED»
   SUBFIELD_OF_IMP_SUBSET := SessionLibrary.FieldTheory.«SUBFIELD_OF_IMP_SUBSET»
   SUBGROUP_GENERATED_ELEMENT_ORDER := SessionLibrary.GroupTheory.«SUBGROUP_GENERATED_ELEMENT_ORDER»
   SUBGROUP_GENERATED_IDEMPOT_GEN := SessionLibrary.GroupTheory.«SUBGROUP_GENERATED_IDEMPOT_GEN»
@@ -214,10 +237,12 @@ def core2 : HolANT.NfDecomposition.CoreThms2 where
   field_extension := SessionLibrary.FieldTheory.«field_extension»
   field_of_fractions := SessionLibrary.RingTheory.«field_of_fractions»
   finite_extension := SessionLibrary.FieldTheory.«finite_extension»
+  fixed_field := SessionLibrary.Galois.«fixed_field»
   group_conjugation := SessionLibrary.GroupTheory.«group_conjugation»
   group_epimorphism := SessionLibrary.GroupTheory.«group_epimorphism»
   ideal_norm := SessionANT.IdealNorm.«ideal_norm»
   inertia_group := SessionANT.Decomposition.«inertia_group»
+  number_field := SessionANT.Numfield.«number_field»
   o_ASSOC := Session.o_ASSOC
   o_THM := Session.o_THM
   ramification_index := SessionANT.PrimeSplit.«ramification_index»
@@ -225,6 +250,7 @@ def core2 : HolANT.NfDecomposition.CoreThms2 where
   ring_automorphism := SessionLibrary.RingTheory.«ring_automorphism»
   ring_homomorphism := SessionLibrary.RingTheory.«ring_homomorphism»
   ring_monomorphism := SessionLibrary.RingTheory.«ring_monomorphism»
+  ring_unit := SessionLibrary.RingTheory.«ring_unit»
   subgroup_of := SessionLibrary.GroupTheory.«subgroup_of»
   weakly_unramified := SessionANT.SplittingTypes.«weakly_unramified»
 
@@ -329,6 +355,11 @@ def NUMBER_FIELD_DECOMPOSITION_GROUP_FROBENIUS : thm := BNfDecomposition02.NUMBE
 
 -- NfDecomposition03
 def NUMBER_FIELD_FROBENIUS_CONJUGATE_PRIME : thm := BNfDecomposition03.NUMBER_FIELD_FROBENIUS_CONJUGATE_PRIME
+def GALOIS_GROUP_RING_OF_INTEGERS_UNIT : thm := BNfDecomposition03.GALOIS_GROUP_RING_OF_INTEGERS_UNIT
+def NUMBER_FIELD_IDEAL_VALUATION_CONJUGATE : thm := BNfDecomposition03.NUMBER_FIELD_IDEAL_VALUATION_CONJUGATE
+def NUMBER_FIELD_GALOIS_FIXED_UNIT : thm := BNfDecomposition03.NUMBER_FIELD_GALOIS_FIXED_UNIT
+def NUMBER_FIELD_FROBENIUS_ELEMENT_Q : thm := BNfDecomposition03.NUMBER_FIELD_FROBENIUS_ELEMENT_Q
+def NUMBER_FIELD_QUADRATIC_IMP_GALOIS_EXTENSION : thm := BNfDecomposition03.NUMBER_FIELD_QUADRATIC_IMP_GALOIS_EXTENSION
 
 /-- `needs "ANT/nf_decomposition.ml"`: already done by importing this module. -/
 def ensureNfDecomposition : IO Unit := pure ()

@@ -103,6 +103,7 @@ def core1 : HolANT.ComplexEmbeddings.CoreThms1 where
   COMPLEX_POW_ADD := SessionMultiLib.ComplexAlgebra.«COMPLEX_POW_ADD»
   COMPLEX_RING_CLAUSES := SessionMultiLib.ComplexRing.«COMPLEX_RING_CLAUSES»
   COMPLEX_RING_DIV := SessionMultiLib.ComplexRing.«COMPLEX_RING_DIV»
+  COMPLEX_RING_INV := SessionMultiLib.ComplexRing.«COMPLEX_RING_INV»
   COMPLEX_RING_OF_INT := SessionMultiLib.ComplexRing.«COMPLEX_RING_OF_INT»
   COMPLEX_RING_POW := SessionMultiLib.ComplexRing.«COMPLEX_RING_POW»
   COMPLEX_RING_SUM := SessionMultiLib.ComplexRing.«COMPLEX_RING_SUM»
@@ -162,12 +163,16 @@ def core1 : HolANT.ComplexEmbeddings.CoreThms1 where
   MINIMAL_POLYNOMIAL := SessionLibrary.FieldTheory.«MINIMAL_POLYNOMIAL»
   MINIMAL_POLYNOMIAL_DEG_LE_EXTENSION_DEGREE := SessionLibrary.FieldTheory.«MINIMAL_POLYNOMIAL_DEG_LE_EXTENSION_DEGREE»
   MONO_EXISTS := Session.MONO_EXISTS
+  MULT_SYM := Session.MULT_SYM
   NORM_POS_LE := SessionMultiLib.Vectors.«NORM_POS_LE»
+  NOT_IN_EMPTY := Session.NOT_IN_EMPTY
   NOT_SUC := Session.NOT_SUC
   NUMBER_FIELD_ALGEBRAIC := SessionANT.Numfield.«NUMBER_FIELD_ALGEBRAIC»
+  NUMBER_FIELD_HOMOMORPHIC_PREIMAGE := SessionANT.RelativeSplit.«NUMBER_FIELD_HOMOMORPHIC_PREIMAGE»
   NUMBER_FIELD_IMP_FIELD := SessionANT.Numfield.«NUMBER_FIELD_IMP_FIELD»
 /-- The core theorems complex_embeddings.ml uses. -/
 def core2 : HolANT.ComplexEmbeddings.CoreThms2 where
+  NUMBER_FIELD_TOWER_LAW := SessionANT.RelativeSplit.«NUMBER_FIELD_TOWER_LAW»
   POLY_DEG_MONOMORPHIC_IMAGE := SessionLibrary.RingTheory.«POLY_DEG_MONOMORPHIC_IMAGE»
   POLY_EVAL_COMPLEX_RING := SessionMultiLib.ComplexRing.«POLY_EVAL_COMPLEX_RING»
   PRIME_SUBFIELD_CHAR_0 := SessionANT.Numfield.«PRIME_SUBFIELD_CHAR_0»
@@ -350,6 +355,9 @@ def RING_OF_INTEGERS_ROOT_OF_UNITY : thm := BComplexEmbeddings.RING_OF_INTEGERS_
 def NUMBER_FIELD_ROOTS_OF_UNITY_FINITE : thm := BComplexEmbeddings.NUMBER_FIELD_ROOTS_OF_UNITY_FINITE
 def NUMBER_FIELD_UNIT_GROUP_FINITELY_GENERATED : thm := BComplexEmbeddings.NUMBER_FIELD_UNIT_GROUP_FINITELY_GENERATED
 def NUMBER_FIELD_UNITS_GENERATORS : thm := BComplexEmbeddings.NUMBER_FIELD_UNITS_GENERATORS
+def UNIT_GROUP_COMPLEX_RING : thm := BComplexEmbeddings.UNIT_GROUP_COMPLEX_RING
+def COMPLEX_EMBEDDINGS_COMPOSE : thm := BComplexEmbeddings.COMPLEX_EMBEDDINGS_COMPOSE
+def CARD_COMPLEX_EMBEDDINGS_EXTENSION : thm := BComplexEmbeddings.CARD_COMPLEX_EMBEDDINGS_EXTENSION
 
 /-- `needs "ANT/complex_embeddings.ml"`: already done by importing this module. -/
 def ensureComplexEmbeddings : IO Unit := pure ()

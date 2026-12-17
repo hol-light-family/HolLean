@@ -88,14 +88,21 @@ def core1 : HolANT.CyclotomicGalois.CoreThms1 where
   GROUP_ISOMORPHISM_IMP_ISOMORPHIC := SessionLibrary.GroupTheory.«GROUP_ISOMORPHISM_IMP_ISOMORPHIC»
   HAS_SIZE_MODMUL_GROUP := SessionLibrary.ModmulGroup.«HAS_SIZE_MODMUL_GROUP»
   IMAGE_I := Session.IMAGE_I
+  INTEGER_MOD_RING := SessionLibrary.RingTheory.«INTEGER_MOD_RING»
   INTEGER_MOD_RING_CLAUSES := SessionLibrary.RingTheory.«INTEGER_MOD_RING_CLAUSES»
   INTEGER_MOD_RING_UNIT := SessionLibrary.RingTheory.«INTEGER_MOD_RING_UNIT»
+  INT_ABS_NUM := Session.INT_ABS_NUM
+  INT_COPRIME_LREM := SessionLibrary.Integer.«INT_COPRIME_LREM»
+  INT_DIVISION := Session.INT_DIVISION
+  INT_MUL_REM := Session.INT_MUL_REM
   INT_OF_NUM_EQ := Session.INT_OF_NUM_EQ
   INT_OF_NUM_LT := Session.INT_OF_NUM_LT
   INT_OF_NUM_MUL := Session.INT_OF_NUM_MUL
   INT_OF_NUM_OF_INT := Session.INT_OF_NUM_OF_INT
   INT_OF_NUM_REM := Session.INT_OF_NUM_REM
   INT_POS := Session.INT_POS
+  INT_REM_POS := Session.INT_REM_POS
+  INT_REM_REM_MUL := Session.INT_REM_REM_MUL
   IN_ELIM_THM := Session.IN_ELIM_THM
   IN_IMAGE := Session.IN_IMAGE
   IN_INSERT := Session.IN_INSERT
@@ -107,6 +114,7 @@ def core1 : HolANT.CyclotomicGalois.CoreThms1 where
   ISOMORPHIC_GROUP_HAS_ORDER := SessionLibrary.GroupTheory.«ISOMORPHIC_GROUP_HAS_ORDER»
   ISOMORPHIC_GROUP_SYM := SessionLibrary.GroupTheory.«ISOMORPHIC_GROUP_SYM»
   LEFT_IMP_EXISTS_THM := Session.LEFT_IMP_EXISTS_THM
+  LE_1 := Session.LE_1
   MODMUL_GROUP := SessionLibrary.ModmulGroup.«MODMUL_GROUP»
   MOD_1 := Session.MOD_1
   MOD_LT := Session.MOD_LT
@@ -124,9 +132,11 @@ def core1 : HolANT.CyclotomicGalois.CoreThms1 where
   SUBSET := Session.SUBSET
   SUBSET_REFL := Session.SUBSET_REFL
   UNIT_GROUP := SessionLibrary.RingGroups.«UNIT_GROUP»
+  divides := Session.divides
   group_isomorphism := SessionLibrary.GroupTheory.«group_isomorphism»
   group_isomorphisms := SessionLibrary.GroupTheory.«group_isomorphisms»
   num_coprime := Session.num_coprime
+  num_divides := Session.num_divides
   o_THM := Session.o_THM
 
 /-- What cyclotomic_galois.ml uses from Session. -/
@@ -214,6 +224,7 @@ def CYCLOTOMIC_FIELD_GALOIS_GROUP_ROOT : thm := BCyclotomicGalois.CYCLOTOMIC_FIE
 def CYCLOTOMIC_FIELD_GALOIS_GROUP_EQ : thm := BCyclotomicGalois.CYCLOTOMIC_FIELD_GALOIS_GROUP_EQ
 def CYCLOTOMIC_FIELD_GALOIS_GROUP_ISOMORPHIC : thm := BCyclotomicGalois.CYCLOTOMIC_FIELD_GALOIS_GROUP_ISOMORPHIC
 def CYCLOTOMIC_FIELD_GALOIS_GROUP_ABELIAN : thm := BCyclotomicGalois.CYCLOTOMIC_FIELD_GALOIS_GROUP_ABELIAN
+def INTEGER_MOD_UNIT_GROUP_REDUCTION : thm := BCyclotomicGalois.INTEGER_MOD_UNIT_GROUP_REDUCTION
 
 /-- `needs "ANT/cyclotomic_galois.ml"`: already done by importing this module. -/
 def ensureCyclotomicGalois : IO Unit := pure ()

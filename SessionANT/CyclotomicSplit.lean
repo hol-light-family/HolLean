@@ -71,6 +71,7 @@ namespace SessionANT.CyclotomicSplit
 
 /-- The core theorems cyclotomic_split.ml uses. -/
 def core1 : HolANT.CyclotomicSplit.CoreThms1 where
+  ADD_CLAUSES := Session.ADD_CLAUSES
   ADD_EQ_0 := Session.ADD_EQ_0
   ARITH := Session.ARITH
   ARITH_EQ := Session.ARITH_EQ
@@ -89,6 +90,7 @@ def core1 : HolANT.CyclotomicSplit.CoreThms1 where
   CYCLOTOMIC_POLY_MONIC := SessionANT.CyclotomicPoly.«CYCLOTOMIC_POLY_MONIC»
   CYCLOTOMIC_POLY_RING_CHAR := SessionANT.CyclotomicPoly.«CYCLOTOMIC_POLY_RING_CHAR»
   CYCLOTOMIC_POLY_ROOT := SessionANT.CyclotomicPoly.«CYCLOTOMIC_POLY_ROOT»
+  CYCLOTOMIC_ROOT_IN_RING_OF_INTEGERS := SessionANT.CyclotomicIntegers.«CYCLOTOMIC_ROOT_IN_RING_OF_INTEGERS»
   DEDEKIND_KUMMER_EPIMORPHISM_Q := SessionANT.DedekindKummer.«DEDEKIND_KUMMER_EPIMORPHISM_Q»
   DEDEKIND_KUMMER_Q := SessionANT.DedekindKummer.«DEDEKIND_KUMMER_Q»
   DIVIDES_0 := SessionLibrary.Prime.«DIVIDES_0»
@@ -98,6 +100,7 @@ def core1 : HolANT.CyclotomicSplit.CoreThms1 where
   DIVIDES_RMUL := SessionLibrary.Prime.«DIVIDES_RMUL»
   EQ_MULT_LCANCEL := Session.EQ_MULT_LCANCEL
   EXP := Session.EXP
+  EXP_1 := Session.EXP_1
   EXP_ADD := Session.EXP_ADD
   EXP_EQ_0 := Session.EXP_EQ_0
   FIELD_IMP_INTEGRAL_DOMAIN := SessionLibrary.RingTheory.«FIELD_IMP_INTEGRAL_DOMAIN»
@@ -109,16 +112,20 @@ def core1 : HolANT.CyclotomicSplit.CoreThms1 where
   IDEAL_GENERATED_INC_GEN := SessionLibrary.RingTheory.«IDEAL_GENERATED_INC_GEN»
   IDEAL_GENERATED_NONEMPTY := SessionLibrary.RingTheory.«IDEAL_GENERATED_NONEMPTY»
   IDEAL_GENERATED_SUBSET := SessionLibrary.RingTheory.«IDEAL_GENERATED_SUBSET»
+  IDEAL_POW_PRINCIPAL := SessionANT.IdealArith.«IDEAL_POW_PRINCIPAL»
   IDEAL_PRODUCT_SING := SessionANT.IdealArith.«IDEAL_PRODUCT_SING»
   IMP_CONJ := Session.IMP_CONJ
   INDEX_DECOMPOSITION := SessionLibrary.Prime.«INDEX_DECOMPOSITION»
   INTEGER_MOD_RING_CHAR := SessionLibrary.RingTheory.«INTEGER_MOD_RING_CHAR»
   INTEGER_RING := SessionLibrary.RingTheory.«INTEGER_RING»
+  INTEGRAL_DOMAIN_MUL_LCANCEL := SessionLibrary.RingTheory.«INTEGRAL_DOMAIN_MUL_LCANCEL»
+  INTEGRAL_DOMAIN_POW_EQ_0 := SessionLibrary.RingTheory.«INTEGRAL_DOMAIN_POW_EQ_0»
   INTEGRAL_DOMAIN_RING_OF_INTEGERS := SessionANT.Numfield.«INTEGRAL_DOMAIN_RING_OF_INTEGERS»
   INT_OF_NUM_EQ := Session.INT_OF_NUM_EQ
   IN_ELIM_THM := Session.IN_ELIM_THM
   IN_IDEAL_GENERATED_SELF := SessionLibrary.RingTheory.«IN_IDEAL_GENERATED_SELF»
   IN_IDEAL_GENERATED_SING := SessionLibrary.RingTheory.«IN_IDEAL_GENERATED_SING»
+  IN_IDEAL_GENERATED_SING_EQ := SessionLibrary.RingTheory.«IN_IDEAL_GENERATED_SING_EQ»
   IN_IMAGE := Session.IN_IMAGE
   IN_INSERT := Session.IN_INSERT
   IN_INTER := Session.IN_INTER
@@ -139,6 +146,7 @@ def core1 : HolANT.CyclotomicSplit.CoreThms1 where
   PHI_1 := SessionLibrary.Pocklington.«PHI_1»
   PHI_EQ_0 := SessionLibrary.Pocklington.«PHI_EQ_0»
   PHI_LOWERBOUND_1_STRONG := SessionLibrary.Pocklington.«PHI_LOWERBOUND_1_STRONG»
+  PHI_PRIME := SessionLibrary.Pocklington.«PHI_PRIME»
   PHI_PRIMEPOW_ALT := SessionLibrary.Pocklington.«PHI_PRIMEPOW_ALT»
   POLY_DEG_1_IMP_IRREDUCIBLE := SessionLibrary.RingTheory.«POLY_DEG_1_IMP_IRREDUCIBLE»
   POLY_EVAL_1 := SessionLibrary.RingTheory.«POLY_EVAL_1»
@@ -148,6 +156,7 @@ def core1 : HolANT.CyclotomicSplit.CoreThms1 where
   POLY_EXTEND_RING_OF_INTEGERS := SessionANT.DedekindKummer.«POLY_EXTEND_RING_OF_INTEGERS»
   POLY_RING_CLAUSES := SessionLibrary.RingTheory.«POLY_RING_CLAUSES»
   POLY_RING_INTEGER_MOD_RING_SUBSET := SessionANT.DedekindKummer.«POLY_RING_INTEGER_MOD_RING_SUBSET»
+  PRIME_1 := SessionLibrary.Prime.«PRIME_1»
   PRIME_COPRIME_EQ := SessionLibrary.Prime.«PRIME_COPRIME_EQ»
   PRIME_GE_2 := SessionLibrary.Prime.«PRIME_GE_2»
   PRIME_IMP_NZ := SessionLibrary.Prime.«PRIME_IMP_NZ»
@@ -163,6 +172,7 @@ def core1 : HolANT.CyclotomicSplit.CoreThms1 where
   RING_OF_INTEGERS := SessionANT.Numfield.«RING_OF_INTEGERS»
   RING_OF_INTEGERS_SUBSET := SessionANT.Numfield.«RING_OF_INTEGERS_SUBSET»
   RING_OF_NUM := SessionLibrary.RingTheory.«RING_OF_NUM»
+  RING_ORDER_1 := SessionLibrary.RingTheory.«RING_ORDER_1»
   RING_ORDER_DIVIDES := SessionLibrary.RingTheory.«RING_ORDER_DIVIDES»
   RING_ORDER_UNIQUE := SessionLibrary.RingTheory.«RING_ORDER_UNIQUE»
   RING_POLYNOMIAL_1 := SessionLibrary.RingTheory.«RING_POLYNOMIAL_1»
@@ -172,6 +182,7 @@ def core1 : HolANT.CyclotomicSplit.CoreThms1 where
   RING_PRODUCT_SING := SessionLibrary.RingTheory.«RING_PRODUCT_SING»
   RING_SETADD_RSUBSET := SessionLibrary.RingTheory.«RING_SETADD_RSUBSET»
   RING_SUB := SessionLibrary.RingTheory.«RING_SUB»
+  RING_SUB_EQ_0 := SessionLibrary.RingTheory.«RING_SUB_EQ_0»
   SUBRING_GENERATED_INC_GEN := SessionLibrary.RingTheory.«SUBRING_GENERATED_INC_GEN»
   SUBSET := Session.SUBSET
   SUBSET_ANTISYM_EQ := Session.SUBSET_ANTISYM_EQ
@@ -180,7 +191,9 @@ def core1 : HolANT.CyclotomicSplit.CoreThms1 where
   divides := Session.divides
   poly_eval := SessionLibrary.RingTheory.«poly_eval»
   ring_associates := SessionLibrary.RingTheory.«ring_associates»
+  ring_divides := SessionLibrary.RingTheory.«ring_divides»
   ring_pow := SessionLibrary.RingTheory.«ring_pow»
+  ring_unit := SessionLibrary.RingTheory.«ring_unit»
 
 /-- What cyclotomic_split.ml uses from Session. -/
 def deps : HolANT.CyclotomicSplit.CyclotomicSplitDeps where
@@ -260,6 +273,8 @@ def CYCLOTOMIC_FIELD_PRIME_DECOMPOSITION : thm := BCyclotomicSplit.CYCLOTOMIC_FI
 def CYCLOTOMIC_FIELD_RAMIFIED : thm := BCyclotomicSplit.CYCLOTOMIC_FIELD_RAMIFIED
 def CYCLOTOMIC_FIELD_TOTALLY_SPLIT : thm := BCyclotomicSplit.CYCLOTOMIC_FIELD_TOTALLY_SPLIT
 def CYCLOTOMIC_FIELD_PRIME_POWER_RAMIFIED : thm := BCyclotomicSplit.CYCLOTOMIC_FIELD_PRIME_POWER_RAMIFIED
+def CYCLOTOMIC_FIELD_P_ASSOCIATES_LAMBDA_POW : thm := BCyclotomicSplit.CYCLOTOMIC_FIELD_P_ASSOCIATES_LAMBDA_POW
+def CYCLOTOMIC_FIELD_P_UNIT_LAMBDA_POW : thm := BCyclotomicSplit.CYCLOTOMIC_FIELD_P_UNIT_LAMBDA_POW
 
 /-- `needs "ANT/cyclotomic_split.ml"`: already done by importing this module. -/
 def ensureCyclotomicSplit : IO Unit := pure ()

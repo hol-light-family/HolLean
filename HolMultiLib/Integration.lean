@@ -139,7 +139,7 @@ structure QTopologyThms where
    INTERIOR_INTERVAL INTERIOR_NEGATIONS INTERIOR_SING INTERIOR_STANDARD_HYPERPLANE
    INTERVAL_CASES_1 INTERVAL_TRANSLATION INTER_INTERVAL_1 INTER_INTERVAL_MIXED_EQ_EMPTY
    IN_CLOSURE_DELETE IS_INTERVAL_1_CASES IS_INTERVAL_INTER IS_INTERVAL_REFLECT
-   LIMIT_PAIR_DROP_LE LIM_AT_POSINFINITY LIM_CONST_EQ LIM_DROP_UBOUND LIM_NEG LIM_NEG_EQ
+   LIMIT_PAIR_DROP_LE LIM_AT_NEGINFINITY LIM_AT_POSINFINITY LIM_CONST_EQ LIM_DROP_UBOUND LIM_NEG LIM_NEG_EQ
    LIM_SELF_WITHIN LIM_TRANSFORM_WITHIN_SET_IMP LIM_UNION LIM_VSUM LIM_WITHIN_INTERIOR
    LIM_WITHIN_UNION LIPSCHITZ_IMP_CONTINUOUS_ON MBOUNDED_EUCLIDEAN MCOMPLETE_EUCLIDEAN
    MTOPOLOGY_EUCLIDEAN_METRIC NETLIMIT_AT NON_TRIVIAL_LIMIT_LEFT NON_TRIVIAL_LIMIT_RIGHT
@@ -31917,5 +31917,110 @@ def setupINCE [HolBase] (D : IntegrationDeps) (BINA : INA) (BINE : INE) (BINH : 
     SIMP_TAC [IN_INTERVAL_1, SUBSET_INTERVAL_1, REAL_LE_REFL])
 
   pure { PICARD_LINDELOF_RIGHT }
+
+/- ------------------------------------------------------------------------- -/
+/- The integral over the real line is the limit of the integrals over the    -/
+/- intervals [-n,n]; the integral over the whole line of the derivative of a -/
+/- function that has limits at both ends.  (integration.ml 26054-26130)      -/
+/- ------------------------------------------------------------------------- -/
+
+structure INCF where
+  LIM_INTEGRAL_UNIV_1 : thm
+  HAS_INTEGRAL_DERIVATIVE_UNIV : thm
+  deriving Inhabited
+
+@[nospecialize]
+def setupINCF [HolBase] (D : IntegrationDeps) (BINA : INA) (BINC : INC) (BINE : INE)
+    (BINQ : INQ) (BINAK : INAK) : ExceptT String IO INCF := do
+  -- @@SCOPE BEGIN
+  let { CONTENT_EQ_0_1, .. } := BINA
+  let { INTEGRABLE_INTEGRAL, integrable_on, .. } := BINC
+  let { INTEGRABLE_ON_NULL, INTEGRAL_UNIQUE, .. } := BINE
+  let { HAS_INTEGRAL_ALT, .. } := BINQ
+  let { FUNDAMENTAL_THEOREM_OF_CALCULUS, .. } := BINAK
+  let { ASM_MESON_TAC, ASM_REAL_ARITH_TAC, NORM_ARITH, REAL_ARITH_TAC, .. } := D.dv.dg.pt.cvx
+  let { ETA_AX, .. } := D.dv.dg.pt.cvx.core1
+  let { IN_UNIV, MONO_EXISTS, REAL_ARCH_SIMPLE, .. } := D.dv.dg.pt.cvx.core3
+  let { REAL_OF_NUM_LE, SUBSET, .. } := D.dv.dg.pt.cvx.core5
+  let { REAL_HALF, .. } := D.dv.dg.pt.cvx.misc
+  let { DROP_ADD, DROP_SUB, DROP_VEC, LIFT_DROP, .. } := D.dv.dg.pt.cvx.vec2
+  let { dist, drop, .. } := D.dv.dg.pt.cvx.vec4
+  let { IN_BALL_0, IN_INTERVAL_1, LIM_SEQUENTIALLY, .. } := D.dv.dg.pt.cvx.top4
+  let { BALL_1, .. } := D.dv.dg.qtopology1
+  let { SUBSET_INTERVAL_1, .. } := D.dv.dg.qtopology2
+  let { HAS_VECTOR_DERIVATIVE_AT_WITHIN, .. } := D.qderivatives
+  let { LIM_AT_NEGINFINITY, LIM_AT_POSINFINITY, .. } := D.qtopology
+  let { NORM_REAL, .. } := D.qvec
+  -- @@SCOPE END
+
+  let LIM_INTEGRAL_UNIV_1 ← prove
+   r"!f:real^1->real^N.
+        f integrable_on (:real^1)
+        ==> ((\n. integral (interval[lift(--(&n)),lift(&n)]) f)
+             --> integral (:real^1) f) sequentially"
+   (GEN_TAC THEN DISCH_THEN (MP_TAC o MATCH_MP INTEGRABLE_INTEGRAL) THEN
+    GEN_REWRITE_TAC LAND_CONV [HAS_INTEGRAL_ALT] THEN
+    REWRITE_TAC [IN_UNIV, ETA_AX] THEN STRIP_TAC THEN
+    REWRITE_TAC [LIM_SEQUENTIALLY, dist] THEN X_GEN_TAC (← q r"e:real") THEN
+    DISCH_TAC THEN FIRST_X_ASSUM (MP_TAC o SPEC (← q r"e:real")) THEN
+    ASM_REWRITE_TAC [] THEN
+    DISCH_THEN (X_CHOOSE_THEN (← q r"B:real") STRIP_ASSUME_TAC) THEN
+    MP_TAC (← SPEC (← q r"B:real") REAL_ARCH_SIMPLE) THEN MATCH_MP_TAC MONO_EXISTS THEN
+    X_GEN_TAC (← q r"N:num") THEN DISCH_TAC THEN X_GEN_TAC (← q r"n:num") THEN DISCH_TAC THEN
+    FIRST_X_ASSUM MATCH_MP_TAC THEN
+    REWRITE_TAC [SUBSET, IN_BALL_0, IN_INTERVAL_1, LIFT_DROP, NORM_REAL] THEN
+    REWRITE_TAC [← GSYM drop] THEN GEN_TAC THEN
+    UNDISCH_TAC (← q r"N:num <= n") THEN REWRITE_TAC [← GSYM REAL_OF_NUM_LE] THEN
+    ASM_REAL_ARITH_TAC)
+
+  let HAS_INTEGRAL_DERIVATIVE_UNIV ← prove
+   r"!f f':real^1->real^N l m.
+        (!x. (f has_vector_derivative f' x) (at x)) /\
+        ((\x. f(lift x)) --> l) at_posinfinity /\
+        ((\x. f(lift x)) --> m) at_neginfinity
+        ==> (f' has_integral (l - m)) (:real^1)"
+   (REPEAT STRIP_TAC THEN
+    SUBGOAL_THEN
+     (← q r"!a b. drop a <= drop b
+          ==> ((f':real^1->real^N) has_integral (f b - f a)) (interval[a,b])")
+    ASSUME_TAC THENL
+     [REPEAT STRIP_TAC THEN MATCH_MP_TAC FUNDAMENTAL_THEOREM_OF_CALCULUS THEN
+      ASM_SIMP_TAC [HAS_VECTOR_DERIVATIVE_AT_WITHIN],
+      ALL_TAC] THEN
+    ONCE_REWRITE_TAC [HAS_INTEGRAL_ALT] THEN REWRITE_TAC [IN_UNIV, ETA_AX] THEN
+    CONJ_TAC THENL
+     [REPEAT GEN_TAC THEN ASM_CASES_TAC (← q r"drop a <= drop b") THENL
+       [ASM_MESON_TAC [integrable_on],
+        MATCH_MP_TAC INTEGRABLE_ON_NULL THEN
+        REWRITE_TAC [CONTENT_EQ_0_1] THEN ASM_REAL_ARITH_TAC],
+      ALL_TAC] THEN
+    X_GEN_TAC (← q r"e:real") THEN DISCH_TAC THEN
+    UNDISCH_TAC (← q r"((\x. (f:real^1->real^N)(lift x)) --> m) at_neginfinity") THEN
+    UNDISCH_TAC (← q r"((\x. (f:real^1->real^N)(lift x)) --> l) at_posinfinity") THEN
+    REWRITE_TAC [LIM_AT_POSINFINITY, LIM_AT_NEGINFINITY] THEN
+    DISCH_THEN (MP_TAC o SPEC (← q r"e / &2")) THEN ASM_REWRITE_TAC [REAL_HALF] THEN
+    DISCH_THEN (X_CHOOSE_TAC (← q r"B1:real")) THEN
+    DISCH_THEN (MP_TAC o SPEC (← q r"e / &2")) THEN ASM_REWRITE_TAC [REAL_HALF] THEN
+    DISCH_THEN (X_CHOOSE_TAC (← q r"B2:real")) THEN
+    EXISTS_TAC (← q r"abs B1 + abs B2 + &1") THEN
+    CONJ_TAC THENL [REAL_ARITH_TAC, ALL_TAC] THEN
+    MAP_EVERY X_GEN_TAC [← q r"a:real^1", ← q r"b:real^1"] THEN
+    REWRITE_TAC [BALL_1, SUBSET_INTERVAL_1, DROP_SUB, DROP_ADD, DROP_VEC,
+                 LIFT_DROP] THEN
+    STRIP_TAC THENL [ASM_REAL_ARITH_TAC, ALL_TAC] THEN
+    SUBGOAL_THEN
+     (← q r"integral (interval[a,b]) (f':real^1->real^N) = f b - f a")
+    SUBST1_TAC THENL
+     [MATCH_MP_TAC INTEGRAL_UNIQUE THEN FIRST_X_ASSUM MATCH_MP_TAC THEN
+      ASM_REAL_ARITH_TAC,
+      ALL_TAC] THEN
+    FIRST_X_ASSUM (MP_TAC o SPEC (← q r"drop a")) THEN
+    FIRST_X_ASSUM (MP_TAC o SPEC (← q r"drop b")) THEN
+    REWRITE_TAC [LIFT_DROP] THEN
+    ANTS_TAC THENL [ASM_REAL_ARITH_TAC, DISCH_TAC] THEN
+    ANTS_TAC THENL [ASM_REAL_ARITH_TAC, ALL_TAC] THEN
+    POP_ASSUM MP_TAC THEN CONV_TAC NORM_ARITH)
+
+  return { LIM_INTEGRAL_UNIV_1, HAS_INTEGRAL_DERIVATIVE_UNIV }
 
 end HolMultiLib.Integration

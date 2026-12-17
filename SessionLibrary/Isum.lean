@@ -59,6 +59,7 @@ def core1 : HolLibrary.Isum.CoreThms1 where
   REAL_SUB_POW := Session.REAL_SUB_POW
   REAL_SUB_POW_L1 := Session.REAL_SUB_POW_L1
   REAL_SUB_POW_R1 := Session.REAL_SUB_POW_R1
+  RESTRICTION_DEFINED := Session.RESTRICTION_DEFINED
   RIGHT_FORALL_IMP_THM := Session.RIGHT_FORALL_IMP_THM
   SUB_0 := Session.SUB_0
   SUM_0 := Session.SUM_0
@@ -284,6 +285,7 @@ def ISUM_RELATED_NONEMPTY : thm := BIsum.ISUM_RELATED_NONEMPTY
 def ISUM_DELTA_GEN : thm := BIsum.ISUM_DELTA_GEN
 def HAS_SIZE_INT_ABS_LE : thm := BIsum.HAS_SIZE_INT_ABS_LE
 def EXPAND_ISUM_CONV : HolCore.Equal.ioconv := fun t => BIsum.EXPAND_ISUM_CONV t
+def ISUM_RESTRICTION : thm := BIsum.ISUM_RESTRICTION
 
 /-- `needs "Library/isum.ml"`: already done by importing this module. -/
 def ensureIsum : IO Unit := pure ()

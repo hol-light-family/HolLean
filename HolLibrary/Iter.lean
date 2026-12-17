@@ -36,10 +36,15 @@ namespace HolLibrary.Iter
 
 /-- Theorems iter.ml uses from the core library. -/
 structure CoreThms1 where
-  (ADD ADD_AC ADD_SYM CARD_IMAGE_EQ_INJ CARD_NUMSEG CARD_SUBSET DIVIDES_LE
-   FINITE_NUMSEG FUN_EQ_THM IMP_CONJ_ALT IN_NUMSEG I_THM LEFT_IMP_EXISTS_THM
-   LE_1 LE_REFL MONO_EXISTS MULT NOT_FORALL_THM NOT_IMP NOT_LT
-   RIGHT_FORALL_IMP_THM SUB_0 SUB_REFL WLOG_LT num_WF num_WOP o_THM : thm)
+  (ADD ADD_AC ADD_CLAUSES ADD_SYM
+   CARD_IMAGE_EQ_INJ CARD_IMAGE_INJ CARD_NUMSEG
+   CARD_NUMSEG_LE CARD_SUBSET DIVIDES_LE EQ_TRANS FINITE_FUNSPACE
+   FINITE_NUMSEG FINITE_NUMSEG_LE FORALL_IN_IMAGE FUN_EQ_THM
+   IMP_CONJ_ALT IN_ELIM_THM IN_NUMSEG I_THM LEFT_IMP_EXISTS_THM
+   LE_1 LE_MULT_LCANCEL LE_REFL LE_TRANS LT_NZ
+   MONO_EXISTS MULT MULT_CLAUSES MULT_EQ_0
+   NOT_FORALL_THM NOT_IMP NOT_LT RESTRICTION
+   RIGHT_FORALL_IMP_THM SUBSET SUB_0 SUB_REFL WLOG_LT num_WF num_WOP o_THM : thm)
   deriving Inhabited
 
 /-- What iter.ml uses from Session besides theorems. -/
@@ -57,6 +62,8 @@ structure IterDeps where
   MESON_TAC : List thm → tactic
   NUMBER_RULE : term → ExceptT String IO thm
   SET_TAC : List thm → tactic
+  TAUT : term → ExceptT String IO thm
+  ARITH_TAC : tactic
   core1 : CoreThms1
 
 /- ------------------------------------------------------------------------- -/
@@ -79,18 +86,23 @@ structure Iter where
   ORDER_EXISTENCE_ITER : thm
   ORDER_EXISTENCE_CARD : thm
   ORDER_EXISTENCE_FINITE : thm
+  ITER_IDEMPOTENT_POWER : thm
+  ITER_COMPOSE_RIGHT : thm
   deriving Inhabited
 
 @[nospecialize]
 def setupIter [HolBase] (D : IterDeps) :
     ExceptT String IO Iter := do
   -- @@SCOPE BEGIN
-  let { ARITH_RULE, ASM_ARITH_TAC, ASM_MESON_TAC, ASM_SIMP_TAC, INDUCT_TAC, MESON,
-        MESON_TAC, NUMBER_RULE, SET_TAC, define, num_CONV, .. } := D
-  let { ADD, ADD_AC, ADD_SYM, CARD_IMAGE_EQ_INJ, CARD_NUMSEG, CARD_SUBSET, DIVIDES_LE,
-        FINITE_NUMSEG, FUN_EQ_THM, IMP_CONJ_ALT, IN_NUMSEG, I_THM, LEFT_IMP_EXISTS_THM,
-        LE_1, LE_REFL, MONO_EXISTS, MULT, NOT_FORALL_THM, NOT_IMP, NOT_LT,
-        RIGHT_FORALL_IMP_THM, SUB_0, SUB_REFL, WLOG_LT, num_WF, num_WOP, o_THM, .. } := D.core1
+  let { ARITH_RULE, ARITH_TAC, ASM_ARITH_TAC, ASM_MESON_TAC, ASM_SIMP_TAC, INDUCT_TAC,
+        MESON, MESON_TAC, NUMBER_RULE, SET_TAC, TAUT, define, num_CONV, .. } := D
+  let { ADD, ADD_AC, ADD_CLAUSES, ADD_SYM, CARD_IMAGE_EQ_INJ, CARD_IMAGE_INJ,
+        CARD_NUMSEG, CARD_NUMSEG_LE, CARD_SUBSET, DIVIDES_LE, EQ_TRANS,
+        FINITE_FUNSPACE, FINITE_NUMSEG, FINITE_NUMSEG_LE, FORALL_IN_IMAGE, FUN_EQ_THM,
+        IMP_CONJ_ALT, IN_ELIM_THM, IN_NUMSEG, I_THM, LEFT_IMP_EXISTS_THM, LE_1,
+        LE_MULT_LCANCEL, LE_REFL, LE_TRANS, LT_NZ, MONO_EXISTS, MULT, MULT_CLAUSES,
+        MULT_EQ_0, NOT_FORALL_THM, NOT_IMP, NOT_LT, RESTRICTION, RIGHT_FORALL_IMP_THM,
+        SUBSET, SUB_0, SUB_REFL, WLOG_LT, num_WF, num_WOP, o_THM, .. } := D.core1
   -- @@SCOPE END
 
   let ITER ← define
@@ -255,11 +267,124 @@ def setupIter [HolBase] (D : IterDeps) :
      ← q r"CARD {(R:A->A->bool)(ITER n f z) | n IN (:num)}"]
      ORDER_EXISTENCE_CARD) THEN ASM_REWRITE_TAC [LE_REFL] THEN MESON_TAC [])
 
+  /- --------------------------------------------------------------------- -/
+  /- Iterates of a map of a finite set into itself (some iterate is         -/
+  /- idempotent), and of composition on the right.  (iter.ml 166-266)       -/
+  /- --------------------------------------------------------------------- -/
+
+  let ITER_IDEMPOTENT_POWER ← prove
+   r"!(f:A->A) s.
+        FINITE s /\ (!x. x IN s ==> f x IN s)
+        ==> ?c. 0 < c /\ !x. x IN s ==> ITER c f (ITER c f x) = ITER c f x"
+   (← do
+    pure (REPEAT STRIP_TAC THEN
+      SUBGOAL_THEN (← q r"!n x. x IN s ==> ITER n (f:A->A) x IN s") ASSUME_TAC THENL
+       [INDUCT_TAC THEN ASM_SIMP_TAC [ITER], ALL_TAC] THEN
+      ABBREV_TAC
+       (← q r"fs = {gf:A->A | (!x. x IN s ==> gf x IN s) /\ (!x. ~(x IN s) ==> gf x
+           = ARB)}") THEN
+      SUBGOAL_THEN (← q r"FINITE(fs:(A->A)->bool)") ASSUME_TAC THENL
+       [EXPAND_TAC "fs" THEN MATCH_MP_TAC FINITE_FUNSPACE THEN ASM_REWRITE_TAC [],
+        ALL_TAC] THEN
+      SUBGOAL_THEN
+       (← q r"?a b. a < b /\ !x. x IN s ==> ITER a (f:A->A) x = ITER b f x")
+      STRIP_ASSUME_TAC THENL
+       [MATCH_MP_TAC (← TAUT (← q r"(~p ==> F) ==> p")) THEN DISCH_TAC THEN
+        MP_TAC (← ISPECL [← q r"\n. RESTRICTION s (ITER n (f:A->A))",
+                       ← q r"{n:num | n <= CARD(fs:(A->A)->bool)}"] CARD_IMAGE_INJ) THEN
+        ANTS_TAC THENL
+         [REWRITE_TAC [IN_ELIM_THM, FINITE_NUMSEG_LE] THEN
+          MATCH_MP_TAC WLOG_LT THEN REWRITE_TAC [] THEN
+          CONJ_TAC THENL [MESON_TAC [], ALL_TAC] THEN
+          MAP_EVERY X_GEN_TAC [← q "a:num", ← q "b:num"] THEN REPEAT STRIP_TAC THEN
+          FIRST_X_ASSUM (MP_TAC o check (is_neg o concl)) THEN
+          MATCH_MP_TAC (← TAUT (← q r"p ==> ~p ==> q")) THEN
+          MAP_EVERY EXISTS_TAC [← q "a:num", ← q "b:num"] THEN ASM_REWRITE_TAC [] THEN
+          X_GEN_TAC (← q "x:A") THEN DISCH_TAC THEN
+          FIRST_X_ASSUM (MP_TAC o C AP_THM (← q "x:A") o check (is_eq o concl)) THEN
+          ASM_REWRITE_TAC [RESTRICTION],
+          REWRITE_TAC [CARD_NUMSEG_LE] THEN DISCH_TAC THEN
+          MP_TAC (← ISPECL [← q r"IMAGE (\n. RESTRICTION s (ITER n (f:A->A)))
+                           {n:num | n <= CARD(fs:(A->A)->bool)}",
+                         ← q r"fs:(A->A)->bool"] CARD_SUBSET) THEN
+          ASM_REWRITE_TAC [NOT_IMP] THEN CONJ_TAC THENL
+           [EXPAND_TAC "fs" THEN
+            REWRITE_TAC [SUBSET, FORALL_IN_IMAGE, IN_ELIM_THM, RESTRICTION] THEN
+            ASM_SIMP_TAC [],
+            ARITH_TAC]],
+        ALL_TAC] THEN
+      ABBREV_TAC (← q r"d = b - a:num") THEN
+      SUBGOAL_THEN (← q r"0 < d") ASSUME_TAC THENL
+       [MAP_EVERY UNDISCH_TAC [← q r"b - a:num = d", ← q r"a < b:num"] THEN ARITH_TAC,
+        ALL_TAC] THEN
+      SUBGOAL_THEN
+       (← q r"!j x. a <= j /\ x IN s ==> ITER (d + j) (f:A->A) x = ITER j f x")
+      ASSUME_TAC THENL
+       [REPEAT STRIP_TAC THEN
+        MATCH_MP_TAC EQ_TRANS THEN EXISTS_TAC (← q r"ITER ((j - a) + b) (f:A->A) x") THEN
+        CONJ_TAC THENL
+         [AP_THM_TAC THEN AP_THM_TAC THEN AP_TERM_TAC THEN
+          MAP_EVERY UNDISCH_TAC [← q r"a <= j:num", ← q r"b - a:num = d", ← q r"a < b:num"] THEN
+          ARITH_TAC,
+          ALL_TAC] THEN
+        REWRITE_TAC [← GSYM ITER_ADD] THEN
+        FIRST_ASSUM (((fun th => tactic_of do
+            pure (REWRITE_TAC [← GSYM (← MATCH_MP th (← ASSUME (← q r"(x:A) IN s")))])) :
+            thm → tactic) o check (fun th =>
+          ((do
+            let (x, b) ← dest_forall (concl th)
+            let (n, _) ← dest_var x
+            if n != "x" then return false
+            let (_, c) ← dest_imp b
+            if !(is_eq c) then return false
+            return can (find_term (fun t => match dest_const t with
+                                            | .ok (n, _) => n == "ITER"
+                                            | .error _ => false)) (concl th)) :
+            Except String Bool).toOption.getD false)) THEN
+        REWRITE_TAC [ITER_ADD] THEN AP_THM_TAC THEN AP_THM_TAC THEN AP_TERM_TAC THEN
+        UNDISCH_TAC (← q r"a <= j:num") THEN ARITH_TAC,
+        ALL_TAC] THEN
+      SUBGOAL_THEN
+       (← q r"!k j x. a <= j /\ x IN s ==> ITER (k * d + j) (f:A->A) x = ITER j f x")
+      ASSUME_TAC THENL
+       [INDUCT_TAC THEN REWRITE_TAC [MULT_CLAUSES, ADD_CLAUSES] THEN
+        REPEAT STRIP_TAC THEN
+        SUBGOAL_THEN (← q r"(k * d + d) + j = d + (k * d + j):num") SUBST1_TAC THENL
+         [ARITH_TAC, ALL_TAC] THEN
+        ONCE_REWRITE_TAC [← GSYM ITER_ADD] THEN
+        FIRST_X_ASSUM (fun th => tactic_of do
+          pure (REWRITE_TAC [← MATCH_MP th
+            (← CONJ (← ASSUME (← q r"a <= j:num")) (← ASSUME (← q r"(x:A) IN s")))])) THEN
+        REWRITE_TAC [ITER_ADD] THEN FIRST_X_ASSUM MATCH_MP_TAC THEN
+        ASM_REWRITE_TAC [],
+        ALL_TAC] THEN
+      EXISTS_TAC (← q r"(a + 1) * d") THEN CONJ_TAC THENL
+       [REWRITE_TAC [LT_NZ, MULT_EQ_0] THEN UNDISCH_TAC (← q r"0 < d") THEN ARITH_TAC,
+        ALL_TAC] THEN
+      X_GEN_TAC (← q "x:A") THEN DISCH_TAC THEN REWRITE_TAC [ITER_ADD] THEN
+      FIRST_X_ASSUM (MP_TAC o SPECL [← q r"a + 1", ← q r"(a + 1) * d", ← q "x:A"] o check
+        (fun th => ((do
+          let (x, _) ← dest_forall (concl th)
+          let (n, _) ← dest_var x
+          return n == "k") : Except String Bool).toOption.getD false)) THEN
+      ANTS_TAC THENL
+       [ASM_REWRITE_TAC [] THEN
+        MATCH_MP_TAC LE_TRANS THEN EXISTS_TAC (← q r"(a + 1) * 1") THEN CONJ_TAC THENL
+         [ARITH_TAC, REWRITE_TAC [LE_MULT_LCANCEL] THEN ASM_ARITH_TAC],
+        REWRITE_TAC []]))
+
+  let ITER_COMPOSE_RIGHT ← prove
+   r"!(f:V->V) k (d:V->W). ITER k (\d. d o f) d = d o ITER k f"
+   (← do
+    pure (GEN_TAC THEN INDUCT_TAC THEN GEN_TAC THEN GEN_REWRITE_TAC I [FUN_EQ_THM] THEN
+      X_GEN_TAC (← q "v:V") THEN ASM_REWRITE_TAC [ITER, o_THM] THEN
+      ONCE_REWRITE_TAC [← GSYM (← CONJUNCT2 ITER_ALT)] THEN REWRITE_TAC [ITER]))
+
   -- @@RETURN BEGIN
   return { ITER, ITER_POINTLESS, ITER_ALT, ITER_ALT_POINTLESS, ITER_1, ITER_ADD,
            ITER_ADD_POINTLESS, ITER_MUL, ITER_FIXPOINT, ITER_INTERTWINE_INVARIANT,
            ORDER_EXISTENCE_GEN,
-           ORDER_EXISTENCE_ITER, ORDER_EXISTENCE_CARD, ORDER_EXISTENCE_FINITE }
+           ORDER_EXISTENCE_ITER, ORDER_EXISTENCE_CARD, ORDER_EXISTENCE_FINITE, ITER_IDEMPOTENT_POWER, ITER_COMPOSE_RIGHT }
   -- @@RETURN END
 
 end HolLibrary.Iter

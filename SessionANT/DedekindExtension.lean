@@ -216,6 +216,7 @@ def INTEGRAL_ELEMENT_DENOMINATOR : thm := BDedekindExtension.INTEGRAL_ELEMENT_DE
 def INTEGRAL_CLOSURE_SUBSET_SPAN : thm := BDedekindExtension.INTEGRAL_CLOSURE_SUBSET_SPAN
 def FIELD_OF_FRACTIONS_INTEGRAL_CLOSURE : thm := BDedekindExtension.FIELD_OF_FRACTIONS_INTEGRAL_CLOSURE
 def DEDEKIND_INTEGRAL_CLOSURE : thm := BDedekindExtension.DEDEKIND_INTEGRAL_CLOSURE
+def DEDEKIND_INTEGRAL_CLOSURE_NOETHERIAN : thm := BDedekindExtension.DEDEKIND_INTEGRAL_CLOSURE_NOETHERIAN
 
 /-- `needs "ANT/dedekind_extension.ml"`: already done by importing this module. -/
 def ensureDedekindExtension : IO Unit := pure ()

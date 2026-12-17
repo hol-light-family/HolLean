@@ -47,17 +47,20 @@ structure CoreThms1 where
    FINITE_INDUCT_STRONG FINITE_SING FINITE_SUBSET FINITE_UNION
    FORALL_IN_GSPEC FUN_EQ_THM IMAGE_CLAUSES IMAGE_SUBSET IMP_CONJ
    IMP_CONJ_ALT INSERT_SUBSET INT_ADD_LID INT_ENTIRE INT_FORALL_POS
-   INT_MUL_LZERO INT_MUL_RZERO INT_NEG_EQ_0 INT_OF_NUM_SUC INT_SUB_RZERO
-   IN_ELIM_THM IN_INSERT IN_UNION IN_UNIV : thm)
+   INT_MUL_LZERO INT_MUL_RID INT_MUL_RZERO
+   INT_NEG_EQ_0 INT_OF_NUM_SUC INT_SUB_RZERO
+   IN_ELIM_THM IN_IMAGE IN_INSERT IN_UNION IN_UNIV : thm)
   deriving Inhabited
 
 /-- Theorems frag.ml uses from the core library (part 2 of 2). -/
 structure CoreThms2 where
-  (ITERATE_CLAUSES ITERATE_EQ ITERATE_EQ_NEUTRAL ITERATE_EXPAND_CASES
-   ITERATE_OP_GEN ITERATE_UNIV I_THM LEFT_OR_FORALL_THM MONO_FORALL
+  (ISUM_CLAUSES ITERATE_CLAUSES ITERATE_EQ ITERATE_EQ_NEUTRAL ITERATE_EXPAND_CASES
+   ITERATE_OP_GEN ITERATE_RESTRICT_SET ITERATE_UNIV
+   I_THM LEFT_OR_FORALL_THM MONOIDAL_INT_ADD MONO_FORALL NEUTRAL_INT_ADD
    NOT_IN_EMPTY RIGHT_FORALL_IMP_THM RIGHT_OR_FORALL_THM SIMPLE_IMAGE
-   SING_GSPEC SUBSET SUBSET_TRANS SUBSET_UNIONS SUBSET_UNIV SUPPORT_SUBSET
-   SWAP_FORALL_THM UNIONS_MONO_IMAGE UNIONS_SUBSET monoidal neutral o_THM
+   SING_GSPEC SING_SUBSET SUBSET
+   SUBSET_TRANS SUBSET_UNIONS SUBSET_UNIV SUPPORT_SUBSET
+   SWAP_FORALL_THM UNIONS_MONO_IMAGE UNIONS_SUBSET isum monoidal neutral o_THM
    support : thm)
   deriving Inhabited
 
@@ -134,7 +137,19 @@ structure Frag where
   FRAG_INDUCTION : thm
   FRAG_EXTEND_COMPOSE : thm
   FRAG_SPLIT : thm
+  DEST_FRAG_SUM : thm
+  DEST_FRAG_EXTEND_FRAG_OF_O : thm
+  FRAG_SUPPORT_EXTEND_OF_SUBSET : thm
   deriving Inhabited
+
+/-- `W(MP_TAC o PART_MATCH f th o g o snd)`: match `th`'s part `f` against
+    the part `g` of the goal, and MP_TAC the instance (copied from
+    HolLibrary.Galois). -/
+def wPart [HolBase] (g : term → Except String term) (f : term → Except String term)
+    (th : thm) : tactic := fun gl =>
+  ExceptT.run do
+    let t ← liftExcept (g gl.2)
+    ExceptT.mk (MP_TAC (← PART_MATCH f th t) gl)
 
 @[nospecialize]
 def setupFrag [HolBase] (D : FragDeps) :
@@ -147,14 +162,15 @@ def setupFrag [HolBase] (D : FragDeps) :
         FINITE_INDUCT_STRONG, FINITE_SING, FINITE_SUBSET, FINITE_UNION,
         FORALL_IN_GSPEC, FUN_EQ_THM, IMAGE_CLAUSES, IMAGE_SUBSET, IMP_CONJ,
         IMP_CONJ_ALT, INSERT_SUBSET, INT_ADD_LID, INT_ENTIRE, INT_FORALL_POS,
-        INT_MUL_LZERO, INT_MUL_RZERO, INT_NEG_EQ_0, INT_OF_NUM_SUC, INT_SUB_RZERO,
-        IN_ELIM_THM, IN_INSERT, IN_UNION, IN_UNIV, .. } := D.core1
-  let { ITERATE_CLAUSES, ITERATE_EQ, ITERATE_EQ_NEUTRAL, ITERATE_EXPAND_CASES,
-        ITERATE_OP_GEN, ITERATE_UNIV, I_THM, LEFT_OR_FORALL_THM, MONO_FORALL,
+        INT_MUL_LZERO, INT_MUL_RID, INT_MUL_RZERO, INT_NEG_EQ_0, INT_OF_NUM_SUC,
+        INT_SUB_RZERO, IN_ELIM_THM, IN_IMAGE, IN_INSERT, IN_UNION, IN_UNIV, .. } := D.core1
+  let { ISUM_CLAUSES, ITERATE_CLAUSES, ITERATE_EQ, ITERATE_EQ_NEUTRAL,
+        ITERATE_EXPAND_CASES, ITERATE_OP_GEN, ITERATE_RESTRICT_SET, ITERATE_UNIV,
+        I_THM, LEFT_OR_FORALL_THM, MONOIDAL_INT_ADD, MONO_FORALL, NEUTRAL_INT_ADD,
         NOT_IN_EMPTY, RIGHT_FORALL_IMP_THM, RIGHT_OR_FORALL_THM, SIMPLE_IMAGE,
-        SING_GSPEC, SUBSET, SUBSET_TRANS, SUBSET_UNIONS, SUBSET_UNIV, SUPPORT_SUBSET,
-        SWAP_FORALL_THM, UNIONS_MONO_IMAGE, UNIONS_SUBSET, monoidal, neutral, o_THM,
-        support, .. } := D.core2
+        SING_GSPEC, SING_SUBSET, SUBSET, SUBSET_TRANS, SUBSET_UNIONS, SUBSET_UNIV,
+        SUPPORT_SUBSET, SWAP_FORALL_THM, UNIONS_MONO_IMAGE, UNIONS_SUBSET, isum,
+        monoidal, neutral, o_THM, support, .. } := D.core2
   -- @@SCOPE END
 
   let frag_tybij ← do
@@ -587,6 +603,55 @@ def setupFrag [HolBase] (D : FragDeps) :
       REPEAT STRIP_TAC THEN COND_CASES_TAC THEN ASM_REWRITE_TAC [] THEN
       CONV_TAC FRAG_MODULE])
 
+  /- ===================================================================== -/
+  /- The coefficients of a finite sum, and of the image of a chain under   -/
+  /- the map of chains induced by a function on generators.                -/
+  /- (frag.ml 421-448)                                                     -/
+  /- ===================================================================== -/
+
+  let DEST_FRAG_SUM ← prove
+   r"!(f:K->A frag) s a.
+        FINITE s
+        ==> dest_frag (iterate frag_add s f) a =
+            isum s (\i. dest_frag (f i) a)"
+   (GEN_TAC THEN REWRITE_TAC [RIGHT_FORALL_IMP_THM] THEN
+    MATCH_MP_TAC FINITE_INDUCT_STRONG THEN
+    SIMP_TAC [← MATCH_MP ITERATE_CLAUSES MONOIDAL_FRAG_ADD, ISUM_CLAUSES] THEN
+    REWRITE_TAC [NEUTRAL_FRAG_ADD, DEST_FRAG_0, DEST_FRAG_ADD] THEN
+    SIMP_TAC [])
+
+  let DEST_FRAG_EXTEND_FRAG_OF_O ← prove
+   r"!(r:A->B) d y.
+        dest_frag (frag_extend (frag_of o r) d) y =
+        isum {x | x IN frag_support d /\ r x = y} (dest_frag d)"
+   (← do
+    pure (REPEAT GEN_TAC THEN REWRITE_TAC [frag_extend, o_THM] THEN
+      SIMP_TAC [DEST_FRAG_SUM, FINITE_FRAG_SUPPORT] THEN
+      REWRITE_TAC [isum] THEN
+      SIMP_TAC [ITERATE_RESTRICT_SET, MONOIDAL_INT_ADD, NEUTRAL_INT_ADD] THEN
+      MATCH_MP_TAC (← MATCH_MP ITERATE_EQ MONOIDAL_INT_ADD) THEN
+      X_GEN_TAC (← q "x:A") THEN DISCH_TAC THEN
+      REWRITE_TAC [DEST_FRAG_CMUL, DEST_FRAG_OF] THEN
+      ASM_CASES_TAC (← q r"(r:A->B) x = y") THEN
+      ASM_REWRITE_TAC [INT_MUL_RID, INT_MUL_RZERO]))
+
+  /- ===================================================================== -/
+  /- The support of the image of a chain under the map of chains induced   -/
+  /- by a function on generators.  (frag.ml 450-465)                       -/
+  /- ===================================================================== -/
+
+  let FRAG_SUPPORT_EXTEND_OF_SUBSET ← prove
+   r"!(u:A->B) (d:A frag).
+        frag_support (frag_extend (frag_of o u) d) SUBSET
+        IMAGE u (frag_support d)"
+   (← do
+    pure (REPEAT GEN_TAC THEN
+      wPart lhand lhand FRAG_SUPPORT_FRAG_EXTEND THEN
+      MATCH_MP_TAC (← REWRITE_RULE [IMP_CONJ_ALT] SUBSET_TRANS) THEN
+      REWRITE_TAC [UNIONS_SUBSET, FORALL_IN_GSPEC, o_THM, FRAG_SUPPORT_OF,
+                   SING_SUBSET] THEN
+      REWRITE_TAC [IN_IMAGE] THEN MESON_TAC []))
+
   -- @@RETURN BEGIN
   return { frag_tybij, frag_support, frag_0, frag_of, frag_neg, frag_cmul, frag_add,
            frag_sub, FRAG_EQ, DEST_FRAG_0, DEST_FRAG_OF, DEST_FRAG_NEG, DEST_FRAG_CMUL,
@@ -598,7 +663,7 @@ def setupFrag [HolBase] (D : FragDeps) :
            FRAG_EXTEND_CMUL, FRAG_EXTEND_NEG, FRAG_EXTEND_ADD, FRAG_EXTEND_SUB,
            FRAG_EXTEND_SUM, FRAG_EXTEND_EQ, FRAG_EXTEND_EQ_0, FRAG_SUPPORT_FRAG_EXTEND,
            FRAG_EXPANSION, FRAG_CLOSURE_SUB_CMUL, FRAG_INDUCTION, FRAG_EXTEND_COMPOSE,
-           FRAG_SPLIT }
+           FRAG_SPLIT, DEST_FRAG_SUM, DEST_FRAG_EXTEND_FRAG_OF_O, FRAG_SUPPORT_EXTEND_OF_SUBSET }
   -- @@RETURN END
 
 end HolLibrary.Frag

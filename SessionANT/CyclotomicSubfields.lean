@@ -76,6 +76,7 @@ def core1 : HolANT.CyclotomicSubfields.CoreThms1 where
   CONG_SOLVE := SessionLibrary.Pocklington.«CONG_SOLVE»
   COPRIME_0 := SessionLibrary.Prime.«COPRIME_0»
   COPRIME_1 := SessionLibrary.Prime.«COPRIME_1»
+  COPRIME_SYM := SessionLibrary.Prime.«COPRIME_SYM»
   CYCLOTOMIC_FIELD_DEGREE := SessionANT.CyclotomicField.«CYCLOTOMIC_FIELD_DEGREE»
   CYCLOTOMIC_FIELD_GALOIS_EXTENSION := SessionANT.CyclotomicGalois.«CYCLOTOMIC_FIELD_GALOIS_EXTENSION»
   CYCLOTOMIC_FIELD_GALOIS_GROUP_EQ := SessionANT.CyclotomicGalois.«CYCLOTOMIC_FIELD_GALOIS_GROUP_EQ»
@@ -85,6 +86,7 @@ def core1 : HolANT.CyclotomicSubfields.CoreThms1 where
   CYCLOTOMIC_FIELD_RING_OF_INTEGERS := SessionANT.CyclotomicIntegers.«CYCLOTOMIC_FIELD_RING_OF_INTEGERS»
   CYCLOTOMIC_POLY_EVAL_1 := SessionANT.CyclotomicPoly.«CYCLOTOMIC_POLY_EVAL_1»
   CYCLOTOMIC_POLY_SPLITS := SessionANT.CyclotomicPoly.«CYCLOTOMIC_POLY_SPLITS»
+  CYCLOTOMIC_ROOT_IN_RING_OF_INTEGERS := SessionANT.CyclotomicIntegers.«CYCLOTOMIC_ROOT_IN_RING_OF_INTEGERS»
   DE_MORGAN_THM := Session.DE_MORGAN_THM
   DIVIDES_LE := Session.DIVIDES_LE
   DIVIDES_LMUL := SessionLibrary.Prime.«DIVIDES_LMUL»
@@ -129,6 +131,7 @@ def core1 : HolANT.CyclotomicSubfields.CoreThms1 where
   INSERT_SUBSET := Session.INSERT_SUBSET
   INTEGRAL_DOMAIN_ASSOCIATES := SessionLibrary.RingTheory.«INTEGRAL_DOMAIN_ASSOCIATES»
   INTEGRAL_DOMAIN_IMP_NONTRIVIAL_RING := SessionLibrary.RingTheory.«INTEGRAL_DOMAIN_IMP_NONTRIVIAL_RING»
+  INTEGRAL_DOMAIN_MUL_LCANCEL := SessionLibrary.RingTheory.«INTEGRAL_DOMAIN_MUL_LCANCEL»
   INTEGRAL_DOMAIN_REGULAR := SessionLibrary.RingTheory.«INTEGRAL_DOMAIN_REGULAR»
   INTEGRAL_DOMAIN_RING_OF_INTEGERS := SessionANT.Numfield.«INTEGRAL_DOMAIN_RING_OF_INTEGERS»
   IN_ELIM_THM := Session.IN_ELIM_THM
@@ -162,8 +165,10 @@ def core1 : HolANT.CyclotomicSubfields.CoreThms1 where
   PRIMEPOW_FACTOR := SessionLibrary.Prime.«PRIMEPOW_FACTOR»
   PRIME_1 := SessionLibrary.Prime.«PRIME_1»
   PRIME_2 := SessionLibrary.Prime.«PRIME_2»
+  PRIME_COPRIME_EQ := SessionLibrary.Prime.«PRIME_COPRIME_EQ»
   PRIME_FACTOR := SessionLibrary.Prime.«PRIME_FACTOR»
   PRIME_GE_2 := SessionLibrary.Prime.«PRIME_GE_2»
+  PRIME_IMP_NZ := SessionLibrary.Prime.«PRIME_IMP_NZ»
   PRIME_SUBFIELD_MINIMAL := SessionLibrary.FieldTheory.«PRIME_SUBFIELD_MINIMAL»
   PRIME_SUBFIELD_SUBFIELD_GENERATED := SessionLibrary.FieldTheory.«PRIME_SUBFIELD_SUBFIELD_GENERATED»
   RINGS_EQ := SessionLibrary.RingTheory.«RINGS_EQ»
@@ -195,10 +200,12 @@ def core2 : HolANT.CyclotomicSubfields.CoreThms2 where
   RING_MUL_IN_SUBRING_GENERATED := SessionLibrary.RingTheory.«RING_MUL_IN_SUBRING_GENERATED»
   RING_MUL_LID := SessionLibrary.RingTheory.«RING_MUL_LID»
   RING_MUL_LZERO := SessionLibrary.RingTheory.«RING_MUL_LZERO»
+  RING_MUL_RINV := SessionLibrary.RingTheory.«RING_MUL_RINV»
   RING_NEG_IN_SUBRING_GENERATED := SessionLibrary.RingTheory.«RING_NEG_IN_SUBRING_GENERATED»
   RING_OF_INTEGERS := SessionANT.Numfield.«RING_OF_INTEGERS»
   RING_OF_INTEGERS_ALGEBRAIC := SessionANT.Numfield.«RING_OF_INTEGERS_ALGEBRAIC»
   RING_OF_INTEGERS_MONOMORPHIC_PREIMAGE_EQ := SessionANT.RelativeSplit.«RING_OF_INTEGERS_MONOMORPHIC_PREIMAGE_EQ»
+  RING_OF_INTEGERS_ROOT_OF_UNITY_UNIT := SessionANT.Numfield.«RING_OF_INTEGERS_ROOT_OF_UNITY_UNIT»
   RING_OF_INTEGERS_SUBSET := SessionANT.Numfield.«RING_OF_INTEGERS_SUBSET»
   RING_ORDER_1 := SessionLibrary.RingTheory.«RING_ORDER_1»
   RING_ORDER_DIVIDES := SessionLibrary.RingTheory.«RING_ORDER_DIVIDES»
@@ -214,6 +221,7 @@ def core2 : HolANT.CyclotomicSubfields.CoreThms2 where
   RING_POW := SessionLibrary.RingTheory.«RING_POW»
   RING_POW_1 := SessionLibrary.RingTheory.«RING_POW_1»
   RING_POW_2 := SessionLibrary.RingTheory.«RING_POW_2»
+  RING_POW_ADD := SessionLibrary.RingTheory.«RING_POW_ADD»
   RING_POW_EQ := SessionLibrary.RingTheory.«RING_POW_EQ»
   RING_POW_IN_SUBRING_GENERATED := SessionLibrary.RingTheory.«RING_POW_IN_SUBRING_GENERATED»
   RING_POW_ONE := SessionLibrary.RingTheory.«RING_POW_ONE»
@@ -231,6 +239,9 @@ def core2 : HolANT.CyclotomicSubfields.CoreThms2 where
   RING_SUB_REFL := SessionLibrary.RingTheory.«RING_SUB_REFL»
   RING_SUB_SUBFIELD_GENERATED := SessionLibrary.FieldTheory.«RING_SUB_SUBFIELD_GENERATED»
   RING_UNIT_0 := SessionLibrary.RingTheory.«RING_UNIT_0»
+  RING_UNIT_IN_CARRIER := SessionLibrary.RingTheory.«RING_UNIT_IN_CARRIER»
+  RING_UNIT_MUL := SessionLibrary.RingTheory.«RING_UNIT_MUL»
+  RING_UNIT_NEG := SessionLibrary.RingTheory.«RING_UNIT_NEG»
   RING_UNIT_NOT_IN_PRIME_IDEAL := SessionLibrary.RingTheory.«RING_UNIT_NOT_IN_PRIME_IDEAL»
   RING_UNIT_POW := SessionLibrary.RingTheory.«RING_UNIT_POW»
   ROOT_OF_UNITY_IN_RING_OF_INTEGERS := SessionANT.Numfield.«ROOT_OF_UNITY_IN_RING_OF_INTEGERS»
@@ -261,6 +272,7 @@ def core2 : HolANT.CyclotomicSubfields.CoreThms2 where
   number_field := SessionANT.Numfield.«number_field»
   ring_associates := SessionLibrary.RingTheory.«ring_associates»
   ring_automorphism := SessionLibrary.RingTheory.«ring_automorphism»
+  ring_div := SessionLibrary.RingTheory.«ring_div»
   ring_monomorphism := SessionLibrary.RingTheory.«ring_monomorphism»
   ring_of_integers := SessionANT.Numfield.«ring_of_integers»
   ring_pow := SessionLibrary.RingTheory.«ring_pow»
@@ -356,6 +368,9 @@ def CYCLOTOMIC_FIELD_REAL_SUBFIELD_RING_OF_INTEGERS : thm := BCyclotomicSubfield
 -- CyclotomicSubfields02
 def CYCLOTOMIC_UNIT : thm := BCyclotomicSubfields02.CYCLOTOMIC_UNIT
 def ROOT_OF_UNITY_ONE_SUB_UNIT : thm := BCyclotomicSubfields02.ROOT_OF_UNITY_ONE_SUB_UNIT
+def CYCLOTOMIC_FIELD_ONE_SUB_POW_LAMBDA_UNIT : thm := BCyclotomicSubfields02.CYCLOTOMIC_FIELD_ONE_SUB_POW_LAMBDA_UNIT
+def CYCLOTOMIC_FIELD_POW_SUB_POW_LAMBDA_UNIT : thm := BCyclotomicSubfields02.CYCLOTOMIC_FIELD_POW_SUB_POW_LAMBDA_UNIT
+def CYCLOTOMIC_FIELD_ONE_ADD_UNIT : thm := BCyclotomicSubfields02.CYCLOTOMIC_FIELD_ONE_ADD_UNIT
 
 /-- `needs "ANT/cyclotomic_subfields.ml"`: already done by importing this module. -/
 def ensureCyclotomicSubfields : IO Unit := pure ()

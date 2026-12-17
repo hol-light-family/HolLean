@@ -49,7 +49,9 @@ namespace HolLibrary.FiniteFields
 
 /-- Theorems used from the core library and the parent Library files. -/
 structure CoreThms1 where
-  (ALGEBRAICALLY_CLOSED_FIELD_FINITE_SUBFIELD ALGEBRAIC_CLOSURE_EXISTS_BIGENOUGH
+  (ALGEBRAICALLY_CLOSED_FIELD_FINITE_SUBFIELD
+   ALGEBRAICALLY_CLOSED_FIELD_IMP_FIELD
+   ALGEBRAIC_CLOSURE_EXISTS_BIGENOUGH ALGEBRAIC_CLOSURE_EXTEND_HOMOMORPHISM
    ALGEBRAIC_IMP_FIELD_EXTENSION ALGEBRA_NORM_EQ_0 ALGEBRA_NORM_INV
    ALGEBRA_NORM_MUL ALGEBRA_NORM_POW ALGEBRA_TRACE_ADD ALGEBRA_TRACE_NEG
    ALGEBRA_TRACE_NORM_FINITE_FIELD ALGEBRA_TRACE_NORM_GALOIS
@@ -83,7 +85,7 @@ structure CoreThms1 where
    GALOIS_IMP_SEPARABLE_EXTENSION GROUP_ELEMENT_ORDER_UNIQUE GROUP_HOMOMORPHISM
    GROUP_NPOW GROUP_POW_EQ GROUP_POW_EQ_ID GROUP_ZPOW_REM_ELEMENT_ORDER HAS_SIZE
    HAS_SIZE_IMAGE_INJ HAS_SIZE_NUMSEG_LT HILBERT_90_ADDITIVE_CYCLIC_EQ
-   HILBERT_90_CYCLIC_EQ IMP_CONJ IMP_CONJ_ALT INSERT_SUBSET
+   HILBERT_90_CYCLIC_EQ IMP_CONJ IMP_CONJ_ALT INSERT_SUBSET INTEGRAL_DOMAIN_CHAR
    INTEGRAL_DOMAIN_IMP_NONTRIVIAL_RING INTEGRAL_DOMAIN_MUL_LCANCEL
    INTEGRAL_DOMAIN_MUL_RCANCEL INTEGRAL_DOMAIN_NONTRIVIAL
    INTEGRAL_DOMAIN_POLY_RING INTEGRAL_DOMAIN_PRIME_IMP_IRREDUCIBLE INT_LT_REM
@@ -453,10 +455,10 @@ def setupSubfieldsHomomorphisms [HolBase] (D : FiniteFieldsDeps) :
       PRIME_SUBFIELD_HOMOMORPHISM_EXISTS) THEN
     ASM_REWRITE_TAC [] THEN DISCH_THEN (X_CHOOSE_TAC (← q r"j:A->B")) THEN
     SUBGOAL_THEN
-     (← q r"field(subfield_generated k {ring_0 k:A}) /\
-      FINITE(ring_carrier(subfield_generated k {ring_0 k:A})) /\
-      field_extension(subfield_generated k {ring_0 k},k) (I:A->A) /\
-      field_extension(subfield_generated k {ring_0 k},l) (j:A->B)")
+     (← q r"field(subfield_generated k {}) /\
+      FINITE(ring_carrier(subfield_generated k {})) /\
+      field_extension(subfield_generated k {},k) (I:A->A) /\
+      field_extension(subfield_generated k {},l) (j:A->B)")
     STRIP_ASSUME_TAC THENL
      [ASM_REWRITE_TAC [FIELD_EXTENSION_SUBFIELD_GENERATED] THEN
       ASM_SIMP_TAC [field_extension, FIELD_SUBFIELD_GENERATED] THEN
@@ -464,7 +466,7 @@ def setupSubfieldsHomomorphisms [HolBase] (D : FiniteFieldsDeps) :
        [ASM_MESON_TAC [FINITE_SUBSET, RING_CARRIER_SUBFIELD_GENERATED_SUBSET],
         MATCH_MP_TAC FIELD_RING_HOMOMORPHISM_MONOMORPHISM THEN
         ASM_SIMP_TAC [FIELD_SUBFIELD_GENERATED, FIELD_IMP_NONTRIVIAL_RING]],
-      ABBREV_TAC (← q r"k0 = subfield_generated k {ring_0 k:A}")] THEN
+      ABBREV_TAC (← q r"k0 = subfield_generated (k:A ring) {}")] THEN
     MP_TAC (← ISPECL [← q r"I:A->A", ← q r"k0:A ring", ← q r"k:A ring"] CARD_EXTENSION_DEGREE) THEN
     MP_TAC (← ISPECL [← q r"j:A->B", ← q r"k0:A ring", ← q r"l:B ring"] CARD_EXTENSION_DEGREE) THEN
     ASM_REWRITE_TAC [] THEN
@@ -1938,6 +1940,8 @@ structure RabinTest where
   RABIN_IRREDUCIBILITY_NECESSARY : thm
   RABIN_IRREDUCIBILITY_SUFFICIENT : thm
   RABIN_IRREDUCIBILITY_TEST : thm
+  FIELD_HAS_SIZE_PRIME_POW_CHAR : thm
+  FINITE_FIELD_HOMOMORPHISM_ALGEBRAICALLY_CLOSED : thm
   deriving Inhabited
 
 @[nospecialize]
@@ -1945,14 +1949,20 @@ def setupRabinTest [HolBase] (D : FiniteFieldsDeps) (BIrreducibleXPow : Irreduci
     ExceptT String IO RabinTest := do
   -- @@SCOPE BEGIN
   let { ARITH_RULE, ARITH_TAC, ASM_ARITH_TAC, ASM_MESON_TAC, MESON_TAC, TAUT, .. } := D
-  let { DE_MORGAN_THM, DIVIDES_REFL, DIV_MULT, EQ_MULT_LCANCEL,
-        FIELD_IMP_INTEGRAL_DOMAIN, IMP_CONJ, INTEGRAL_DOMAIN_POLY_RING,
-        IRREDUCIBLE_IMP_POLY_DEG_NZ, LEFT_IMP_EXISTS_THM, .. } := D.core1
+  let { ALGEBRAICALLY_CLOSED_FIELD_IMP_FIELD, ALGEBRAIC_CLOSURE_EXTEND_HOMOMORPHISM,
+        DE_MORGAN_THM, DIVIDES_PRIME_PRIME, DIVIDES_REFL, DIVIDES_ZERO, DIV_MULT,
+        EQ_MULT_LCANCEL, EXP_EQ_0, FIELD_EXTENSION_SUBFIELD_GENERATED,
+        FIELD_IMP_INTEGRAL_DOMAIN, FINITE_FINITE_FIELD_EXTENSION,
+        FINITE_IMP_ALGEBRAIC_EXTENSION, FINITE_SUBSET, HAS_SIZE, IMP_CONJ,
+        INTEGRAL_DOMAIN_CHAR, INTEGRAL_DOMAIN_POLY_RING, IRREDUCIBLE_IMP_POLY_DEG_NZ,
+        LEFT_IMP_EXISTS_THM, .. } := D.core1
   let { MULT_EQ_0, MULT_EQ_1, NOETHERIAN_DOMAIN_IRREDUCIBLE_FACTOR_EXISTS,
         NOT_EXISTS_THM, PID_IMP_UFD, PID_POLY_RING, POLY_CLAUSES, POLY_DEG_CONST,
         POLY_DEG_DIVIDES_LE, POLY_DEG_EQ_0_UNIT, POLY_DEG_MUL, POLY_RING_CLAUSES,
-        PRIME_1, PRIME_FACTOR, PRIME_IMP_NZ, RING_ASSOCIATES_IRREDUCIBLE,
-        RING_ASSOCIATES_RMUL, RING_DIVIDES_TRANS, RING_IRREDUCIBLE_COPRIME_EQ,
+        PRIME_1, PRIME_DIVEXP, PRIME_FACTOR, PRIME_IMP_NZ,
+        PRIME_SUBFIELD_HOMOMORPHISM_EXISTS, RING_ASSOCIATES_IRREDUCIBLE,
+        RING_ASSOCIATES_RMUL, RING_CARRIER_SUBFIELD_GENERATED_SUBSET,
+        RING_CHAR_DIVIDES_ORDER, RING_DIVIDES_TRANS, RING_IRREDUCIBLE_COPRIME_EQ,
         RING_IRREDUCIBLE_IN_CARRIER, RING_MUL_RZERO, RING_POLYNOMIAL,
         RING_POLYNOMIAL_POW, RING_POLYNOMIAL_SUB, RING_POLYNOMIAL_VAR,
         RING_UNIT_POLY_DOMAIN, divides, ring_coprime, ring_divides, ring_irreducible, .. } := D.core2
@@ -2134,9 +2144,50 @@ def setupRabinTest [HolBase] (D : FiniteFieldsDeps) (BIrreducibleXPow : Irreduci
       STRIP_TAC THEN MATCH_MP_TAC RABIN_IRREDUCIBILITY_SUFFICIENT THEN
       EXISTS_TAC (← q r"n:num") THEN ASM_REWRITE_TAC []])
 
+  /- ------------------------------------------------------------------------- -/
+  /- A field with p^n elements has characteristic p; a finite field has a      -/
+  /- homomorphism into every algebraically closed field of the same            -/
+  /- characteristic.                                                           -/
+  /- ------------------------------------------------------------------------- -/
+
+  let FIELD_HAS_SIZE_PRIME_POW_CHAR ← prove
+   r"!(k:A ring) p n.
+        field k /\ prime p /\ ring_carrier k HAS_SIZE p EXP n
+        ==> ring_char k = p"
+   (← do pure (REPEAT STRIP_TAC THEN
+    MP_TAC (← ISPEC (← q r"k:A ring") RING_CHAR_DIVIDES_ORDER) THEN
+    MP_TAC (← ISPEC (← q r"k:A ring") INTEGRAL_DOMAIN_CHAR) THEN
+    RULE_ASSUM_TAC (REWRITE_RULE [HAS_SIZE]) THEN
+    ASM_SIMP_TAC [FIELD_IMP_INTEGRAL_DOMAIN] THEN
+    ASM_MESON_TAC [PRIME_DIVEXP, DIVIDES_PRIME_PRIME, DIVIDES_ZERO, EXP_EQ_0,
+                  PRIME_IMP_NZ]))
+
+  let FINITE_FIELD_HOMOMORPHISM_ALGEBRAICALLY_CLOSED ← prove
+   r"!(f:B ring) (k:A ring).
+        field f /\ FINITE(ring_carrier f) /\ algebraically_closed_field k /\
+        ring_char f = ring_char k
+        ==> ?e. ring_homomorphism(f,k) e"
+   (← do pure (REPEAT STRIP_TAC THEN
+    MP_TAC (← ISPECL [← q r"f:B ring", ← q r"k:A ring"]
+      PRIME_SUBFIELD_HOMOMORPHISM_EXISTS) THEN
+    ASM_SIMP_TAC [ALGEBRAICALLY_CLOSED_FIELD_IMP_FIELD] THEN
+    DISCH_THEN (X_CHOOSE_TAC (← q r"g:B->A")) THEN
+    MP_TAC (← ISPECL [← q r"subfield_generated (f:B ring) {}", ← q r"f:B ring",
+                   ← q r"k:A ring", ← q r"I:B->B", ← q r"g:B->A"]
+      ALGEBRAIC_CLOSURE_EXTEND_HOMOMORPHISM) THEN
+    ASM_REWRITE_TAC [] THEN ANTS_TAC THENL [ALL_TAC, MESON_TAC []] THEN
+    MATCH_MP_TAC FINITE_IMP_ALGEBRAIC_EXTENSION THEN
+    SUBGOAL_THEN (← q r"FINITE(ring_carrier(subfield_generated (f:B ring) {}))")
+    ASSUME_TAC THENL
+     [MATCH_MP_TAC FINITE_SUBSET THEN EXISTS_TAC (← q r"ring_carrier(f:B ring)") THEN
+      ASM_REWRITE_TAC [RING_CARRIER_SUBFIELD_GENERATED_SUBSET],
+      ASM_SIMP_TAC [FINITE_FINITE_FIELD_EXTENSION,
+                   FIELD_EXTENSION_SUBFIELD_GENERATED]]))
+
   -- @@RETURN BEGIN
   return { RABIN_IRREDUCIBILITY_NECESSARY, RABIN_IRREDUCIBILITY_SUFFICIENT,
-           RABIN_IRREDUCIBILITY_TEST }
+           RABIN_IRREDUCIBILITY_TEST, FIELD_HAS_SIZE_PRIME_POW_CHAR,
+           FINITE_FIELD_HOMOMORPHISM_ALGEBRAICALLY_CLOSED }
   -- @@RETURN END
 
 end HolLibrary.FiniteFields

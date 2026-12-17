@@ -32,7 +32,7 @@ structure QTopologyThms where
    EVENTUALLY_AT_POSINFINITY LIM_CASES_FINITE_SEQUENTIALLY
    LIM_POSINFINITY_SEQUENTIALLY RIGHT_POLAR_DECOMPOSITION_INVERTIBLE
    SERIES_FINITE_SUPPORT SERIES_RATIO SERIES_TERMS_TOZERO sphere SUMMABLE_EQ
-   SUMMABLE_FROM_ELSEWHERE : thm)
+   SUMMABLE_FROM_ELSEWHERE CONTINUOUS_MAP_EUCLIDEAN_EUCLIDEAN : thm)
   deriving Inhabited
 
 structure QVectorsThms where
@@ -51,7 +51,8 @@ structure QSessionThms where
    REAL_POW_POW REAL_POW_SUB REAL_SGN_0 REAL_SGN_ABS REAL_SGN_INV REAL_SGN_NEG
    REAL_SGN_POW REAL_SGN_POW_2 REAL_SGN_REAL_SGN REAL_SUB_RNEG SQRT_UNIQUE_GEN
    SUC_INJ SUM_ADD_SPLIT CROSS FORALL_INT_CASES HAS_SIZE_FUNSPACE NPRODUCT_CLAUSES
-   REAL_ZPOW_POW : thm)
+   REAL_ZPOW_POW ITERATE_EXPAND_CASES NEUTRAL_REAL_MUL NUMSEG_LT product
+   SQRT_EQ_1 : thm)
   deriving Inhabited
 
 structure QFloorThms where
@@ -112,6 +113,10 @@ structure QPermutationsThms where
   (PERMUTES_ID : thm)
   deriving Inhabited
 
+structure QProductsThms where
+  (PRODUCT_LE : thm)
+  deriving Inhabited
+
 structure TranscendentalsDeps where
   cn : HolMultiLib.Canal.CanalDeps
   kna : HolMultiLib.Canal.KNA
@@ -152,6 +157,7 @@ structure TranscendentalsDeps where
   qmeasure : QMeasureThms
   qintegration : QIntegrationThms
   qpermutations : QPermutationsThms
+  qproducts : QProductsThms
 
 /- ------------------------------------------------------------------------- -/
 /- prioritize_complex(); the complex exponential function; add it to the    -/
@@ -10191,5 +10197,380 @@ def setupTSAF [HolBase] (D : TranscendentalsDeps) (BTSC : TSC) (BTSAE : TSAE) : 
         ASM_REWRITE_TAC [NORM_MUL, LIFT_CMUL, real_abs]]])
 
   pure { FUBINI_POLAR, FUBINI_TONELLI_POLAR }
+
+/- ------------------------------------------------------------------------- -/
+/- New in 18bf208: cexp of a continuous map, |sin(n x)| <= n |sin x|, Arg   -/
+/- of -z, rpow bounds, roots of unity, cpow lemmas, Gaussian decay.         -/
+/- (transcendentals.ml 7577-7893)                                           -/
+/- ------------------------------------------------------------------------- -/
+
+structure TSAG where
+  CONTINUOUS_MAP_CEXP : thm
+  REAL_ABS_SIN_MULTIPLE_LE : thm
+  ARG_NEG : thm
+  RPOW_LE_MAX : thm
+  RPOW_BETWEEN : thm
+  CX_EXP_CPOW : thm
+  VSUM_ROOT_UNITY_POWERS : thm
+  VSUM_COMPLEX_ROOT_UNITY : thm
+  HOLOMORPHIC_ON_CPOW_NEG : thm
+  CONTINUOUS_ON_CPOW_NEG : thm
+  RPOW_LE_EXP_STRONG : thm
+  RPOW_LE_EXP : thm
+  RPOW_ZPOW : thm
+  SQRT_PRODUCT_GEN : thm
+  GAUSSIAN_DECAY_POW : thm
+  CNJ_CPOW : thm
+  NORM_CPOW_RE_POS : thm
+  CPOW_CX_INV : thm
+  CPOW_CX_POW_2 : thm
+  CPOW_NEG_HALF : thm
+  CPOW_NEG_THREE_HALVES : thm
+  REAL_EXP_DOMINATES_POW : thm
+  PRODUCT_ADD_1_LE_EXP : thm
+  deriving Inhabited
+
+set_option maxHeartbeats 64000000 in
+set_option maxRecDepth 16384 in
+@[nospecialize]
+def setupTSAG [HolBase] (D : TranscendentalsDeps) (BTSA : TSA) (BTSB : TSB) (BTSC : TSC) (BTSD : TSD) (BTSE : TSE) (BTSF : TSF) (BTSH : TSH) (BTSM : TSM) (BTSN : TSN) (BTSO : TSO) (BTSY : TSY) (BTSAA : TSAA) (BTSAB : TSAB) : ExceptT String IO TSAG := do
+  -- @@SCOPE BEGIN
+  let { CEXP_ADD, CEXP_SUB, CONTINUOUS_ON_CEXP, .. } := BTSA
+  let { CNJ_CEXP, REAL_EXP_ADD, REAL_EXP_LE_X, REAL_EXP_MONO_LE, REAL_EXP_N, REAL_EXP_NZ,
+        REAL_EXP_POS_LE, REAL_EXP_POS_LT, REAL_EXP_SUM, .. } := BTSB
+  let { COS_BOUND, SIN_0, SIN_ADD, .. } := BTSC
+  let { LOG_EXP, LOG_POW, .. } := BTSD
+  let { CEXP_II_PI, PI_POS, .. } := BTSE
+  let { NORM_CEXP, .. } := BTSF
+  let { ARG, ARG_UNIQUE, .. } := BTSH
+  let { CX_LOG, RE_CLOG, .. } := BTSM
+  let { CNJ_CLOG, RE_CLOG_POS_LT, .. } := BTSN
+  let { cpow, CPOW_0, CPOW_1, CPOW_MUL_REAL, CPOW_NEG, HOLOMORPHIC_ON_CPOW_RIGHT,
+        .. } := BTSO
+  let { COMPLEX_ROOT_UNITY, COMPLEX_ROOT_UNITY_EQ_1, .. } := BTSY
+  let { SQRT_PRODUCT, .. } := BTSAA
+  let { CX_RPOW, rpow, RPOW_0, RPOW_ADD, RPOW_LE2, RPOW_MONO_INV, RPOW_MONO_LE, RPOW_MUL,
+        RPOW_NEG, RPOW_POS_LE, RPOW_POW, RPOW_SQRT, .. } := BTSAB
+  let { HOLOMORPHIC_ON_IMP_CONTINUOUS_ON, .. } := D.kne
+  let { HOLOMORPHIC_ON_ID, HOLOMORPHIC_ON_NEG, .. } := D.knh
+  let { CONTINUOUS_MAP_EUCLIDEAN_EUCLIDEAN, .. } := D.qtopology
+  let { FORALL_INT_CASES, ITERATE_EXPAND_CASES, NEUTRAL_REAL_MUL, NUMSEG_LT, product,
+        REAL_ZPOW_POW, SQRT_EQ_1, .. } := D.qsession
+  let { PRODUCT_LE, .. } := D.qproducts
+  let { complex_div, complex_mul, complex_pow, RE, .. } := D.cn.cxa
+  let { COMPLEX_ADD_LDISTRIB, COMPLEX_MUL_AC, COMPLEX_MUL_LZERO, COMPLEX_SUB_LDISTRIB,
+        COMPLEX_SUB_REFL, .. } := D.cn.cxb
+  let { COMPLEX_VEC_0, CX_ADD, CX_INJ, CX_INV, CX_MUL, CX_SUB, IM_CX, RE_CX,
+        .. } := D.cn.cxc
+  let { COMPLEX_RING, .. } := D.cn.cxd
+  let { COMPLEX_FIELD, COMPLEX_INV_0, COMPLEX_INV_1, .. } := D.cn.cxe
+  let { COMPLEX_INV_NEG, COMPLEX_NORM_NZ, .. } := D.cn.cxf
+  let { CNJ_EQ_0, CNJ_MUL, .. } := D.cn.cxg
+  let { REAL_CX, .. } := D.cn.cxi
+  let { VSUM_GP, .. } := D.cn.cxj
+  let { ARITH_RULE, ARITH_TAC, ASM_REAL_ARITH_TAC, INDUCT_TAC, REAL_ARITH, REAL_ARITH_TAC,
+        REAL_FIELD, .. } := D.cn.cx.cvx
+  let { REAL_POW_1, REAL_POW_ADD, .. } := D.cn.cx.cpx
+  let { REAL_LE_MAX, .. } := D.cn.ms.ig.qsession
+  let { COND_ID, EMPTY_GSPEC, ETA_AX, .. } := D.cn.cx.cvx.core1
+  let { REAL_ABS_MUL, REAL_ABS_NUM, REAL_ABS_POS, REAL_ADD_RDISTRIB,
+        .. } := D.cn.cx.cvx.core3
+  let { REAL_EQ_IMP_LE, REAL_INV_0, REAL_LE_DIV, REAL_LE_INV_EQ, REAL_LE_LMUL, REAL_LE_MUL,
+        REAL_LE_MUL2, REAL_LE_POW_2, REAL_LE_RDIV_EQ, REAL_LE_REFL, REAL_LE_RMUL,
+        REAL_LE_TRANS, REAL_LT_IMP_LE, REAL_LT_IMP_NZ, REAL_LT_REFL,
+        .. } := D.cn.cx.cvx.core4
+  let { REAL_MUL_LID, REAL_MUL_LZERO, REAL_MUL_RID, REAL_MUL_RINV, REAL_MUL_SYM,
+        REAL_OF_NUM_EQ, REAL_OF_NUM_LT, REAL_OF_NUM_SUC, REAL_POS, REAL_POW2_ABS,
+        REAL_POW_DIV, REAL_POW_EQ_0, REAL_POW_LE, REAL_POW_LE2, REAL_POW_LT,
+        REAL_SUB_RZERO, SQRT_1, .. } := D.cn.cx.cvx.core5
+  let { o_DEF, real_div, support, .. } := D.cn.cx.cvx.core6
+  let { VSUM_CLAUSES, .. } := D.cn.cx.cvx.vec4
+  let { CONTINUOUS_MAP_COMPOSE, .. } := D.cn.ms.ig.dv.dg.qmetric
+  let { int_neg_th, int_of_num_th, LT, .. } := D.cn.ms.ig.dv.dg.qsession
+  -- @@SCOPE END
+
+  let CONTINUOUS_MAP_CEXP ← prove
+   r"!top (f:A->complex).
+        continuous_map (top,euclidean) f
+        ==> continuous_map (top,euclidean) (\x. cexp(f x))"
+   (REPEAT STRIP_TAC THEN
+    SUBGOAL_THEN (← q r"(\x. cexp((f:A->complex) x)) = cexp o f") SUBST1_TAC THENL
+     [REWRITE_TAC [o_DEF], ALL_TAC] THEN
+    MATCH_MP_TAC CONTINUOUS_MAP_COMPOSE THEN
+    EXISTS_TAC (← q r"euclidean:complex topology") THEN
+    ASM_REWRITE_TAC [CONTINUOUS_MAP_EUCLIDEAN_EUCLIDEAN, CONTINUOUS_ON_CEXP])
+
+  let REAL_ABS_SIN_MULTIPLE_LE ← prove
+   r"!n x. abs(sin(&n * x)) <= &n * abs(sin x)"
+   (INDUCT_TAC THEN GEN_TAC THEN
+    REWRITE_TAC [REAL_MUL_LZERO, SIN_0, REAL_ABS_NUM, REAL_LE_REFL] THEN
+    REWRITE_TAC [← GSYM REAL_OF_NUM_SUC, REAL_ADD_RDISTRIB, REAL_MUL_LID,
+                 SIN_ADD] THEN
+    MATCH_MP_TAC (← REAL_ARITH
+     (← q r"abs(a:real) <= p /\ abs(b) <= q ==> abs(a + b) <= p + q")) THEN
+    REWRITE_TAC [REAL_ABS_MUL] THEN CONJ_TAC THENL
+     [GEN_REWRITE_TAC RAND_CONV [← GSYM REAL_MUL_RID] THEN
+      MATCH_MP_TAC REAL_LE_MUL2 THEN ASM_REWRITE_TAC [REAL_ABS_POS, COS_BOUND],
+      GEN_REWRITE_TAC RAND_CONV [← GSYM REAL_MUL_LID] THEN
+      MATCH_MP_TAC REAL_LE_MUL2 THEN
+      REWRITE_TAC [REAL_ABS_POS, COS_BOUND, REAL_LE_REFL]])
+
+  let ARG_NEG ← prove
+   r"!z:complex.
+        ~(z = Cx(&0))
+        ==> Arg(--z) = if Arg z < pi then Arg z + pi else Arg z - pi"
+   (GEN_TAC THEN DISCH_TAC THEN MATCH_MP_TAC ARG_UNIQUE THEN
+    EXISTS_TAC (← q r"norm(z:complex)") THEN ASM_REWRITE_TAC [COMPLEX_NORM_NZ] THEN
+    MP_TAC (← SPEC (← q r"z:complex") ARG) THEN
+    ABBREV_TAC (← q r"a = Arg z") THEN STRIP_TAC THEN
+    SUBGOAL_THEN
+     (← q r"cexp(ii * Cx(if a < pi then a + pi else a - pi)) = --cexp(ii * Cx a)")
+    SUBST1_TAC THENL
+     [COND_CASES_TAC THEN
+      REWRITE_TAC [CX_ADD, CX_SUB, COMPLEX_ADD_LDISTRIB, COMPLEX_SUB_LDISTRIB,
+                   CEXP_ADD, CEXP_SUB, CEXP_II_PI, complex_div,
+                   COMPLEX_INV_NEG, COMPLEX_INV_1] THEN
+      CONV_TAC COMPLEX_RING,
+      ALL_TAC] THEN
+    CONJ_TAC THENL
+     [FIRST_X_ASSUM (fun th => GEN_REWRITE_TAC (RAND_CONV o RAND_CONV) [th]) THEN
+      CONV_TAC COMPLEX_RING,
+      MP_TAC PI_POS THEN COND_CASES_TAC THEN ASM_REAL_ARITH_TAC])
+
+  let RPOW_LE_MAX ← prove
+   r"!y a lo hi. &0 < y /\ lo <= a /\ a <= hi
+        ==> y rpow a <= max (y rpow lo) (y rpow hi)"
+   (REPEAT STRIP_TAC THEN REWRITE_TAC [REAL_LE_MAX] THEN
+    ASM_CASES_TAC (← q r"&1 <= (y:real)") THENL
+     [DISJ2_TAC THEN MATCH_MP_TAC RPOW_MONO_LE THEN ASM_REWRITE_TAC [],
+      DISJ1_TAC THEN MATCH_MP_TAC RPOW_MONO_INV THEN ASM_REAL_ARITH_TAC])
+
+  let RPOW_BETWEEN ← prove
+   r"!y a lo hi. &0 < y /\ lo <= a /\ a <= hi
+        ==> y rpow a <= y rpow lo + y rpow hi"
+   (REPEAT GEN_TAC THEN DISCH_TAC THEN
+    FIRST_ASSUM (MP_TAC o MATCH_MP RPOW_LE_MAX) THEN
+    MP_TAC (← SPECL [← q r"y:real", ← q r"lo:real"] RPOW_POS_LE) THEN
+    MP_TAC (← SPECL [← q r"y:real", ← q r"hi:real"] RPOW_POS_LE) THEN
+    ASM_SIMP_TAC [REAL_LT_IMP_LE] THEN REAL_ARITH_TAC)
+
+  let CX_EXP_CPOW ← prove
+   r"!(r:real) (z:complex). Cx(exp r) cpow z = cexp(z * Cx r)"
+   (REPEAT GEN_TAC THEN REWRITE_TAC [cpow, CX_INJ, REAL_EXP_NZ] THEN
+    SIMP_TAC [← GSYM CX_LOG, REAL_EXP_POS_LT, LOG_EXP])
+
+  let VSUM_ROOT_UNITY_POWERS ← prove
+   r"!n z. z pow n = Cx(&1)
+         ==> vsum {k | k < n} (\k. z pow k) =
+             if z = Cx(&1) then Cx(&n) else Cx(&0)"
+   (REPEAT GEN_TAC THEN ASM_CASES_TAC (← q r"n = 0") THENL
+     [ASM_REWRITE_TAC [LT, EMPTY_GSPEC, VSUM_CLAUSES, COMPLEX_VEC_0, COND_ID],
+      ALL_TAC] THEN
+    DISCH_TAC THEN ASM_SIMP_TAC [NUMSEG_LT, VSUM_GP, LT] THEN
+    ASM_SIMP_TAC [← ARITH_RULE
+     (← q r"~(n = 0) ==> (n - 1 + 1) - 0 = n /\ SUC(n - 1) = n")] THEN
+    COND_CASES_TAC THEN
+    ASM_REWRITE_TAC [complex_pow, COMPLEX_SUB_REFL, complex_div,
+                     COMPLEX_MUL_LZERO])
+
+  let VSUM_COMPLEX_ROOT_UNITY ← prove
+   r"!n j. vsum {k | k < n}
+              (\k. cexp(Cx(&2) * Cx pi * ii * Cx(&j / &n)) pow k) =
+         if n divides j then Cx(&n) else Cx(&0)"
+   (REPEAT GEN_TAC THEN ASM_CASES_TAC (← q r"n = 0") THENL
+     [ASM_REWRITE_TAC [LT, EMPTY_GSPEC, VSUM_CLAUSES, COMPLEX_VEC_0, COND_ID],
+      ASM_SIMP_TAC [VSUM_ROOT_UNITY_POWERS, COMPLEX_ROOT_UNITY,
+                    COMPLEX_ROOT_UNITY_EQ_1]])
+
+  let HOLOMORPHIC_ON_CPOW_NEG ← prove
+   r"!w s. (\z. w cpow (--z)) holomorphic_on s"
+   (REPEAT GEN_TAC THEN MATCH_MP_TAC HOLOMORPHIC_ON_CPOW_RIGHT THEN
+    GEN_REWRITE_TAC LAND_CONV [← GSYM ETA_AX] THEN
+    SIMP_TAC [HOLOMORPHIC_ON_NEG, HOLOMORPHIC_ON_ID])
+
+  let CONTINUOUS_ON_CPOW_NEG ← prove
+   r"!w s. (\z. w cpow (--z)) continuous_on s"
+   (SIMP_TAC [HOLOMORPHIC_ON_IMP_CONTINUOUS_ON, HOLOMORPHIC_ON_CPOW_NEG])
+
+  let RPOW_LE_EXP_STRONG ← prove
+   r"!c s. &0 <= c /\ &0 <= s ==> s rpow c <= c rpow c * exp(s - c)"
+   (REPEAT STRIP_TAC THEN ASM_CASES_TAC (← q r"c = &0") THENL
+     [ASM_REWRITE_TAC [RPOW_0, REAL_MUL_LID, REAL_SUB_RZERO] THEN
+      MP_TAC (← SPEC (← q r"s:real") REAL_EXP_LE_X) THEN ASM_REAL_ARITH_TAC,
+      ALL_TAC] THEN
+    SUBGOAL_THEN (← q r"&0 < c") ASSUME_TAC THENL [ASM_REAL_ARITH_TAC, ALL_TAC] THEN
+    TRANS_TAC REAL_LE_TRANS (← q r"(c * exp(s / c - &1)) rpow c") THEN CONJ_TAC THENL
+     [MATCH_MP_TAC RPOW_LE2 THEN ASM_REWRITE_TAC [] THEN
+      TRANS_TAC REAL_LE_TRANS (← q r"c * (&1 + (s / c - &1))") THEN CONJ_TAC THENL
+       [MATCH_MP_TAC REAL_EQ_IMP_LE THEN
+        UNDISCH_TAC (← q r"~(c = &0)") THEN CONV_TAC REAL_FIELD,
+        MATCH_MP_TAC REAL_LE_LMUL THEN ASM_REWRITE_TAC [REAL_EXP_LE_X]],
+      REWRITE_TAC [RPOW_MUL] THEN MATCH_MP_TAC REAL_EQ_IMP_LE THEN
+      AP_TERM_TAC THEN REWRITE_TAC [rpow, REAL_EXP_POS_LT, LOG_EXP] THEN
+      AP_TERM_TAC THEN UNDISCH_TAC (← q r"~(c = &0)") THEN CONV_TAC REAL_FIELD])
+
+  let RPOW_LE_EXP ← prove
+   r"!c s. &0 <= c /\ &0 <= s ==> s rpow c <= c rpow c * exp s"
+   (REPEAT STRIP_TAC THEN
+    TRANS_TAC REAL_LE_TRANS (← q r"c rpow c * exp(s - c)") THEN
+    ASM_SIMP_TAC [RPOW_LE_EXP_STRONG] THEN MATCH_MP_TAC REAL_LE_LMUL THEN
+    ASM_SIMP_TAC [RPOW_POS_LE, REAL_EXP_MONO_LE] THEN ASM_REAL_ARITH_TAC)
+
+  let RPOW_ZPOW ← prove
+   r"!x k. x rpow (real_of_int k) = x zpow k"
+   (GEN_TAC THEN
+    REWRITE_TAC [FORALL_INT_CASES, int_neg_th, int_of_num_th, REAL_ZPOW_POW,
+                 RPOW_NEG, RPOW_POW])
+
+  let SQRT_PRODUCT_GEN ← prove
+   r"!(f:A->real) s. sqrt(product s f) = product s (\i. sqrt(f i))"
+   (REPEAT GEN_TAC THEN REWRITE_TAC [product] THEN
+    ONCE_REWRITE_TAC [ITERATE_EXPAND_CASES] THEN
+    SUBGOAL_THEN
+     (← q r"support ( * ) (\i:A. sqrt(f i)) s = support ( * ) f s")
+    SUBST1_TAC THENL
+     [REWRITE_TAC [support, NEUTRAL_REAL_MUL, SQRT_EQ_1], ALL_TAC] THEN
+    COND_CASES_TAC THEN REWRITE_TAC [NEUTRAL_REAL_MUL, SQRT_1] THEN
+    ASM_SIMP_TAC [← GSYM product, SQRT_PRODUCT])
+
+  let GAUSSIAN_DECAY_POW ← prove
+   r"!c n x. &0 < c
+           ==> exp(--(c * x pow 2)) <=
+               exp(&n pow 2 / (&4 * c)) / (&1 + abs x) pow n"
+   (REPEAT STRIP_TAC THEN
+    SUBGOAL_THEN (← q r"&0 < (&1 + abs(x:real)) pow n") ASSUME_TAC THENL
+     [MATCH_MP_TAC REAL_POW_LT THEN REAL_ARITH_TAC, ALL_TAC] THEN
+    ASM_SIMP_TAC [REAL_LE_RDIV_EQ] THEN
+    TRANS_TAC REAL_LE_TRANS (← q r"exp(--(c * x pow 2)) * exp(abs x) pow n") THEN
+    CONJ_TAC THENL
+     [MATCH_MP_TAC REAL_LE_LMUL THEN REWRITE_TAC [REAL_EXP_POS_LE] THEN
+      MATCH_MP_TAC REAL_POW_LE2 THEN REWRITE_TAC [REAL_EXP_LE_X] THEN
+      REAL_ARITH_TAC,
+      ALL_TAC] THEN
+    REWRITE_TAC [← GSYM REAL_EXP_N, ← GSYM REAL_EXP_ADD, REAL_EXP_MONO_LE] THEN
+    ASM_SIMP_TAC [REAL_LE_RDIV_EQ,
+                  ← REAL_ARITH (← q r"&0 < c ==> &0 < &4 * (c:real)")] THEN
+    SUBGOAL_THEN (← q r"(x:real) pow 2 = abs x pow 2") SUBST1_TAC THENL
+     [REWRITE_TAC [REAL_POW2_ABS], ALL_TAC] THEN
+    SPEC_TAC (← q r"abs(x:real)", ← q r"y:real") THEN GEN_TAC THEN
+    MP_TAC (← SPEC (← q r"&2 * c * (y:real) - &n") REAL_LE_POW_2) THEN REAL_ARITH_TAC)
+
+  let CNJ_CPOW ← prove
+   r"!w z. (Im w = &0 ==> &0 < Re w) ==> cnj(w cpow z) = cnj w cpow cnj z"
+   (REPEAT STRIP_TAC THEN
+    SUBGOAL_THEN (← q r"~(w = Cx(&0))") ASSUME_TAC THENL
+     [DISCH_THEN SUBST_ALL_TAC THEN POP_ASSUM MP_TAC THEN
+      REWRITE_TAC [IM_CX, RE_CX, REAL_LT_REFL],
+      ALL_TAC] THEN
+    ASM_SIMP_TAC [cpow, CNJ_EQ_0, CNJ_CEXP, CNJ_MUL, CNJ_CLOG])
+
+  let NORM_CPOW_RE_POS ← prove
+   r"!w z. &0 < Re w
+         ==> norm(w cpow z) <=
+             exp(pi / &2 * abs(Im z)) * norm(w) rpow (Re z)"
+   (REPEAT STRIP_TAC THEN
+    SUBGOAL_THEN (← q r"~(w = Cx(&0))") ASSUME_TAC THENL
+     [DISCH_THEN SUBST_ALL_TAC THEN POP_ASSUM MP_TAC THEN
+      REWRITE_TAC [RE_CX, REAL_LT_REFL],
+      ALL_TAC] THEN
+    ASM_REWRITE_TAC [cpow, NORM_CEXP, complex_mul, RE] THEN
+    ASM_SIMP_TAC [RE_CLOG, rpow, COMPLEX_NORM_NZ] THEN
+    REWRITE_TAC [← GSYM REAL_EXP_ADD, REAL_EXP_MONO_LE] THEN
+    MP_TAC (← SPEC (← q r"w:complex") RE_CLOG_POS_LT) THEN ASM_REWRITE_TAC [] THEN
+    DISCH_TAC THEN
+    MATCH_MP_TAC (← REAL_ARITH
+     (← q r"abs(i * c) <= p * abs i ==> x - i * c <= p * abs i + x")) THEN
+    REWRITE_TAC [REAL_ABS_MUL] THEN
+    GEN_REWRITE_TAC LAND_CONV [REAL_MUL_SYM] THEN
+    MATCH_MP_TAC REAL_LE_RMUL THEN
+    ASM_SIMP_TAC [REAL_LT_IMP_LE, REAL_ABS_POS])
+
+  let CPOW_CX_INV ← prove
+   r"!t w. &0 <= t ==> Cx(inv t) cpow w = inv(Cx t cpow w)"
+   (REPEAT STRIP_TAC THEN ASM_CASES_TAC (← q r"t = &0") THEN
+    ASM_REWRITE_TAC [REAL_INV_0, CPOW_0, COMPLEX_INV_0] THEN
+    MATCH_MP_TAC (← ExceptT.mk (COMPLEX_FIELD
+     (← q r"a * b = Cx(&1) ==> b = inv a"))) THEN
+    MP_TAC (← SPECL [← q r"Cx t", ← q r"Cx(inv t)", ← q r"w:complex"] CPOW_MUL_REAL) THEN
+    ASM_SIMP_TAC [REAL_CX, RE_CX, REAL_LE_INV_EQ] THEN
+    DISCH_THEN (SUBST1_TAC o SYM) THEN
+    ASM_SIMP_TAC [← GSYM CX_MUL, REAL_MUL_RINV, CPOW_1])
+
+  let CPOW_CX_POW_2 ← prove
+   r"!x u. &0 < x ==> Cx(x pow 2) cpow u = Cx x cpow (Cx(&2) * u)"
+   (REPEAT STRIP_TAC THEN
+    ASM_SIMP_TAC [cpow, CX_INJ, REAL_POW_EQ_0, REAL_LT_IMP_NZ] THEN
+    AP_TERM_TAC THEN
+    ASM_SIMP_TAC [← GSYM CX_LOG, REAL_POW_LT, LOG_POW, CX_MUL] THEN
+    REWRITE_TAC [COMPLEX_MUL_AC])
+
+  let CPOW_NEG_HALF ← prove
+   r"!t. &0 < t ==> Cx t cpow (--Cx(&1 / &2)) = Cx(inv(sqrt t))"
+   (REPEAT STRIP_TAC THEN REWRITE_TAC [CPOW_NEG, CX_INV] THEN AP_TERM_TAC THEN
+    ASM_SIMP_TAC [← GSYM CX_RPOW, RPOW_SQRT, REAL_LT_IMP_LE])
+
+  let CPOW_NEG_THREE_HALVES ← prove
+   r"!t. &0 < t ==> Cx t cpow (--Cx(&3 / &2)) = Cx(inv(t * sqrt t))"
+   (REPEAT STRIP_TAC THEN REWRITE_TAC [CPOW_NEG, CX_INV] THEN AP_TERM_TAC THEN
+    ASM_SIMP_TAC [← GSYM CX_RPOW] THEN AP_TERM_TAC THEN
+    SUBGOAL_THEN (← q r"&3 / &2 = &1 + &1 / &2") SUBST1_TAC THENL
+     [REAL_ARITH_TAC, ALL_TAC] THEN
+    ASM_SIMP_TAC [RPOW_ADD, RPOW_SQRT, REAL_LT_IMP_LE, RPOW_POW,
+                  REAL_POW_1])
+
+  let REAL_EXP_DOMINATES_POW ← prove
+   r"!k c. ?W0. !W. W0 <= W ==> c * W pow k <= exp W"
+   (REPEAT GEN_TAC THEN
+    EXISTS_TAC (← q r"abs c * &(k + 1) pow (k + 1)") THEN
+    X_GEN_TAC (← q r"W:real") THEN DISCH_TAC THEN
+    SUBGOAL_THEN (← q r"&0 < &(k + 1) pow (k + 1)") ASSUME_TAC THENL
+     [MATCH_MP_TAC REAL_POW_LT THEN REWRITE_TAC [REAL_OF_NUM_LT] THEN ARITH_TAC,
+      ALL_TAC] THEN
+    SUBGOAL_THEN (← q r"&0 <= W") ASSUME_TAC THENL
+     [MATCH_MP_TAC REAL_LE_TRANS THEN
+      EXISTS_TAC (← q r"abs c * &(k + 1) pow (k + 1)") THEN ASM_REWRITE_TAC [] THEN
+      MATCH_MP_TAC REAL_LE_MUL THEN
+      ASM_SIMP_TAC [REAL_ABS_POS, REAL_LT_IMP_LE],
+      ALL_TAC] THEN
+    SUBGOAL_THEN (← q r"exp W = exp(W / &(k + 1)) pow (k + 1)") SUBST1_TAC THENL
+     [REWRITE_TAC [← GSYM REAL_EXP_N] THEN AP_TERM_TAC THEN
+      SUBGOAL_THEN (← q r"~(&(k + 1) = &0)") MP_TAC THENL
+       [REWRITE_TAC [REAL_OF_NUM_EQ] THEN ARITH_TAC, CONV_TAC REAL_FIELD],
+      ALL_TAC] THEN
+    MATCH_MP_TAC REAL_LE_TRANS THEN
+    EXISTS_TAC (← q r"(W / &(k + 1)) pow (k + 1)") THEN CONJ_TAC THENL
+     [SUBGOAL_THEN
+       (← q r"(W / &(k + 1)) pow (k + 1) =
+        W pow k * (W / &(k + 1) pow (k + 1))")
+      SUBST1_TAC THENL
+       [REWRITE_TAC [REAL_POW_DIV, REAL_POW_ADD, REAL_POW_1] THEN
+        REWRITE_TAC [real_div] THEN REAL_ARITH_TAC,
+        ALL_TAC] THEN
+      GEN_REWRITE_TAC LAND_CONV [REAL_MUL_SYM] THEN
+      MATCH_MP_TAC REAL_LE_LMUL THEN ASM_SIMP_TAC [REAL_POW_LE] THEN
+      ASM_SIMP_TAC [REAL_LE_RDIV_EQ] THEN
+      MATCH_MP_TAC REAL_LE_TRANS THEN
+      EXISTS_TAC (← q r"abs c * &(k + 1) pow (k + 1)") THEN ASM_REWRITE_TAC [] THEN
+      MATCH_MP_TAC REAL_LE_RMUL THEN ASM_SIMP_TAC [REAL_LT_IMP_LE] THEN
+      REAL_ARITH_TAC,
+      MATCH_MP_TAC REAL_POW_LE2 THEN CONJ_TAC THENL
+       [MATCH_MP_TAC REAL_LE_DIV THEN ASM_REWRITE_TAC [REAL_POS],
+        MP_TAC (← SPEC (← q r"W / &(k + 1)") REAL_EXP_LE_X) THEN REAL_ARITH_TAC]])
+
+  let PRODUCT_ADD_1_LE_EXP ← prove
+   r"!f:A->real s.
+        FINITE s /\ (!i. i IN s ==> -- &1 <= f i)
+        ==> product s (\i. &1 + f i) <= exp(sum s f)"
+   (REPEAT STRIP_TAC THEN ASM_SIMP_TAC [REAL_EXP_SUM] THEN
+    MATCH_MP_TAC PRODUCT_LE THEN ASM_SIMP_TAC [REAL_EXP_LE_X] THEN
+    REPEAT STRIP_TAC THEN FIRST_X_ASSUM (MP_TAC o SPEC (← q r"x:A")) THEN
+    ASM_REWRITE_TAC [] THEN REAL_ARITH_TAC)
+
+  pure { CONTINUOUS_MAP_CEXP, REAL_ABS_SIN_MULTIPLE_LE, ARG_NEG, RPOW_LE_MAX,
+         RPOW_BETWEEN, CX_EXP_CPOW, VSUM_ROOT_UNITY_POWERS, VSUM_COMPLEX_ROOT_UNITY,
+         HOLOMORPHIC_ON_CPOW_NEG, CONTINUOUS_ON_CPOW_NEG, RPOW_LE_EXP_STRONG,
+         RPOW_LE_EXP, RPOW_ZPOW, SQRT_PRODUCT_GEN, GAUSSIAN_DECAY_POW, CNJ_CPOW,
+         NORM_CPOW_RE_POS, CPOW_CX_INV, CPOW_CX_POW_2, CPOW_NEG_HALF,
+         CPOW_NEG_THREE_HALVES, REAL_EXP_DOMINATES_POW, PRODUCT_ADD_1_LE_EXP }
 
 end HolMultiLib.Transcendentals

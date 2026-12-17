@@ -63,6 +63,7 @@ def core1 : HolLibrary.GroupTheory.CoreThms1 where
   CARD_HAS_SIZE_CONG := SessionLibrary.Card.«CARD_HAS_SIZE_CONG»
   CARD_IMAGE_INJ := Session.CARD_IMAGE_INJ
   CARD_IMAGE_LE := Session.CARD_IMAGE_LE
+  CARD_LE_1 := Session.CARD_LE_1
   CARD_LE_ANTISYM := SessionLibrary.Card.«CARD_LE_ANTISYM»
   CARD_LE_COUNTABLE_INFINITE := SessionLibrary.Card.«CARD_LE_COUNTABLE_INFINITE»
   CARD_LE_EQ_SUBSET_UNIV := SessionLibrary.Card.«CARD_LE_EQ_SUBSET_UNIV»
@@ -79,6 +80,7 @@ def core1 : HolLibrary.GroupTheory.CoreThms1 where
   CARD_MUL_FINITE := SessionLibrary.Card.«CARD_MUL_FINITE»
   CARD_MUL_FINITE_EQ := SessionLibrary.Card.«CARD_MUL_FINITE_EQ»
   CARD_MUL_SYM := SessionLibrary.Card.«CARD_MUL_SYM»
+  CARD_NUMSEG := Session.CARD_NUMSEG
   CARD_NUMSEG_1 := Session.CARD_NUMSEG_1
   CARD_NUMSEG_LT := Session.CARD_NUMSEG_LT
   CARD_PSUBSET := Session.CARD_PSUBSET
@@ -92,12 +94,14 @@ def core1 : HolLibrary.GroupTheory.CoreThms1 where
   CARTESIAN_PRODUCT_EQ_EMPTY := Session.CARTESIAN_PRODUCT_EQ_EMPTY
   CARTESIAN_PRODUCT_SINGS_GEN := Session.CARTESIAN_PRODUCT_SINGS_GEN
   CHOICE_DEF := Session.CHOICE_DEF
+  CHOOSE_SUBSET := Session.CHOOSE_SUBSET
   COND_CLAUSES := Session.COND_CLAUSES
   COND_ID := Session.COND_ID
   COND_RAND := Session.COND_RAND
   COND_RATOR := Session.COND_RATOR
   COND_SWAP := Session.COND_SWAP
   CONG := Session.CONG
+  CONG_LMOD := Session.CONG_LMOD
   CONG_NSUM := Session.CONG_NSUM
   CONJ_ASSOC := Session.CONJ_ASSOC
 /-- The core theorems grouptheory.ml uses. -/
@@ -137,15 +141,18 @@ def core2 : HolLibrary.GroupTheory.CoreThms2 where
   DIFF_UNIONS_PAIRWISE_DISJOINT := Session.DIFF_UNIONS_PAIRWISE_DISJOINT
   DISJOINT := Session.DISJOINT
   DISJOINT_EMPTY_REFL := Session.DISJOINT_EMPTY_REFL
+  DISJOINT_INSERT := Session.DISJOINT_INSERT
   DISJOINT_SING := Session.DISJOINT_SING
   DIVIDES_0 := SessionLibrary.Prime.«DIVIDES_0»
   DIVIDES_ANTISYM := Session.DIVIDES_ANTISYM
   DIVIDES_DIVIDES_DIV := Session.DIVIDES_DIVIDES_DIV
   DIVIDES_DIV_MULT := Session.DIVIDES_DIV_MULT
+  DIVIDES_EQ_PRIME_COFACTORS := SessionLibrary.Prime.«DIVIDES_EQ_PRIME_COFACTORS»
   DIVIDES_GCD_RIGHT := SessionLibrary.Prime.«DIVIDES_GCD_RIGHT»
   DIVIDES_INDEX := SessionLibrary.Prime.«DIVIDES_INDEX»
   DIVIDES_LCM_LEFT := SessionLibrary.Prime.«DIVIDES_LCM_LEFT»
   DIVIDES_LE := Session.DIVIDES_LE
+  DIVIDES_LMUL2_EQ := SessionLibrary.Prime.«DIVIDES_LMUL2_EQ»
   DIVIDES_MOD := Session.DIVIDES_MOD
   DIVIDES_NSUM := SessionLibrary.Prime.«DIVIDES_NSUM»
   DIVIDES_ONE := Session.DIVIDES_ONE
@@ -207,6 +214,7 @@ def core3 : HolLibrary.GroupTheory.CoreThms3 where
   FINITE_IMAGE_EQ := Session.FINITE_IMAGE_EQ
   FINITE_IMAGE_GEN := Session.FINITE_IMAGE_GEN
   FINITE_IMAGE_INJ_EQ := Session.FINITE_IMAGE_INJ_EQ
+  FINITE_IMAGE_INJ_GENERAL := Session.FINITE_IMAGE_INJ_GENERAL
   FINITE_IMP_COUNTABLE := SessionLibrary.Card.«FINITE_IMP_COUNTABLE»
   FINITE_INDUCT_STRONG := Session.FINITE_INDUCT_STRONG
   FINITE_INSERT := Session.FINITE_INSERT
@@ -250,6 +258,7 @@ def core3 : HolLibrary.GroupTheory.CoreThms3 where
   FRAG_SUPPORT_ADD := SessionLibrary.Frag.«FRAG_SUPPORT_ADD»
   FRAG_SUPPORT_CMUL := SessionLibrary.Frag.«FRAG_SUPPORT_CMUL»
   FRAG_SUPPORT_EQ_EMPTY := SessionLibrary.Frag.«FRAG_SUPPORT_EQ_EMPTY»
+  FRAG_SUPPORT_FRAG_EXTEND := SessionLibrary.Frag.«FRAG_SUPPORT_FRAG_EXTEND»
   FRAG_SUPPORT_NEG := SessionLibrary.Frag.«FRAG_SUPPORT_NEG»
   FRAG_SUPPORT_OF := SessionLibrary.Frag.«FRAG_SUPPORT_OF»
   FRAG_SUPPORT_SUB := SessionLibrary.Frag.«FRAG_SUPPORT_SUB»
@@ -293,6 +302,7 @@ def core4 : HolLibrary.GroupTheory.CoreThms4 where
   INJECTIVE_ON_ALT := Session.INJECTIVE_ON_ALT
   INJECTIVE_ON_LEFT_INVERSE := Session.INJECTIVE_ON_LEFT_INVERSE
   INSERT_SUBSET := Session.INSERT_SUBSET
+  INSERT_UNION_EQ := Session.INSERT_UNION_EQ
   INTERS_2 := Session.INTERS_2
   INTERS_ANTIMONO_GEN := Session.INTERS_ANTIMONO_GEN
   INTERS_GSPEC := Session.INTERS_GSPEC
@@ -360,6 +370,7 @@ def core5 : HolLibrary.GroupTheory.CoreThms5 where
   INT_REM_EQ_SELF := Session.INT_REM_EQ_SELF
   INT_REM_LT := Session.INT_REM_LT
   INT_REM_MOD_SELF := Session.INT_REM_MOD_SELF
+  INT_REM_POS := Session.INT_REM_POS
   INT_REM_POS_EQ := Session.INT_REM_POS_EQ
   INT_REM_REM := Session.INT_REM_REM
   INT_REM_REM_MUL := Session.INT_REM_REM_MUL
@@ -384,6 +395,7 @@ def core5 : HolLibrary.GroupTheory.CoreThms5 where
   IN_UNION := Session.IN_UNION
   IN_UNIONS := Session.IN_UNIONS
   IN_UNIV := Session.IN_UNIV
+  ISUM_CLAUSES := Session.ISUM_CLAUSES
   ITERATE_CLAUSES := Session.ITERATE_CLAUSES
   ITERATE_CLAUSES_GEN := Session.ITERATE_CLAUSES_GEN
   ITERATE_CLOSED := Session.ITERATE_CLOSED
@@ -422,6 +434,7 @@ def core6 : HolLibrary.GroupTheory.CoreThms6 where
   LE_1 := Session.LE_1
   LE_ANTISYM := Session.LE_ANTISYM
   LE_C := Session.LE_C
+  LE_EXP := Session.LE_EXP
   LE_INDEX := SessionLibrary.Prime.«LE_INDEX»
   LE_LT := Session.LE_LT
   LE_REFL := Session.LE_REFL
@@ -429,6 +442,7 @@ def core6 : HolLibrary.GroupTheory.CoreThms6 where
   LT := Session.LT
   LTE_TRANS := Session.LTE_TRANS
   LT_EXISTS := Session.LT_EXISTS
+  LT_EXP := Session.LT_EXP
   LT_IMP_LE := Session.LT_IMP_LE
   LT_NZ := Session.LT_NZ
   LT_REFL := Session.LT_REFL
@@ -452,6 +466,7 @@ def core6 : HolLibrary.GroupTheory.CoreThms6 where
   NOT_LE := Session.NOT_LE
   NOT_LT := Session.NOT_LT
   NOT_SUC := Session.NOT_SUC
+  NSUM_CLAUSES := Session.NSUM_CLAUSES
   NSUM_CONST := Session.NSUM_CONST
   NSUM_DELTA := Session.NSUM_DELTA
   NSUM_EQ := Session.NSUM_EQ
@@ -460,6 +475,7 @@ def core6 : HolLibrary.GroupTheory.CoreThms6 where
   NSUM_RESTRICT_SET := Session.NSUM_RESTRICT_SET
   NSUM_SWAP := Session.NSUM_SWAP
   NUMSEG_CLAUSES := Session.NUMSEG_CLAUSES
+  NUMSEG_CLAUSES_LT := Session.NUMSEG_CLAUSES_LT
   NUMSEG_LREC := Session.NUMSEG_LREC
   NUMSEG_RREC := Session.NUMSEG_RREC
   NUMSEG_SING := Session.NUMSEG_SING
@@ -485,6 +501,7 @@ def core6 : HolLibrary.GroupTheory.CoreThms6 where
   PRIME_DIVPROD := SessionLibrary.Prime.«PRIME_DIVPROD»
   PRIME_DIVPROD_EQ := SessionLibrary.Prime.«PRIME_DIVPROD_EQ»
   PRIME_FACTOR := SessionLibrary.Prime.«PRIME_FACTOR»
+  PRIME_GE_2 := SessionLibrary.Prime.«PRIME_GE_2»
   PRIME_IMP_NZ := SessionLibrary.Prime.«PRIME_IMP_NZ»
   PRIME_POWER_EXISTS := SessionLibrary.Prime.«PRIME_POWER_EXISTS»
   PSUBSET := Session.PSUBSET
@@ -499,6 +516,7 @@ def core7 : HolLibrary.GroupTheory.CoreThms7 where
   RESTRICTION_UNIQUE_ALT := Session.RESTRICTION_UNIQUE_ALT
   RIGHT_AND_EXISTS_THM := Session.RIGHT_AND_EXISTS_THM
   RIGHT_EXISTS_AND_THM := Session.RIGHT_EXISTS_AND_THM
+  RIGHT_EXISTS_IMP_THM := Session.RIGHT_EXISTS_IMP_THM
   RIGHT_FORALL_IMP_THM := Session.RIGHT_FORALL_IMP_THM
   RIGHT_IMP_EXISTS_THM := Session.RIGHT_IMP_EXISTS_THM
   RIGHT_IMP_FORALL_THM := Session.RIGHT_IMP_FORALL_THM
@@ -556,6 +574,7 @@ def core7 : HolLibrary.GroupTheory.CoreThms7 where
   WOSET_num := SessionLibrary.Wo.«WOSET_num»
   ZL_SUBSETS_UNIONS_NONEMPTY := SessionLibrary.Wo.«ZL_SUBSETS_UNIONS_NONEMPTY»
   cartesian_product := Session.cartesian_product
+  coprime := Session.coprime
   divides := Session.divides
   eq_c := Session.eq_c
   frag_support := SessionLibrary.Frag.«frag_support»
@@ -629,6 +648,8 @@ def deps : HolLibrary.GroupTheory.GroupTheoryDeps where
   INT_REM_DOWN_CONV := Session.INT_REM_DOWN_CONV
   FRAG_MODULE t := ExceptT.mk (SessionLibrary.Frag.FRAG_MODULE t)
   ETA_CONV t := pure (Session.ETA_CONV t)
+  SELECT_ELIM_TAC := Session.SELECT_ELIM_TAC
+  REFUTE_THEN := Session.REFUTE_THEN
   core1 := core1
   core2 := core2
   core3 := core3
@@ -1004,6 +1025,25 @@ initialize BShortFiveLemma : HolLibrary.GroupTheory.ShortFiveLemma ←
   ioB "setupShortFiveLemma" <|
     (HolLibrary.GroupTheory.setupShortFiveLemma deps BBasics BPow BGroupRule BGroupProduct BSubgroups BSubgroupGenerated BSubgroupGen1 BProdGroup BSumGroup BHomomorphisms BHomomorphisms1 BHomomorphisms2 BHomomorphisms3 BKernelsImages1 BGroupElementOrder BCyclicGroups1 BFinitelyGenerated BFinitelyGeneratedAbelian BExactSequences BExactSeq BFiveLemma).run
 
+initialize BDerivedSubgroup : HolLibrary.GroupTheory.DerivedSubgroup ←
+  ioB "setupDerivedSubgroup" <|
+    (HolLibrary.GroupTheory.setupDerivedSubgroup deps BBasics BDerived BAbelian BGroupRule BConjugation BSubgroups BSubgroupGenerated BSubgroupGen1 BHomomorphisms BHomomorphisms1 BHomomorphisms2 BCosets BCosets1 BNormalSubgroups BQuotientGroups BKernelsImages1 BKernelsImages2 BGroupElementOrder BSolvableGroup BSolvableImage).run
+
+initialize BCyclicQuotients : HolLibrary.GroupTheory.CyclicQuotients ←
+  ioB "setupCyclicQuotients" <|
+    (HolLibrary.GroupTheory.setupCyclicQuotients deps BBasics BDerived BGroupProduct BGroupProductClauses BSubgroups BProductGroup BHomomorphisms BHomomorphisms1 BHomomorphisms2 BHomomorphisms4 BIso1 BCosets BNormalSubgroups BQuotientGroups BKernelsImages1 BKernelsImages2 BCyclicGroups1 BFinitelyGenerated BFinGenAbelianStructure BFreeAbelianGroup).run
+
+initialize BFurtherLemmas : HolLibrary.GroupTheory.FurtherLemmas ←
+  ioB "setupFurtherLemmas" <|
+    (HolLibrary.GroupTheory.setupFurtherLemmas deps BBasics BDerived BPow BAbelian BTotalized BGroupRule BGroupProduct BGroupProductClauses BGroupProductMul BConjugation BSubgroups BSubgroupGenerated BSubgroupGen1 BProductGroup BHomomorphisms BHomomorphisms1 BHomomorphisms2 BHomomorphisms4 BIso1 BIso2 BSetwise1 BGroupActions BCosets BCosets1 BCosets2 BNormalSubgroups BNormalSubgroups2 BCentralizerNormalizer BCentralizerNormalizer2 BQuotientGroups BKernelsImages1 BKernelsImages2 BSubgroupCorrespondence BGroupElementOrder BCyclicGroups1 BCyclicGroups3 BIntegerModGroup BSylow BPGroupCentre BSolvableGroup BSolvableImage BSolvableQuotient).run
+
+initialize BPowersMisc : HolLibrary.GroupTheory.PowersMisc ←
+  ioB "setupPowersMisc" <|
+    (HolLibrary.GroupTheory.setupPowersMisc deps BBasics BDerived BPow BGroupProduct BGroupProductClauses BConjugation BSubgroups BProductGroup BHomomorphisms BHomomorphisms1 BHomomorphisms2 BHomomorphisms4 BCosets BNormalSubgroups BQuotientGroups BGroupElementOrder BCyclicGroups3 BFreeAbelianGroup).run
+
+initialize BCosetReps : HolLibrary.GroupTheory.CosetReps ←
+  ioB "setupCosetReps" <|
+    (HolLibrary.GroupTheory.setupCosetReps deps BBasics BDerived BPow BGroupRule BConjugation BSubgroups BSubgroupGenerated BSubgroupGen1 BHomomorphisms BHomomorphisms2 BSetwise1 BCosets BCosets1 BCosets2 BCosetProducts BNormalSubgroups BSubgroupCorrespondence BGroupElementOrder BGroupElementOrder2 BOrderDecomp BCyclicGroups1 BPowersMisc).run
 
 -- Basics
 def group_tybij : thm := BBasics.group_tybij
@@ -2548,6 +2588,109 @@ def SHORT_FIVE_LEMMA_EPI : thm := BShortFiveLemma.SHORT_FIVE_LEMMA_EPI
 def SHORT_FIVE_LEMMA : thm := BShortFiveLemma.SHORT_FIVE_LEMMA
 def EXACT_SEQUENCE_HEXAGON_LEMMA : thm := BShortFiveLemma.EXACT_SEQUENCE_HEXAGON_LEMMA
 def FINITELY_GENERATED_ABELIAN_GROUP_EXPONENTS : thm := BShortFiveLemma.FINITELY_GENERATED_ABELIAN_GROUP_EXPONENTS
+
+-- DerivedSubgroup
+def derived_subgroup : thm := BDerivedSubgroup.derived_subgroup
+def abelianization : thm := BDerivedSubgroup.abelianization
+def SUBGROUP_DERIVED_SUBGROUP : thm := BDerivedSubgroup.SUBGROUP_DERIVED_SUBGROUP
+def COMMUTATOR_IN_DERIVED_SUBGROUP : thm := BDerivedSubgroup.COMMUTATOR_IN_DERIVED_SUBGROUP
+def GROUP_COMMUTATOR_EQ_ID : thm := BDerivedSubgroup.GROUP_COMMUTATOR_EQ_ID
+def NORMAL_SUBGROUP_DERIVED_SUBGROUP : thm := BDerivedSubgroup.NORMAL_SUBGROUP_DERIVED_SUBGROUP
+def ABELIAN_QUOTIENT_GROUP_DERIVED_SUBGROUP : thm := BDerivedSubgroup.ABELIAN_QUOTIENT_GROUP_DERIVED_SUBGROUP
+def ABELIAN_ABELIANIZATION : thm := BDerivedSubgroup.ABELIAN_ABELIANIZATION
+def DERIVED_SUBGROUP_EQ_TRIVIAL : thm := BDerivedSubgroup.DERIVED_SUBGROUP_EQ_TRIVIAL
+def ABELIANIZATION : thm := BDerivedSubgroup.ABELIANIZATION
+def ABELIANIZATION_COSET_EQ_ID : thm := BDerivedSubgroup.ABELIANIZATION_COSET_EQ_ID
+def GROUP_EPIMORPHISM_ABELIANIZATION : thm := BDerivedSubgroup.GROUP_EPIMORPHISM_ABELIANIZATION
+def DERIVED_SUBGROUP_SUBSET_KERNEL : thm := BDerivedSubgroup.DERIVED_SUBGROUP_SUBSET_KERNEL
+def GROUP_HOMOMORPHISM_ABELIANIZATION : thm := BDerivedSubgroup.GROUP_HOMOMORPHISM_ABELIANIZATION
+def DERIVED_SUBGROUP_HOMOMORPHIC_IMAGE : thm := BDerivedSubgroup.DERIVED_SUBGROUP_HOMOMORPHIC_IMAGE
+def DERIVED_SUBGROUP_EPIMORPHIC_IMAGE : thm := BDerivedSubgroup.DERIVED_SUBGROUP_EPIMORPHIC_IMAGE
+def GROUP_ELEMENT_ORDER_UNIQUE_PRIME_COFACTORS : thm := BDerivedSubgroup.GROUP_ELEMENT_ORDER_UNIQUE_PRIME_COFACTORS
+def ABELIAN_GROUP_POW_EQ_COPRIME : thm := BDerivedSubgroup.ABELIAN_GROUP_POW_EQ_COPRIME
+def GROUP_ELEMENT_ORDER_RIGHT_COSET_EQ : thm := BDerivedSubgroup.GROUP_ELEMENT_ORDER_RIGHT_COSET_EQ
+def GROUP_KERNEL_RIGHT_COSET_EQ : thm := BDerivedSubgroup.GROUP_KERNEL_RIGHT_COSET_EQ
+def QUOTIENT_GROUP_HOMOMORPHISM_INDUCED : thm := BDerivedSubgroup.QUOTIENT_GROUP_HOMOMORPHISM_INDUCED
+def QUOTIENT_GROUP_ISOMORPHISMS_INDUCED : thm := BDerivedSubgroup.QUOTIENT_GROUP_ISOMORPHISMS_INDUCED
+def EXISTS_LEFT_TRANSVERSAL : thm := BDerivedSubgroup.EXISTS_LEFT_TRANSVERSAL
+
+-- CyclicQuotients
+def ABELIAN_GROUP_SUM_UNION : thm := BCyclicQuotients.ABELIAN_GROUP_SUM_UNION
+def PRODUCT_GROUP_NONIDENTITY_COMPONENT : thm := BCyclicQuotients.PRODUCT_GROUP_NONIDENTITY_COMPONENT
+def FREE_ABELIAN_GROUP_CMUL : thm := BCyclicQuotients.FREE_ABELIAN_GROUP_CMUL
+def RIGHT_COSET_CHOICE_IMAGE : thm := BCyclicQuotients.RIGHT_COSET_CHOICE_IMAGE
+def FINITE_GROUP_KERNEL_IMAGE : thm := BCyclicQuotients.FINITE_GROUP_KERNEL_IMAGE
+def FINITE_ABELIAN_GROUP_CYCLIC_QUOTIENT_SEPARATING : thm := BCyclicQuotients.FINITE_ABELIAN_GROUP_CYCLIC_QUOTIENT_SEPARATING
+def FINITE_ABELIAN_GROUP_CYCLIC_QUOTIENT_INTERS : thm := BCyclicQuotients.FINITE_ABELIAN_GROUP_CYCLIC_QUOTIENT_INTERS
+def FINITE_ABELIAN_GROUP_CYCLIC_QUOTIENT_EXISTS : thm := BCyclicQuotients.FINITE_ABELIAN_GROUP_CYCLIC_QUOTIENT_EXISTS
+def RIGHT_COSET_REPRESENTATIVE : thm := BCyclicQuotients.RIGHT_COSET_REPRESENTATIVE
+
+-- FurtherLemmas
+def GROUP_EPIMORPHISMS_SAME_KERNEL_ISOMORPHISM : thm := BFurtherLemmas.GROUP_EPIMORPHISMS_SAME_KERNEL_ISOMORPHISM
+def GROUP_ZPOW_EQ_POW : thm := BFurtherLemmas.GROUP_ZPOW_EQ_POW
+def GROUP_ACTION_TRANSPORTER_FINITE : thm := BFurtherLemmas.GROUP_ACTION_TRANSPORTER_FINITE
+def TRIVIAL_GROUP_EXACT_MIDDLE : thm := BFurtherLemmas.TRIVIAL_GROUP_EXACT_MIDDLE
+def GROUP_SUM_INV_REINDEX : thm := BFurtherLemmas.GROUP_SUM_INV_REINDEX
+def GROUP_SETMUL_KERNEL_PREIMAGE : thm := BFurtherLemmas.GROUP_SETMUL_KERNEL_PREIMAGE
+def GROUP_INDEX_INTER : thm := BFurtherLemmas.GROUP_INDEX_INTER
+def GROUP_INDEX_TOWER_FINITE : thm := BFurtherLemmas.GROUP_INDEX_TOWER_FINITE
+def GROUP_RIGHT_COSETS_SETMUL_IMAGE : thm := BFurtherLemmas.GROUP_RIGHT_COSETS_SETMUL_IMAGE
+def GROUP_INDEX_MONO_LE : thm := BFurtherLemmas.GROUP_INDEX_MONO_LE
+def ABELIAN_GROUP_SUM_ZPOW_ADD : thm := BFurtherLemmas.ABELIAN_GROUP_SUM_ZPOW_ADD
+def ABELIAN_GROUP_SUM_ZPOW_NEG : thm := BFurtherLemmas.ABELIAN_GROUP_SUM_ZPOW_NEG
+def ABELIAN_GROUP_SUM_ZPOW_POW : thm := BFurtherLemmas.ABELIAN_GROUP_SUM_ZPOW_POW
+def ABELIAN_GROUP_SUM_NUMSEG_LT_SUC : thm := BFurtherLemmas.ABELIAN_GROUP_SUM_NUMSEG_LT_SUC
+def ABELIAN_GROUP_SUM_NUMSEG_LT_SUC_SHIFT : thm := BFurtherLemmas.ABELIAN_GROUP_SUM_NUMSEG_LT_SUC_SHIFT
+def ABELIAN_GROUP_SUM_NUMSEG_LT_CONST : thm := BFurtherLemmas.ABELIAN_GROUP_SUM_NUMSEG_LT_CONST
+def ABELIAN_GROUP_HOMOMORPHISM_DIV_APPLY : thm := BFurtherLemmas.ABELIAN_GROUP_HOMOMORPHISM_DIV_APPLY
+def GROUP_EPIMORPHISMS_SAME_KERNEL_CARD : thm := BFurtherLemmas.GROUP_EPIMORPHISMS_SAME_KERNEL_CARD
+def GROUP_MUL_DIV_DIV_CANCEL : thm := BFurtherLemmas.GROUP_MUL_DIV_DIV_CANCEL
+def INTEGER_MOD_GROUP_ELEMENT_ORDER_MUL : thm := BFurtherLemmas.INTEGER_MOD_GROUP_ELEMENT_ORDER_MUL
+def CYCLIC_GROUP_SUBGROUP_DIVIDES_SUBSET : thm := BFurtherLemmas.CYCLIC_GROUP_SUBGROUP_DIVIDES_SUBSET
+def CYCLIC_GROUP_MONOMORPHISMS_FACTOR : thm := BFurtherLemmas.CYCLIC_GROUP_MONOMORPHISMS_FACTOR
+def ABELIAN_GROUP_SUM_POW_NSUM : thm := BFurtherLemmas.ABELIAN_GROUP_SUM_POW_NSUM
+def CYCLIC_GROUP_SUBGROUP_GENERATED : thm := BFurtherLemmas.CYCLIC_GROUP_SUBGROUP_GENERATED
+def CYCLIC_QUOTIENT_SUBGROUP_INTER : thm := BFurtherLemmas.CYCLIC_QUOTIENT_SUBGROUP_INTER
+def FINITE_PGROUP_IMP_SOLVABLE_GROUP : thm := BFurtherLemmas.FINITE_PGROUP_IMP_SOLVABLE_GROUP
+def GROUP_HOMOMORPHISM_KERNEL_EQ_FIBRES : thm := BFurtherLemmas.GROUP_HOMOMORPHISM_KERNEL_EQ_FIBRES
+def PRODUCT_GROUP_EQ : thm := BFurtherLemmas.PRODUCT_GROUP_EQ
+def SUBGROUP_OF_FAMILY_PREIMAGES : thm := BFurtherLemmas.SUBGROUP_OF_FAMILY_PREIMAGES
+def NORMAL_SUBGROUP_POW_LCONG : thm := BFurtherLemmas.NORMAL_SUBGROUP_POW_LCONG
+def CARD_FIXED_LEFT_COSETS : thm := BFurtherLemmas.CARD_FIXED_LEFT_COSETS
+
+-- PowersMisc
+def GROUP_SUM_PRODUCT_GROUP_COMPONENT : thm := BPowersMisc.GROUP_SUM_PRODUCT_GROUP_COMPONENT
+def GROUP_POW_MOD : thm := BPowersMisc.GROUP_POW_MOD
+def IN_SUBGROUP_MUL_CANCEL : thm := BPowersMisc.IN_SUBGROUP_MUL_CANCEL
+def GROUP_HOMOMORPHISM_OF_CONJUGATION : thm := BPowersMisc.GROUP_HOMOMORPHISM_OF_CONJUGATION
+def NORMAL_SUBGROUP_POW_INDEX : thm := BPowersMisc.NORMAL_SUBGROUP_POW_INDEX
+def CYCLIC_GROUP_SUBGROUP_UNIQUE_CARD : thm := BPowersMisc.CYCLIC_GROUP_SUBGROUP_UNIQUE_CARD
+def GROUP_SUM_ZPOW_EXPONENTS : thm := BPowersMisc.GROUP_SUM_ZPOW_EXPONENTS
+def GROUP_ISOMORPHISM_PRODUCT_GROUP_SING : thm := BPowersMisc.GROUP_ISOMORPHISM_PRODUCT_GROUP_SING
+def FRAG_EXTEND_FRAG_OF_IN : thm := BPowersMisc.FRAG_EXTEND_FRAG_OF_IN
+
+-- CosetReps
+def IN_GROUP_SETMUL_RIGHT_COSET : thm := BCosetReps.IN_GROUP_SETMUL_RIGHT_COSET
+def GROUP_SETMUL_RIGHT_COSET_EQ : thm := BCosetReps.GROUP_SETMUL_RIGHT_COSET_EQ
+def IN_RIGHT_COSET_EQ : thm := BCosetReps.IN_RIGHT_COSET_EQ
+def RIGHT_COSET_REPRESENTATIVES_EXIST : thm := BCosetReps.RIGHT_COSET_REPRESENTATIVES_EXIST
+def RIGHT_COSET_REPRESENTATIVES_ALT : thm := BCosetReps.RIGHT_COSET_REPRESENTATIVES_ALT
+def RIGHT_COSET_REPRESENTATIVES_IMAGE : thm := BCosetReps.RIGHT_COSET_REPRESENTATIVES_IMAGE
+def RIGHT_COSET_REPRESENTATIVES_CARD : thm := BCosetReps.RIGHT_COSET_REPRESENTATIVES_CARD
+def RIGHT_COSET_REPRESENTATIVES_IN_SUBGROUP : thm := BCosetReps.RIGHT_COSET_REPRESENTATIVES_IN_SUBGROUP
+def RIGHT_COSET_REPRESENTATIVES_BIJECTION : thm := BCosetReps.RIGHT_COSET_REPRESENTATIVES_BIJECTION
+def GROUP_POW_IN_SUBGROUP_FINITE_INDEX : thm := BCosetReps.GROUP_POW_IN_SUBGROUP_FINITE_INDEX
+def CARD_EQ_GROUP_COSETS_CONJUGATION : thm := BCosetReps.CARD_EQ_GROUP_COSETS_CONJUGATION
+def FINITE_GROUP_COSETS_CONJUGATION : thm := BCosetReps.FINITE_GROUP_COSETS_CONJUGATION
+def CARD_GROUP_COSETS_CONJUGATION : thm := BCosetReps.CARD_GROUP_COSETS_CONJUGATION
+def RIGHT_COSET_REPRESENTATIVES_MUL : thm := BCosetReps.RIGHT_COSET_REPRESENTATIVES_MUL
+def CARD_GROUP_COSETS_TOWER : thm := BCosetReps.CARD_GROUP_COSETS_TOWER
+def SUBGROUP_INDEX_2_PREIMAGE : thm := BCosetReps.SUBGROUP_INDEX_2_PREIMAGE
+def GROUP_ELEMENT_ORDER_UNIQUE_PRIMEPOW : thm := BCosetReps.GROUP_ELEMENT_ORDER_UNIQUE_PRIMEPOW
+def CYCLIC_SUBGROUP_HOMOMORPHISM_EXISTS_EQ : thm := BCosetReps.CYCLIC_SUBGROUP_HOMOMORPHISM_EXISTS_EQ
+def RIGHT_COSET_REPRESENTATIVES_EXIST_GEN : thm := BCosetReps.RIGHT_COSET_REPRESENTATIVES_EXIST_GEN
+def SUBGROUP_INDEX_2_MUL_IN : thm := BCosetReps.SUBGROUP_INDEX_2_MUL_IN
+def SUBGROUP_INDEX_2_IMP_NORMAL : thm := BCosetReps.SUBGROUP_INDEX_2_IMP_NORMAL
 
 /-- `needs "Library/grouptheory.ml"`: already done by importing this module. -/
 def ensureGroupTheory : IO Unit := pure ()

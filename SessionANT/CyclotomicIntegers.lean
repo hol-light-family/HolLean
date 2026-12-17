@@ -105,6 +105,7 @@ def core1 : HolANT.CyclotomicIntegers.CoreThms1 where
   DIVIDES_RMUL := SessionLibrary.Prime.«DIVIDES_RMUL»
   DIVIDES_ZERO := SessionLibrary.Prime.«DIVIDES_ZERO»
   DIV_MULT := Session.DIV_MULT
+  DIV_REFL := Session.DIV_REFL
   DIV_UNIQ := Session.DIV_UNIQ
   EQ_EXP := Session.EQ_EXP
   EVEN := Session.EVEN
@@ -359,6 +360,7 @@ def core3 : HolANT.CyclotomicIntegers.CoreThms3 where
   RING_POW_MUL := SessionLibrary.RingTheory.«RING_POW_MUL»
   RING_POW_ONE := SessionLibrary.RingTheory.«RING_POW_ONE»
   RING_POW_POW := SessionLibrary.RingTheory.«RING_POW_POW»
+  RING_POW_RING_ORDER := SessionLibrary.RingTheory.«RING_POW_RING_ORDER»
   RING_POW_SUBFIELD_GENERATED := SessionLibrary.FieldTheory.«RING_POW_SUBFIELD_GENERATED»
   RING_POW_SUBRING_GENERATED := SessionLibrary.RingTheory.«RING_POW_SUBRING_GENERATED»
   RING_PRODUCT_CLAUSES := SessionLibrary.RingTheory.«RING_PRODUCT_CLAUSES»
@@ -374,6 +376,7 @@ def core3 : HolANT.CyclotomicIntegers.CoreThms3 where
   RING_SUM := SessionLibrary.RingTheory.«RING_SUM»
   RING_SUM_EQ := SessionLibrary.RingTheory.«RING_SUM_EQ»
   RING_SUM_MUL_MOD_DIV := SessionLibrary.RingTheory.«RING_SUM_MUL_MOD_DIV»
+  ROOT_OF_UNITY_IN_RING_OF_INTEGERS := SessionANT.Numfield.«ROOT_OF_UNITY_IN_RING_OF_INTEGERS»
   SING_SUBSET := Session.SING_SUBSET
   SKOLEM_THM := Session.SKOLEM_THM
   SUBFIELD_GENERATED := SessionLibrary.FieldTheory.«SUBFIELD_GENERATED»
@@ -402,6 +405,7 @@ def core3 : HolANT.CyclotomicIntegers.CoreThms3 where
   o_THM := Session.o_THM
   poly_deriv := SessionLibrary.RingTheory.«poly_deriv»
   poly_eval := SessionLibrary.RingTheory.«poly_eval»
+  prime := Session.prime
   ring_associates := SessionLibrary.RingTheory.«ring_associates»
   ring_divides := SessionLibrary.RingTheory.«ring_divides»
   ring_polynomial := SessionLibrary.RingTheory.«ring_polynomial»
@@ -521,6 +525,8 @@ def CYCLOTOMIC_FIELD_DISCRIMINANT_COMPOSITUM : thm := BCyclotomicIntegers03.CYCL
 
 -- CyclotomicIntegers04
 def CYCLOTOMIC_FIELD_DISCRIMINANT : thm := BCyclotomicIntegers04.CYCLOTOMIC_FIELD_DISCRIMINANT
+def CYCLOTOMIC_ROOT_IN_RING_OF_INTEGERS : thm := BCyclotomicIntegers04.CYCLOTOMIC_ROOT_IN_RING_OF_INTEGERS
+def CYCLOTOMIC_FIELD_DEGREE_DISCRIMINANT_PRIME : thm := BCyclotomicIntegers04.CYCLOTOMIC_FIELD_DEGREE_DISCRIMINANT_PRIME
 
 /-- `needs "ANT/cyclotomic_integers.ml"`: already done by importing this module. -/
 def ensureCyclotomicIntegers : IO Unit := pure ()

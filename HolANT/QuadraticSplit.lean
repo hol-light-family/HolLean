@@ -409,7 +409,7 @@ def setupQuadraticSplit01 [HolBase] (D : QuadraticSplitDeps) :
     prove
       r"!k:A ring a p b c y1 y2 P1 P2.
           number_field k /\
-          extension_degree (subfield_generated k {ring_0 k},k) I = 2 /\
+          extension_degree (subfield_generated k {},k) I = 2 /\
           prime p /\ a IN ring_carrier k /\
           ring_pow k a 2 =
           ring_add k (ring_mul k (ring_of_int k b) a) (ring_of_int k c) /\
@@ -472,7 +472,7 @@ def setupQuadraticSplit01 [HolBase] (D : QuadraticSplitDeps) :
     prove
       r"!k:A ring a p b c y P.
           number_field k /\
-          extension_degree (subfield_generated k {ring_0 k},k) I = 2 /\
+          extension_degree (subfield_generated k {},k) I = 2 /\
           prime p /\ a IN ring_carrier k /\
           ring_pow k a 2 =
           ring_add k (ring_mul k (ring_of_int k b) a) (ring_of_int k c) /\
@@ -514,7 +514,7 @@ def setupQuadraticSplit01 [HolBase] (D : QuadraticSplitDeps) :
   let QUADRATIC_DEDEKIND_KUMMER_SPLIT ← prove
     r"!k:A ring a p b c y1 y2.
         number_field k /\
-        extension_degree (subfield_generated k {ring_0 k},k) I = 2 /\
+        extension_degree (subfield_generated k {},k) I = 2 /\
         prime p /\ a IN ring_carrier k /\
         ring_pow k a 2 =
         ring_add k (ring_mul k (ring_of_int k b) a) (ring_of_int k c) /\
@@ -538,7 +538,7 @@ def setupQuadraticSplit01 [HolBase] (D : QuadraticSplitDeps) :
     prove
       r"!k:A ring a p b c.
           number_field k /\
-          extension_degree (subfield_generated k {ring_0 k},k) I = 2 /\
+          extension_degree (subfield_generated k {},k) I = 2 /\
           prime p /\ a IN ring_carrier k /\
           ring_pow k a 2 =
           ring_add k (ring_mul k (ring_of_int k b) a) (ring_of_int k c) /\
@@ -562,7 +562,7 @@ def setupQuadraticSplit01 [HolBase] (D : QuadraticSplitDeps) :
     prove
       r"!k:A ring x d w.
           number_field k /\
-          extension_degree (subfield_generated k {ring_0 k},k) I = 2 /\
+          extension_degree (subfield_generated k {},k) I = 2 /\
           x IN ring_carrier k /\ ring_pow k x 2 = ring_of_int k d /\
           squarefree(num_of_int(abs d)) /\ ~(d = &1) /\
           w = (if (d == &1) (mod &4)
@@ -676,7 +676,7 @@ def setupQuadraticSplit02 [HolBase] (D : QuadraticSplitDeps) (BQuadraticSplit01 
     prove
       r"!k:A ring x d p.
           number_field k /\
-          extension_degree (subfield_generated k {ring_0 k},k) I = 2 /\
+          extension_degree (subfield_generated k {},k) I = 2 /\
           x IN ring_carrier k /\ ring_pow k x 2 = ring_of_int k d /\
           squarefree(num_of_int(abs d)) /\ ~(d = &1) /\ ODD p
           ==> ring_setadd (ring_of_integers k)
@@ -710,7 +710,7 @@ def setupQuadraticSplit02 [HolBase] (D : QuadraticSplitDeps) (BQuadraticSplit01 
     prove
       r"!k:A ring p P.
           number_field k /\
-          extension_degree (subfield_generated k {ring_0 k},k) I = 2 /\
+          extension_degree (subfield_generated k {},k) I = 2 /\
           prime p /\ prime_ideal (ring_of_integers k) P /\ ring_of_num k p IN P /\
           1 < ramification_index (integer_ring,ring_of_integers k)
                 (ring_of_int k) P
@@ -733,11 +733,9 @@ def setupQuadraticSplit02 [HolBase] (D : QuadraticSplitDeps) (BQuadraticSplit01 
              (ring_of_int k) (Q:A->bool)"), (← q r"S:(A->bool)->bool"), (← q r"P:A->bool")] NSUM_DELETE) THEN ASM_SIMP_TAC [(← ARITH_RULE (← q r"2 * 1 + n = 2 <=> n = 0")), NSUM_EQ_0_IFF, FINITE_DELETE] THEN REWRITE_TAC [EXTENSION, IN_DELETE, NOT_IN_EMPTY, MULT_EQ_0] THEN DISCH_TAC THEN X_GEN_TAC (← q r"Q:A->bool") THEN STRIP_TAC THEN FIRST_X_ASSUM (MP_TAC o ((SPEC (← q r"Q:A->bool")) o (checkM (fun z12 => (do let z13 ← (do let z14 ← (pure z12); pure (concl z14)); pure (is_forall z13)))))) THEN FIRST_X_ASSUM (MP_TAC o ((SPEC (← q r"Q:A->bool")) o (checkM (fun z8 => (do let z9 ← (do let z10 ← (pure z8); pure (concl z10)); pure (is_forall z9)))))) THEN ASM_REWRITE_TAC [] THEN ARITH_TAC, ALL_TAC] THEN ASM_REWRITE_TAC [] THEN SIMP_TAC [IDEAL_PRODUCT_SING, RING_IDEAL_IDEAL_POW] THEN ASM_REWRITE_TAC [])
 
   let QUADRATIC_FIELD_RAMIFIED ← prove
-    r"!k:A ring x d p.
+    r"!k:A ring p.
         number_field k /\
-        extension_degree (subfield_generated k {ring_0 k},k) I = 2 /\
-        x IN ring_carrier k /\ ring_pow k x 2 = ring_of_int k d /\
-        squarefree(num_of_int(abs d)) /\ ~(d = &1) /\ prime p
+        extension_degree (subfield_generated k {},k) I = 2 /\ prime p
         ==> ((?P. prime_ideal (ring_of_integers k) P /\
                   ideal_generated (ring_of_integers k) {ring_of_num k p} =
                   ideal_pow (ring_of_integers k) P 2) <=>
@@ -756,7 +754,7 @@ def setupQuadraticSplit02 [HolBase] (D : QuadraticSplitDeps) (BQuadraticSplit01 
     prove
       r"!k:A ring x d p.
           number_field k /\
-          extension_degree (subfield_generated k {ring_0 k},k) I = 2 /\
+          extension_degree (subfield_generated k {},k) I = 2 /\
           x IN ring_carrier k /\ ring_pow k x 2 = ring_of_int k d /\
           squarefree(num_of_int(abs d)) /\ ~(d = &1) /\
           prime p /\ ~(p = 2) /\ ~(&p divides d)
@@ -796,7 +794,7 @@ def setupQuadraticSplit02 [HolBase] (D : QuadraticSplitDeps) (BQuadraticSplit01 
     prove
       r"!k:A ring x d.
           number_field k /\
-          extension_degree (subfield_generated k {ring_0 k},k) I = 2 /\
+          extension_degree (subfield_generated k {},k) I = 2 /\
           x IN ring_carrier k /\ ring_pow k x 2 = ring_of_int k d /\
           squarefree(num_of_int(abs d)) /\ ~(d = &1) /\ (d == &1) (mod &4)
           ==> ((?P Q. prime_ideal (ring_of_integers k) P /\
@@ -839,7 +837,7 @@ def setupQuadraticSplit02 [HolBase] (D : QuadraticSplitDeps) (BQuadraticSplit01 
     prove
       r"!k:A ring x d p y.
           number_field k /\
-          extension_degree (subfield_generated k {ring_0 k},k) I = 2 /\
+          extension_degree (subfield_generated k {},k) I = 2 /\
           x IN ring_carrier k /\ ring_pow k x 2 = ring_of_int k d /\
           squarefree(num_of_int(abs d)) /\ ~(d = &1) /\
           prime p /\ ~(p = 2) /\ ~(&p divides d) /\ (y pow 2 == d) (mod &p)
@@ -877,7 +875,7 @@ def setupQuadraticSplit02 [HolBase] (D : QuadraticSplitDeps) (BQuadraticSplit01 
   let QUADRATIC_FIELD_RAMIFIED_ODD_PRIME ← prove
     r"!k:A ring x d p.
         number_field k /\
-        extension_degree (subfield_generated k {ring_0 k},k) I = 2 /\
+        extension_degree (subfield_generated k {},k) I = 2 /\
         x IN ring_carrier k /\ ring_pow k x 2 = ring_of_int k d /\
         squarefree(num_of_int(abs d)) /\ ~(d = &1) /\
         prime p /\ ~(p = 2) /\ &p divides d
@@ -897,7 +895,7 @@ def setupQuadraticSplit02 [HolBase] (D : QuadraticSplitDeps) (BQuadraticSplit01 
     prove
       r"!k:A ring x d.
           number_field k /\
-          extension_degree (subfield_generated k {ring_0 k},k) I = 2 /\
+          extension_degree (subfield_generated k {},k) I = 2 /\
           x IN ring_carrier k /\ ring_pow k x 2 = ring_of_int k d /\
           squarefree(num_of_int(abs d)) /\ ~(d = &1) /\ ~((d == &1) (mod &4))
           ==> prime_ideal (ring_of_integers k)
@@ -965,7 +963,7 @@ def setupQuadraticSplit03 [HolBase] (D : QuadraticSplitDeps) (BQuadraticSplit01 
     prove
       r"!k:A ring x d w.
           number_field k /\
-          extension_degree (subfield_generated k {ring_0 k},k) I = 2 /\
+          extension_degree (subfield_generated k {},k) I = 2 /\
           x IN ring_carrier k /\ ring_pow k x 2 = ring_of_int k d /\
           squarefree(num_of_int(abs d)) /\ ~(d = &1) /\ (d == &1) (mod &8) /\
           w = ring_div k (ring_add k (ring_1 k) x) (ring_of_num k 2)

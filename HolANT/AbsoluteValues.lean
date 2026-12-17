@@ -91,42 +91,63 @@ structure CoreThms1 where
   (ABSOLUTE_VALUE_0 ABSOLUTE_VALUE_1 ABSOLUTE_VALUE_ABS_SUB_LE
    ABSOLUTE_VALUE_DIV ABSOLUTE_VALUE_INV ABSOLUTE_VALUE_MUL ABSOLUTE_VALUE_NEG
    ABSOLUTE_VALUE_NONTRIVIAL ABSOLUTE_VALUE_POS ABSOLUTE_VALUE_POS_LT
-   ABSOLUTE_VALUE_POW ABSOLUTE_VALUE_RING_SUM ARCH_EVENTUALLY_POW CARD_EQ_0
+   ABSOLUTE_VALUE_POW ABSOLUTE_VALUE_RING_SUM
+   ABSOLUTE_VALUE_SUB_LE ARCH_EVENTUALLY_POW
+   CARD_EQ_0 CLOSED_IN_DIFF CLOSED_IN_MCBALL COMPONENT_LE_PROD_METRIC
    CONTRAPOS_THM DEDEKIND_IMP_INTEGRAL_DOMAIN DEDEKIND_NONZERO_PRIME_IMP_MAXIMAL
    DEDEKIND_VALUATION_ABSOLUTE_VALUE DEDEKIND_VALUATION_IMAGE
    DEDEKIND_VALUATION_POS DEDEKIND_VALUATION_PRIME_IDEAL
-   DEDEKIND_VALUATION_WEAK_APPROXIMATION DE_MORGAN_THM EVENTUALLY_AND
+   DEDEKIND_VALUATION_WEAK_APPROXIMATION DE_MORGAN_THM EQ_IMP EVENTUALLY_AND
    EVENTUALLY_FORALL EVENTUALLY_HAPPENS_SEQUENTIALLY EVENTUALLY_MONO
    EVENTUALLY_TRUE EXISTS_UNIQUE_THM EXP_LOG EXTENSION FIELD_FRACTION_NONZERO
    FIELD_MUL_RINV FIELD_NONTRIVIAL FINITE_DELETE FINITE_INDUCT_STRONG
-   FINITE_SING FORALL_IN_INSERT FORALL_UNWIND_THM2 IMP_CONJ INSERT_DELETE
-   INSERT_SUBSET INT_NEG_0 INT_NEG_NEG INT_OF_NUM_EQ INT_OF_NUM_LT IN_DELETE
-   IN_ELIM_THM IN_IMAGE IN_RING_IDEAL_0 IN_SING LEFT_IMP_EXISTS_THM LE_1
-   LOG_MONO_LT LOG_MUL LOG_POS_LT LOG_POW NONARCHIMEDEAN_ABSOLUTE_VALUE
+   FINITE_SING FORALL_IN_INSERT FORALL_PAIR_THM
+   FORALL_UNWIND_THM2 IMP_CONJ IMP_IMP INSERT_DELETE
+   INSERT_SUBSET INT_NEG_0 INT_NEG_NEG
+   INT_OF_NUM_EQ INT_OF_NUM_LT IN_CROSS IN_DELETE IN_DIFF
+   IN_ELIM_THM IN_IMAGE IN_INTER IN_MBALL IN_MCBALL
+   IN_RING_IDEAL_0 IN_SING IN_UNIV LEFT_IMP_EXISTS_THM LE_1
+   LOG_MONO_LT LOG_MUL LOG_POS_LT
+   LOG_POW MBALL_SUBSET_MSPACE
+   MCBALL_SUBSET_MSPACE MDIST_POS_LE
+   MDIST_SYM METRIC
+   METRIC_CONTINUOUS_MAP MTOPOLOGY_PROD_METRIC
+   MTOPOLOGY_REAL_EUCLIDEAN_METRIC
+   MTOPOLOGY_SUBMETRIC NONARCHIMEDEAN_ABSOLUTE_VALUE
    NONARCHIMEDEAN_IMP_ABSOLUTE_VALUE NOT_EXISTS_THM NOT_FORALL_THM NOT_IMP
-   NOT_IN_EMPTY PRIME_IDEAL_IMP_SUBSET PRIME_IMP_PROPER_IDEAL
-   PRIME_IMP_RING_IDEAL PROPER_IDEAL_ALT PSUBSET REAL_ARCH_POW REAL_ARCH_POW_INV
+   NOT_IN_EMPTY OPEN_IN_MBALL
+   OPEN_IN_MTOPOLOGY PRIME_IDEAL_IMP_SUBSET PRIME_IMP_PROPER_IDEAL
+   PRIME_IMP_RING_IDEAL PROD_METRIC PROPER_IDEAL_ALT
+   PSUBSET REAL_ARCH_POW REAL_ARCH_POW_INV REAL_EUCLIDEAN_METRIC REAL_HALF
    REAL_INV_1_LT REAL_INV_INV REAL_INV_LT_1 REAL_LET_TRANS REAL_LE_INV_EQ
-   REAL_LE_LMUL REAL_LE_MAX REAL_LE_MUL2 REAL_LE_RMUL REAL_LE_TRANS
+   REAL_LE_LMUL REAL_LE_MAX REAL_LE_MUL2
+   REAL_LE_RDIV_EQ REAL_LE_REFL REAL_LE_RMUL REAL_LE_TRANS
    REAL_LTE_TRANS REAL_LT_01 : thm)
   deriving Inhabited
 
 /-- Theorems used from the core library and the parent Library files. -/
 structure CoreThms2 where
   (REAL_LT_DIV REAL_LT_IMP_LE REAL_LT_IMP_NE REAL_LT_IMP_NZ REAL_LT_INV2
-   REAL_LT_INV_EQ REAL_LT_LDIV_EQ REAL_LT_LE REAL_LT_LMUL REAL_LT_RDIV_EQ
-   REAL_LT_REFL REAL_LT_TRANS REAL_MAX_LT REAL_MAX_RPOW REAL_MUL_LID
+   REAL_LT_INV_EQ REAL_LT_LDIV_EQ REAL_LT_LE
+   REAL_LT_LMUL REAL_LT_MIN REAL_LT_MUL REAL_LT_RDIV_EQ
+   REAL_LT_REFL REAL_LT_RMUL REAL_LT_RMUL_EQ
+   REAL_LT_TRANS REAL_MAX_LT REAL_MAX_RPOW REAL_MUL_LID
    REAL_MUL_RID REAL_MUL_RINV REAL_MUL_SYM REAL_NOT_LT REAL_NUM_FRACTIONS_EQ
    REAL_OF_NUM_LT REAL_POS REAL_POW_1 REAL_POW_1_LE REAL_POW_EVENTUALLY_LT
    REAL_POW_LE REAL_POW_LE_1 REAL_POW_LT REAL_POW_ONE REAL_SUB_LT REAL_ZPOW_0
    REAL_ZPOW_1 REAL_ZPOW_MONO_LT REAL_ZPOW_RPOW RIGHT_IMP_EXISTS_THM RING_0
    RING_1 RING_ADD RING_DIV RING_HOMOMORPHISM_0 RING_HOMOMORPHISM_1
    RING_HOMOMORPHISM_ADD RING_HOMOMORPHISM_MUL RING_HOMOMORPHISM_NEG RING_INV
-   RING_MONOMORPHISM_EQ_0 RING_MONOMORPHISM_IMP_HOMOMORPHISM RING_MUL RING_NEG
-   RING_POW RING_SUB RING_SUM RING_SUM_CLAUSES RING_SUM_EQ RPOW_1_LE RPOW_ADD_LE
+   RING_MONOMORPHISM_EQ_0 RING_MONOMORPHISM_IMP_HOMOMORPHISM
+   RING_MUL RING_NEG RING_NEG_SUB
+   RING_POW RING_SUB RING_SUB_EQ_0 RING_SUB_LZERO RING_SUM
+   RING_SUM_CLAUSES RING_SUM_EQ RPOW_1_LE RPOW_ADD_LE
    RPOW_EQ_0 RPOW_LE2 RPOW_LT2 RPOW_LT_1 RPOW_MUL RPOW_ONE RPOW_POS_LE RPOW_POW
-   RPOW_RPOW RPOW_ZERO SKOLEM_THM SUBSET SUBSET_REFL SUM_BOUND_LT absolute_value
-   field_of_fractions lemma maximal_ideal nonarchimedean_absolute_value
+   RPOW_RPOW RPOW_ZERO SKOLEM_THM SUBMETRIC
+   SUBSET SUBSET_DIFF SUBSET_REFL
+   SUM_BOUND_LT TOPSPACE_MTOPOLOGY absolute_value closed_in
+   field_of_fractions is_metric_space
+   lemma maximal_ideal mball mcball nonarchimedean_absolute_value
    prime_ideal real_div ring_div ring_homomorphism ring_ideal ring_monomorphism
    rpow : thm)
   deriving Inhabited
@@ -188,6 +209,7 @@ structure AbsoluteValuesDeps where
   EXPAND_CASES_CONV : ioconv
   DIVIDES_CONV : ioconv  -- prime.ml's DIVIDES_CONV
   COPRIME_CONV : ioconv
+  GEN_BETA_CONV : ioconv
   core1 : CoreThms1
   core2 : CoreThms2
 
@@ -430,6 +452,21 @@ structure AbsoluteValues02 where
   DEDEKIND_ABSOLUTE_VALUE_PRIME : thm
   DEDEKIND_VALUATION_ABSOLUTE_VALUE_UNIQUE : thm
   DEDEKIND_NONARCHIMEDEAN_ABSOLUTE_VALUE : thm
+  absolute_value_metric : thm
+  IS_METRIC_SPACE_ABSOLUTE_VALUE : thm
+  ABSOLUTE_VALUE_METRIC : thm
+  CONTINUOUS_MAP_ABSOLUTE_VALUE : thm
+  CONTINUOUS_MAP_ABSOLUTE_VALUE_ADD : thm
+  CONTINUOUS_MAP_ABSOLUTE_VALUE_SUB : thm
+  CONTINUOUS_MAP_ABSOLUTE_VALUE_NEG : thm
+  CONTINUOUS_MAP_ABSOLUTE_VALUE_MUL : thm
+  CONTINUOUS_MAP_ABSOLUTE_VALUE_INV : thm
+  NONARCHIMEDEAN_ABSOLUTE_VALUE_METRIC : thm
+  OPEN_IN_NONARCHIMEDEAN_MCBALL : thm
+  CLOSED_IN_NONARCHIMEDEAN_MBALL : thm
+  CLOPEN_IN_NONARCHIMEDEAN_UNIT_SPHERE : thm
+  MCBALL_ABSOLUTE_VALUE_METRIC_0 : thm
+  MBALL_ABSOLUTE_VALUE_METRIC_0 : thm
   deriving Inhabited
 
 set_option maxHeartbeats 64000000 in
@@ -438,27 +475,40 @@ set_option maxRecDepth 16384 in
 def setupAbsoluteValues02 [HolBase] (D : AbsoluteValuesDeps) (BAbsoluteValues01 : AbsoluteValues01) :
     ExceptT String IO AbsoluteValues02 := do
   -- @@SCOPE BEGIN
-  let { ARITH_TAC, ASM_INT_ARITH_TAC, ASM_MESON_TAC, MESON_TAC, REAL_ARITH,
-        REAL_ARITH_TAC, REAL_RAT_REDUCE_CONV, SET_TAC, TAUT, .. } := D
-  let { ABSOLUTE_VALUE_0, ABSOLUTE_VALUE_1, ABSOLUTE_VALUE_MUL, ABSOLUTE_VALUE_NEG,
-        ABSOLUTE_VALUE_NONTRIVIAL, ABSOLUTE_VALUE_POS, CONTRAPOS_THM,
-        DEDEKIND_IMP_INTEGRAL_DOMAIN, DEDEKIND_NONZERO_PRIME_IMP_MAXIMAL,
-        DEDEKIND_VALUATION_ABSOLUTE_VALUE, DEDEKIND_VALUATION_IMAGE,
-        DEDEKIND_VALUATION_POS, DEDEKIND_VALUATION_PRIME_IDEAL,
-        DEDEKIND_VALUATION_WEAK_APPROXIMATION, DE_MORGAN_THM, EXISTS_UNIQUE_THM,
-        EXTENSION, FIELD_FRACTION_NONZERO, FIELD_NONTRIVIAL, FINITE_SING,
-        FORALL_UNWIND_THM2, INT_NEG_0, INT_NEG_NEG, INT_OF_NUM_EQ, INT_OF_NUM_LT,
-        IN_ELIM_THM, IN_IMAGE, IN_RING_IDEAL_0, IN_SING, LEFT_IMP_EXISTS_THM,
-        NONARCHIMEDEAN_IMP_ABSOLUTE_VALUE, NOT_EXISTS_THM, PRIME_IDEAL_IMP_SUBSET,
-        PRIME_IMP_PROPER_IDEAL, PRIME_IMP_RING_IDEAL, PROPER_IDEAL_ALT, PSUBSET,
-        REAL_LET_TRANS, REAL_LE_MUL2, REAL_LE_RMUL, REAL_LT_01, .. } := D.core1
-  let { REAL_LT_IMP_NE, REAL_LT_REFL, REAL_MAX_LT, REAL_MUL_LID, REAL_NOT_LT, REAL_POS,
-        REAL_ZPOW_0, REAL_ZPOW_1, REAL_ZPOW_MONO_LT, REAL_ZPOW_RPOW, RING_0, RING_1,
-        RING_ADD, RING_HOMOMORPHISM_0, RING_HOMOMORPHISM_1, RING_HOMOMORPHISM_ADD,
-        RING_HOMOMORPHISM_MUL, RING_HOMOMORPHISM_NEG, RING_MONOMORPHISM_EQ_0,
-        RING_MONOMORPHISM_IMP_HOMOMORPHISM, RING_MUL, RING_NEG, RPOW_LT_1, SUBSET,
-        field_of_fractions, maximal_ideal, nonarchimedean_absolute_value, prime_ideal,
-        ring_homomorphism, ring_ideal, ring_monomorphism, .. } := D.core2
+  let { ARITH_TAC, ASM_INT_ARITH_TAC, ASM_MESON_TAC, ASM_REAL_ARITH_TAC, GEN_BETA_CONV,
+        MESON_TAC, REAL_ARITH, REAL_ARITH_TAC, REAL_RAT_REDUCE_CONV, RING_RULE,
+        SET_TAC, TAUT, new_definition, .. } := D
+  let { ABSOLUTE_VALUE_0, ABSOLUTE_VALUE_1, ABSOLUTE_VALUE_ABS_SUB_LE,
+        ABSOLUTE_VALUE_MUL, ABSOLUTE_VALUE_NEG, ABSOLUTE_VALUE_NONTRIVIAL,
+        ABSOLUTE_VALUE_POS, ABSOLUTE_VALUE_SUB_LE, CLOSED_IN_DIFF, CLOSED_IN_MCBALL,
+        COMPONENT_LE_PROD_METRIC, CONTRAPOS_THM, DEDEKIND_IMP_INTEGRAL_DOMAIN,
+        DEDEKIND_NONZERO_PRIME_IMP_MAXIMAL, DEDEKIND_VALUATION_ABSOLUTE_VALUE,
+        DEDEKIND_VALUATION_IMAGE, DEDEKIND_VALUATION_POS,
+        DEDEKIND_VALUATION_PRIME_IDEAL, DEDEKIND_VALUATION_WEAK_APPROXIMATION,
+        DE_MORGAN_THM, EQ_IMP, EXISTS_UNIQUE_THM, EXTENSION, FIELD_FRACTION_NONZERO,
+        FIELD_MUL_RINV, FIELD_NONTRIVIAL, FINITE_SING, FORALL_PAIR_THM,
+        FORALL_UNWIND_THM2, IMP_IMP, INT_NEG_0, INT_NEG_NEG, INT_OF_NUM_EQ,
+        INT_OF_NUM_LT, IN_CROSS, IN_DELETE, IN_DIFF, IN_ELIM_THM, IN_IMAGE, IN_INTER,
+        IN_MBALL, IN_MCBALL, IN_RING_IDEAL_0, IN_SING, IN_UNIV, LEFT_IMP_EXISTS_THM,
+        MBALL_SUBSET_MSPACE, MCBALL_SUBSET_MSPACE, MDIST_POS_LE, MDIST_SYM, METRIC,
+        METRIC_CONTINUOUS_MAP, MTOPOLOGY_PROD_METRIC, MTOPOLOGY_REAL_EUCLIDEAN_METRIC,
+        MTOPOLOGY_SUBMETRIC, NONARCHIMEDEAN_IMP_ABSOLUTE_VALUE, NOT_EXISTS_THM,
+        OPEN_IN_MBALL, OPEN_IN_MTOPOLOGY, PRIME_IDEAL_IMP_SUBSET,
+        PRIME_IMP_PROPER_IDEAL, PRIME_IMP_RING_IDEAL, PROD_METRIC, PROPER_IDEAL_ALT,
+        PSUBSET, REAL_EUCLIDEAN_METRIC, REAL_HALF, REAL_LET_TRANS, REAL_LE_LMUL,
+        REAL_LE_MUL2, REAL_LE_RDIV_EQ, REAL_LE_REFL, REAL_LE_RMUL, REAL_LE_TRANS,
+        REAL_LTE_TRANS, REAL_LT_01, .. } := D.core1
+  let { REAL_LT_DIV, REAL_LT_IMP_NE, REAL_LT_MIN, REAL_LT_MUL, REAL_LT_REFL,
+        REAL_LT_RMUL, REAL_LT_RMUL_EQ, REAL_MAX_LT, REAL_MUL_LID, REAL_NOT_LT,
+        REAL_POS, REAL_ZPOW_0, REAL_ZPOW_1, REAL_ZPOW_MONO_LT, REAL_ZPOW_RPOW, RING_0,
+        RING_1, RING_ADD, RING_HOMOMORPHISM_0, RING_HOMOMORPHISM_1,
+        RING_HOMOMORPHISM_ADD, RING_HOMOMORPHISM_MUL, RING_HOMOMORPHISM_NEG, RING_INV,
+        RING_MONOMORPHISM_EQ_0, RING_MONOMORPHISM_IMP_HOMOMORPHISM, RING_MUL, RING_NEG,
+        RING_NEG_SUB, RING_SUB, RING_SUB_EQ_0, RING_SUB_LZERO, RPOW_LT_1, SUBMETRIC,
+        SUBSET, SUBSET_DIFF, TOPSPACE_MTOPOLOGY, absolute_value, closed_in,
+        field_of_fractions, is_metric_space, maximal_ideal, mball, mcball,
+        nonarchimedean_absolute_value, prime_ideal, ring_homomorphism, ring_ideal,
+        ring_monomorphism, .. } := D.core2
   let { ABSOLUTE_VALUE_EQUIVALENT_LE, .. } := BAbsoluteValues01
   -- @@SCOPE END
 
@@ -516,10 +566,175 @@ def setupAbsoluteValues02 [HolBase] (D : AbsoluteValuesDeps) (BAbsoluteValues01 
                          ==> f x = c zpow --(dedekind_valuation (r,k) h P x)"
     (REPEAT GEN_TAC THEN DISCH_TAC THEN REWRITE_TAC [EXISTS_UNIQUE_THM] THEN CONJ_TAC THENL [EXISTS_TAC (← q r"{a | a IN ring_carrier r /\ (f:B->real)((h:A->B) a) < &1}") THEN MATCH_MP_TAC DEDEKIND_ABSOLUTE_VALUE_PRIME THEN ASM_REWRITE_TAC [], ALL_TAC] THEN MAP_EVERY X_GEN_TAC [(← q r"P:A->bool"), (← q r"Q:A->bool")] THEN DISCH_THEN (CONJUNCTS_THEN2 (CONJUNCTS_THEN2 ASSUME_TAC (CONJUNCTS_THEN2 ASSUME_TAC (X_CHOOSE_THEN (← q r"c:real") STRIP_ASSUME_TAC))) (CONJUNCTS_THEN2 ASSUME_TAC (CONJUNCTS_THEN2 ASSUME_TAC (X_CHOOSE_THEN (← q r"d:real") STRIP_ASSUME_TAC)))) THEN MP_TAC (← ISPECL [(← q r"r:A ring"), (← q r"k:B ring"), (← q r"h:A->B"), (← q r"P:A->bool"), (← q r"Q:A->bool"), (← q r"c:real"), (← q r"d:real")] DEDEKIND_VALUATION_ABSOLUTE_VALUE_UNIQUE) THEN ANTS_TAC THENL [ALL_TAC, SIMP_TAC []] THEN ASM_REWRITE_TAC [] THEN X_GEN_TAC (← q r"x:B") THEN STRIP_TAC THEN FIRST_X_ASSUM (MP_TAC o (SPEC (← q r"x:B"))) THEN FIRST_X_ASSUM (MP_TAC o (SPEC (← q r"x:B"))) THEN ASM_REWRITE_TAC [] THEN MESON_TAC [])
 
+  let absolute_value_metric ← new_definition
+    r"absolute_value_metric (k:A ring) (f:A->real) =
+        metric(ring_carrier k,\(x,y). f(ring_sub k x y))"
+
+  let IS_METRIC_SPACE_ABSOLUTE_VALUE ← do
+    -- the rules of the tactics, in OCaml's order (right to left)
+    prove
+      r"!k (f:A->real).
+          absolute_value k f
+          ==> is_metric_space(ring_carrier k,\(x,y). f(ring_sub k x y))"
+      (REPEAT GEN_TAC THEN STRIP_TAC THEN REWRITE_TAC [is_metric_space] THEN FIRST_ASSUM (STRIP_ASSUME_TAC o (GEN_REWRITE_RULE id [absolute_value])) THEN ASM_SIMP_TAC [RING_SUB, RING_SUB_EQ_0] THEN CONJ_TAC THENL [MAP_EVERY X_GEN_TAC [(← q r"x:A"), (← q r"y:A")] THEN STRIP_TAC THEN MP_TAC (← ISPECL [(← q r"k:A ring"), (← q r"f:A->real"), (← q r"ring_sub k y x:A")] ABSOLUTE_VALUE_NEG) THEN ASM_SIMP_TAC [RING_SUB, RING_NEG_SUB], MAP_EVERY X_GEN_TAC [(← q r"x:A"), (← q r"y:A"), (← q r"z:A")] THEN STRIP_TAC THEN SUBGOAL_THEN (← q r"ring_sub k x z:A = ring_add k (ring_sub k x y) (ring_sub k y z)") SUBST1_TAC THENL [MATCH_MP_TAC (← RING_RULE (← q r"ring_sub k x z:A = ring_add k (ring_sub k x y) (ring_sub k y z)")) THEN ASM_REWRITE_TAC [], ASM_SIMP_TAC [RING_SUB]]])
+
+  let ABSOLUTE_VALUE_METRIC ← prove
+    r"!k (f:A->real).
+        absolute_value k f
+        ==> mspace(absolute_value_metric k f) = ring_carrier k /\
+            mdist(absolute_value_metric k f) =
+              \(x,y). f(ring_sub k x y)"
+    (REPEAT GEN_TAC THEN DISCH_TAC THEN REWRITE_TAC [absolute_value_metric] THEN MATCH_MP_TAC METRIC THEN ASM_SIMP_TAC [IS_METRIC_SPACE_ABSOLUTE_VALUE])
+
+  let CONTINUOUS_MAP_ABSOLUTE_VALUE ← prove
+    r"!k (f:A->real).
+        absolute_value k f
+        ==> continuous_map
+             (mtopology(absolute_value_metric k f),euclideanreal) f"
+    (REPEAT STRIP_TAC THEN REWRITE_TAC [(← GSYM MTOPOLOGY_REAL_EUCLIDEAN_METRIC), METRIC_CONTINUOUS_MAP] THEN ASM_SIMP_TAC [ABSOLUTE_VALUE_METRIC, REAL_EUCLIDEAN_METRIC, IN_UNIV] THEN MAP_EVERY X_GEN_TAC [(← q r"a:A"), (← q r"e:real")] THEN STRIP_TAC THEN EXISTS_TAC (← q r"e:real") THEN ASM_REWRITE_TAC [] THEN X_GEN_TAC (← q r"x:A") THEN STRIP_TAC THEN MP_TAC (← ISPECL [(← q r"k:A ring"), (← q r"f:A->real"), (← q r"a:A"), (← q r"x:A")] ABSOLUTE_VALUE_ABS_SUB_LE) THEN ASM_REWRITE_TAC [] THEN ASM_REAL_ARITH_TAC)
+
+  let CONTINUOUS_MAP_ABSOLUTE_VALUE_ADD ← do
+    -- the rules of the tactics, in OCaml's order (right to left)
+    prove
+      r"!k (f:A->real).
+          absolute_value k f
+          ==> continuous_map
+               (prod_topology (mtopology(absolute_value_metric k f))
+                              (mtopology(absolute_value_metric k f)),
+                mtopology(absolute_value_metric k f))
+               (\(x,y). ring_add k x y)"
+      (REPEAT STRIP_TAC THEN REWRITE_TAC [(← GSYM MTOPOLOGY_PROD_METRIC), METRIC_CONTINUOUS_MAP] THEN REWRITE_TAC [(← CONJUNCT1 PROD_METRIC), FORALL_PAIR_THM, IN_CROSS] THEN MP_TAC (← ISPECL [(← q r"absolute_value_metric k (f:A->real)"), (← q r"absolute_value_metric k (f:A->real)")] COMPONENT_LE_PROD_METRIC) THEN ASM_SIMP_TAC [ABSOLUTE_VALUE_METRIC, RING_ADD] THEN DISCH_TAC THEN MAP_EVERY X_GEN_TAC [(← q r"a:A"), (← q r"b:A"), (← q r"e:real")] THEN STRIP_TAC THEN EXISTS_TAC (← q r"(e:real) / &2") THEN ASM_REWRITE_TAC [REAL_HALF] THEN MAP_EVERY X_GEN_TAC [(← q r"x:A"), (← q r"y:A")] THEN STRIP_TAC THEN FIRST_X_ASSUM (MP_TAC o (SPECL [(← q r"a:A"), (← q r"b:A"), (← q r"x:A"), (← q r"y:A")])) THEN SUBGOAL_THEN (← q r"ring_sub k (ring_add k a b) (ring_add k x y):A =
+      ring_add k (ring_sub k a x) (ring_sub k b y)") SUBST1_TAC THENL [MATCH_MP_TAC (← RING_RULE (← q r"ring_sub k (ring_add k a b) (ring_add k x y):A =
+      ring_add k (ring_sub k a x) (ring_sub k b y)")) THEN ASM_REWRITE_TAC [], ALL_TAC] THEN FIRST_ASSUM (MP_TAC o ((SPECL [(← q r"ring_sub k a x:A"), (← q r"ring_sub k b y:A")]) o (CONJUNCT2 o (CONJUNCT2 o (GEN_REWRITE_RULE id [absolute_value]))))) THEN ASM_SIMP_TAC [RING_SUB] THEN ASM_REAL_ARITH_TAC)
+
+  let CONTINUOUS_MAP_ABSOLUTE_VALUE_SUB ← do
+    -- the rules of the tactics, in OCaml's order (right to left)
+    prove
+      r"!k (f:A->real).
+          absolute_value k f
+          ==> continuous_map
+               (prod_topology (mtopology(absolute_value_metric k f))
+                              (mtopology(absolute_value_metric k f)),
+                mtopology(absolute_value_metric k f))
+               (\(x,y). ring_sub k x y)"
+      (REPEAT STRIP_TAC THEN REWRITE_TAC [(← GSYM MTOPOLOGY_PROD_METRIC), METRIC_CONTINUOUS_MAP] THEN REWRITE_TAC [(← CONJUNCT1 PROD_METRIC), FORALL_PAIR_THM, IN_CROSS] THEN MP_TAC (← ISPECL [(← q r"absolute_value_metric k (f:A->real)"), (← q r"absolute_value_metric k (f:A->real)")] COMPONENT_LE_PROD_METRIC) THEN ASM_SIMP_TAC [ABSOLUTE_VALUE_METRIC, RING_SUB] THEN DISCH_TAC THEN MAP_EVERY X_GEN_TAC [(← q r"a:A"), (← q r"b:A"), (← q r"e:real")] THEN STRIP_TAC THEN EXISTS_TAC (← q r"(e:real) / &2") THEN ASM_REWRITE_TAC [REAL_HALF] THEN MAP_EVERY X_GEN_TAC [(← q r"x:A"), (← q r"y:A")] THEN STRIP_TAC THEN FIRST_X_ASSUM (MP_TAC o (SPECL [(← q r"a:A"), (← q r"b:A"), (← q r"x:A"), (← q r"y:A")])) THEN SUBGOAL_THEN (← q r"ring_sub k (ring_sub k a b) (ring_sub k x y):A =
+      ring_sub k (ring_sub k a x) (ring_sub k b y)") SUBST1_TAC THENL [MATCH_MP_TAC (← RING_RULE (← q r"ring_sub k (ring_sub k a b) (ring_sub k x y):A =
+      ring_sub k (ring_sub k a x) (ring_sub k b y)")) THEN ASM_REWRITE_TAC [], ALL_TAC] THEN MP_TAC (← ISPECL [(← q r"k:A ring"), (← q r"f:A->real"), (← q r"ring_sub k a x:A"), (← q r"ring_sub k b y:A")] ABSOLUTE_VALUE_SUB_LE) THEN ASM_SIMP_TAC [RING_SUB] THEN ASM_REAL_ARITH_TAC)
+
+  let CONTINUOUS_MAP_ABSOLUTE_VALUE_NEG ← do
+    -- the rules of the tactics, in OCaml's order (right to left)
+    prove
+      r"!k (f:A->real).
+          absolute_value k f
+          ==> continuous_map (mtopology(absolute_value_metric k f),
+                              mtopology(absolute_value_metric k f))
+                             (ring_neg k)"
+      (REPEAT STRIP_TAC THEN REWRITE_TAC [METRIC_CONTINUOUS_MAP] THEN ASM_SIMP_TAC [ABSOLUTE_VALUE_METRIC, RING_NEG] THEN MAP_EVERY X_GEN_TAC [(← q r"a:A"), (← q r"e:real")] THEN STRIP_TAC THEN EXISTS_TAC (← q r"e:real") THEN ASM_REWRITE_TAC [] THEN X_GEN_TAC (← q r"x:A") THEN STRIP_TAC THEN SUBGOAL_THEN (← q r"ring_sub k (ring_neg k a) (ring_neg k x):A =
+      ring_neg k (ring_sub k a x)") SUBST1_TAC THENL [MATCH_MP_TAC (← RING_RULE (← q r"ring_sub k (ring_neg k a) (ring_neg k x):A =
+      ring_neg k (ring_sub k a x)")) THEN ASM_REWRITE_TAC [], ASM_SIMP_TAC [ABSOLUTE_VALUE_NEG, RING_SUB]])
+
+  let CONTINUOUS_MAP_ABSOLUTE_VALUE_MUL ← do
+    -- the rules of the tactics, in OCaml's order (right to left)
+    prove
+      r"!k (f:A->real).
+          absolute_value k f
+          ==> continuous_map
+               (prod_topology (mtopology(absolute_value_metric k f))
+                              (mtopology(absolute_value_metric k f)),
+                mtopology(absolute_value_metric k f))
+               (\(x,y). ring_mul k x y)"
+      (REPEAT STRIP_TAC THEN REWRITE_TAC [(← GSYM MTOPOLOGY_PROD_METRIC), METRIC_CONTINUOUS_MAP] THEN REWRITE_TAC [(← CONJUNCT1 PROD_METRIC), FORALL_PAIR_THM, IN_CROSS] THEN MP_TAC (← ISPECL [(← q r"absolute_value_metric k (f:A->real)"), (← q r"absolute_value_metric k (f:A->real)")] COMPONENT_LE_PROD_METRIC) THEN ASM_SIMP_TAC [ABSOLUTE_VALUE_METRIC, RING_MUL] THEN DISCH_TAC THEN FIRST_ASSUM (STRIP_ASSUME_TAC o (GEN_REWRITE_RULE id [absolute_value])) THEN MAP_EVERY X_GEN_TAC [(← q r"a:A"), (← q r"b:A"), (← q r"e:real")] THEN STRIP_TAC THEN SUBGOAL_THEN (← q r"&0 <= (f:A->real) a /\ &0 <= f b") STRIP_ASSUME_TAC THENL [ASM_SIMP_TAC [], ALL_TAC] THEN EXISTS_TAC (← q r"min (&1) (e / ((f:A->real) a + f b + &1))") THEN ASM_SIMP_TAC [REAL_LT_MIN, REAL_LT_01, REAL_LT_DIV, (← REAL_ARITH (← q r"&0 <= x /\ &0 <= y ==> &0 < x + y + &1:real"))] THEN MAP_EVERY X_GEN_TAC [(← q r"x:A"), (← q r"y:A")] THEN STRIP_TAC THEN FIRST_X_ASSUM (MP_TAC o ((SPECL [(← q r"a:A"), (← q r"b:A"), (← q r"x:A"), (← q r"y:A")]) o (checkM (fun th => (do let z9 ← (pure 4); let z8 ← (do let z5 ← (do pure (Prod.fst (← (do let z6 ← (do let z7 ← (pure th); pure (concl z7)); pure (strip_forall z6))))); pure (length z5)); pure (z8 == z9)))))) THEN STRIP_TAC THEN SUBGOAL_THEN (← q r"ring_sub k (ring_mul k a b) (ring_mul k x y):A =
+      ring_add k (ring_mul k a (ring_sub k b y))
+                 (ring_mul k (ring_sub k a x) y)") SUBST1_TAC THENL [MATCH_MP_TAC (← RING_RULE (← q r"ring_sub k (ring_mul k a b) (ring_mul k x y):A =
+      ring_add k (ring_mul k a (ring_sub k b y))
+                 (ring_mul k (ring_sub k a x) y)")) THEN ASM_REWRITE_TAC [], ALL_TAC] THEN SUBGOAL_THEN (← q r"(f:A->real) y <= f b + f(ring_sub k b y)") ASSUME_TAC THENL [SUBGOAL_THEN (← q r"y:A = ring_add k b (ring_neg k (ring_sub k b y))") (fun th => GEN_REWRITE_TAC (LAND_CONV o RAND_CONV) [th]) THENL [MATCH_MP_TAC (← RING_RULE (← q r"y:A = ring_add k b (ring_neg k (ring_sub k b y))")) THEN ASM_REWRITE_TAC [], ALL_TAC] THEN MP_TAC (← ISPECL [(← q r"k:A ring"), (← q r"f:A->real"), (← q r"ring_sub k b y:A")] ABSOLUTE_VALUE_NEG) THEN ASM_SIMP_TAC [RING_SUB] THEN DISCH_THEN (SUBST1_TAC o SYM) THEN FIRST_ASSUM MATCH_MP_TAC THEN ASM_SIMP_TAC [RING_SUB, RING_NEG], ALL_TAC] THEN MATCH_MP_TAC REAL_LET_TRANS THEN EXISTS_TAC (← q r"(f:A->real) a * f(ring_sub k b y) + f(ring_sub k a x) * f y") THEN CONJ_TAC THENL [MATCH_MP_TAC REAL_LE_TRANS THEN EXISTS_TAC (← q r"(f:A->real)(ring_mul k a (ring_sub k b y)) +
+        f(ring_mul k (ring_sub k a x) y)") THEN CONJ_TAC THENL [FIRST_ASSUM MATCH_MP_TAC THEN ASM_SIMP_TAC [RING_MUL, RING_SUB], ASM_SIMP_TAC [RING_SUB, REAL_LE_REFL]], ALL_TAC] THEN MATCH_MP_TAC (← REAL_ARITH (← q r"!fa fb u v w d e:real.
+        &0 <= fa /\ &0 <= fb /\ &0 <= u /\ &0 <= v /\
+        fa * u <= fa * d /\ v * w <= v * (fb + &1) /\
+        v * (fb + &1) < d * (fb + &1) /\ d * (fa + fb + &1) <= e
+        ==> fa * u + v * w < e")) THEN MAP_EVERY EXISTS_TAC [(← q r"(f:A->real) b"), (← q r"min (&1) (e / ((f:A->real) a + f b + &1))")] THEN ASM_SIMP_TAC [RING_SUB] THEN REPEAT CONJ_TAC THENL [MATCH_MP_TAC REAL_LE_LMUL THEN ASM_REAL_ARITH_TAC, MATCH_MP_TAC REAL_LE_LMUL THEN ASM_SIMP_TAC [RING_SUB] THEN ASM_REAL_ARITH_TAC, MATCH_MP_TAC REAL_LT_RMUL THEN ASM_REAL_ARITH_TAC, ASM_SIMP_TAC [(← GSYM REAL_LE_RDIV_EQ), (← REAL_ARITH (← q r"&0 <= x /\ &0 <= y ==> &0 < x + y + &1:real"))] THEN REAL_ARITH_TAC])
+
+  let CONTINUOUS_MAP_ABSOLUTE_VALUE_INV ← do
+    -- the rules of the tactics, in OCaml's order (right to left)
+    prove
+      r"!k (f:A->real).
+          field k /\ absolute_value k f
+          ==> continuous_map
+               (subtopology (mtopology(absolute_value_metric k f))
+                            (ring_carrier k DELETE ring_0 k),
+                mtopology(absolute_value_metric k f))
+               (ring_inv k)"
+      (REPEAT STRIP_TAC THEN REWRITE_TAC [(← GSYM MTOPOLOGY_SUBMETRIC), METRIC_CONTINUOUS_MAP] THEN ASM_SIMP_TAC [SUBMETRIC, ABSOLUTE_VALUE_METRIC, RING_INV, IN_INTER, IN_DELETE] THEN MAP_EVERY X_GEN_TAC [(← q r"a:A"), (← q r"e:real")] THEN STRIP_TAC THEN FIRST_ASSUM (MP_TAC o (GEN_REWRITE_RULE id [absolute_value])) THEN DISCH_THEN (CONJUNCTS_THEN2 (LABEL_TAC "pos") (CONJUNCTS_THEN2 (LABEL_TAC "mul") (LABEL_TAC "add"))) THEN SUBGOAL_THEN (← q r"&0 < (f:A->real) a") ASSUME_TAC THENL [USE_THEN "pos" (MP_TAC o (SPEC (← q r"a:A"))) THEN ANTS_TAC THENL [ASM_REWRITE_TAC [], ALL_TAC] THEN ASM_REWRITE_TAC [] THEN REAL_ARITH_TAC, ALL_TAC] THEN EXISTS_TAC (← q r"min ((f:A->real) a / &2) (e * f a * f a / &2)") THEN ASM_SIMP_TAC [REAL_LT_MIN, REAL_HALF, REAL_LT_MUL] THEN X_GEN_TAC (← q r"x:A") THEN STRIP_TAC THEN SUBGOAL_THEN (← q r"ring_mul k (ring_sub k (ring_inv k a) (ring_inv k x)) (ring_mul k a x) =
+      ring_neg k (ring_sub k a x):A") ASSUME_TAC THENL [MATCH_MP_TAC (← REWRITE_RULE [IMP_IMP] (← RING_RULE (← q r"ring_mul k a a' = ring_1 k /\ ring_mul k x x' = ring_1 k
+      ==> ring_mul k (ring_sub k a' x') (ring_mul k a x):A =
+          ring_neg k (ring_sub k a x)"))) THEN ASM_SIMP_TAC [FIELD_MUL_RINV, RING_INV], ALL_TAC] THEN SUBGOAL_THEN (← q r"(f:A->real)(ring_sub k (ring_inv k a) (ring_inv k x)) * (f a * f x) =
+      f(ring_sub k a x)") ASSUME_TAC THENL [FIRST_X_ASSUM (MP_TAC o (AP_TERM (← q r"f:A->real"))) THEN ASM_SIMP_TAC [ABSOLUTE_VALUE_NEG, RING_SUB, RING_INV, RING_MUL], ALL_TAC] THEN SUBGOAL_THEN (← q r"(f:A->real) a <= f(ring_sub k a x) + f x") ASSUME_TAC THENL [USE_THEN "add" (MP_TAC o (SPECL [(← q r"ring_sub k a x:A"), (← q r"x:A")])) THEN ANTS_TAC THENL [ASM_SIMP_TAC [RING_SUB], ALL_TAC] THEN MATCH_MP_TAC EQ_IMP THEN AP_THM_TAC THEN AP_TERM_TAC THEN AP_TERM_TAC THEN MATCH_MP_TAC (← RING_RULE (← q r"ring_add k (ring_sub k a x) x = a:A")) THEN ASM_REWRITE_TAC [], ALL_TAC] THEN SUBGOAL_THEN (← q r"&0 < (f:A->real) a * f x /\ f(ring_sub k a x) < e * (f a * f x)") STRIP_ASSUME_TAC THENL [CONJ_TAC THENL [MATCH_MP_TAC REAL_LT_MUL THEN ASM_REAL_ARITH_TAC, MATCH_MP_TAC REAL_LTE_TRANS THEN EXISTS_TAC (← q r"e * (f:A->real) a * f a / &2") THEN ASM_REWRITE_TAC [] THEN MATCH_MP_TAC REAL_LE_LMUL THEN CONJ_TAC THENL [ASM_REAL_ARITH_TAC, ALL_TAC] THEN MATCH_MP_TAC REAL_LE_LMUL THEN ASM_REAL_ARITH_TAC], ALL_TAC] THEN ONCE_REWRITE_TAC [(← GSYM (← MATCH_MP REAL_LT_RMUL_EQ (← ASSUME (← q r"&0 < (f:A->real) a * f x"))))] THEN ASM_REWRITE_TAC [])
+
+  let NONARCHIMEDEAN_ABSOLUTE_VALUE_METRIC ← do
+    -- the rules of the tactics, in OCaml's order (right to left)
+    prove
+      r"!k (f:A->real) x y z.
+          nonarchimedean_absolute_value k f /\
+          x IN ring_carrier k /\ y IN ring_carrier k /\ z IN ring_carrier k
+          ==> mdist(absolute_value_metric k f) (x,z) <=
+              max (mdist(absolute_value_metric k f) (x,y))
+                  (mdist(absolute_value_metric k f) (y,z))"
+      (REPEAT STRIP_TAC THEN FIRST_ASSUM (ASSUME_TAC o (MATCH_MP NONARCHIMEDEAN_IMP_ABSOLUTE_VALUE)) THEN ASM_SIMP_TAC [ABSOLUTE_VALUE_METRIC] THEN SUBGOAL_THEN (← q r"ring_sub k x z:A = ring_add k (ring_sub k x y) (ring_sub k y z)") SUBST1_TAC THENL [MATCH_MP_TAC (← RING_RULE (← q r"ring_sub k x z:A = ring_add k (ring_sub k x y) (ring_sub k y z)")) THEN ASM_REWRITE_TAC [], ALL_TAC] THEN FIRST_X_ASSUM (MATCH_MP_TAC o (CONJUNCT2 o (GEN_REWRITE_RULE id [nonarchimedean_absolute_value]))) THEN ASM_SIMP_TAC [RING_SUB])
+
+  let OPEN_IN_NONARCHIMEDEAN_MCBALL ← prove
+    r"!k (f:A->real) a r.
+        nonarchimedean_absolute_value k f /\ &0 < r
+        ==> open_in (mtopology(absolute_value_metric k f))
+                    (mcball (absolute_value_metric k f) (a,r))"
+    (REPEAT STRIP_TAC THEN REWRITE_TAC [OPEN_IN_MTOPOLOGY, MCBALL_SUBSET_MSPACE] THEN X_GEN_TAC (← q r"y:A") THEN REWRITE_TAC [IN_MCBALL] THEN STRIP_TAC THEN EXISTS_TAC (← q r"r:real") THEN ASM_REWRITE_TAC [SUBSET, IN_MBALL, IN_MCBALL] THEN X_GEN_TAC (← q r"z:A") THEN STRIP_TAC THEN ASM_REWRITE_TAC [] THEN FIRST_ASSUM (ASSUME_TAC o (MATCH_MP NONARCHIMEDEAN_IMP_ABSOLUTE_VALUE)) THEN RULE_ASSUM_TAC (REWRITE_RULE [ABSOLUTE_VALUE_METRIC]) THEN MP_TAC (← ISPECL [(← q r"k:A ring"), (← q r"f:A->real"), (← q r"a:A"), (← q r"y:A"), (← q r"z:A")] NONARCHIMEDEAN_ABSOLUTE_VALUE_METRIC) THEN ANTS_TAC THENL [ASM_SMT_TAC [ABSOLUTE_VALUE_METRIC], ALL_TAC] THEN ASM_REAL_ARITH_TAC)
+
+  let CLOSED_IN_NONARCHIMEDEAN_MBALL ← prove
+    r"!k (f:A->real) a r.
+        nonarchimedean_absolute_value k f
+        ==> closed_in (mtopology(absolute_value_metric k f))
+                      (mball (absolute_value_metric k f) (a,r))"
+    (REPEAT STRIP_TAC THEN FIRST_ASSUM (ASSUME_TAC o (MATCH_MP NONARCHIMEDEAN_IMP_ABSOLUTE_VALUE)) THEN REWRITE_TAC [closed_in, TOPSPACE_MTOPOLOGY, MBALL_SUBSET_MSPACE] THEN REWRITE_TAC [OPEN_IN_MTOPOLOGY, SUBSET_DIFF] THEN X_GEN_TAC (← q r"y:A") THEN REWRITE_TAC [IN_DIFF, IN_MBALL] THEN STRIP_TAC THEN ASM_CASES_TAC (← q r"&0 < (r:real)") THENL [EXISTS_TAC (← q r"r:real") THEN ASM_REWRITE_TAC [SUBSET, IN_DIFF, IN_MBALL] THEN X_GEN_TAC (← q r"z:A") THEN STRIP_TAC THEN ASM_REWRITE_TAC [] THEN STRIP_TAC THEN FIRST_X_ASSUM (MP_TAC o (checkM (fun z1 => (do let z2 ← (do let z3 ← (pure z1); pure (concl z3)); pure (is_neg z2))))) THEN ASM_REWRITE_TAC [] THEN MP_TAC (← ISPECL [(← q r"k:A ring"), (← q r"f:A->real"), (← q r"a:A"), (← q r"z:A"), (← q r"y:A")] NONARCHIMEDEAN_ABSOLUTE_VALUE_METRIC) THEN ANTS_TAC THENL [ASM_SMT_TAC [ABSOLUTE_VALUE_METRIC], ALL_TAC] THEN MP_TAC (← ISPECL [(← q r"absolute_value_metric k (f:A->real)"), (← q r"y:A"), (← q r"z:A")] MDIST_SYM) THEN ASM_REWRITE_TAC [] THEN ASM_REAL_ARITH_TAC, EXISTS_TAC (← q r"&1:real") THEN REWRITE_TAC [REAL_LT_01, SUBSET, IN_DIFF, IN_MBALL] THEN X_GEN_TAC (← q r"z:A") THEN STRIP_TAC THEN ASM_REWRITE_TAC [] THEN STRIP_TAC THEN MP_TAC (← ISPECL [(← q r"absolute_value_metric k (f:A->real)"), (← q r"a:A"), (← q r"z:A")] MDIST_POS_LE) THEN ASM_REWRITE_TAC [] THEN ASM_REAL_ARITH_TAC])
+
+  let CLOPEN_IN_NONARCHIMEDEAN_UNIT_SPHERE ← do
+    -- the rules of the tactics, in OCaml's order (right to left)
+    prove
+      r"!k (f:A->real).
+          nonarchimedean_absolute_value k f
+          ==> open_in (mtopology(absolute_value_metric k f))
+                      {x | x IN ring_carrier k /\ f x = &1} /\
+              closed_in (mtopology(absolute_value_metric k f))
+                        {x | x IN ring_carrier k /\ f x = &1}"
+      (REPEAT GEN_TAC THEN STRIP_TAC THEN FIRST_ASSUM (ASSUME_TAC o (MATCH_MP NONARCHIMEDEAN_IMP_ABSOLUTE_VALUE)) THEN CONJ_TAC THENL [ASM_SIMP_TAC [OPEN_IN_MTOPOLOGY, ABSOLUTE_VALUE_METRIC, SUBSET, IN_ELIM_THM, IN_MBALL] THEN X_GEN_TAC (← q r"x:A") THEN STRIP_TAC THEN EXISTS_TAC (← q r"&1:real") THEN REWRITE_TAC [REAL_LT_01] THEN X_GEN_TAC (← q r"y:A") THEN STRIP_TAC THEN ASM_REWRITE_TAC [] THEN FIRST_ASSUM (MP_TAC o (CONJUNCT2 o (GEN_REWRITE_RULE id [nonarchimedean_absolute_value]))) THEN DISCH_THEN (fun th => tactic_of do pure (MP_TAC (← SPECL [(← q r"x:A"), (← q r"ring_neg k (ring_sub k x y):A")] th) THEN MP_TAC (← SPECL [(← q r"y:A"), (← q r"ring_sub k x y:A")] th))) THEN ASM_SIMP_TAC [RING_SUB, RING_NEG, ABSOLUTE_VALUE_NEG] THEN SUBGOAL_THEN (← q r"ring_add k y (ring_sub k x y) = x /\
+        ring_add k x (ring_neg k (ring_sub k x y)) = y:A") (CONJUNCTS_THEN SUBST1_TAC) THENL [MATCH_MP_TAC (← RING_RULE (← q r"ring_add k y (ring_sub k x y) = x /\
+        ring_add k x (ring_neg k (ring_sub k x y)) = y:A")) THEN ASM_REWRITE_TAC [], ASM_REAL_ARITH_TAC], SUBGOAL_THEN (← q r"{x | x IN ring_carrier k /\ (f:A->real) x = &1} =
+        mcball (absolute_value_metric k f) (ring_0 k,&1) DIFF
+        mball (absolute_value_metric k f) (ring_0 k,&1)") SUBST1_TAC THENL [REWRITE_TAC [EXTENSION, IN_ELIM_THM, IN_DIFF, IN_MCBALL, IN_MBALL] THEN ASM_SIMP_TAC [ABSOLUTE_VALUE_METRIC, RING_0] THEN X_GEN_TAC (← q r"x:A") THEN ASM_CASES_TAC (← q r"(x:A) IN ring_carrier k") THEN ASM_SIMP_TAC [RING_SUB_LZERO, ABSOLUTE_VALUE_NEG] THEN REAL_ARITH_TAC, MATCH_MP_TAC CLOSED_IN_DIFF THEN REWRITE_TAC [CLOSED_IN_MCBALL, OPEN_IN_MBALL]]])
+
+  let MCBALL_ABSOLUTE_VALUE_METRIC_0 ← prove
+    r"!k (f:A->real) r.
+        absolute_value k f
+        ==> {x | x IN ring_carrier k /\ f x <= r} =
+            mcball (absolute_value_metric k f) (ring_0 k,r)"
+    (REPEAT STRIP_TAC THEN ASM_SIMP_TAC [mcball, ABSOLUTE_VALUE_METRIC, RING_0, EXTENSION, IN_ELIM_THM] THEN X_GEN_TAC (← q r"x:A") THEN CONV_TAC (DEPTH_CONV GEN_BETA_CONV) THEN ASM_CASES_TAC (← q r"(x:A) IN ring_carrier k") THEN ASM_SIMP_TAC [RING_SUB_LZERO, ABSOLUTE_VALUE_NEG])
+
+  let MBALL_ABSOLUTE_VALUE_METRIC_0 ← prove
+    r"!k (f:A->real) r.
+        absolute_value k f
+        ==> {x | x IN ring_carrier k /\ f x < r} =
+            mball (absolute_value_metric k f) (ring_0 k,r)"
+    (REPEAT STRIP_TAC THEN ASM_SIMP_TAC [mball, ABSOLUTE_VALUE_METRIC, RING_0, EXTENSION, IN_ELIM_THM] THEN X_GEN_TAC (← q r"x:A") THEN CONV_TAC (DEPTH_CONV GEN_BETA_CONV) THEN ASM_CASES_TAC (← q r"(x:A) IN ring_carrier k") THEN ASM_SIMP_TAC [RING_SUB_LZERO, ABSOLUTE_VALUE_NEG])
+
   -- @@RETURN BEGIN
   return { DEDEKIND_VALUATION_ABSOLUTE_VALUE_NONTRIVIAL, DEDEKIND_ABSOLUTE_VALUE_PRIME,
            DEDEKIND_VALUATION_ABSOLUTE_VALUE_UNIQUE,
-           DEDEKIND_NONARCHIMEDEAN_ABSOLUTE_VALUE }
+           DEDEKIND_NONARCHIMEDEAN_ABSOLUTE_VALUE, absolute_value_metric,
+           IS_METRIC_SPACE_ABSOLUTE_VALUE, ABSOLUTE_VALUE_METRIC,
+           CONTINUOUS_MAP_ABSOLUTE_VALUE, CONTINUOUS_MAP_ABSOLUTE_VALUE_ADD,
+           CONTINUOUS_MAP_ABSOLUTE_VALUE_SUB, CONTINUOUS_MAP_ABSOLUTE_VALUE_NEG,
+           CONTINUOUS_MAP_ABSOLUTE_VALUE_MUL, CONTINUOUS_MAP_ABSOLUTE_VALUE_INV,
+           NONARCHIMEDEAN_ABSOLUTE_VALUE_METRIC, OPEN_IN_NONARCHIMEDEAN_MCBALL,
+           CLOSED_IN_NONARCHIMEDEAN_MBALL, CLOPEN_IN_NONARCHIMEDEAN_UNIT_SPHERE,
+           MCBALL_ABSOLUTE_VALUE_METRIC_0, MBALL_ABSOLUTE_VALUE_METRIC_0 }
   -- @@RETURN END
 
 end HolANT.AbsoluteValues

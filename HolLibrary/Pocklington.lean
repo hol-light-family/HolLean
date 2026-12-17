@@ -88,12 +88,13 @@ structure CoreThms3 where
    INT_OF_NUM_SUB INT_POW2_ABS IN_CROSS
    IN_ELIM_PAIR_THM IN_ELIM_THM IN_IMAGE IN_INSERT
    IN_NUMSEG IN_SING ITER ITERATE_CLAUSES ITERATE_EQ
-   ITERATE_EQ_GENERAL_INVERSES ITERATE_ITERATE_PRODUCT ITERATE_RELATED ITLIST
+   ITERATE_EQ_GENERAL_INVERSES ITERATE_ITERATE_PRODUCT
+   ITERATE_RELATED ITER_1 ITER_ADD ITER_FIXPOINT ITER_MUL ITLIST
    LCM_0 LCM_COPRIME_DECOMP LCM_DIVIDES LE LEFT_ADD_DISTRIB
    LEFT_AND_EXISTS_THM LEFT_IMP_EXISTS_THM LEFT_SUB_DISTRIB LE_0 LE_1
    LE_ANTISYM LE_CASES LE_EXISTS LE_EXP LE_LCM LE_LT LE_MULT2 LE_MULT_LCANCEL
    LE_MULT_RCANCEL LE_RDIV_EQ LE_REFL LE_TRANS LT LT_LE LT_MULT_LCANCEL LT_NZ
-   LT_REFL LT_TRANS MEM MEMBER_NOT_EMPTY MOD_2_CASES MOD_EQ_0 MOD_EQ_SELF
+   LT_REFL LT_TRANS MEM MEMBER_NOT_EMPTY MINIMAL MOD_2_CASES MOD_EQ_0 MOD_EQ_SELF
    MOD_EXP_MOD MOD_LT MOD_LT_EQ MOD_MOD_REFL MOD_UNIQ MOD_ZERO MONOIDAL_MUL
    MONO_AND MONO_EXISTS : thm)
   deriving Inhabited
@@ -116,7 +117,8 @@ structure CoreThms4 where
    int_of_num nproduct num_FINITE num_INDUCTION num_MAX num_WOP num_congruent
    num_divides pairwise prime
    MOD_LE MOD_MULT PRIME_DIVPROD ALL_IMP
-   ALL_MEM num_WF LT_MULT_RCANCEL NUM_OF_INT_OF_NUM int_divides : thm)
+   ALL_MEM num_WF LT_MULT_RCANCEL
+   NUM_OF_INT_OF_NUM PRIME_FACTOR_INDUCT int_divides : thm)
   deriving Inhabited
 
 /-- What pocklington.ml uses from Session and prime.ml besides theorems. -/
@@ -157,6 +159,7 @@ structure PocklingtonDeps where
   mk_small_numeral : Int → Except String term
   mk_flist : List term → IO (Except String term)
   ASM_INT_ARITH_TAC : tactic
+  TAUT : term → ExceptT String IO thm
   core1 : CoreThms1
   core2 : CoreThms2
   core3 : CoreThms3
@@ -241,12 +244,12 @@ def setupBasics [HolBase] (D : PocklingtonDeps) :
   -- @@SCOPE BEGIN
   let { ARITH_RULE, ARITH_TAC, ASM_ARITH_TAC, ASM_MESON_TAC, DIVIDES_CONV, INDUCT_TAC,
         INTEGER_RULE, INT_ARITH, INT_ARITH_TAC, MESON_TAC, NUMBER_RULE, NUMBER_TAC,
-        NUM_LE_CONV, NUM_REDUCE_CONV, NUM_SUB_CONV, prioritize_num, .. } := D
+        NUM_LE_CONV, NUM_REDUCE_CONV, NUM_SUB_CONV, TAUT, prioritize_num, .. } := D
   let { ADD1, ADD_AC, ADD_CLAUSES, ADD_SYM, ARITH, CARD_CLAUSES, COND_CLAUSES, CONG,
         CONG_DIV2, COPRIME_0, DIVIDES_0, DIVIDES_GCD, .. } := D.core1
   let { DIVIDES_ONE, DIVIDES_PRIME_PRIME, DIVIDES_REFL, DIVIDES_RMUL, DIVIDES_SUB,
-        DIVIDES_ZERO, DIVISION, DIV_MULT, EVEN_EXISTS, EXP, EXP_EQ_0,
-        EXP_EQ_1, EXP_ONE, EXTENSION, FINITE_RULES, GCD_SYM, HAS_SIZE, HAS_SIZE_0, .. } := D.core2
+        DIVIDES_ZERO, DIVISION, DIV_MULT, EVEN_EXISTS, EXP, EXP_EQ_0, EXP_EQ_1,
+        EXP_ONE, EXTENSION, FINITE_RULES, GCD_SYM, HAS_SIZE, HAS_SIZE_0, .. } := D.core2
   let { INT_IMAGE, INT_MUL_RZERO, INT_OF_NUM_ADD, INT_OF_NUM_EQ, INT_OF_NUM_LT,
         INT_OF_NUM_MUL, INT_OF_NUM_POW, INT_OF_NUM_SUB, IN_ELIM_THM, IN_INSERT,
         LEFT_ADD_DISTRIB, LEFT_AND_EXISTS_THM, LEFT_IMP_EXISTS_THM, LEFT_SUB_DISTRIB,
@@ -720,8 +723,8 @@ def setupSolve [HolBase] (D : PocklingtonDeps) (BBasics : Basics) :
     ExceptT String IO Solve := do
   -- @@SCOPE BEGIN
   let { ARITH_RULE, ARITH_TAC, ASM_ARITH_TAC, ASM_MESON_TAC, MESON, MESON_TAC,
-        NUMBER_RULE, NUMBER_TAC, NUM_REDUCE_CONV, SELECT_CONV, SET_RULE, mk_numeral,
-        new_definition, .. } := D
+        NUMBER_RULE, NUMBER_TAC, NUM_REDUCE_CONV, SELECT_CONV, SET_RULE, TAUT,
+        mk_numeral, new_definition, .. } := D
   let { ADD_ASSOC, ADD_CLAUSES, ADD_EQ_0, AND_FORALL_THM, ARITH, ARITH_EQ,
         BEZOUT_GCD_STRONG, CARD_CLAUSES, CHINESE_REMAINDER, COND_ID, CONG, CONG_LMOD,
         CONG_RMOD, CONTRAPOS_THM, COPRIME_0, COPRIME_1, COPRIME_GCD, COPRIME_MUL,
@@ -732,9 +735,9 @@ def setupSolve [HolBase] (D : PocklingtonDeps) (BBasics : Basics) :
         FORALL_PAIR_THM, FUN_EQ_THM, GCD_0, GCD_SYM, HAS_SIZE, HAS_SIZE_0,
         HAS_SIZE_CROSS, HAS_SIZE_IMAGE_INJ, HAS_SIZE_IMAGE_INJ_EQ, HAS_SIZE_NUMSEG_LT, .. } := D.core2
   let { IMP_CONJ, IN_CROSS, IN_ELIM_THM, IN_IMAGE, LEFT_ADD_DISTRIB,
-        LEFT_IMP_EXISTS_THM, LE_1, LE_MULT_LCANCEL, LE_MULT_RCANCEL, LE_REFL,
-        LT, LT_REFL, MOD_EQ_SELF, MOD_EXP_MOD, MOD_LT, MOD_LT_EQ, MOD_MOD_REFL,
-        MONO_AND, MONO_EXISTS, .. } := D.core3
+        LEFT_IMP_EXISTS_THM, LE_1, LE_MULT_LCANCEL, LE_MULT_RCANCEL, LE_REFL, LT,
+        LT_REFL, MOD_EQ_SELF, MOD_EXP_MOD, MOD_LT, MOD_LT_EQ, MOD_MOD_REFL, MONO_AND,
+        MONO_EXISTS, .. } := D.core3
   let { MULT_ASSOC, MULT_CLAUSES, MULT_EQ_0, MULT_EQ_1, MULT_SYM, NOT_LT, PAIR_EQ,
         PRIME_0, PRIME_1, PRIME_COPRIME, RDIV_LT_EQ, SUBSET, SUBSET_ANTISYM_EQ,
         UNIQUE_SKOLEM_THM, cong, coprime, divides, .. } := D.core4
@@ -1252,7 +1255,7 @@ def setupSquarefree [HolBase] (D : PocklingtonDeps) (BBasics : Basics) :
   -- @@SCOPE BEGIN
   let { ARITH_RULE, ARITH_TAC, ASM_ARITH_TAC, ASM_INT_ARITH_TAC, ASM_MESON_TAC,
         INTEGER_RULE, INT_ARITH, INT_ARITH_TAC, MESON, MESON_TAC, NUMBER_RULE,
-        NUM_REDUCE_CONV, new_definition, .. } := D
+        NUM_REDUCE_CONV, TAUT, new_definition, .. } := D
   let { AND_FORALL_THM, ARITH_EQ, COMPLETE_FACTOR_INDUCT, COND_ID, COND_RAND,
         COPRIME_LMUL, COPRIME_NPRODUCT_EQ, COPRIME_PRIME_PRIME, COPRIME_REFL,
         COPRIME_RMUL, COPRIME_SYM, DE_MORGAN_THM, DIVIDES_0, DIVIDES_EXP_LE,
@@ -1613,13 +1616,12 @@ def setupPhi [HolBase] (D : PocklingtonDeps) (BBasics : Basics) (BSolve : Solve)
     ExceptT String IO Phi := do
   -- @@SCOPE BEGIN
   let { ARITH_RULE, ARITH_TAC, ASM_ARITH_TAC, ASM_MESON_TAC, INDUCT_TAC, MESON_TAC,
-        NUMBER_RULE, NUMBER_TAC, NUM_REDUCE_CONV, SET_RULE, new_definition, .. } := D
+        NUMBER_RULE, NUMBER_TAC, NUM_REDUCE_CONV, SET_RULE, TAUT, new_definition, .. } := D
   let { ADD1, ADD_EQ_0, ADD_SUB, ARITH, CARD_CLAUSES, CARD_DIFF, CARD_IMAGE_INJ,
         CARD_IMAGE_INJ_EQ, CARD_NUMSEG_LE, CARD_NUMSEG_LT, CARD_PRODUCT, CARD_SUBSET,
-        CARD_SUBSET_EQ, CONG, CONG_LMOD, CONJ_ASSOC, COPRIME_0,
-        COPRIME_1, COPRIME_LMOD, COPRIME_LMUL, COPRIME_LMUL2, COPRIME_NPRODUCT,
-        COPRIME_PRIMEPOW, COPRIME_REFL, COPRIME_RMUL2, COPRIME_SYM, DIVIDES_DIV_MULT,
-        DIVIDES_LE, .. } := D.core1
+        CARD_SUBSET_EQ, CONG, CONG_LMOD, CONJ_ASSOC, COPRIME_0, COPRIME_1,
+        COPRIME_LMOD, COPRIME_LMUL, COPRIME_LMUL2, COPRIME_NPRODUCT, COPRIME_PRIMEPOW,
+        COPRIME_REFL, COPRIME_RMUL2, COPRIME_SYM, DIVIDES_DIV_MULT, DIVIDES_LE, .. } := D.core1
   let { DIVIDES_SUB, DIVIDES_ZERO, DIVISION, DIV_EQ_0, DIV_MONO, DIV_MULT,
         EQ_MULT_LCANCEL, EQ_TRANS, EVEN_EXP, EVEN_MULT, EVEN_SUB, EXP, EXP_EQ_0,
         EXP_EQ_1, EXTENSION, FINITE_DIVISORS, FINITE_INDUCT_STRONG, FINITE_NUMSEG,
@@ -2033,7 +2035,7 @@ def setupOrder [HolBase] (D : PocklingtonDeps) (BBasics : Basics) (BSolve : Solv
     ExceptT String IO Order := do
   -- @@SCOPE BEGIN
   let { ARITH_RULE, ARITH_TAC, ASM_ARITH_TAC, ASM_MESON_TAC, INDUCT_TAC, MESON,
-        MESON_TAC, NUMBER_RULE, NUMBER_TAC, SELECT_CONV, SET_RULE, SET_TAC,
+        MESON_TAC, NUMBER_RULE, NUMBER_TAC, SELECT_CONV, SET_RULE, SET_TAC, TAUT,
         new_definition, num_CONV, .. } := D
   let { ADD_CLAUSES, ARITH, ARITH_EQ, CARD_NUMSEG_LT, CONG, CONG_LMOD, COPRIME_0,
         COPRIME_1, COPRIME_EXP, COPRIME_LEXP, COPRIME_LMOD, COPRIME_REXP, COPRIME_SYM,
@@ -2640,7 +2642,7 @@ structure Pock where
 def setupPock [HolBase] (D : PocklingtonDeps) (BBasics : Basics) (BPhi : Phi) (BOrder : Order) :
     ExceptT String IO Pock := do
   -- @@SCOPE BEGIN
-  let { ARITH_RULE, ARITH_TAC, ASM_MESON_TAC, LIST_INDUCT_TAC, MESON_TAC,
+  let { ARITH_RULE, ARITH_TAC, ASM_MESON_TAC, LIST_INDUCT_TAC, MESON_TAC, TAUT,
         new_definition, num_CONV, .. } := D
   let { ALL, ARITH_EQ, CONTRAPOS_THM, COPRIME_EXP, COPRIME_SYM, DIVIDES_ADD,
         DIVIDES_ADD_REVL, DIVIDES_LE, DIVIDES_LMUL, .. } := D.core1
@@ -3221,7 +3223,7 @@ def setupCertify [HolBase] (D : PocklingtonDeps) (BPock : Pock) :
     ExceptT String IO Certify := do
   -- @@SCOPE BEGIN
   let { COPRIME_CONV, EXP_MOD_CONV, MESON_TAC, NUM_DIV_CONV, NUM_EQ_CONV,
-        NUM_MULT_CONV, NUM_REDUCE_CONV, NUM_SUB_CONV, mk_flist, mk_numeral,
+        NUM_MULT_CONV, NUM_REDUCE_CONV, NUM_SUB_CONV, TAUT, mk_flist, mk_numeral,
         mk_small_numeral, .. } := D
   let { ALL, BETA_THM, .. } := D.core1
   let { ITLIST, .. } := D.core3
@@ -3375,6 +3377,137 @@ def setupCertify [HolBase] (D : PocklingtonDeps) (BPock : Pock) :
   -- @@RETURN BEGIN
   return { prime_theorem_cache, check_certificate, PROVE_PRIME, PROVE_PRIMEFACT,
            PRIME_TEST, PRIME_CONV, GUIDED_PROVE_PRIME, PRIME_RULE }
+  -- @@RETURN END
+
+/- ------------------------------------------------------------------------- -/
+/- The order of a power; a point of prime period p under a map has no       -/
+/- smaller period.  The residues d < n coprime to n form a finite set; and   -/
+/- for m dividing n, n not 0, every residue class mod m of numbers coprime   -/
+/- to m contains a number coprime to n.  (pocklington.ml 2656-2757)          -/
+/- ------------------------------------------------------------------------- -/
+
+structure OrderPeriod where
+  ORDER_EXP_DIVIDES : thm
+  ITER_PERIOD_PRIME : thm
+  FINITE_REDUCED_RESIDUES : thm
+  COPRIME_RESIDUE_LIFT : thm
+  deriving Inhabited
+
+@[nospecialize]
+def setupOrderPeriod [HolBase] (D : PocklingtonDeps) (BSolve : Solve) (BOrder : Order) :
+    ExceptT String IO OrderPeriod := do
+  -- @@SCOPE BEGIN
+  let { ARITH_RULE, ASM_ARITH_TAC, ASM_MESON_TAC, MESON_TAC, NUMBER_RULE, SET_TAC,
+        TAUT, .. } := D
+  let { ARITH_EQ, COPRIME_SYM, DE_MORGAN_THM, DIVIDES_MOD, .. } := D.core1
+  let { DIVISION, EXP_EXP, FINITE_NUMSEG_LT, FINITE_SUBSET, .. } := D.core2
+  let { ITER_1, ITER_ADD, ITER_FIXPOINT, ITER_MUL, LT_NZ, MINIMAL, .. } := D.core3
+  let { MULT_CLAUSES, MULT_EQ_0, MULT_SYM, PRIME_COPRIME_EQ, PRIME_FACTOR_INDUCT,
+        PRIME_IMP_NZ, divides, prime, .. } := D.core4
+  let { CHINESE_REMAINDER_USUAL, .. } := BSolve
+  let { ORDER_DIVIDES, .. } := BOrder
+  -- @@SCOPE END
+
+  let ORDER_EXP_DIVIDES ← prove
+   r"!n a e f. order n (a EXP f) divides e <=> order n a divides e * f"
+   (REWRITE_TAC [← GSYM ORDER_DIVIDES, EXP_EXP] THEN
+    REWRITE_TAC [MULT_SYM])
+
+  let ITER_PERIOD_PRIME ← prove
+   r"!(f:V->V) p x.
+        prime p /\ ITER p f x = x /\ ~(f x = x)
+        ==> !t. 0 < t /\ t < p ==> ~(ITER t f x = x)"
+   (← do
+    pure (REPEAT GEN_TAC THEN STRIP_TAC THEN
+      MP_TAC (← EQ_IMP_RULE (← ISPEC (← q r"\t. 0 < t /\ ITER t (f:V->V) x = x")
+                             MINIMAL)).1 THEN
+      REWRITE_TAC [] THEN ANTS_TAC THENL
+       [EXISTS_TAC (← q "p:num") THEN ASM_MESON_TAC [PRIME_IMP_NZ, LT_NZ], ALL_TAC] THEN
+      ABBREV_TAC (← q r"t0 = minimal t. 0 < t /\ ITER t (f:V->V) x = x") THEN
+      STRIP_TAC THEN
+      SUBGOAL_THEN (← q r"t0 = p:num") (fun th => ASM_MESON_TAC [th]) THEN
+      SUBGOAL_THEN (← q r"(t0:num) divides p") MP_TAC THENL
+       [ MP_TAC (← SPECL [← q "p:num", ← q "t0:num"] DIVISION) THEN
+          ANTS_TAC THENL [ASM_ARITH_TAC, STRIP_TAC] THEN
+          ASM_SIMP_TAC [DIVIDES_MOD, (← ARITH_RULE (← q r"0 < t0 ==> ~(t0 = 0)"))] THEN
+          ASM_CASES_TAC (← q r"p MOD t0 = 0") THEN ASM_REWRITE_TAC [] THEN
+          FIRST_X_ASSUM (MP_TAC o SPEC (← q r"p MOD t0") o checkIO (fun th => do
+            if !(is_forall (concl th)) then pure false else do
+              let t0 ← q "t0:num"
+              pure (can (find_term (fun t => t == t0)) (concl th)))) THEN
+          ASM_REWRITE_TAC [] THEN
+          CONJ_TAC THENL [ASM_ARITH_TAC, ALL_TAC] THEN
+          SUBGOAL_THEN (← q r"ITER ((p DIV t0) * t0) (f:V->V) x = x") ASSUME_TAC THENL
+           [REWRITE_TAC [← GSYM ITER_MUL] THEN MATCH_MP_TAC ITER_FIXPOINT THEN
+            ASM_REWRITE_TAC [],
+            ALL_TAC] THEN
+          SUBGOAL_THEN (← q r"ITER p (f:V->V) x = ITER (p MOD t0) f
+                        (ITER ((p DIV t0) * t0) f x)")
+          MP_TAC THENL
+           [REWRITE_TAC [ITER_ADD] THEN AP_THM_TAC THEN AP_THM_TAC THEN
+            AP_TERM_TAC THEN
+            ASM_ARITH_TAC,
+            ASM_REWRITE_TAC [] THEN MESON_TAC []],
+        UNDISCH_TAC (← q r"prime p") THEN REWRITE_TAC [prime] THEN
+        DISCH_THEN (MP_TAC o SPEC (← q "t0:num") o CONJUNCT2) THEN
+        MATCH_MP_TAC (← TAUT (← q r"~p ==> (q ==> p \/ r) ==> q ==> r")) THEN
+        DISCH_TAC THEN UNDISCH_TAC (← q r"ITER t0 (f:V->V) x = x") THEN
+        ASM_REWRITE_TAC [ITER_1]]))
+
+  let FINITE_REDUCED_RESIDUES ← prove
+   r"!n. FINITE {d | d < n /\ coprime(d,n)}"
+   (← do
+    pure (GEN_TAC THEN MATCH_MP_TAC FINITE_SUBSET THEN
+      EXISTS_TAC (← q r"{d:num | d < n}") THEN REWRITE_TAC [FINITE_NUMSEG_LT] THEN
+      SET_TAC []))
+
+  let COPRIME_RESIDUE_LIFT ← prove
+   r"!n m j. ~(n = 0) /\ m divides n /\ coprime(j,m)
+           ==> ?x. (x == j) (mod m) /\ coprime(x,n)"
+   (← do
+    let lemma ← prove
+     r"!e m j. ~(e = 0) /\ coprime(j,m)
+             ==> ?x. (x == j) (mod m) /\ coprime(x,m * e)"
+     (← do
+      pure (MATCH_MP_TAC PRIME_FACTOR_INDUCT THEN
+        REWRITE_TAC [MULT_CLAUSES, MULT_EQ_0, ARITH_EQ] THEN CONJ_TAC THENL
+         [MAP_EVERY X_GEN_TAC [← q "m:num", ← q "j:num"] THEN DISCH_TAC THEN
+          EXISTS_TAC (← q "j:num") THEN ASM_REWRITE_TAC [] THEN CONV_TAC NUMBER_RULE,
+          ALL_TAC] THEN
+        MAP_EVERY X_GEN_TAC [← q "p:num", ← q "e:num"] THEN
+        DISCH_THEN (CONJUNCTS_THEN2 ASSUME_TAC
+         (CONJUNCTS_THEN2 ASSUME_TAC MP_TAC)) THEN
+        ASM_REWRITE_TAC [] THEN DISCH_TAC THEN
+        MAP_EVERY X_GEN_TAC [← q "m:num", ← q "j:num"] THEN STRIP_TAC THEN
+        FIRST_X_ASSUM (MP_TAC o SPECL [← q "m:num", ← q "j:num"]) THEN
+        ASM_REWRITE_TAC [] THEN
+        DISCH_THEN (X_CHOOSE_THEN (← q "x:num") STRIP_ASSUME_TAC) THEN
+        ASM_CASES_TAC (← q r"p divides m * e") THENL
+         [EXISTS_TAC (← q "x:num") THEN ASM_REWRITE_TAC [] THEN
+          MAP_EVERY UNDISCH_TAC
+           [← q r"coprime(x:num,m * e)", ← q r"p divides m * e"] THEN
+          CONV_TAC NUMBER_RULE,
+          ALL_TAC] THEN
+        SUBGOAL_THEN (← q r"coprime(p:num,m * e)") ASSUME_TAC THENL
+         [ASM_SIMP_TAC [PRIME_COPRIME_EQ], ALL_TAC] THEN
+        MP_TAC (← SPECL [← q r"m * e:num", ← q "p:num", ← q "x:num", ← q "1"]
+          CHINESE_REMAINDER_USUAL) THEN
+        ANTS_TAC THENL [ASM_MESON_TAC [COPRIME_SYM], ALL_TAC] THEN
+        DISCH_THEN (X_CHOOSE_THEN (← q "y:num") STRIP_ASSUME_TAC) THEN
+        EXISTS_TAC (← q "y:num") THEN
+        MAP_EVERY UNDISCH_TAC
+         [← q r"(y:num == x) (mod (m * e))", ← q r"(y == 1) (mod p)",
+          ← q r"(x:num == j) (mod m)", ← q r"coprime(x:num,m * e)"] THEN
+        CONV_TAC NUMBER_RULE))
+    pure (REPEAT GEN_TAC THEN REWRITE_TAC [divides] THEN
+      DISCH_THEN (CONJUNCTS_THEN2 MP_TAC (CONJUNCTS_THEN2
+       (X_CHOOSE_THEN (← q "e:num") SUBST1_TAC) ASSUME_TAC)) THEN
+      REWRITE_TAC [MULT_EQ_0, DE_MORGAN_THM] THEN STRIP_TAC THEN
+      MATCH_MP_TAC lemma THEN ASM_REWRITE_TAC []))
+
+  -- @@RETURN BEGIN
+  return { ORDER_EXP_DIVIDES, ITER_PERIOD_PRIME, FINITE_REDUCED_RESIDUES,
+           COPRIME_RESIDUE_LIFT }
   -- @@RETURN END
 
 end HolLibrary.Pocklington

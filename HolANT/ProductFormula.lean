@@ -306,7 +306,7 @@ def setupProductFormula [HolBase] (D : ProductFormulaDeps) :
                            &0)}
                     (\P. &(ideal_norm (ring_of_integers k) P) zpow
                          --(dedekind_valuation (ring_of_integers k,k) I P x)) *
-            norm(g(algebra_norm (subfield_generated k {ring_0 k},k) I x)) =
+            norm(g(algebra_norm (subfield_generated k {},k) I x)) =
             &1"
     (REPEAT STRIP_TAC THEN ASM_SIMP_TAC [NUMBER_FIELD_NORM_COMPLEX_EMBEDDINGS, NORM_CPRODUCT, FINITE_COMPLEX_EMBEDDINGS] THEN ASM_SIMP_TAC [NUMBER_FIELD_PRODUCT_FORMULA])
 

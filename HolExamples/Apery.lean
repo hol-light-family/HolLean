@@ -229,12 +229,13 @@ def BINOM_MULTIPLE_DIVIDES_LCM : thm := keep "BINOM_MULTIPLE_DIVIDES_LCM" fun _ 
 #eval BINOM_MULTIPLE_DIVIDES_LCM
 
 /- ------------------------------------------------------------------------- -/
-/- The real zeta function.                                                   -/
+/- The real zeta function (riemann_zeta of Multivariate/zeta.ml, which       -/
+/- 100/pnt.ml loads, at real arguments).                                     -/
 /- ------------------------------------------------------------------------- -/
 
 #eval phrase 13
 def ZETA : thm := keep "ZETA" fun _ => new_definition
- [[ZETA x = Re(zeta(Cx x))]]
+ [[ZETA x = Re(riemann_zeta(Cx x))]]
 #eval ZETA
 
 /- ------------------------------------------------------------------------- -/

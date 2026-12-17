@@ -79,7 +79,8 @@ structure CoreThms1 where
    COEFF_POLY_SUB COEFF_POLY_SUM COEFF_POLY_VAR COEFF_POLY_VARPOW_MUL
    COEFF_POLY_VAR_MUL COEFF_RING_PRODUCT_MONIC_SUBLEADING
    COEFF_RING_SUM_VARPOW_REV COMPONENT COND_ID COND_RAND COND_RATOR
-   CONJ_ASSOC CONTRAPOS_THM CROSS CROSS_EMPTY DISJOINT DISJOINT_INSERT
+   CONJ_ASSOC CONTRAPOS_THM CROSS
+   CROSS_EMPTY DE_MORGAN_THM DISJOINT DISJOINT_INSERT
    DISJOINT_SYM DIVISION DIVISION_SIMP DIV_LT DIV_MULT_ADD EMPTY_GSPEC
    EQ_ADD_RCANCEL EQ_SYM_EQ EQ_TRANS ETA_AX EVEN EVENPERM_COMPOSE
    EVENPERM_CYCLIC_N EVENPERM_I : thm)
@@ -92,7 +93,7 @@ structure CoreThms2 where
    EXTENSION EXTENSIONAL FIELD_IMP_INTEGRAL_DOMAIN FIELD_MUL_LINV
    FIELD_MUL_RINV FIELD_NONTRIVIAL
    FIELD_REAL_RING FINITE_CARTESIAN_PRODUCT FINITE_CROSS
-   FINITE_DELETE FINITE_HAS_SIZE FINITE_IMAGE FINITE_INDUCT_STRONG
+   FINITE_DELETE FINITE_EMPTY FINITE_HAS_SIZE FINITE_IMAGE FINITE_INDUCT_STRONG
    FINITE_INSERT FINITE_NUMSEG FINITE_NUMSEG_LT FINITE_PERMUTATIONS
    FINITE_POWERSET FINITE_RESTRICT FINITE_SING FINITE_SUBSET FINITE_UNION
    FORALL_IN_GSPEC FORALL_IN_IMAGE FORALL_IN_INSERT FORALL_PAIR_THM
@@ -142,8 +143,8 @@ structure CoreThms4 where
    POLY_DERIV_IN_CARRIER REAL_ABS_MUL REAL_ABS_NZ
    REAL_ABS_POS REAL_LE_RMUL REAL_LE_TRANS
    REAL_LT_LMUL REAL_NOT_LE REAL_RING_CLAUSES
-   REAL_RING_SUM RING_ADD_EQ_0 RING_COSET_EQ
-   RING_NEG_0 RING_UNIT_IN_CARRIER SUM_ABS
+   REAL_RING_SUM RING_ADD_EQ_0 RING_COSET_EQ RING_MONOMORPHISM_EQ
+   RING_NEG_0 RING_SUM_LT_2 RING_UNIT_IN_CARRIER SUM_ABS
    SUM_DELETE SUM_LE SUM_LMUL SUP_FINITE_LEMMA : thm)
   deriving Inhabited
 
@@ -247,6 +248,7 @@ structure RingDetDeps where
   distinctness : String → ExceptT String IO thm
   injectivity : String → ExceptT String IO thm
   REAL_ARITH_TAC : tactic
+  RING_TAC : tactic
   core1 : CoreThms1
   core2 : CoreThms2
   core3 : CoreThms3
@@ -12668,22 +12670,60 @@ def setupDiscriminantRoots [HolBase] (D : RingDetDeps) (BDet : Det) (BDetRows : 
 structure DiscriminantField where
   -- @@FIELDS
   POLY_DISCRIMINANT_EQ_0 : thm
+  RING_DET_CONGRUENCE : thm
+  RING_DET_UNIT_INVERSE : thm
+  RING_DET_INVERSE_UNIT : thm
+  RING_DET_PAIR : thm
+  RING_DET_ZERO_COLUMN : thm
+  RING_DET_ZERO_ROW : thm
+  RING_DET_ROW_OPERATIONS_FIXED : thm
+  ALGEBRA_NORM_EQ_ON_CARRIER : thm
+  RING_DET_NUMSEG_LT_2 : thm
+  FREE_BASIS_SIZE_1 : thm
+  FREE_BASIS_SIZE_2 : thm
+  ALGEBRA_NORM_UNIT_IMP : thm
+  ALGEBRA_NORM_SCALAR_FREE_BASIS : thm
+  ALGEBRA_TRACE_NORM_FREE_BASIS_2 : thm
+  ALGEBRA_CAYLEY_HAMILTON_FREE_BASIS_2 : thm
+  ALGEBRA_NORM_ADD_FREE_BASIS_2 : thm
   deriving Inhabited
 
 @[nospecialize]
-def setupDiscriminantField [HolBase] (D : RingDetDeps) (BDet : Det) (BSylvester : Sylvester) (BDiscriminantBasics : DiscriminantBasics) :
+def setupDiscriminantField [HolBase] (D : RingDetDeps) (BDet : Det) (BDetRows : DetRows) (BCofactors : Cofactors) (BFieldDet : FieldDet) (BTrace : Trace) (BCharpoly : Charpoly) (BFreeBases : FreeBases) (BMulMatrix : MulMatrix) (BTraceNormAlgebra : TraceNormAlgebra) (BTraceNormMisc : TraceNormMisc) (BBaseChange : BaseChange) (BSylvester : Sylvester) (BDiscriminantBasics : DiscriminantBasics) :
     ExceptT String IO DiscriminantField := do
   -- @@SCOPE BEGIN
-  let { ASM_ARITH_TAC, .. } := D
-  let { COEFF_IN_CARRIER_ALT, .. } := D.core1
-  let { FIELD_IMP_INTEGRAL_DOMAIN, FIELD_NONTRIVIAL, INTEGRAL_DOMAIN_MUL_EQ_0,
-        INTEGRAL_DOMAIN_POW_EQ_0, .. } := D.core2
-  let { POLY_DEG_0, POLY_DEG_DERIV_LE, POLY_DERIV_IN_CARRIER, .. } := D.core4
-  let { POLY_TOP_EQ_0, RING_1, .. } := D.core5
-  let { RING_NEG, RING_NEG_EQ_0, RING_POLYNOMIAL, .. } := D.core6
-  let { RING_POW, .. } := D.core7
-  let { poly_separable, .. } := D.core8
-  let { RING_DET, .. } := BDet
+  let { ARITH_RULE, ARITH_TAC, ASM_ARITH_TAC, ASM_MESON_TAC, MESON, RING_TAC, SET_TAC,
+        TAUT, .. } := D
+  let { ARITH, ARITH_EQ, COEFF_IN_CARRIER_ALT, DE_MORGAN_THM, EQ_TRANS, ETA_AX, .. } := D.core1
+  let { EXTENSION, FIELD_IMP_INTEGRAL_DOMAIN, FIELD_NONTRIVIAL, FINITE_EMPTY,
+        FINITE_INDUCT_STRONG, FINITE_INSERT, FINITE_NUMSEG_LT, FINITE_SING,
+        FINITE_SUBSET, FORALL_IN_INSERT, INSERT_SUBSET, INTEGRAL_DOMAIN_MUL_EQ_0,
+        INTEGRAL_DOMAIN_POW_EQ_0, IN_ELIM_THM, .. } := D.core2
+  let { IN_INSERT, IN_SING, NOT_IN_EMPTY, .. } := D.core3
+  let { POLY_DEG_0, POLY_DEG_DERIV_LE, POLY_DERIV_IN_CARRIER, RING_COSET_EQ,
+        RING_MONOMORPHISM_EQ, RING_SUM_LT_2, .. } := D.core4
+  let { POLY_TOP_EQ_0, RING_0, RING_1, RING_ADD, .. } := D.core5
+  let { RING_HOMOMORPHISM_ADD, RING_HOMOMORPHISM_IN_CARRIER, RING_HOMOMORPHISM_MUL,
+        RING_HOMOMORPHISM_RING_COSET, RING_HOMOMORPHISM_SUB, RING_INV, RING_MUL,
+        RING_MUL_AC, RING_MUL_LINV, RING_MUL_LZERO, RING_MUL_RZERO, RING_NEG,
+        RING_NEG_EQ_0, RING_POLYNOMIAL, .. } := D.core6
+  let { RING_POW, RING_SUB, RING_SUM_CLAUSES, RING_SUM_EQ, RING_SUM_EQ_0,
+        RING_SUM_LMUL, .. } := D.core7
+  let { RING_SUM_SING, poly_separable, ring_monomorphism, ring_unit, swap, .. } := D.core8
+  let { RING_DET, RING_DET_EQ, RING_DET_TRANSP, RING_SIGN, RING_SIGN_SWAP, .. } := BDet
+  let { RING_DET_HOMOMORPHISM, RING_DET_ROW_OPERATION, .. } := BDetRows
+  let { RING_COFACTOR, RING_DET_ADJUGATE_COLUMNS, RING_DET_ADJUGATE_ROWS, RING_DET_I,
+        RING_DET_ROW_COFACTOR_EXPANSION, .. } := BCofactors
+  let { RING_DET_LAPLACE_INSERT, RING_DET_MUL, .. } := BFieldDet
+  let { RING_DET_SING, .. } := BTrace
+  let { RING_CHARPOLY_EXTEND, .. } := BCharpoly
+  let { free_basis, .. } := BFreeBases
+  let { MUL_MATRIX_ADD, MUL_MATRIX_IN_CARRIER, MUL_MATRIX_MUL, .. } := BMulMatrix
+  let { ALGEBRA_NORM_1, ALGEBRA_NORM_FREE_BASIS, ALGEBRA_NORM_MUL,
+        ALGEBRA_TRACE_FREE_BASIS, ALGEBRA_TRACE_NORM_BASE_FREE_BASIS,
+        ALGEBRA_TRACE_NORM_IN_CARRIER, .. } := BTraceNormAlgebra
+  let { ALGEBRA_TRACE_NORM_EQ_IMAGE, .. } := BTraceNormMisc
+  let { MUL_MATRIX_CHARPOLY_ROOT, .. } := BBaseChange
   let { RING_DET_SYLVESTER_EQ_0, .. } := BSylvester
   let { POLY_DISCRIMINANT_IN_CARRIER, POLY_DISCRIMINANT_SYLVESTER, .. } := BDiscriminantBasics
   -- @@SCOPE END
@@ -12717,8 +12757,543 @@ def setupDiscriminantField [HolBase] (D : RingDetDeps) (BDet : Det) (BSylvester 
     MATCH_MP_TAC RING_DET_SYLVESTER_EQ_0 THEN
     ASM_SIMP_TAC [POLY_DERIV_IN_CARRIER, POLY_DEG_DERIV_LE, RING_POLYNOMIAL])
 
+  /- ===================================================================== -/
+  /- Determinants of matrices that are congruent modulo an ideal are       -/
+  /- congruent.                                                            -/
+  /- ===================================================================== -/
+
+  let RING_DET_CONGRUENCE ← prove
+   r"!(r:A ring) j s (f:B->B->A) h.
+        ring_ideal r j /\ FINITE s /\
+        (!a b. a IN s /\ b IN s
+               ==> f a b IN ring_carrier r /\ h a b IN ring_carrier r /\
+                   ring_sub r (f a b) (h a b) IN j)
+        ==> ring_sub r (ring_det r s f) (ring_det r s h) IN j"
+   (← do
+    pure (REPEAT STRIP_TAC THEN
+    MP_TAC (← ISPECL [← q r"r:A ring", ← q r"j:A->bool", ← q r"ring_det r s (f:B->B->A)",
+                      ← q r"ring_det r s (h:B->B->A)"] RING_COSET_EQ) THEN
+    ASM_REWRITE_TAC [RING_DET] THEN DISCH_THEN (SUBST1_TAC o SYM) THEN
+    FIRST_ASSUM (ASSUME_TAC o MATCH_MP RING_HOMOMORPHISM_RING_COSET) THEN
+    MP_TAC (← ISPECL [← q r"r:A ring", ← q r"quotient_ring r (j:A->bool)",
+                      ← q r"ring_coset r (j:A->bool)", ← q r"s:B->bool", ← q r"f:B->B->A"]
+           RING_DET_HOMOMORPHISM) THEN
+    ANTS_TAC THENL [ASM_MESON_TAC [], DISCH_THEN SUBST1_TAC] THEN
+    MP_TAC (← ISPECL [← q r"r:A ring", ← q r"quotient_ring r (j:A->bool)",
+                      ← q r"ring_coset r (j:A->bool)", ← q r"s:B->bool", ← q r"h:B->B->A"]
+           RING_DET_HOMOMORPHISM) THEN
+    ANTS_TAC THENL [ASM_MESON_TAC [], DISCH_THEN SUBST1_TAC] THEN
+    MATCH_MP_TAC RING_DET_EQ THEN REPEAT STRIP_TAC THEN REWRITE_TAC [] THEN
+    ASM_SIMP_TAC [RING_COSET_EQ]))
+
+  /- --------------------------------------------------------------------- -/
+  /- A matrix whose determinant is a unit has an inverse, and the          -/
+  /- determinant of a matrix with a right inverse is a unit; the           -/
+  /- determinant of a 2 x 2 matrix, of a matrix with a zero column or a    -/
+  /- zero row, and under adding multiples of one row to other rows; the    -/
+  /- norm depends only on the values of the structure map on the carrier.  -/
+  /- --------------------------------------------------------------------- -/
+
+  let RING_DET_UNIT_INVERSE ← prove
+   r"!(r:B ring) (s:A->bool) (m:A->A->B).
+        FINITE s /\
+        (!i j. i IN s /\ j IN s ==> m i j IN ring_carrier r) /\
+        ring_unit r (ring_det r s m)
+        ==> ?m'. (!i j. i IN s /\ j IN s ==> m' i j IN ring_carrier r) /\
+                 (!i j. i IN s /\ j IN s
+                        ==> ring_sum r s (\k. ring_mul r (m i k) (m' k j)) =
+                            (if i = j then ring_1 r else ring_0 r) /\
+                            ring_sum r s (\k. ring_mul r (m' i k) (m k j)) =
+                            (if i = j then ring_1 r else ring_0 r))"
+   (← do
+    pure (REPEAT STRIP_TAC THEN
+    EXISTS_TAC (← q r"\i j. ring_mul r (ring_inv r (ring_det r s (m:A->A->B)))
+                        (ring_cofactor r s m j i)") THEN
+    REWRITE_TAC [] THEN
+    ASM_SIMP_TAC [RING_MUL, RING_INV, RING_COFACTOR, RING_DET] THEN
+    REPEAT STRIP_TAC THENL
+     [TRANS_TAC EQ_TRANS
+       (← q r"ring_mul r (ring_inv r (ring_det r s (m:A->A->B)))
+          (ring_sum r s (\k. ring_mul r (m i k) (ring_cofactor r s m j k)))"),
+      TRANS_TAC EQ_TRANS
+       (← q r"ring_mul r (ring_inv r (ring_det r s (m:A->A->B)))
+          (ring_sum r s (\k. ring_mul r (ring_cofactor r s m k i) (m k j)))")]
+    THEN CONJ_TAC THENL
+     [wPart rand (fun t => do rand (← rand t)) RING_SUM_LMUL THEN
+      ASM_SIMP_TAC [RING_MUL, RING_INV, RING_COFACTOR, RING_DET] THEN
+      DISCH_THEN (SUBST1_TAC o SYM) THEN MATCH_MP_TAC RING_SUM_EQ THEN
+      X_GEN_TAC (← q r"k:A") THEN DISCH_TAC THEN REWRITE_TAC [] THEN
+      ASM_SIMP_TAC [RING_MUL_AC, RING_INV, RING_COFACTOR, RING_DET],
+      ASM_SIMP_TAC [RING_DET_ADJUGATE_ROWS, RING_DET_ADJUGATE_COLUMNS] THEN
+      COND_CASES_TAC THEN
+      ASM_SIMP_TAC [RING_MUL_LINV, RING_MUL_RZERO, RING_INV, RING_DET],
+      wPart rand (fun t => do rand (← rand t)) RING_SUM_LMUL THEN
+      ASM_SIMP_TAC [RING_MUL, RING_INV, RING_COFACTOR, RING_DET] THEN
+      DISCH_THEN (SUBST1_TAC o SYM) THEN MATCH_MP_TAC RING_SUM_EQ THEN
+      X_GEN_TAC (← q r"k:A") THEN DISCH_TAC THEN REWRITE_TAC [] THEN
+      ASM_SIMP_TAC [RING_MUL_AC, RING_INV, RING_COFACTOR, RING_DET],
+      ASM_SIMP_TAC [RING_DET_ADJUGATE_ROWS, RING_DET_ADJUGATE_COLUMNS] THEN
+      COND_CASES_TAC THEN
+      ASM_SIMP_TAC [RING_MUL_LINV, RING_MUL_RZERO, RING_INV, RING_DET]]))
+
+  let RING_DET_INVERSE_UNIT ← prove
+   r"!(r:B ring) (s:A->bool) (m:A->A->B) m'.
+        FINITE s /\
+        (!i j. i IN s /\ j IN s ==> m i j IN ring_carrier r) /\
+        (!i j. i IN s /\ j IN s ==> m' i j IN ring_carrier r) /\
+        (!i j. i IN s /\ j IN s
+               ==> ring_sum r s (\k. ring_mul r (m i k) (m' k j)) =
+                   (if i = j then ring_1 r else ring_0 r))
+        ==> ring_unit r (ring_det r s m)"
+   (← do
+    pure (REPEAT STRIP_TAC THEN REWRITE_TAC [ring_unit, RING_DET] THEN
+    EXISTS_TAC (← q r"ring_det r (s:A->bool) (m':A->A->B)") THEN
+    REWRITE_TAC [RING_DET] THEN
+    MP_TAC (← ISPECL [← q r"r:B ring", ← q r"s:A->bool", ← q r"m:A->A->B", ← q r"m':A->A->B"]
+      RING_DET_MUL) THEN
+    ASM_REWRITE_TAC [] THEN DISCH_THEN (SUBST1_TAC o SYM) THEN
+    TRANS_TAC EQ_TRANS
+     (← q r"ring_det r (s:A->bool) (\i j. if i = j then ring_1 r else ring_0 r:B)") THEN
+    CONJ_TAC THENL
+     [MATCH_MP_TAC RING_DET_EQ THEN ASM_SIMP_TAC [],
+      ASM_SIMP_TAC [RING_DET_I]]))
+
+  let RING_DET_PAIR ← prove
+   r"!r (f:K->K->A) a b.
+        ~(a = b) /\
+        f a a IN ring_carrier r /\ f a b IN ring_carrier r /\
+        f b a IN ring_carrier r /\ f b b IN ring_carrier r
+        ==> ring_det r {a,b} f =
+            ring_sub r (ring_mul r (f a a) (f b b))
+                       (ring_mul r (f a b) (f b a))"
+   (← do
+    pure (REPEAT STRIP_TAC THEN
+    MP_TAC (← ISPECL [← q r"r:A ring", ← q r"{b:K}", ← q r"f:K->K->A", ← q r"a:K"]
+                  RING_DET_LAPLACE_INSERT) THEN
+    ANTS_TAC THENL
+     [ASM_REWRITE_TAC [FINITE_SING, IN_SING, IN_INSERT] THEN
+      REPEAT STRIP_TAC THEN ASM_REWRITE_TAC [],
+      DISCH_THEN SUBST1_TAC] THEN
+    SUBGOAL_THEN (← q r"~(b:K = a)") ASSUME_TAC THENL
+     [ASM_MESON_TAC [], ALL_TAC] THEN
+    ASM_SIMP_TAC [RING_SUM_CLAUSES, FINITE_INSERT, FINITE_EMPTY, IN_INSERT,
+                 NOT_IN_EMPTY, RING_MUL, RING_SIGN, RING_DET] THEN
+    ASM_SIMP_TAC [RING_SUM_SING, RING_MUL, RING_SIGN, RING_DET] THEN
+    ASM_SIMP_TAC [RING_SIGN_SWAP, RING_DET_SING, swap] THEN
+    RING_TAC))
+
+  let RING_DET_ZERO_COLUMN ← prove
+   r"!(r:B ring) s (f:A->A->B) c.
+        FINITE s /\ c IN s /\ (!i. i IN s ==> f i c = ring_0 r)
+        ==> ring_det r s f = ring_0 r"
+   (← do
+    pure (REPEAT STRIP_TAC THEN
+    FIRST_ASSUM (fun th => tactic_of do pure (ONCE_REWRITE_TAC
+      [← GSYM (← MATCH_MP RING_DET_TRANSP th)]))
+      THEN
+    TRANS_TAC EQ_TRANS
+     (← q r"ring_det r s (\i j. if i = c then (\j:A. ring_0 r) j
+                          else (\i j. (f:A->A->B) j i) i j)") THEN
+    CONJ_TAC THENL
+     [MATCH_MP_TAC RING_DET_EQ THEN REPEAT STRIP_TAC THEN BETA_TAC THEN
+      COND_CASES_TAC THEN ASM_SIMP_TAC [],
+      ALL_TAC] THEN
+    MP_TAC (← ISPECL [← q r"r:B ring", ← q r"s:A->bool", ← q r"\i j. (f:A->A->B) j i",
+                      ← q r"c:A", ← q r"\j:A. ring_0 r:B"] RING_DET_ROW_COFACTOR_EXPANSION)
+                     THEN
+    ASM_REWRITE_TAC [RING_0] THEN DISCH_THEN SUBST1_TAC THEN
+    MATCH_MP_TAC RING_SUM_EQ_0 THEN SIMP_TAC [RING_MUL_LZERO, RING_COFACTOR]))
+
+  let RING_DET_ZERO_ROW ← prove
+   r"!(r:B ring) s (f:A->A->B) c.
+        FINITE s /\ c IN s /\ (!j. j IN s ==> f c j = ring_0 r)
+        ==> ring_det r s f = ring_0 r"
+   (← do
+    pure (REPEAT STRIP_TAC THEN
+    MP_TAC (← ISPECL [← q r"r:B ring", ← q r"s:A->bool", ← q r"\i j. (f:A->A->B) j i", ← q r"c:A"]
+      RING_DET_ZERO_COLUMN) THEN
+    ASM_SIMP_TAC [RING_DET_TRANSP]))
+
+  let RING_DET_ROW_OPERATIONS_FIXED ← prove
+   r"!(r:B ring) s (f:A->A->B) c (q:A->B) u.
+        FINITE s /\ c IN s /\ u SUBSET s /\ ~(c IN u) /\
+        (!i. i IN u ==> q i IN ring_carrier r) /\
+        (!i j. i IN s /\ j IN s ==> f i j IN ring_carrier r)
+        ==> ring_det r s (\i j. if i IN u
+                                then ring_add r (f i j) (ring_mul r (q i) (f c
+                                  j))
+                                else f i j) =
+            ring_det r s f"
+   (← do
+    pure (REPEAT GEN_TAC THEN
+    REWRITE_TAC [(← TAUT (← q r"p /\ q /\ r /\ s /\ t /\ w ==> x <=>
+                      p /\ q /\ w ==> r /\ s /\ t ==> x"))] THEN
+    STRIP_TAC THEN
+    SUBGOAL_THEN (← q r"FINITE(u:A->bool) ==>
+                  u SUBSET s /\ ~(c IN u) /\
+                  (!i. i IN u ==> (q:A->B) i IN ring_carrier r)
+                  ==> ring_det r s (\i j. if i IN u
+                                  then ring_add r (f i j) (ring_mul r (q i) (f c
+                                    j))
+                                  else f i j) =
+                      ring_det r s f")
+    MP_TAC THENL
+     [SPEC_TAC (← q r"u:A->bool", ← q r"u:A->bool") THEN
+      MATCH_MP_TAC FINITE_INDUCT_STRONG THEN
+      REWRITE_TAC [NOT_IN_EMPTY, ETA_AX] THEN
+      MAP_EVERY X_GEN_TAC [← q r"x:A", ← q r"t:A->bool"] THEN
+      REWRITE_TAC [INSERT_SUBSET, IN_INSERT, FORALL_IN_INSERT, DE_MORGAN_THM] THEN
+      DISCH_THEN (CONJUNCTS_THEN2 (LABEL_TAC "ih") STRIP_ASSUME_TAC) THEN
+      STRIP_TAC THEN REMOVE_THEN "ih" MP_TAC THEN ASM_REWRITE_TAC [] THEN
+      DISCH_THEN (SUBST1_TAC o SYM) THEN
+      MP_TAC (← ISPECL
+       [← q r"r:B ring", ← q r"s:A->bool",
+        ← q r"\i j. if i IN t then ring_add r ((f:A->A->B) i j)
+                                        (ring_mul r ((q:A->B) i) (f c j))
+               else f i j",
+        ← q r"x:A", ← q r"c:A", ← q r"(q:A->B) x"] RING_DET_ROW_OPERATION) THEN
+      ANTS_TAC THENL
+       [ASM_REWRITE_TAC [] THEN
+        TRY (CONJ_TAC THENL [ASM_MESON_TAC [], ALL_TAC]) THEN
+        REPEAT STRIP_TAC THEN BETA_TAC THEN COND_CASES_TAC THEN
+        ASM_SIMP_TAC [RING_ADD, RING_MUL],
+        DISCH_THEN (SUBST1_TAC o SYM)] THEN
+      MATCH_MP_TAC RING_DET_EQ THEN MAP_EVERY X_GEN_TAC [← q r"i:A", ← q r"j:A"] THEN
+      STRIP_TAC THEN BETA_TAC THEN ASM_REWRITE_TAC [] THEN
+      ASM_CASES_TAC (← q r"i:A = x") THEN ASM_REWRITE_TAC [],
+      ASM_MESON_TAC [FINITE_SUBSET]]))
+
+  let ALGEBRA_NORM_EQ_ON_CARRIER ← prove
+   r"!(h1:A->B) h2 k l x.
+        ring_monomorphism(k,l) h1 /\
+        (!a. a IN ring_carrier k ==> h2 a = h1 a) /\ x IN ring_carrier l
+        ==> algebra_norm(k,l) h2 x = algebra_norm(k,l) h1 x"
+   (← do
+    pure (REPEAT STRIP_TAC THEN
+    SUBGOAL_THEN (← q r"ring_monomorphism(k,l) (h2:A->B)") ASSUME_TAC THENL
+     [ASM_MESON_TAC [RING_MONOMORPHISM_EQ], ALL_TAC] THEN
+    MP_TAC (← ISPECL [← q r"h1:A->B", ← q r"h2:A->B", ← q r"k:A ring", ← q r"k:A ring", ← q r"l:B ring",
+                      ← q r"x:B"] ALGEBRA_TRACE_NORM_EQ_IMAGE) THEN
+    ANTS_TAC THENL
+     [ASM_REWRITE_TAC [] THEN ASM SET_TAC [], DISCH_THEN (MP_TAC o CONJUNCT2)] THEN
+    ASM_SIMP_TAC [ALGEBRA_TRACE_NORM_IN_CARRIER] THEN
+    UNDISCH_TAC (← q r"ring_monomorphism(k,l) (h1:A->B)") THEN
+    REWRITE_TAC [ring_monomorphism] THEN STRIP_TAC THEN
+    DISCH_TAC THEN CONV_TAC SYM_CONV THEN FIRST_X_ASSUM MATCH_MP_TAC THEN
+    ASM_REWRITE_TAC [ALGEBRA_TRACE_NORM_IN_CARRIER]))
+
+  /- --------------------------------------------------------------------- -/
+  /- The determinant of an array indexed by {i | i < 2}; free bases of     -/
+  /- size 1 and 2 in terms of their elements; the norm of a unit is a      -/
+  /- unit; the norm of a multiple h a * x in a free basis of size n; and,  -/
+  /- for a free basis of size 2, the trace and norm of x from its matrix,  -/
+  /- the quadratic equation of x, and the norm of a sum.                   -/
+  /- --------------------------------------------------------------------- -/
+
+  let RING_DET_NUMSEG_LT_2 ← prove
+   r"!(r:A ring) (f:num->num->A).
+        f 0 0 IN ring_carrier r /\ f 0 1 IN ring_carrier r /\
+        f 1 0 IN ring_carrier r /\ f 1 1 IN ring_carrier r
+        ==> ring_det r {i | i < 2} f =
+            ring_sub r (ring_mul r (f 0 0) (f 1 1))
+                       (ring_mul r (f 0 1) (f 1 0))"
+   (← do
+    pure (REPEAT STRIP_TAC THEN
+    SUBGOAL_THEN (← q r"{i:num | i < 2} = {0,1}") SUBST1_TAC THENL
+     [REWRITE_TAC [EXTENSION, IN_ELIM_THM, IN_INSERT, NOT_IN_EMPTY] THEN
+      ARITH_TAC,
+      ASM_SIMP_TAC [RING_DET_PAIR, ARITH_EQ]]))
+
+  /- --------------------------------------------------------------------- -/
+  /- A free basis of size 1 is an element g 0 of l such that every element -/
+  /- of l is h a * g 0 for exactly one a; a free basis of size 2 is a pair -/
+  /- g 0, g 1 that spans l over k and is linearly independent.             -/
+  /- --------------------------------------------------------------------- -/
+
+  let FREE_BASIS_SIZE_1 ← prove
+   r"!(h:A->B) k l g.
+        ring_homomorphism(k,l) h
+        ==> (free_basis (k,l) h 1 g <=>
+             g 0 IN ring_carrier l /\
+             (!x. x IN ring_carrier l
+                  ==> ?a. a IN ring_carrier k /\
+                          x = ring_mul l (h a) (g 0)) /\
+             (!a. a IN ring_carrier k /\ ring_mul l (h a) (g 0) = ring_0 l
+                  ==> a = ring_0 k))"
+   (← do
+    pure (REPEAT STRIP_TAC THEN REWRITE_TAC [free_basis] THEN
+    REWRITE_TAC [(← MESON [(← ARITH_RULE (← q r"(i:num) < 1 <=> i = 0"))]
+     (← q r"(!i:num. i < 1 ==> P i) <=> P 0"))] THEN
+    ASM_CASES_TAC (← q r"(g:num->B) 0 IN ring_carrier l") THEN ASM_REWRITE_TAC [] THEN
+    SUBGOAL_THEN (← q r"!a. a IN ring_carrier k ==> (h:A->B) a IN ring_carrier l")
+    ASSUME_TAC THENL
+     [ASM_MESON_TAC [RING_HOMOMORPHISM_IN_CARRIER], ALL_TAC] THEN
+    SUBGOAL_THEN
+     (← q r"!c:num->A.
+          c 0 IN ring_carrier k
+          ==> ring_sum l {i | i < 1} (\i. ring_mul l ((h:A->B)(c i)) (g i)) =
+              ring_mul l (h(c 0)) (g 0)")
+    (LABEL_TAC "sum") THENL
+     [REPEAT STRIP_TAC THEN
+      SUBGOAL_THEN (← q r"{i:num | i < 1} = {0}") SUBST1_TAC THENL
+       [REWRITE_TAC [EXTENSION, IN_ELIM_THM, IN_SING] THEN ARITH_TAC,
+        ASM_SIMP_TAC [RING_SUM_SING, RING_MUL]],
+      ALL_TAC] THEN
+    EQ_TAC THEN
+    DISCH_THEN (CONJUNCTS_THEN2 (LABEL_TAC "span") (LABEL_TAC "ind")) THEN
+    CONJ_TAC THENL
+     [X_GEN_TAC (← q r"x:B") THEN DISCH_TAC THEN
+      REMOVE_THEN "span" (MP_TAC o SPEC (← q r"x:B")) THEN ASM_REWRITE_TAC [] THEN
+      DISCH_THEN (X_CHOOSE_THEN (← q r"c:num->A") STRIP_ASSUME_TAC) THEN
+      EXISTS_TAC (← q r"(c:num->A) 0") THEN ASM_REWRITE_TAC [] THEN
+      USE_THEN "sum" MATCH_MP_TAC THEN ASM_REWRITE_TAC [],
+      X_GEN_TAC (← q r"a:A") THEN STRIP_TAC THEN
+      REMOVE_THEN "ind" (MP_TAC o SPEC (← q r"\i:num. (a:A)")) THEN
+      REMOVE_THEN "sum" (MP_TAC o SPEC (← q r"\i:num. (a:A)")) THEN
+      ASM_REWRITE_TAC [] THEN DISCH_THEN SUBST1_TAC THEN ASM_REWRITE_TAC [],
+      X_GEN_TAC (← q r"x:B") THEN DISCH_TAC THEN
+      REMOVE_THEN "span" (MP_TAC o SPEC (← q r"x:B")) THEN ASM_REWRITE_TAC [] THEN
+      DISCH_THEN (X_CHOOSE_THEN (← q r"a:A") STRIP_ASSUME_TAC) THEN
+      EXISTS_TAC (← q r"\i:num. (a:A)") THEN
+      REMOVE_THEN "sum" (MP_TAC o SPEC (← q r"\i:num. (a:A)")) THEN
+      ASM_REWRITE_TAC [] THEN DISCH_THEN SUBST1_TAC THEN REFL_TAC,
+      X_GEN_TAC (← q r"c:num->A") THEN STRIP_TAC THEN
+      REMOVE_THEN "ind" (MATCH_MP_TAC o SPEC (← q r"(c:num->A) 0")) THEN
+      ASM_REWRITE_TAC [] THEN
+      REMOVE_THEN "sum" (MP_TAC o SPEC (← q r"c:num->A")) THEN ASM_REWRITE_TAC [] THEN
+      DISCH_THEN (SUBST1_TAC o SYM) THEN ASM_REWRITE_TAC []]))
+
+  let FREE_BASIS_SIZE_2 ← prove
+   r"!(h:A->B) k l g.
+        ring_homomorphism(k,l) h
+        ==> (free_basis (k,l) h 2 g <=>
+             g 0 IN ring_carrier l /\ g 1 IN ring_carrier l /\
+             (!x. x IN ring_carrier l
+                  ==> ?a b. a IN ring_carrier k /\ b IN ring_carrier k /\
+                            x = ring_add l (ring_mul l (h a) (g 0))
+                                           (ring_mul l (h b) (g 1))) /\
+             (!a b. a IN ring_carrier k /\ b IN ring_carrier k /\
+                    ring_add l (ring_mul l (h a) (g 0))
+                               (ring_mul l (h b) (g 1)) = ring_0 l
+                    ==> a = ring_0 k /\ b = ring_0 k))"
+   (← do
+    pure (REPEAT STRIP_TAC THEN REWRITE_TAC [free_basis] THEN
+    REWRITE_TAC [(← MESON [(← ARITH_RULE (← q r"(i:num) < 2 <=> i = 0 \/ i = 1"))]
+     (← q r"(!i:num. i < 2 ==> P i) <=> P 0 /\ P 1"))] THEN
+    ASM_CASES_TAC (← q r"(g:num->B) 0 IN ring_carrier l") THEN ASM_REWRITE_TAC [] THEN
+    ASM_CASES_TAC (← q r"(g:num->B) 1 IN ring_carrier l") THEN ASM_REWRITE_TAC [] THEN
+    SUBGOAL_THEN (← q r"!a. a IN ring_carrier k ==> (h:A->B) a IN ring_carrier l")
+    ASSUME_TAC THENL
+     [ASM_MESON_TAC [RING_HOMOMORPHISM_IN_CARRIER], ALL_TAC] THEN
+    SUBGOAL_THEN
+     (← q r"!c:num->A.
+          c 0 IN ring_carrier k /\ c 1 IN ring_carrier k
+          ==> ring_sum l {i | i < 2} (\i. ring_mul l ((h:A->B)(c i)) (g i)) =
+              ring_add l (ring_mul l (h(c 0)) (g 0))
+                         (ring_mul l (h(c 1)) (g 1))")
+    (LABEL_TAC "sum") THENL
+     [REPEAT STRIP_TAC THEN
+      MP_TAC (← ISPECL
+       [← q r"l:B ring", ← q r"\i. ring_mul l ((h:A->B)(c i)) ((g:num->B) i)"]
+       RING_SUM_LT_2) THEN
+      REWRITE_TAC [] THEN DISCH_THEN MATCH_MP_TAC THEN ASM_SIMP_TAC [RING_MUL],
+      ALL_TAC] THEN
+    EQ_TAC THEN
+    DISCH_THEN (CONJUNCTS_THEN2 (LABEL_TAC "span") (LABEL_TAC "ind")) THEN
+    CONJ_TAC THENL
+     [X_GEN_TAC (← q r"x:B") THEN DISCH_TAC THEN
+      REMOVE_THEN "span" (MP_TAC o SPEC (← q r"x:B")) THEN ASM_REWRITE_TAC [] THEN
+      DISCH_THEN (X_CHOOSE_THEN (← q r"c:num->A") STRIP_ASSUME_TAC) THEN
+      MAP_EVERY EXISTS_TAC [← q r"(c:num->A) 0", ← q r"(c:num->A) 1"] THEN
+      ASM_REWRITE_TAC [] THEN
+      USE_THEN "sum" MATCH_MP_TAC THEN ASM_REWRITE_TAC [],
+      MAP_EVERY X_GEN_TAC [← q r"a:A", ← q r"b:A"] THEN STRIP_TAC THEN
+      REMOVE_THEN "ind" (MP_TAC o SPEC (← q r"\i:num. if i = 0 then (a:A) else b")) THEN
+      REMOVE_THEN "sum" (MP_TAC o SPEC (← q r"\i:num. if i = 0 then (a:A) else b")) THEN
+      REWRITE_TAC [ARITH_EQ] THEN ASM_REWRITE_TAC [] THEN
+      DISCH_THEN SUBST1_TAC THEN ASM_REWRITE_TAC [],
+      X_GEN_TAC (← q r"x:B") THEN DISCH_TAC THEN
+      REMOVE_THEN "span" (MP_TAC o SPEC (← q r"x:B")) THEN ASM_REWRITE_TAC [] THEN
+      DISCH_THEN (X_CHOOSE_THEN (← q r"a:A") (X_CHOOSE_THEN (← q r"b:A") STRIP_ASSUME_TAC)) THEN
+      EXISTS_TAC (← q r"\i:num. if i = 0 then (a:A) else b") THEN
+      REMOVE_THEN "sum" (MP_TAC o SPEC (← q r"\i:num. if i = 0 then (a:A) else b")) THEN
+      REWRITE_TAC [ARITH_EQ] THEN ASM_REWRITE_TAC [] THEN
+      DISCH_THEN SUBST1_TAC THEN REFL_TAC,
+      X_GEN_TAC (← q r"c:num->A") THEN STRIP_TAC THEN
+      REMOVE_THEN "ind" (MATCH_MP_TAC o SPECL
+       [← q r"(c:num->A) 0", ← q r"(c:num->A) 1"]) THEN
+      ASM_REWRITE_TAC [] THEN
+      REMOVE_THEN "sum" (MP_TAC o SPEC (← q r"c:num->A")) THEN ASM_REWRITE_TAC [] THEN
+      DISCH_THEN (SUBST1_TAC o SYM) THEN ASM_REWRITE_TAC []]))
+
+  /- --------------------------------------------------------------------- -/
+  /- The norm of a unit is a unit (no basis is needed; with a finite       -/
+  /- projective basis the converse holds, ALGEBRA_NORM_UNIT_PROJECTIVE).   -/
+  /- In a free basis of size n the norm of h a * x is a^n times the norm   -/
+  /- of x.                                                                 -/
+  /- --------------------------------------------------------------------- -/
+
+  let ALGEBRA_NORM_UNIT_IMP ← prove
+   r"!(h:A->B) k l x.
+        ring_homomorphism (k,l) h /\ ring_unit l x
+        ==> ring_unit k (algebra_norm (k,l) h x)"
+   (← do
+    pure (REPEAT GEN_TAC THEN REWRITE_TAC [ring_unit] THEN
+    DISCH_THEN (CONJUNCTS_THEN2 ASSUME_TAC (CONJUNCTS_THEN2 ASSUME_TAC
+     (X_CHOOSE_THEN (← q r"y:B") STRIP_ASSUME_TAC))) THEN
+    REWRITE_TAC [ALGEBRA_TRACE_NORM_IN_CARRIER] THEN
+    EXISTS_TAC (← q r"algebra_norm (k,l) (h:A->B) y") THEN
+    REWRITE_TAC [ALGEBRA_TRACE_NORM_IN_CARRIER] THEN
+    ASM_SIMP_TAC [← GSYM ALGEBRA_NORM_MUL, ALGEBRA_NORM_1]))
+
+  let ALGEBRA_NORM_SCALAR_FREE_BASIS ← prove
+   r"!(h:A->B) k l n g a x.
+        ring_homomorphism(k,l) h /\ free_basis (k,l) h n g /\
+        a IN ring_carrier k /\ x IN ring_carrier l
+        ==> algebra_norm(k,l) h (ring_mul l (h a) x) =
+            ring_mul k (ring_pow k a n) (algebra_norm(k,l) h x)"
+   (← do
+    pure (REPEAT STRIP_TAC THEN
+    SUBGOAL_THEN (← q r"(h:A->B) a IN ring_carrier l") ASSUME_TAC THENL
+     [ASM_MESON_TAC [RING_HOMOMORPHISM_IN_CARRIER], ALL_TAC] THEN
+    ASM_SIMP_TAC [ALGEBRA_NORM_MUL] THEN AP_THM_TAC THEN AP_TERM_TAC THEN
+    ASM_MESON_TAC [ALGEBRA_TRACE_NORM_BASE_FREE_BASIS]))
+
+  /- --------------------------------------------------------------------- -/
+  /- Free bases of size 2: the trace and the norm of x are the trace and   -/
+  /- the determinant of its 2 x 2 matrix; x^2 - Tr(x) x + N(x) = 0; and    -/
+  /- N(x + y) = N(x) + N(y) + Tr(x) Tr(y) - Tr(x y).                       -/
+  /- --------------------------------------------------------------------- -/
+
+  let ALGEBRA_TRACE_NORM_FREE_BASIS_2 ← prove
+   r"!(h:A->B) k l g x.
+        ring_homomorphism(k,l) h /\ free_basis (k,l) h 2 g /\
+        x IN ring_carrier l
+        ==> algebra_trace(k,l) h x =
+            ring_add k (mul_matrix (k,l) h 2 g x 0 0)
+                       (mul_matrix (k,l) h 2 g x 1 1) /\
+            algebra_norm(k,l) h x =
+            ring_sub k (ring_mul k (mul_matrix (k,l) h 2 g x 0 0)
+                                   (mul_matrix (k,l) h 2 g x 1 1))
+                       (ring_mul k (mul_matrix (k,l) h 2 g x 0 1)
+                                   (mul_matrix (k,l) h 2 g x 1 0))"
+   (← do
+    pure (REPEAT GEN_TAC THEN STRIP_TAC THEN
+    SUBGOAL_THEN
+     (← q r"!i j. j < 2 ==> mul_matrix (k,l) (h:A->B) 2 g x i j IN ring_carrier k")
+    ASSUME_TAC THENL [ASM_MESON_TAC [MUL_MATRIX_IN_CARRIER], ALL_TAC] THEN
+    MP_TAC (← ISPECL [← q r"h:A->B", ← q r"k:A ring", ← q r"l:B ring", ← q r"2", ← q r"g:num->B", ← q r"x:B"]
+      ALGEBRA_NORM_FREE_BASIS) THEN
+    MP_TAC (← ISPECL [← q r"h:A->B", ← q r"k:A ring", ← q r"l:B ring", ← q r"2", ← q r"g:num->B", ← q r"x:B"]
+      ALGEBRA_TRACE_FREE_BASIS) THEN
+    ASM_REWRITE_TAC [] THEN REPEAT (DISCH_THEN SUBST1_TAC) THEN
+    ASM_SIMP_TAC [RING_DET_NUMSEG_LT_2, RING_SUM_LT_2, ARITH]))
+
+  let ALGEBRA_CAYLEY_HAMILTON_FREE_BASIS_2 ← prove
+   r"!(h:A->B) k l g x.
+        ring_homomorphism(k,l) h /\ free_basis (k,l) h 2 g /\
+        x IN ring_carrier l
+        ==> ring_add l
+              (ring_sub l (ring_mul l x x)
+                          (ring_mul l (h(algebra_trace(k,l) h x)) x))
+              (h(algebra_norm(k,l) h x)) = ring_0 l"
+   (← do
+    pure (REPEAT GEN_TAC THEN STRIP_TAC THEN
+    SUBGOAL_THEN
+     (← q r"mul_matrix (k,l) (h:A->B) 2 g x 0 0 IN ring_carrier k /\
+      mul_matrix (k,l) h 2 g x 0 1 IN ring_carrier k /\
+      mul_matrix (k,l) h 2 g x 1 0 IN ring_carrier k /\
+      mul_matrix (k,l) h 2 g x 1 1 IN ring_carrier k")
+    STRIP_ASSUME_TAC THENL
+     [REPEAT CONJ_TAC THEN MATCH_MP_TAC MUL_MATRIX_IN_CARRIER THEN
+      ASM_REWRITE_TAC [ARITH],
+      ALL_TAC] THEN
+    SUBGOAL_THEN
+     (← q r"(h:A->B)(mul_matrix (k,l) h 2 g x 0 0) IN ring_carrier l /\
+      h(mul_matrix (k,l) h 2 g x 0 1) IN ring_carrier l /\
+      h(mul_matrix (k,l) h 2 g x 1 0) IN ring_carrier l /\
+      h(mul_matrix (k,l) h 2 g x 1 1) IN ring_carrier l")
+    STRIP_ASSUME_TAC THENL
+     [ASM_MESON_TAC [RING_HOMOMORPHISM_IN_CARRIER], ALL_TAC] THEN
+    MP_TAC (← ISPECL [← q r"h:A->B", ← q r"k:A ring", ← q r"l:B ring", ← q r"g:num->B", ← q r"x:B"]
+      ALGEBRA_TRACE_NORM_FREE_BASIS_2) THEN
+    ASM_REWRITE_TAC [] THEN DISCH_THEN (CONJUNCTS_THEN SUBST1_TAC) THEN
+    MP_TAC (← ISPECL [← q r"h:A->B", ← q r"k:A ring", ← q r"l:B ring", ← q r"2", ← q r"g:num->B", ← q r"x:B"]
+      MUL_MATRIX_CHARPOLY_ROOT) THEN
+    ASM_REWRITE_TAC [] THEN
+    MP_TAC (← ISPECL [← q r"k:A ring", ← q r"l:B ring", ← q r"h:A->B", ← q r"{i:num | i < 2}",
+                      ← q r"mul_matrix (k,l) (h:A->B) 2 g x", ← q r"x:B"]
+      RING_CHARPOLY_EXTEND) THEN
+    ASM_SIMP_TAC [FINITE_NUMSEG_LT, IN_ELIM_THM, MUL_MATRIX_IN_CARRIER] THEN
+    DISCH_THEN SUBST1_TAC THEN
+    wPart (fun t => do lhand (← lhand t)) (fun t => do lhand (← rand t))
+      RING_DET_NUMSEG_LT_2 THEN
+    REWRITE_TAC [ARITH_EQ] THEN
+    ANTS_TAC THENL [ASM_SIMP_TAC [RING_SUB, RING_0], ALL_TAC] THEN
+    DISCH_THEN SUBST1_TAC THEN
+    FIRST_ASSUM (fun th => tactic_of do pure (
+      ASM_SIMP_TAC [(← MATCH_MP RING_HOMOMORPHISM_ADD th),
+                    (← MATCH_MP RING_HOMOMORPHISM_SUB th),
+                    (← MATCH_MP RING_HOMOMORPHISM_MUL th), RING_MUL])) THEN
+    RING_TAC))
+
+  let ALGEBRA_NORM_ADD_FREE_BASIS_2 ← prove
+   r"!(h:A->B) k l g x y.
+        ring_homomorphism(k,l) h /\ free_basis (k,l) h 2 g /\
+        x IN ring_carrier l /\ y IN ring_carrier l
+        ==> algebra_norm(k,l) h (ring_add l x y) =
+            ring_add k
+             (ring_add k (algebra_norm(k,l) h x) (algebra_norm(k,l) h y))
+             (ring_sub k
+               (ring_mul k (algebra_trace(k,l) h x)
+                           (algebra_trace(k,l) h y))
+               (algebra_trace(k,l) h (ring_mul l x y)))"
+   (← do
+    pure (REPEAT GEN_TAC THEN STRIP_TAC THEN
+    SUBGOAL_THEN
+     (← q r"(!i j. j < 2
+             ==> mul_matrix (k,l) (h:A->B) 2 g x i j IN ring_carrier k) /\
+      (!i j. j < 2
+             ==> mul_matrix (k,l) (h:A->B) 2 g y i j IN ring_carrier k)")
+    STRIP_ASSUME_TAC THENL
+     [ASM_MESON_TAC [MUL_MATRIX_IN_CARRIER], ALL_TAC] THEN
+    MP_TAC (← ISPECL [← q r"h:A->B", ← q r"k:A ring", ← q r"l:B ring", ← q r"g:num->B"]
+      ALGEBRA_TRACE_NORM_FREE_BASIS_2) THEN
+    DISCH_THEN (fun th => tactic_of do pure (
+      MP_TAC (← SPEC (← q r"x:B") th) THEN MP_TAC (← SPEC (← q r"y:B") th) THEN
+      MP_TAC (← SPEC (← q r"ring_add l x y:B") th) THEN
+      MP_TAC (← SPEC (← q r"ring_mul l x y:B") th))) THEN
+    ASM_SIMP_TAC [RING_ADD, RING_MUL] THEN
+    REPEAT (DISCH_THEN (CONJUNCTS_THEN SUBST1_TAC)) THEN
+    SUBGOAL_THEN
+     (← q r"!i j. j < 2
+            ==> mul_matrix (k,l) (h:A->B) 2 g (ring_add l x y) i j =
+                ring_add k (mul_matrix (k,l) h 2 g x i j)
+                           (mul_matrix (k,l) h 2 g y i j) /\
+                mul_matrix (k,l) (h:A->B) 2 g (ring_mul l x y) i j =
+                ring_add k (ring_mul k (mul_matrix (k,l) h 2 g x i 0)
+                                       (mul_matrix (k,l) h 2 g y 0 j))
+                           (ring_mul k (mul_matrix (k,l) h 2 g x i 1)
+                                       (mul_matrix (k,l) h 2 g y 1 j))")
+    MP_TAC THENL
+     [REPEAT GEN_TAC THEN DISCH_TAC THEN
+      ASM_SIMP_TAC [MUL_MATRIX_ADD, MUL_MATRIX_MUL, RING_SUM_LT_2, RING_MUL,
+                   ARITH],
+      ALL_TAC] THEN
+    DISCH_THEN (fun th => SIMP_TAC [th, ARITH]) THEN
+    SUBGOAL_THEN
+     (← q r"mul_matrix (k,l) (h:A->B) 2 g x 0 0 IN ring_carrier k /\
+      mul_matrix (k,l) h 2 g x 0 1 IN ring_carrier k /\
+      mul_matrix (k,l) h 2 g x 1 0 IN ring_carrier k /\
+      mul_matrix (k,l) h 2 g x 1 1 IN ring_carrier k /\
+      mul_matrix (k,l) h 2 g y 0 0 IN ring_carrier k /\
+      mul_matrix (k,l) h 2 g y 0 1 IN ring_carrier k /\
+      mul_matrix (k,l) h 2 g y 1 0 IN ring_carrier k /\
+      mul_matrix (k,l) h 2 g y 1 1 IN ring_carrier k")
+    STRIP_ASSUME_TAC THENL [ASM_SIMP_TAC [ARITH], RING_TAC]))
+
   -- @@RETURN BEGIN
-  return { POLY_DISCRIMINANT_EQ_0 }
+  return { POLY_DISCRIMINANT_EQ_0, RING_DET_CONGRUENCE, RING_DET_UNIT_INVERSE, RING_DET_INVERSE_UNIT, RING_DET_PAIR, RING_DET_ZERO_COLUMN, RING_DET_ZERO_ROW, RING_DET_ROW_OPERATIONS_FIXED, ALGEBRA_NORM_EQ_ON_CARRIER, RING_DET_NUMSEG_LT_2, FREE_BASIS_SIZE_1, FREE_BASIS_SIZE_2, ALGEBRA_NORM_UNIT_IMP, ALGEBRA_NORM_SCALAR_FREE_BASIS, ALGEBRA_TRACE_NORM_FREE_BASIS_2, ALGEBRA_CAYLEY_HAMILTON_FREE_BASIS_2, ALGEBRA_NORM_ADD_FREE_BASIS_2 }
   -- @@RETURN END
 
 end HolLibrary.RingDet

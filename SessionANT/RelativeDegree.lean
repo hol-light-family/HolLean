@@ -72,6 +72,7 @@ def core1 : HolANT.RelativeDegree.CoreThms1 where
   FIELD_IMP_INTEGRAL_DOMAIN := SessionLibrary.RingTheory.«FIELD_IMP_INTEGRAL_DOMAIN»
   FIELD_MUL_LINV := SessionLibrary.RingTheory.«FIELD_MUL_LINV»
   FIELD_QUOTIENT_RING := SessionLibrary.RingTheory.«FIELD_QUOTIENT_RING»
+  FINITE_DELETE := Session.FINITE_DELETE
   FINITE_EXTENSION_RING_MATROID := SessionLibrary.FieldTheory.«FINITE_EXTENSION_RING_MATROID»
   FINITE_NUMSEG_LT := Session.FINITE_NUMSEG_LT
   FREE_BASIS_EXISTS := SessionLibrary.FieldTheory.«FREE_BASIS_EXISTS»
@@ -96,11 +97,15 @@ def core1 : HolANT.RelativeDegree.CoreThms1 where
   IMAGE_CLAUSES := Session.IMAGE_CLAUSES
   IMP_CONJ := Session.IMP_CONJ
   IMP_CONJ_ALT := Session.IMP_CONJ_ALT
+  INSERT_COMM := Session.INSERT_COMM
   INTEGRAL_DOMAIN_MUL_EQ_0 := SessionLibrary.RingTheory.«INTEGRAL_DOMAIN_MUL_EQ_0»
   INTEGRAL_DOMAIN_RING_OF_INTEGERS := SessionANT.Numfield.«INTEGRAL_DOMAIN_RING_OF_INTEGERS»
+  IN_DELETE := Session.IN_DELETE
   IN_ELIM_THM := Session.IN_ELIM_THM
   IN_IDEAL_GENERATED_SELF := SessionLibrary.RingTheory.«IN_IDEAL_GENERATED_SELF»
+  IN_INSERT := Session.IN_INSERT
   IN_SING := Session.IN_SING
+  LEFT_IMP_EXISTS_THM := Session.LEFT_IMP_EXISTS_THM
   LE_ANTISYM := Session.LE_ANTISYM
   LE_EXP := Session.LE_EXP
   LE_MULT2 := Session.LE_MULT2
@@ -116,12 +121,18 @@ def core1 : HolANT.RelativeDegree.CoreThms1 where
   MEMBER_NOT_EMPTY := Session.MEMBER_NOT_EMPTY
   MONO_EXISTS := Session.MONO_EXISTS
   MONO_FORALL := Session.MONO_FORALL
+  MULT_CLAUSES := Session.MULT_CLAUSES
   MULT_EQ_0 := Session.MULT_EQ_0
+  MULT_EQ_1 := Session.MULT_EQ_1
   MULT_EXP := Session.MULT_EXP
   MULT_SYM := Session.MULT_SYM
   NOT_FORALL_THM := Session.NOT_FORALL_THM
   NOT_IMP := Session.NOT_IMP
+  NOT_IN_EMPTY := Session.NOT_IN_EMPTY
   NPRODUCT_EQ := SessionLibrary.Products.«NPRODUCT_EQ»
+  NSUM_DELETE := Session.NSUM_DELETE
+  NSUM_EQ_0_IFF := Session.NSUM_EQ_0_IFF
+  NSUM_EQ_2 := SessionANT.Algmisc.«NSUM_EQ_2»
   NSUM_LE := Session.NSUM_LE
   NSUM_POS_BOUND := Session.NSUM_POS_BOUND
   NUMBER_FIELD_HOMOMORPHIC_PREIMAGE := SessionANT.RelativeSplit.«NUMBER_FIELD_HOMOMORPHIC_PREIMAGE»
@@ -130,6 +141,7 @@ def core1 : HolANT.RelativeDegree.CoreThms1 where
   NUMBER_FIELD_PRIME_FACTORIZATION := SessionANT.RelativeSplit.«NUMBER_FIELD_PRIME_FACTORIZATION»
   NUMBER_FIELD_PRIME_IDEALS_ABOVE := SessionANT.RelativeSplit.«NUMBER_FIELD_PRIME_IDEALS_ABOVE»
   NUMBER_FIELD_TOWER_LAW := SessionANT.RelativeSplit.«NUMBER_FIELD_TOWER_LAW»
+  PRIME_2 := SessionLibrary.Prime.«PRIME_2»
   PRIME_IDEAL_IMP_PSUBSET := SessionLibrary.RingTheory.«PRIME_IDEAL_IMP_PSUBSET»
   PRIME_IDEAL_IMP_SUBSET := SessionLibrary.RingTheory.«PRIME_IDEAL_IMP_SUBSET»
   PRIME_IMP_RING_IDEAL := SessionLibrary.RingTheory.«PRIME_IMP_RING_IDEAL»
@@ -172,10 +184,13 @@ def core1 : HolANT.RelativeDegree.CoreThms1 where
   SING_SUBSET := Session.SING_SUBSET
   SKOLEM_THM := Session.SKOLEM_THM
   SUBSET := Session.SUBSET
+  SUBSET_ANTISYM_EQ := Session.SUBSET_ANTISYM_EQ
   SUBSET_REFL := Session.SUBSET_REFL
+  divides := Session.divides
   extension_degree := SessionLibrary.FieldTheory.«extension_degree»
   ideal_norm := SessionANT.IdealNorm.«ideal_norm»
   number_field := SessionANT.Numfield.«number_field»
+  prime := Session.prime
   proper_ideal := SessionLibrary.RingTheory.«proper_ideal»
   ramification_index := SessionANT.PrimeSplit.«ramification_index»
   ring_spanning := SessionLibrary.FieldTheory.«ring_spanning»
@@ -262,6 +277,11 @@ def NUMBER_FIELD_IDEAL_NORM_EXTENSION_Q : thm := BRelativeDegree.NUMBER_FIELD_ID
 def NUMBER_FIELD_FUNDAMENTAL_IDENTITY : thm := BRelativeDegree.NUMBER_FIELD_FUNDAMENTAL_IDENTITY
 def NUMBER_FIELD_RAMIFICATION_RESIDUE_BOUNDS : thm := BRelativeDegree.NUMBER_FIELD_RAMIFICATION_RESIDUE_BOUNDS
 def NUMBER_FIELD_CARD_PRIME_IDEALS_ABOVE : thm := BRelativeDegree.NUMBER_FIELD_CARD_PRIME_IDEALS_ABOVE
+def NUMBER_FIELD_PRIME_IDEALS_ABOVE_SING : thm := BRelativeDegree.NUMBER_FIELD_PRIME_IDEALS_ABOVE_SING
+def NUMBER_FIELD_RESIDUE_DEGREE_EQ_EXTENSION_DEGREE : thm := BRelativeDegree.NUMBER_FIELD_RESIDUE_DEGREE_EQ_EXTENSION_DEGREE
+def NUMBER_FIELD_RAMIFICATION_INDEX_EQ_EXTENSION_DEGREE : thm := BRelativeDegree.NUMBER_FIELD_RAMIFICATION_INDEX_EQ_EXTENSION_DEGREE
+def NUMBER_FIELD_QUADRATIC_PRIME_IDEALS_ABOVE : thm := BRelativeDegree.NUMBER_FIELD_QUADRATIC_PRIME_IDEALS_ABOVE
+def NUMBER_FIELD_QUADRATIC_SPLIT_PRIME_IDEALS_ABOVE : thm := BRelativeDegree.NUMBER_FIELD_QUADRATIC_SPLIT_PRIME_IDEALS_ABOVE
 
 /-- `needs "ANT/relative_degree.ml"`: already done by importing this module. -/
 def ensureRelativeDegree : IO Unit := pure ()

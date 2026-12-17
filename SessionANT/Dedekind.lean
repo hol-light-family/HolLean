@@ -77,6 +77,7 @@ def core1 : HolANT.Dedekind.CoreThms1 where
   IDEAL_POW_PRINCIPAL := SessionANT.IdealArith.«IDEAL_POW_PRINCIPAL»
   IDEAL_POW_SUBSET_PRIME_IDEAL := SessionANT.IdealArith.«IDEAL_POW_SUBSET_PRIME_IDEAL»
   IDEAL_POW_SUC := SessionANT.IdealArith.«IDEAL_POW_SUC»
+  IDEAL_PRODUCT_COMAXIMAL := SessionANT.IdealArith.«IDEAL_PRODUCT_COMAXIMAL»
   IDEAL_PRODUCT_EMPTY := SessionANT.IdealArith.«IDEAL_PRODUCT_EMPTY»
   IDEAL_PRODUCT_EQ := SessionANT.IdealArith.«IDEAL_PRODUCT_EQ»
   IDEAL_PRODUCT_EQ_ZERO := SessionANT.IdealArith.«IDEAL_PRODUCT_EQ_ZERO»
@@ -262,6 +263,7 @@ def core2 : HolANT.Dedekind.CoreThms2 where
   noetherian_ring := SessionLibrary.RingTheory.«noetherian_ring»
   num_CASES := Session.num_CASES
   o_THM := Session.o_THM
+  pairwise := Session.pairwise
   prime_ideal := SessionLibrary.RingTheory.«prime_ideal»
   proper_ideal := SessionLibrary.RingTheory.«proper_ideal»
   radical := SessionLibrary.RingTheory.«radical»
@@ -431,6 +433,7 @@ def DEDEKIND_PRIME_IDEAL_LOCAL_GENERATOR : thm := BDedekind03.DEDEKIND_PRIME_IDE
 def DEDEKIND_IDEAL_POW_UNIFORMIZER_SPLIT : thm := BDedekind04.DEDEKIND_IDEAL_POW_UNIFORMIZER_SPLIT
 def DEDEKIND_IDEAL_POW_UNIFORMIZER_POW : thm := BDedekind04.DEDEKIND_IDEAL_POW_UNIFORMIZER_POW
 def DEDEKIND_SUBRING_DENSE : thm := BDedekind04.DEDEKIND_SUBRING_DENSE
+def DEDEKIND_IDEAL_PRODUCT_PRIME_POWERS_INTERS : thm := BDedekind04.DEDEKIND_IDEAL_PRODUCT_PRIME_POWERS_INTERS
 
 /-- `needs "ANT/dedekind.ml"`: already done by importing this module. -/
 def ensureDedekind : IO Unit := pure ()

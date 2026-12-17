@@ -81,6 +81,7 @@ namespace SessionANT.InfinitePlaces
 
 /-- The core theorems infinite_places.ml uses. -/
 def core1 : HolANT.InfinitePlaces.CoreThms1 where
+  ALGEBRAICALLY_CLOSED_FIELD_COMPLEX_RING := SessionMultiLib.ComplexField.«ALGEBRAICALLY_CLOSED_FIELD_COMPLEX_RING»
   AND_FORALL_THM := Session.AND_FORALL_THM
   ARITH_EQ := Session.ARITH_EQ
   CARD_CLAUSES := Session.CARD_CLAUSES
@@ -97,6 +98,7 @@ def core1 : HolANT.InfinitePlaces.CoreThms1 where
   CNJ_MUL := SessionMultiLib.ComplexAlgebra.«CNJ_MUL»
   CNJ_NEG := SessionMultiLib.ComplexAlgebra.«CNJ_NEG»
   CNJ_VSUM := SessionMultiLib.ComplexAlgebra.«CNJ_VSUM»
+  COMPLEX_EMBEDDINGS_COMPOSE := SessionANT.ComplexEmbeddings.«COMPLEX_EMBEDDINGS_COMPOSE»
   COMPLEX_EMBEDDINGS_HAS_SIZE := SessionANT.ComplexEmbeddings.«COMPLEX_EMBEDDINGS_HAS_SIZE»
   COMPLEX_EMBEDDINGS_MONOMORPHISM := SessionANT.ComplexEmbeddings.«COMPLEX_EMBEDDINGS_MONOMORPHISM»
   COMPLEX_EMBEDDINGS_NONEMPTY := SessionANT.ComplexEmbeddings.«COMPLEX_EMBEDDINGS_NONEMPTY»
@@ -125,6 +127,7 @@ def core1 : HolANT.InfinitePlaces.CoreThms1 where
   CX_MUL := SessionMultiLib.ComplexAlgebra.«CX_MUL»
   CX_NEG := SessionMultiLib.ComplexAlgebra.«CX_NEG»
   CX_POW := SessionMultiLib.ComplexAlgebra.«CX_POW»
+  DIVIDES_LE := Session.DIVIDES_LE
   DIV_MULT := Session.DIV_MULT
   EQ_TRANS := Session.EQ_TRANS
   ETA_AX := Session.ETA_AX
@@ -136,6 +139,7 @@ def core1 : HolANT.InfinitePlaces.CoreThms1 where
   FINITE_COMPLEX_EMBEDDINGS := SessionANT.ComplexEmbeddings.«FINITE_COMPLEX_EMBEDDINGS»
   FINITE_EMPTY := Session.FINITE_EMPTY
   FINITE_IMAGE := Session.FINITE_IMAGE
+  FINITE_IMP_ALGEBRAIC_EXTENSION := SessionLibrary.FieldTheory.«FINITE_IMP_ALGEBRAIC_EXTENSION»
   FINITE_INSERT := Session.FINITE_INSERT
   FINITE_NUMSEG_LT := Session.FINITE_NUMSEG_LT
   FINITE_RESTRICT := Session.FINITE_RESTRICT
@@ -146,11 +150,14 @@ def core1 : HolANT.InfinitePlaces.CoreThms1 where
   FUN_EQ_THM := Session.FUN_EQ_THM
   HAS_SIZE := Session.HAS_SIZE
   HAS_SIZE_INDEX := Session.HAS_SIZE_INDEX
+  HAS_SIZE_RING_HOMOMORPHISM_EXTENSIONS := SessionLibrary.FieldTheory.«HAS_SIZE_RING_HOMOMORPHISM_EXTENSIONS»
   IDEAL_GENERATED_INC_GEN := SessionLibrary.RingTheory.«IDEAL_GENERATED_INC_GEN»
   IDEAL_GENERATED_SING_EQ_CARRIER := SessionLibrary.RingTheory.«IDEAL_GENERATED_SING_EQ_CARRIER»
   IDEAL_NORM_CARRIER := SessionANT.IdealNorm.«IDEAL_NORM_CARRIER»
   IDEAL_NORM_GT_1 := SessionANT.IdealNorm.«IDEAL_NORM_GT_1»
+  IDEAL_NORM_POS := SessionANT.IdealNorm.«IDEAL_NORM_POS»
   IM := SessionMultiLib.ComplexAlgebra.«IM»
+  IMAGE_EQ_EMPTY := Session.IMAGE_EQ_EMPTY
   IMP_CONJ := Session.IMP_CONJ
   IM_ADD := SessionMultiLib.ComplexAlgebra.«IM_ADD»
   IM_CNJ := SessionMultiLib.ComplexAlgebra.«IM_CNJ»
@@ -163,10 +170,15 @@ def core1 : HolANT.InfinitePlaces.CoreThms1 where
   IN_DIFF := Session.IN_DIFF
   IN_ELIM_THM := Session.IN_ELIM_THM
   IN_EXTENSIONAL := Session.IN_EXTENSIONAL
+  IN_IDEAL_GENERATED_SELF := SessionLibrary.RingTheory.«IN_IDEAL_GENERATED_SELF»
   IN_IMAGE := Session.IN_IMAGE
   IN_INSERT := Session.IN_INSERT
   IN_SING := Session.IN_SING
   IN_UNIV := Session.IN_UNIV
+  ITERATE_CLAUSES := Session.ITERATE_CLAUSES
+  ITERATE_EQ := Session.ITERATE_EQ
+  ITERATE_IMAGE_GEN := Session.ITERATE_IMAGE_GEN
+  ITERATE_SUPERSET := Session.ITERATE_SUPERSET
   MEMBER_NOT_EMPTY := Session.MEMBER_NOT_EMPTY
   MONO_AND := Session.MONO_AND
   MONO_EXISTS := Session.MONO_EXISTS
@@ -191,17 +203,21 @@ def core2 : HolANT.InfinitePlaces.CoreThms2 where
   NUMBER_FIELD_IDEAL_NORM_PRINCIPAL_Q := SessionANT.NormIndex.«NUMBER_FIELD_IDEAL_NORM_PRINCIPAL_Q»
   NUMBER_FIELD_IMP_FIELD := SessionANT.Numfield.«NUMBER_FIELD_IMP_FIELD»
   NUMBER_FIELD_NORM_HOMOMORPHISMS := SessionANT.PowerBasis.«NUMBER_FIELD_NORM_HOMOMORPHISMS»
+  NUMBER_FIELD_TOWER_LAW := SessionANT.RelativeSplit.«NUMBER_FIELD_TOWER_LAW»
   NUMBER_FIELD_TRACE_HOMOMORPHISMS := SessionANT.PowerBasis.«NUMBER_FIELD_TRACE_HOMOMORPHISMS»
   PERMUTES_INVOLUTION := SessionLibrary.Permutations.«PERMUTES_INVOLUTION»
   PRODUCT_EQ_0 := SessionLibrary.Products.«PRODUCT_EQ_0»
   RE := SessionMultiLib.ComplexAlgebra.«RE»
   REAL := SessionMultiLib.ComplexAlgebra.«REAL»
   REAL_CNJ := SessionMultiLib.ComplexAlgebra.«REAL_CNJ»
+  REAL_EXISTS := SessionMultiLib.ComplexAlgebra.«REAL_EXISTS»
   REAL_LE_SQUARE := Session.REAL_LE_SQUARE
   REAL_MUL_LZERO := Session.REAL_MUL_LZERO
   REAL_MUL_RZERO := Session.REAL_MUL_RZERO
   REAL_OF_NUM_EQ := Session.REAL_OF_NUM_EQ
+  REAL_OF_NUM_LE := Session.REAL_OF_NUM_LE
   REAL_POW2_ABS := Session.REAL_POW2_ABS
+  REAL_POW_EQ_1 := Session.REAL_POW_EQ_1
   REAL_POW_NEG := Session.REAL_POW_NEG
   REAL_POW_ONE := Session.REAL_POW_ONE
   REAL_RING_CLAUSES := SessionLibrary.RingTheory.«REAL_RING_CLAUSES»
@@ -230,6 +246,7 @@ def core2 : HolANT.InfinitePlaces.CoreThms2 where
   RING_HOMOMORPHISMS_EQ_FROM_SUBFIELD_GENERATED := SessionLibrary.FieldTheory.«RING_HOMOMORPHISMS_EQ_FROM_SUBFIELD_GENERATED»
   RING_HOMOMORPHISM_0 := SessionLibrary.RingTheory.«RING_HOMOMORPHISM_0»
   RING_HOMOMORPHISM_CNJ := SessionMultiLib.ComplexRing.«RING_HOMOMORPHISM_CNJ»
+  RING_HOMOMORPHISM_IN_CARRIER := SessionLibrary.RingTheory.«RING_HOMOMORPHISM_IN_CARRIER»
   RING_HOMOMORPHISM_MUL := SessionLibrary.RingTheory.«RING_HOMOMORPHISM_MUL»
   RING_HOMOMORPHISM_RING_OF_INT := SessionLibrary.RingTheory.«RING_HOMOMORPHISM_RING_OF_INT»
   RING_IDEAL_IDEAL_GENERATED := SessionLibrary.RingTheory.«RING_IDEAL_IDEAL_GENERATED»
@@ -242,8 +259,12 @@ def core2 : HolANT.InfinitePlaces.CoreThms2 where
   RING_OF_INTEGERS_FREE_BASIS_FIELD := SessionANT.RingOfIntegers.«RING_OF_INTEGERS_FREE_BASIS_FIELD»
   RING_OF_INTEGERS_SUBSET := SessionANT.Numfield.«RING_OF_INTEGERS_SUBSET»
   RING_OF_INTEGERS_UNIT_NONZERO := SessionANT.Numfield.«RING_OF_INTEGERS_UNIT_NONZERO»
+  RING_ORDER_MONOMORPHIC_IMAGE := SessionLibrary.RingTheory.«RING_ORDER_MONOMORPHIC_IMAGE»
+  RING_POW_EQ_1 := SessionLibrary.RingTheory.«RING_POW_EQ_1»
+  RING_POW_RING_ORDER := SessionLibrary.RingTheory.«RING_POW_RING_ORDER»
   RING_UNIT_0 := SessionLibrary.RingTheory.«RING_UNIT_0»
   RING_UNIT_IN_CARRIER := SessionLibrary.RingTheory.«RING_UNIT_IN_CARRIER»
+  SEPARABLE_EXTENSION_CHAR0 := SessionLibrary.FieldTheory.«SEPARABLE_EXTENSION_CHAR0»
   SIGN_INVOLUTION := SessionLibrary.Permutations.«SIGN_INVOLUTION»
   SUBSET := Session.SUBSET
   SUBSET_ANTISYM := Session.SUBSET_ANTISYM
@@ -261,10 +282,12 @@ def core2 : HolANT.InfinitePlaces.CoreThms2 where
   int_eq := Session.int_eq
   int_lt := Session.int_lt
   int_of_num_th := Session.int_of_num_th
+  number_field := SessionANT.Numfield.«number_field»
   o_DEF := Session.o_DEF
   o_THM := Session.o_THM
   real := SessionMultiLib.ComplexAlgebra.«real»
   ring_homomorphism := SessionLibrary.RingTheory.«ring_homomorphism»
+  ring_homomorphism_extensions := SessionLibrary.FieldTheory.«ring_homomorphism_extensions»
   ring_monomorphism := SessionLibrary.RingTheory.«ring_monomorphism»
   ring_sign := SessionLibrary.RingDet.«ring_sign»
   sign := SessionLibrary.Permutations.«sign»
@@ -379,6 +402,14 @@ def NUMBER_FIELD_EMBEDDING_GRAM_DET : thm := BInfinitePlaces01.NUMBER_FIELD_EMBE
 
 -- InfinitePlaces02
 def NUMBER_FIELD_DISCRIMINANT_SIGN : thm := BInfinitePlaces02.NUMBER_FIELD_DISCRIMINANT_SIGN
+def COMPLEX_EMBEDDINGS_ABOVE_HAS_SIZE : thm := BInfinitePlaces02.COMPLEX_EMBEDDINGS_ABOVE_HAS_SIZE
+def REAL_EMBEDDINGS_EMPTY_ROOT_OF_UNITY : thm := BInfinitePlaces02.REAL_EMBEDDINGS_EMPTY_ROOT_OF_UNITY
+def REAL_EMBEDDINGS_COMPOSE : thm := BInfinitePlaces02.REAL_EMBEDDINGS_COMPOSE
+def REAL_EMBEDDINGS_EMPTY_EXTENSION : thm := BInfinitePlaces02.REAL_EMBEDDINGS_EMPTY_EXTENSION
+def RING_HOMOMORPHISM_EXTENSIONS_COMPLEX_EMBEDDINGS : thm := BInfinitePlaces02.RING_HOMOMORPHISM_EXTENSIONS_COMPLEX_EMBEDDINGS
+def ITERATE_COMPLEX_EMBEDDINGS_EXTENSIONS : thm := BInfinitePlaces02.ITERATE_COMPLEX_EMBEDDINGS_EXTENSIONS
+def RING_OF_INTEGERS_NORM_PRODUCT_GE_1 : thm := BInfinitePlaces02.RING_OF_INTEGERS_NORM_PRODUCT_GE_1
+def INFINITE_PLACES_NONEMPTY : thm := BInfinitePlaces02.INFINITE_PLACES_NONEMPTY
 
 /-- `needs "ANT/infinite_places.ml"`: already done by importing this module. -/
 def ensureInfinitePlaces : IO Unit := pure ()

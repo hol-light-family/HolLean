@@ -105,7 +105,8 @@ namespace HolANT.ValuationResidue
 
 /-- Theorems used from the core library and the parent Library files. -/
 structure CoreThms1 where
-  (ALGEBRAICALLY_CLOSED_FIELD_IMP_FIELD ALGEBRAIC_OVER_DIV
+  (ALGEBRAICALLY_CLOSED_FIELD_IMP_FIELD
+   ALGEBRAICALLY_CLOSED_FIELD_ISOMORPHIC_IMAGE ALGEBRAIC_OVER_DIV
    CARRIER_SUBFIELD_GENERATED_SUBFIELD CARRIER_SUBRING_GENERATED_SUBRING COEFF
    CONTRAPOS_THM DECOMPOSITION_GROUP DECOMPOSITION_GROUP_RESIDUE_HOMOMORPHISM
    DECOMPOSITION_GROUP_RING_OF_INTEGERS DEDEKIND_RING_OF_INTEGERS
@@ -139,7 +140,8 @@ structure CoreThms2 where
    RING_HOMOMORPHISM_IN_CARRIER RING_HOMOMORPHISM_MUL
    RING_HOMOMORPHISM_RING_COSET RING_HOMOMORPHISM_RING_OF_INT
    RING_HOMOMORPHISM_RING_OF_INTEGERS RING_HOMOMORPHISM_RING_OF_NUM RING_INV
-   RING_INV_INV RING_INV_MUL RING_INV_SUBFIELD_GENERATED
+   RING_INV_INV RING_INV_MUL
+   RING_INV_SUBFIELD_GENERATED RING_ISOMORPHISM_QUOTIENT_RESIDUE_FIELD
    RING_MONOMORPHISM_INCLUSION RING_MUL_RZERO RING_OF_INT RING_OF_INTEGERS
    RING_OF_INTEGERS_ALGEBRAIC RING_OF_INTEGERS_CARRIER
    RING_OF_INTEGERS_FRACTION_FIELD RING_OF_INTEGERS_MONOMORPHIC_PREIMAGE
@@ -439,28 +441,28 @@ def setupValuationResidue01 [HolBase] (D : ValuationResidueDeps) :
         valuation_subring k v /\ maximal_ideal (subring_generated k v) m /\
         Q = m INTER ring_carrier(ring_of_integers k)
         ==> group_homomorphism
-             (decomposition_group (subfield_generated k {ring_0 k},k) I Q,
+             (decomposition_group (subfield_generated k {},k) I Q,
               galois_group
                (subring_generated (quotient_ring (ring_of_integers k) Q)
                  (IMAGE (ring_coset (ring_of_integers k) Q)
-                    {a | a IN ring_carrier(subfield_generated k {ring_0 k}) /\
+                    {a | a IN ring_carrier(subfield_generated k {}) /\
                          a IN ring_carrier(ring_of_integers k)}),
                 quotient_ring (ring_of_integers k) Q) I)
              (\f X. if X IN ring_carrier(quotient_ring (ring_of_integers k) Q)
                     then IMAGE f X else X) /\
             group_kernel
-             (decomposition_group (subfield_generated k {ring_0 k},k) I Q,
+             (decomposition_group (subfield_generated k {},k) I Q,
               galois_group
                (subring_generated (quotient_ring (ring_of_integers k) Q)
                  (IMAGE (ring_coset (ring_of_integers k) Q)
-                    {a | a IN ring_carrier(subfield_generated k {ring_0 k}) /\
+                    {a | a IN ring_carrier(subfield_generated k {}) /\
                          a IN ring_carrier(ring_of_integers k)}),
                 quotient_ring (ring_of_integers k) Q) I)
              (\f X. if X IN ring_carrier(quotient_ring (ring_of_integers k) Q)
                     then IMAGE f X else X) =
-            group_carrier(inertia_group (subfield_generated k {ring_0 k},k) I
+            group_carrier(inertia_group (subfield_generated k {},k) I
                             (ring_of_integers k) Q)"
-    (REPEAT GEN_TAC THEN STRIP_TAC THEN MP_TAC (← ISPECL [(← q r"I:A->A"), (← q r"subfield_generated k {ring_0(k:A ring)}"), (← q r"k:A ring"), (← q r"ring_of_integers k:A ring"), (← q r"Q:A->bool")] DECOMPOSITION_GROUP_RESIDUE_HOMOMORPHISM) THEN REWRITE_TAC [I_O_ID, I_THM] THEN DISCH_THEN MATCH_MP_TAC THEN REWRITE_TAC [RING_OF_INTEGERS_SUBRING, DECOMPOSITION_GROUP_RING_OF_INTEGERS] THEN ASM_REWRITE_TAC [] THEN MATCH_MP_TAC PRIME_IMP_RING_IDEAL THEN MATCH_MP_TAC VALUATION_SUBRING_CONTRACTION_RING_OF_INTEGERS THEN EXISTS_TAC (← q r"v:A->bool") THEN ASM_REWRITE_TAC [])
+    (REPEAT GEN_TAC THEN STRIP_TAC THEN MP_TAC (← ISPECL [(← q r"I:A->A"), (← q r"subfield_generated (k:A ring) {}"), (← q r"k:A ring"), (← q r"ring_of_integers k:A ring"), (← q r"Q:A->bool")] DECOMPOSITION_GROUP_RESIDUE_HOMOMORPHISM) THEN REWRITE_TAC [I_O_ID, I_THM] THEN DISCH_THEN MATCH_MP_TAC THEN REWRITE_TAC [RING_OF_INTEGERS_SUBRING, DECOMPOSITION_GROUP_RING_OF_INTEGERS] THEN ASM_REWRITE_TAC [] THEN MATCH_MP_TAC PRIME_IMP_RING_IDEAL THEN MATCH_MP_TAC VALUATION_SUBRING_CONTRACTION_RING_OF_INTEGERS THEN EXISTS_TAC (← q r"v:A->bool") THEN ASM_REWRITE_TAC [])
 
   -- @@RETURN BEGIN
   return { VALUATION_SUBRING_RESIDUE_ALGEBRAICALLY_CLOSED, VALUATION_SUBRING_OVER_PRIME,
@@ -605,24 +607,23 @@ def setupValuationResidue02 [HolBase] (D : ValuationResidueDeps) (BValuationResi
   let ALGEBRAIC_VALUATION_SUBRING_LOCALIZATION ← prove
     r"!(k:A ring) v m.
         ring_char k = 0 /\
-        algebraic_extension(subfield_generated k {ring_0 k},k) I /\
+        algebraic_extension(subfield_generated k {},k) I /\
         valuation_subring k v /\ maximal_ideal (subring_generated k v) m
         ==> v = {ring_div k a s | a,s |
                  a IN ring_carrier(ring_of_integers k) /\
                  s IN ring_carrier(ring_of_integers k) /\ ~(s IN m)}"
     (REPEAT GEN_TAC THEN STRIP_TAC THEN FIRST_ASSUM (STRIP_ASSUME_TAC o (GEN_REWRITE_RULE id [valuation_subring])) THEN SUBGOAL_THEN (← q r"(v:A->bool) SUBSET ring_carrier k") ASSUME_TAC THENL [ASM_MESON_TAC [subring_of], ALL_TAC] THEN GEN_REWRITE_TAC id [EXTENSION] THEN X_GEN_TAC (← q r"x:A") THEN REWRITE_TAC [IN_ELIM_THM] THEN EQ_TAC THENL [DISCH_TAC THEN ABBREV_TAC (← q r"l = ring_carrier(subfield_generated k
-           ((x:A) INSERT ring_carrier(subfield_generated k {ring_0 k})))") THEN MP_TAC (← ISPECL [(← q r"k:A ring"), (← q r"v:A->bool"), (← q r"m:A->bool"), (← q r"l:A->bool")] VALUATION_SUBRING_NUMBER_SUBFIELD) THEN ANTS_TAC THENL [ASM_REWRITE_TAC [] THEN EXPAND_TAC "l" THEN ASM_SIMP_TAC [SUBFIELD_SUBFIELD_GENERATED, SUBFIELD_GENERATED_BY_SUBFIELD_GENERATED] THEN REWRITE_TAC [number_field, RING_CHAR_SUBFIELD_GENERATED, PRIME_SUBFIELD_SUBFIELD_GENERATED] THEN ASM_REWRITE_TAC [] THEN MP_TAC (← ISPECL [(← q r"I:A->A"), (← q r"subfield_generated k {ring_0 k:A}"), (← q r"k:A ring"), (← q r"x:A")] SUBFIELD_GENERATED_SIMPLE_ALGEBRAIC) THEN ASM_SIMP_TAC [FIELD_EXTENSION_SUBFIELD_GENERATED, IMAGE_I] THEN ANTS_TAC THENL [ASM_MESON_TAC [algebraic_extension, SUBSET], SIMP_TAC []], ALL_TAC] THEN DISCH_THEN (MP_TAC o ((SPEC (← q r"x:A")) o ((GEN_REWRITE_RULE id [EXTENSION]) o (CONJUNCT2 o CONJUNCT2)))) THEN REWRITE_TAC [IN_INTER, IN_ELIM_THM, RING_OF_INTEGERS_SUBFIELD_GENERATED] THEN ASM_REWRITE_TAC [] THEN SUBGOAL_THEN (← q r"(x:A) IN l") (fun th => REWRITE_TAC [th]) THENL [EXPAND_TAC "l" THEN MATCH_MP_TAC SUBFIELD_GENERATED_INC_GEN THEN REWRITE_TAC [IN_INSERT] THEN ASM SET_TAC [], MESON_TAC []], REWRITE_TAC [LEFT_IMP_EXISTS_THM, ring_div] THEN MAP_EVERY X_GEN_TAC [(← q r"a:A"), (← q r"s:A")] THEN STRIP_TAC THEN ASM_REWRITE_TAC [] THEN SUBGOAL_THEN (← q r"ring_carrier(ring_of_integers k) SUBSET (v:A->bool)") ASSUME_TAC THENL [MATCH_MP_TAC VALUATION_SUBRING_RING_OF_INTEGERS THEN ASM_REWRITE_TAC [], ALL_TAC] THEN MP_TAC (← ISPECL [(← q r"k:A ring"), (← q r"v:A->bool"), (← q r"m:A->bool")] VALUATION_SUBRING_MAXIMAL_IDEAL) THEN ASM_REWRITE_TAC [] THEN DISCH_THEN (MP_TAC o ((SPEC (← q r"s:A")) o (GEN_REWRITE_RULE id [EXTENSION]))) THEN ASM_REWRITE_TAC [IN_ELIM_THM] THEN SUBGOAL_THEN (← q r"(a:A) IN v /\ (s:A) IN v") STRIP_ASSUME_TAC THENL [ASM SET_TAC [], ASM_REWRITE_TAC []] THEN ASM_MESON_TAC [subring_of]])
+           ((x:A) INSERT ring_carrier(subfield_generated k {})))") THEN MP_TAC (← ISPECL [(← q r"k:A ring"), (← q r"v:A->bool"), (← q r"m:A->bool"), (← q r"l:A->bool")] VALUATION_SUBRING_NUMBER_SUBFIELD) THEN ANTS_TAC THENL [ASM_REWRITE_TAC [] THEN EXPAND_TAC "l" THEN ASM_SIMP_TAC [SUBFIELD_SUBFIELD_GENERATED, SUBFIELD_GENERATED_BY_SUBFIELD_GENERATED] THEN REWRITE_TAC [number_field, RING_CHAR_SUBFIELD_GENERATED, PRIME_SUBFIELD_SUBFIELD_GENERATED] THEN ASM_REWRITE_TAC [] THEN MP_TAC (← ISPECL [(← q r"I:A->A"), (← q r"subfield_generated (k:A ring) {}"), (← q r"k:A ring"), (← q r"x:A")] SUBFIELD_GENERATED_SIMPLE_ALGEBRAIC) THEN ASM_SIMP_TAC [FIELD_EXTENSION_SUBFIELD_GENERATED, IMAGE_I] THEN ANTS_TAC THENL [ASM_MESON_TAC [algebraic_extension, SUBSET], SIMP_TAC []], ALL_TAC] THEN DISCH_THEN (MP_TAC o ((SPEC (← q r"x:A")) o ((GEN_REWRITE_RULE id [EXTENSION]) o (CONJUNCT2 o CONJUNCT2)))) THEN REWRITE_TAC [IN_INTER, IN_ELIM_THM, RING_OF_INTEGERS_SUBFIELD_GENERATED] THEN ASM_REWRITE_TAC [] THEN SUBGOAL_THEN (← q r"(x:A) IN l") (fun th => REWRITE_TAC [th]) THENL [EXPAND_TAC "l" THEN MATCH_MP_TAC SUBFIELD_GENERATED_INC_GEN THEN REWRITE_TAC [IN_INSERT] THEN ASM SET_TAC [], MESON_TAC []], REWRITE_TAC [LEFT_IMP_EXISTS_THM, ring_div] THEN MAP_EVERY X_GEN_TAC [(← q r"a:A"), (← q r"s:A")] THEN STRIP_TAC THEN ASM_REWRITE_TAC [] THEN SUBGOAL_THEN (← q r"ring_carrier(ring_of_integers k) SUBSET (v:A->bool)") ASSUME_TAC THENL [MATCH_MP_TAC VALUATION_SUBRING_RING_OF_INTEGERS THEN ASM_REWRITE_TAC [], ALL_TAC] THEN MP_TAC (← ISPECL [(← q r"k:A ring"), (← q r"v:A->bool"), (← q r"m:A->bool")] VALUATION_SUBRING_MAXIMAL_IDEAL) THEN ASM_REWRITE_TAC [] THEN DISCH_THEN (MP_TAC o ((SPEC (← q r"s:A")) o (GEN_REWRITE_RULE id [EXTENSION]))) THEN ASM_REWRITE_TAC [IN_ELIM_THM] THEN SUBGOAL_THEN (← q r"(a:A) IN v /\ (s:A) IN v") STRIP_ASSUME_TAC THENL [ASM SET_TAC [], ASM_REWRITE_TAC []] THEN ASM_MESON_TAC [subring_of]])
 
   let ALGEBRAIC_VALUATION_SUBRING_RESIDUE_ALGEBRAIC ← do
     -- the rules of the tactics, in OCaml's order (right to left)
     prove
       r"!(k:A ring) v m.
           ring_char k = 0 /\
-          algebraic_extension(subfield_generated k {ring_0 k},k) I /\
+          algebraic_extension(subfield_generated k {},k) I /\
           valuation_subring k v /\ maximal_ideal (subring_generated k v) m
           ==> algebraic_extension
-               (subfield_generated (quotient_ring (subring_generated k v) m)
-                 {ring_0(quotient_ring (subring_generated k v) m)},
+               (subfield_generated (quotient_ring (subring_generated k v) m) {},
                 quotient_ring (subring_generated k v) m) I"
       (REPEAT GEN_TAC THEN STRIP_TAC THEN FIRST_ASSUM (STRIP_ASSUME_TAC o (GEN_REWRITE_RULE id [valuation_subring])) THEN SUBGOAL_THEN (← q r"ring_ideal (subring_generated k v) (m:A->bool) /\
       field(quotient_ring (subring_generated k v) m) /\
@@ -642,7 +643,7 @@ def setupValuationResidue02 [HolBase] (D : ValuationResidueDeps) (BValuationResi
   let ALGEBRAIC_CLOSURE_VALUATION_OVER_PRIME ← prove
     r"!(k:A ring) p.
         algebraically_closed_field k /\ ring_char k = 0 /\
-        algebraic_extension(subfield_generated k {ring_0 k},k) I /\ prime p
+        algebraic_extension(subfield_generated k {},k) I /\ prime p
         ==> ?v m. valuation_subring k v /\
                   maximal_ideal (subring_generated k v) m /\
                   (!n. ring_of_int k n IN m <=> &p divides n) /\
@@ -651,25 +652,24 @@ def setupValuationResidue02 [HolBase] (D : ValuationResidueDeps) (BValuationResi
                   ring_char(quotient_ring (subring_generated k v) m) = p /\
                   algebraic_extension
                    (subfield_generated
-                     (quotient_ring (subring_generated k v) m)
-                     {ring_0(quotient_ring (subring_generated k v) m)},
+                     (quotient_ring (subring_generated k v) m) {},
                     quotient_ring (subring_generated k v) m) I"
     (REPEAT STRIP_TAC THEN MP_TAC (← ISPECL [(← q r"k:A ring"), (← q r"p:num")] ALGEBRAICALLY_CLOSED_VALUATION_OVER_PRIME) THEN ASM_REWRITE_TAC [] THEN REPEAT (MATCH_MP_TAC MONO_EXISTS THEN GEN_TAC) THEN STRIP_TAC THEN ASM_REWRITE_TAC [] THEN MATCH_MP_TAC ALGEBRAIC_VALUATION_SUBRING_RESIDUE_ALGEBRAIC THEN ASM_REWRITE_TAC [])
 
   let ALGEBRAIC_VALUATION_SUBRING_DECOMPOSITION_GROUP ← prove
     r"!(k:A ring) v m.
         ring_char k = 0 /\
-        algebraic_extension(subfield_generated k {ring_0 k},k) I /\
+        algebraic_extension(subfield_generated k {},k) I /\
         valuation_subring k v /\ maximal_ideal (subring_generated k v) m
         ==> group_carrier
-             (decomposition_group (subfield_generated k {ring_0 k},k) I
+             (decomposition_group (subfield_generated k {},k) I
                 (m INTER ring_carrier(ring_of_integers k))) =
             {f | f IN group_carrier
-                       (galois_group(subfield_generated k {ring_0 k},k) I) /\
+                       (galois_group(subfield_generated k {},k) I) /\
                  IMAGE f v = v}"
     (REPEAT GEN_TAC THEN STRIP_TAC THEN FIRST_ASSUM (STRIP_ASSUME_TAC o (GEN_REWRITE_RULE id [valuation_subring])) THEN SUBGOAL_THEN (← q r"(v:A->bool) SUBSET ring_carrier k /\
     ring_carrier(ring_of_integers k) SUBSET v") STRIP_ASSUME_TAC THENL [ASM_MESON_TAC [subring_of, VALUATION_SUBRING_RING_OF_INTEGERS], ALL_TAC] THEN SUBGOAL_THEN (← q r"!g. g IN group_carrier
-              (galois_group(subfield_generated k {ring_0 k},k) (I:A->A))
+              (galois_group(subfield_generated k {},k) (I:A->A))
         ==> g permutes ring_carrier k /\
             (!x y. x IN ring_carrier k /\ y IN ring_carrier k
                    ==> g(ring_mul k x y) = ring_mul k (g x) (g y)) /\
@@ -677,15 +677,15 @@ def setupValuationResidue02 [HolBase] (D : ValuationResidueDeps) (BValuationResi
             g(ring_0 k) = ring_0 k /\
             IMAGE g (ring_carrier(ring_of_integers k)) SUBSET
             ring_carrier(ring_of_integers k)") (LABEL_TAC "aut") THENL [X_GEN_TAC (← q r"g:A->A") THEN DISCH_TAC THEN FIRST_ASSUM (ASSUME_TAC o (MATCH_MP GALOIS_GROUP_RING_HOMOMORPHISM)) THEN REPEAT CONJ_TAC THENL [FIRST_ASSUM (ACCEPT_TAC o (MATCH_MP GALOIS_GROUP_PERMUTES)), MATCH_MP_TAC RING_HOMOMORPHISM_MUL THEN ASM_REWRITE_TAC [], MATCH_MP_TAC FIELD_HOMOMORPHISM_INV THEN ASM_REWRITE_TAC [], MATCH_MP_TAC RING_HOMOMORPHISM_0 THEN ASM_REWRITE_TAC [], FIRST_ASSUM (ACCEPT_TAC o (MATCH_MP GALOIS_GROUP_RING_OF_INTEGERS))], ALL_TAC] THEN SUBGOAL_THEN (← q r"!g. g IN group_carrier
-              (galois_group(subfield_generated k {ring_0 k},k) (I:A->A)) /\
+              (galois_group(subfield_generated k {},k) (I:A->A)) /\
         IMAGE g (m INTER ring_carrier(ring_of_integers k)) =
         m INTER ring_carrier(ring_of_integers k)
         ==> IMAGE g v SUBSET v") ASSUME_TAC THENL [X_GEN_TAC (← q r"g:A->A") THEN STRIP_TAC THEN USE_THEN "aut" (MP_TAC o (SPEC (← q r"g:A->A"))) THEN ANTS_TAC THENL [ASM_REWRITE_TAC [], STRIP_TAC] THEN MP_TAC (← ISPECL [(← q r"k:A ring"), (← q r"v:A->bool"), (← q r"m:A->bool")] ALGEBRAIC_VALUATION_SUBRING_LOCALIZATION) THEN ASM_REWRITE_TAC [] THEN DISCH_THEN SUBST1_TAC THEN REWRITE_TAC [SUBSET, FORALL_IN_IMAGE, FORALL_IN_GSPEC, IN_ELIM_THM] THEN MAP_EVERY X_GEN_TAC [(← q r"a:A"), (← q r"s:A")] THEN STRIP_TAC THEN MAP_EVERY EXISTS_TAC [(← q r"(g:A->A) a"), (← q r"(g:A->A) s")] THEN SUBGOAL_THEN (← q r"(a:A) IN ring_carrier k /\ (s:A) IN ring_carrier k") STRIP_ASSUME_TAC THENL [ASM SET_TAC [], ALL_TAC] THEN ASM_SIMP_TAC [ring_div, RING_INV] THEN CONJ_TAC THENL [ASM SET_TAC [], ALL_TAC] THEN CONJ_TAC THENL [ASM SET_TAC [], ALL_TAC] THEN DISCH_TAC THEN SUBGOAL_THEN (← q r"(g:A->A) s IN IMAGE g (m INTER ring_carrier(ring_of_integers k))") MP_TAC THENL [ASM SET_TAC [], ALL_TAC] THEN REWRITE_TAC [IN_IMAGE, IN_INTER] THEN ASM_MESON_TAC [PERMUTES_INJECTIVE], ALL_TAC] THEN SUBGOAL_THEN (← q r"!g. g IN group_carrier
-              (galois_group(subfield_generated k {ring_0 k},k) (I:A->A)) /\
+              (galois_group(subfield_generated k {},k) (I:A->A)) /\
         IMAGE g v = v
         ==> IMAGE g (m INTER ring_carrier(ring_of_integers k)) SUBSET
             m INTER ring_carrier(ring_of_integers k)") ASSUME_TAC THENL [X_GEN_TAC (← q r"g:A->A") THEN STRIP_TAC THEN USE_THEN "aut" (MP_TAC o (SPEC (← q r"g:A->A"))) THEN ANTS_TAC THENL [ASM_REWRITE_TAC [], STRIP_TAC] THEN MP_TAC (← ISPECL [(← q r"k:A ring"), (← q r"v:A->bool"), (← q r"m:A->bool")] VALUATION_SUBRING_MAXIMAL_IDEAL) THEN ASM_REWRITE_TAC [] THEN DISCH_THEN SUBST1_TAC THEN REWRITE_TAC [SUBSET, FORALL_IN_IMAGE, IN_INTER, IN_ELIM_THM] THEN X_GEN_TAC (← q r"q:A") THEN DISCH_THEN (REPEAT_TCL CONJUNCTS_THEN ASSUME_TAC) THEN SUBGOAL_THEN (← q r"(q:A) IN ring_carrier k") ASSUME_TAC THENL [ASM SET_TAC [], ALL_TAC] THEN REPEAT CONJ_TAC THENL [ASM SET_TAC [], ALL_TAC, ASM SET_TAC []] THEN ASM_CASES_TAC (← q r"q:A = ring_0 k") THEN ASM_REWRITE_TAC [] THEN DISJ2_TAC THEN SUBGOAL_THEN (← q r"~(ring_inv k (q:A) IN v)") MP_TAC THENL [ASM_MESON_TAC [], ALL_TAC] THEN REWRITE_TAC [CONTRAPOS_THM] THEN FIRST_X_ASSUM (fun th => tactic_of do pure (REWRITE_TAC [(← GSYM (← MATCH_MP th (← ASSUME (← q r"(q:A) IN ring_carrier k"))))])) THEN DISCH_TAC THEN SUBGOAL_THEN (← q r"(g:A->A)(ring_inv k q) IN IMAGE g v") MP_TAC THENL [ASM_REWRITE_TAC [], ALL_TAC] THEN REWRITE_TAC [IN_IMAGE] THEN ASM_MESON_TAC [PERMUTES_INJECTIVE], ALL_TAC] THEN REWRITE_TAC [DECOMPOSITION_GROUP] THEN GEN_REWRITE_TAC id [EXTENSION] THEN X_GEN_TAC (← q r"f:A->A") THEN REWRITE_TAC [IN_ELIM_THM] THEN ASM_CASES_TAC (← q r"f IN group_carrier
-          (galois_group(subfield_generated k {ring_0 k},k) (I:A->A))") THEN ASM_REWRITE_TAC [] THEN FIRST_ASSUM (MP_TAC o (MATCH_MP GALOIS_GROUP_PERMUTES)) THEN DISCH_THEN (STRIP_ASSUME_TAC o (MATCH_MP PERMUTES_INVERSES)) THEN FIRST_ASSUM (ASSUME_TAC o (MATCH_MP GALOIS_GROUP_INVERSE)) THEN EQ_TAC THEN DISCH_TAC THENL [MP_TAC (← ISPECL [(← q r"I:A->A"), (← q r"f:A->A"), (← q r"subfield_generated k {ring_0 k:A}"), (← q r"k:A ring"), (← q r"m INTER ring_carrier(ring_of_integers k):A->bool")] GALOIS_GROUP_IMAGE_INVERSE) THEN ASM_REWRITE_TAC [] THEN DISCH_TAC THEN SUBGOAL_THEN (← q r"IMAGE (f:A->A) v SUBSET v /\ IMAGE (inverse f) v SUBSET v") MP_TAC THENL [ASM_MESON_TAC [], ALL_TAC], MP_TAC (← ISPECL [(← q r"I:A->A"), (← q r"f:A->A"), (← q r"subfield_generated k {ring_0 k:A}"), (← q r"k:A ring"), (← q r"v:A->bool")] GALOIS_GROUP_IMAGE_INVERSE) THEN ASM_REWRITE_TAC [] THEN DISCH_TAC THEN SUBGOAL_THEN (← q r"IMAGE (f:A->A) (m INTER ring_carrier(ring_of_integers k)) SUBSET
+          (galois_group(subfield_generated k {},k) (I:A->A))") THEN ASM_REWRITE_TAC [] THEN FIRST_ASSUM (MP_TAC o (MATCH_MP GALOIS_GROUP_PERMUTES)) THEN DISCH_THEN (STRIP_ASSUME_TAC o (MATCH_MP PERMUTES_INVERSES)) THEN FIRST_ASSUM (ASSUME_TAC o (MATCH_MP GALOIS_GROUP_INVERSE)) THEN EQ_TAC THEN DISCH_TAC THENL [MP_TAC (← ISPECL [(← q r"I:A->A"), (← q r"f:A->A"), (← q r"subfield_generated (k:A ring) {}"), (← q r"k:A ring"), (← q r"m INTER ring_carrier(ring_of_integers k):A->bool")] GALOIS_GROUP_IMAGE_INVERSE) THEN ASM_REWRITE_TAC [] THEN DISCH_TAC THEN SUBGOAL_THEN (← q r"IMAGE (f:A->A) v SUBSET v /\ IMAGE (inverse f) v SUBSET v") MP_TAC THENL [ASM_MESON_TAC [], ALL_TAC], MP_TAC (← ISPECL [(← q r"I:A->A"), (← q r"f:A->A"), (← q r"subfield_generated (k:A ring) {}"), (← q r"k:A ring"), (← q r"v:A->bool")] GALOIS_GROUP_IMAGE_INVERSE) THEN ASM_REWRITE_TAC [] THEN DISCH_TAC THEN SUBGOAL_THEN (← q r"IMAGE (f:A->A) (m INTER ring_carrier(ring_of_integers k)) SUBSET
       m INTER ring_carrier(ring_of_integers k) /\
       IMAGE (inverse f) (m INTER ring_carrier(ring_of_integers k)) SUBSET
       m INTER ring_carrier(ring_of_integers k)") MP_TAC THENL [ASM_MESON_TAC [], ALL_TAC]] THEN UNDISCH_TAC (← q r"!x:A. (f:A->A)(inverse f x) = x") THEN SET_TAC [])
@@ -710,6 +710,7 @@ structure ValuationResidue03 where
   -- @@FIELDS
   ALGEBRAIC_VALUATION_SUBRING_DECOMPOSITION_INERTIA : thm
   ALGEBRAIC_VALUATION_SUBRING_RESIDUE_HOMOMORPHISM : thm
+  VALUATION_SUBRING_RESIDUE_FIELD_ALGEBRAICALLY_CLOSED : thm
   deriving Inhabited
 
 set_option maxHeartbeats 64000000 in
@@ -719,15 +720,18 @@ def setupValuationResidue03 [HolBase] (D : ValuationResidueDeps) (BValuationResi
     ExceptT String IO ValuationResidue03 := do
   -- @@SCOPE BEGIN
   let { ASM_MESON_TAC, SET_TAC, .. } := D
-  let { CARRIER_SUBRING_GENERATED_SUBRING, DECOMPOSITION_GROUP, EXTENSION,
-        FIELD_HOMOMORPHISM_INV, GALOIS_GROUP_PERMUTES, GALOIS_GROUP_RING_HOMOMORPHISM,
-        GALOIS_GROUP_RING_OF_INTEGERS, IN_ELIM_THM, IN_IMAGE, IN_INTER,
-        IN_RING_IDEAL_LMUL, IN_RING_IDEAL_RMUL, IN_RING_IDEAL_SUB, I_O_ID, I_THM,
-        LEFT_IMP_EXISTS_THM, MAXIMAL_IMP_RING_IDEAL, PERMUTES_INJECTIVE, .. } := D.core1
-  let { RING_HOMOMORPHISM_MUL, RING_OF_INTEGERS, RING_SUB, RING_SUB_SUBRING_GENERATED,
-        SUBRING_GENERATED, decomposition_group, inertia_group, subring_of,
-        valuation_subring, .. } := D.core2
-  let { VALUATION_SUBRING_DECOMPOSITION_GROUP, VALUATION_SUBRING_RESIDUE_DIV,
+  let { ALGEBRAICALLY_CLOSED_FIELD_ISOMORPHIC_IMAGE, CARRIER_SUBRING_GENERATED_SUBRING,
+        DECOMPOSITION_GROUP, EXTENSION, FIELD_HOMOMORPHISM_INV, GALOIS_GROUP_PERMUTES,
+        GALOIS_GROUP_RING_HOMOMORPHISM, GALOIS_GROUP_RING_OF_INTEGERS, IMP_CONJ,
+        IN_ELIM_THM, IN_IMAGE, IN_INTER, IN_RING_IDEAL_LMUL, IN_RING_IDEAL_RMUL,
+        IN_RING_IDEAL_SUB, I_O_ID, I_THM, LEFT_IMP_EXISTS_THM, MAXIMAL_IMP_RING_IDEAL,
+        PERMUTES_INJECTIVE, .. } := D.core1
+  let { RING_HOMOMORPHISM_MUL, RING_ISOMORPHISM_QUOTIENT_RESIDUE_FIELD,
+        RING_OF_INTEGERS, RING_SUB, RING_SUB_SUBRING_GENERATED, SUBRING_GENERATED,
+        VALUATION_SUBRING_MAXIMAL_IDEAL, decomposition_group, inertia_group,
+        subring_of, valuation_subring, .. } := D.core2
+  let { VALUATION_SUBRING_DECOMPOSITION_GROUP,
+        VALUATION_SUBRING_RESIDUE_ALGEBRAICALLY_CLOSED, VALUATION_SUBRING_RESIDUE_DIV,
         VALUATION_SUBRING_RESIDUE_HOMOMORPHISM, VALUATION_SUBRING_RING_OF_INTEGERS, .. } := BValuationResidue01
   let { ALGEBRAIC_VALUATION_SUBRING_DECOMPOSITION_GROUP,
         ALGEBRAIC_VALUATION_SUBRING_LOCALIZATION, .. } := BValuationResidue02
@@ -736,27 +740,27 @@ def setupValuationResidue03 [HolBase] (D : ValuationResidueDeps) (BValuationResi
   let ALGEBRAIC_VALUATION_SUBRING_DECOMPOSITION_INERTIA ← prove
     r"!(k:A ring) v m.
         ring_char k = 0 /\
-        algebraic_extension(subfield_generated k {ring_0 k},k) I /\
+        algebraic_extension(subfield_generated k {},k) I /\
         valuation_subring k v /\ maximal_ideal (subring_generated k v) m
-        ==> decomposition_group (subfield_generated k {ring_0 k},k) I
+        ==> decomposition_group (subfield_generated k {},k) I
               (m INTER ring_carrier(ring_of_integers k)) =
-            decomposition_group (subfield_generated k {ring_0 k},k) I m /\
-            inertia_group (subfield_generated k {ring_0 k},k) I
+            decomposition_group (subfield_generated k {},k) I m /\
+            inertia_group (subfield_generated k {},k) I
               (ring_of_integers k) (m INTER ring_carrier(ring_of_integers k)) =
-            inertia_group (subfield_generated k {ring_0 k},k) I
+            inertia_group (subfield_generated k {},k) I
               (subring_generated k v) m"
     (REPEAT GEN_TAC THEN STRIP_TAC THEN SUBGOAL_THEN (← q r"!f. f IN group_carrier
-              (galois_group(subfield_generated k {ring_0 k},k) (I:A->A))
+              (galois_group(subfield_generated k {},k) (I:A->A))
         ==> (IMAGE f (m INTER ring_carrier(ring_of_integers k)) =
              m INTER ring_carrier(ring_of_integers k) <=> IMAGE f v = v) /\
-            (IMAGE f m = m <=> IMAGE f v = v)") (LABEL_TAC "stab") THENL [X_GEN_TAC (← q r"f:A->A") THEN DISCH_TAC THEN CONJ_TAC THENL [MP_TAC (← ISPECL [(← q r"k:A ring"), (← q r"v:A->bool"), (← q r"m:A->bool")] ALGEBRAIC_VALUATION_SUBRING_DECOMPOSITION_GROUP), MP_TAC (← ISPECL [(← q r"I:A->A"), (← q r"subfield_generated k {ring_0 k:A}"), (← q r"k:A ring"), (← q r"v:A->bool"), (← q r"m:A->bool")] VALUATION_SUBRING_DECOMPOSITION_GROUP)] THEN ASM_REWRITE_TAC [DECOMPOSITION_GROUP] THEN DISCH_THEN (MP_TAC o ((SPEC (← q r"f:A->A")) o (GEN_REWRITE_RULE id [EXTENSION]))) THEN ASM_REWRITE_TAC [IN_ELIM_THM], ALL_TAC] THEN CONJ_TAC THENL [REWRITE_TAC [decomposition_group] THEN AP_TERM_TAC THEN GEN_REWRITE_TAC id [EXTENSION] THEN X_GEN_TAC (← q r"f:A->A") THEN REWRITE_TAC [IN_ELIM_THM] THEN ASM_CASES_TAC (← q r"f IN group_carrier
-            (galois_group(subfield_generated k {ring_0 k},k) (I:A->A))") THEN ASM_SIMP_TAC [], ALL_TAC] THEN FIRST_ASSUM (STRIP_ASSUME_TAC o (GEN_REWRITE_RULE id [valuation_subring])) THEN SUBGOAL_THEN (← q r"(v:A->bool) SUBSET ring_carrier k /\
+            (IMAGE f m = m <=> IMAGE f v = v)") (LABEL_TAC "stab") THENL [X_GEN_TAC (← q r"f:A->A") THEN DISCH_TAC THEN CONJ_TAC THENL [MP_TAC (← ISPECL [(← q r"k:A ring"), (← q r"v:A->bool"), (← q r"m:A->bool")] ALGEBRAIC_VALUATION_SUBRING_DECOMPOSITION_GROUP), MP_TAC (← ISPECL [(← q r"I:A->A"), (← q r"subfield_generated (k:A ring) {}"), (← q r"k:A ring"), (← q r"v:A->bool"), (← q r"m:A->bool")] VALUATION_SUBRING_DECOMPOSITION_GROUP)] THEN ASM_REWRITE_TAC [DECOMPOSITION_GROUP] THEN DISCH_THEN (MP_TAC o ((SPEC (← q r"f:A->A")) o (GEN_REWRITE_RULE id [EXTENSION]))) THEN ASM_REWRITE_TAC [IN_ELIM_THM], ALL_TAC] THEN CONJ_TAC THENL [REWRITE_TAC [decomposition_group] THEN AP_TERM_TAC THEN GEN_REWRITE_TAC id [EXTENSION] THEN X_GEN_TAC (← q r"f:A->A") THEN REWRITE_TAC [IN_ELIM_THM] THEN ASM_CASES_TAC (← q r"f IN group_carrier
+            (galois_group(subfield_generated k {},k) (I:A->A))") THEN ASM_SIMP_TAC [], ALL_TAC] THEN FIRST_ASSUM (STRIP_ASSUME_TAC o (GEN_REWRITE_RULE id [valuation_subring])) THEN SUBGOAL_THEN (← q r"(v:A->bool) SUBSET ring_carrier k /\
     ring_carrier(ring_of_integers k) SUBSET v /\
     ring_carrier(subring_generated k v) = v /\
     (!x y:A. x IN m /\ y IN v ==> ring_mul k x y IN m) /\
     (!x y:A. x IN v /\ y IN m ==> ring_mul k x y IN m) /\
     (!x y:A. x IN m /\ y IN m ==> ring_sub k x y IN m)") STRIP_ASSUME_TAC THENL [ASM_SIMP_TAC [CARRIER_SUBRING_GENERATED_SUBRING, VALUATION_SUBRING_RING_OF_INTEGERS] THEN CONJ_TAC THENL [ASM_MESON_TAC [subring_of], ALL_TAC] THEN MP_TAC (← ISPECL [(← q r"subring_generated k (v:A->bool)"), (← q r"m:A->bool")] MAXIMAL_IMP_RING_IDEAL) THEN ASM_REWRITE_TAC [] THEN DISCH_TAC THEN REPEAT CONJ_TAC THEN MAP_EVERY X_GEN_TAC [(← q r"x:A"), (← q r"y:A")] THEN STRIP_TAC THENL [MP_TAC (← ISPECL [(← q r"subring_generated k (v:A->bool)"), (← q r"m:A->bool"), (← q r"x:A"), (← q r"y:A")] IN_RING_IDEAL_RMUL), MP_TAC (← ISPECL [(← q r"subring_generated k (v:A->bool)"), (← q r"m:A->bool"), (← q r"x:A"), (← q r"y:A")] IN_RING_IDEAL_LMUL), MP_TAC (← ISPECL [(← q r"subring_generated k (v:A->bool)"), (← q r"m:A->bool"), (← q r"x:A"), (← q r"y:A")] IN_RING_IDEAL_SUB)] THEN ASM_SIMP_TAC [(← CONJUNCT2 SUBRING_GENERATED), RING_SUB_SUBRING_GENERATED, CARRIER_SUBRING_GENERATED_SUBRING], ALL_TAC] THEN REWRITE_TAC [inertia_group] THEN AP_TERM_TAC THEN GEN_REWRITE_TAC id [EXTENSION] THEN X_GEN_TAC (← q r"f:A->A") THEN REWRITE_TAC [IN_ELIM_THM] THEN ASM_CASES_TAC (← q r"f IN group_carrier
-          (galois_group(subfield_generated k {ring_0 k},k) (I:A->A))") THEN ASM_REWRITE_TAC [] THEN USE_THEN "stab" (MP_TAC o (SPEC (← q r"f:A->A"))) THEN ANTS_TAC THENL [ASM_REWRITE_TAC [], ALL_TAC] THEN DISCH_THEN (fun th => REWRITE_TAC [th]) THEN ASM_CASES_TAC (← q r"IMAGE (f:A->A) v = v") THEN ASM_REWRITE_TAC [] THEN SUBGOAL_THEN (← q r"(f:A->A) permutes ring_carrier k /\
+          (galois_group(subfield_generated k {},k) (I:A->A))") THEN ASM_REWRITE_TAC [] THEN USE_THEN "stab" (MP_TAC o (SPEC (← q r"f:A->A"))) THEN ANTS_TAC THENL [ASM_REWRITE_TAC [], ALL_TAC] THEN DISCH_THEN (fun th => REWRITE_TAC [th]) THEN ASM_CASES_TAC (← q r"IMAGE (f:A->A) v = v") THEN ASM_REWRITE_TAC [] THEN SUBGOAL_THEN (← q r"(f:A->A) permutes ring_carrier k /\
     (!x y. x IN ring_carrier (k:A ring) /\ y IN ring_carrier k
            ==> f(ring_mul k x y) = ring_mul k (f x) (f y)) /\
     (!x. x IN ring_carrier k ==> f(ring_inv k x) = ring_inv k (f x)) /\
@@ -772,41 +776,51 @@ def setupValuationResidue03 [HolBase] (D : ValuationResidueDeps) (BValuationResi
   let ALGEBRAIC_VALUATION_SUBRING_RESIDUE_HOMOMORPHISM ← prove
     r"!(k:A ring) v m.
         ring_char k = 0 /\
-        algebraic_extension(subfield_generated k {ring_0 k},k) I /\
+        algebraic_extension(subfield_generated k {},k) I /\
         valuation_subring k v /\ maximal_ideal (subring_generated k v) m
         ==> group_homomorphism
-             (decomposition_group (subfield_generated k {ring_0 k},k) I
+             (decomposition_group (subfield_generated k {},k) I
                 (m INTER ring_carrier(ring_of_integers k)),
               galois_group
                (subring_generated (quotient_ring (subring_generated k v) m)
                  (IMAGE (ring_coset (subring_generated k v) m)
-                    {a | a IN ring_carrier(subfield_generated k {ring_0 k}) /\
+                    {a | a IN ring_carrier(subfield_generated k {}) /\
                          a IN v}),
                 quotient_ring (subring_generated k v) m) I)
              (\f X. if X IN ring_carrier
                              (quotient_ring (subring_generated k v) m)
                     then IMAGE f X else X) /\
             group_kernel
-             (decomposition_group (subfield_generated k {ring_0 k},k) I
+             (decomposition_group (subfield_generated k {},k) I
                 (m INTER ring_carrier(ring_of_integers k)),
               galois_group
                (subring_generated (quotient_ring (subring_generated k v) m)
                  (IMAGE (ring_coset (subring_generated k v) m)
-                    {a | a IN ring_carrier(subfield_generated k {ring_0 k}) /\
+                    {a | a IN ring_carrier(subfield_generated k {}) /\
                          a IN v}),
                 quotient_ring (subring_generated k v) m) I)
              (\f X. if X IN ring_carrier
                              (quotient_ring (subring_generated k v) m)
                     then IMAGE f X else X) =
             group_carrier
-             (inertia_group (subfield_generated k {ring_0 k},k) I
+             (inertia_group (subfield_generated k {},k) I
                 (ring_of_integers k)
                 (m INTER ring_carrier(ring_of_integers k)))"
-    (REPEAT GEN_TAC THEN STRIP_TAC THEN MP_TAC (← ISPECL [(← q r"k:A ring"), (← q r"v:A->bool"), (← q r"m:A->bool")] ALGEBRAIC_VALUATION_SUBRING_DECOMPOSITION_INERTIA) THEN ASM_REWRITE_TAC [] THEN DISCH_THEN (CONJUNCTS_THEN SUBST1_TAC) THEN MP_TAC (← ISPECL [(← q r"I:A->A"), (← q r"subfield_generated k {ring_0 k:A}"), (← q r"k:A ring"), (← q r"v:A->bool"), (← q r"m:A->bool")] VALUATION_SUBRING_RESIDUE_HOMOMORPHISM) THEN ASM_REWRITE_TAC [I_O_ID, I_THM])
+    (REPEAT GEN_TAC THEN STRIP_TAC THEN MP_TAC (← ISPECL [(← q r"k:A ring"), (← q r"v:A->bool"), (← q r"m:A->bool")] ALGEBRAIC_VALUATION_SUBRING_DECOMPOSITION_INERTIA) THEN ASM_REWRITE_TAC [] THEN DISCH_THEN (CONJUNCTS_THEN SUBST1_TAC) THEN MP_TAC (← ISPECL [(← q r"I:A->A"), (← q r"subfield_generated (k:A ring) {}"), (← q r"k:A ring"), (← q r"v:A->bool"), (← q r"m:A->bool")] VALUATION_SUBRING_RESIDUE_HOMOMORPHISM) THEN ASM_REWRITE_TAC [I_O_ID, I_THM])
+
+  let VALUATION_SUBRING_RESIDUE_FIELD_ALGEBRAICALLY_CLOSED ← prove
+    r"!(k:A ring) v.
+        algebraically_closed_field k /\ valuation_subring k v
+        ==> algebraically_closed_field
+             (residue_field (subring_generated k v)
+               {z | z IN v /\ (z = ring_0 k \/ ~(ring_inv k z IN v))})"
+    (REPEAT STRIP_TAC THEN SUBGOAL_THEN (← q r"maximal_ideal (subring_generated (k:A ring) v)
+     {z | z IN v /\ (z = ring_0 k \/ ~(ring_inv k z IN v))}") ASSUME_TAC THENL [ASM_SIMP_TAC [VALUATION_SUBRING_MAXIMAL_IDEAL], ALL_TAC] THEN MP_TAC (← ISPECL [(← q r"subring_generated (k:A ring) v"), (← q r"{z:A | z IN v /\ (z = ring_0 k \/ ~(ring_inv k z IN v))}")] RING_ISOMORPHISM_QUOTIENT_RESIDUE_FIELD) THEN ASM_REWRITE_TAC [] THEN DISCH_THEN (CHOOSE_THEN (MP_TAC o CONJUNCT1)) THEN DISCH_THEN (fun th => tactic_of do pure (MATCH_MP_TAC (← MATCH_MP (← REWRITE_RULE [IMP_CONJ] ALGEBRAICALLY_CLOSED_FIELD_ISOMORPHIC_IMAGE) th))) THEN ASM_SIMP_TAC [VALUATION_SUBRING_RESIDUE_ALGEBRAICALLY_CLOSED])
 
   -- @@RETURN BEGIN
   return { ALGEBRAIC_VALUATION_SUBRING_DECOMPOSITION_INERTIA,
-           ALGEBRAIC_VALUATION_SUBRING_RESIDUE_HOMOMORPHISM }
+           ALGEBRAIC_VALUATION_SUBRING_RESIDUE_HOMOMORPHISM,
+           VALUATION_SUBRING_RESIDUE_FIELD_ALGEBRAICALLY_CLOSED }
   -- @@RETURN END
 
 end HolANT.ValuationResidue

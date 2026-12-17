@@ -81,21 +81,25 @@ structure CoreThms1 where
    INTEGRAL_ELEMENT_FINITE_MODULE INTEGRAL_ELEMENT_HOMOMORPHIC_IMAGE
    INTEGRAL_ELEMENT_IMAGE INTEGRAL_ELEMENT_MUL INTEGRAL_ELEMENT_OVER_SUBRING
    INTEGRAL_ELEMENT_PRIME_SUBFIELD INTEGRAL_OVER_FIELD_EQ_ALGEBRAIC
-   INT_LATTICE_FULL_RANK INT_LATTICE_MATRIX_IMAGE INT_MATRIX_IMAGE_INJECTIVE
-   INT_MUL_RID INT_MUL_RZERO INT_MUL_SYM INT_SUB_REFL IN_CROSS IN_ELIM_THM
+   INT_LATTICE_FULL_RANK INT_LATTICE_MATRIX_IMAGE
+   INT_MATRIX_IMAGE_INJECTIVE INT_MUL_EQ_1
+   INT_MUL_RID INT_MUL_RZERO INT_MUL_SYM
+   INT_OF_NUM_EQ INT_SUB_REFL IN_CROSS IN_ELIM_THM
    IN_IDEAL_GENERATED_SING_EQ IN_IMAGE IN_INTER IN_SING IN_SUBFIELD_0
    IN_SUBRING_MUL IN_UNIV ISUM_0 ISUM_DELTA_GEN I_O_ID I_THM LEFT_IMP_EXISTS_THM
-   LT LT_NZ MINIMAL_POLYNOMIAL MONO_EXISTS MONO_FORALL NOT_EXISTS_THM : thm)
+   LT LT_NZ MAXIMAL_CONTAINING_IDEAL_EXISTS
+   MINIMAL_POLYNOMIAL MONO_EXISTS MONO_FORALL NOT_EXISTS_THM : thm)
   deriving Inhabited
 
 /-- Theorems used from the core library and the parent Library files. -/
 structure CoreThms2 where
-  (NOT_IN_EMPTY POLY_EVAL_SUBFIELD_GENERATED POLY_POW_ALT
+  (NOT_IN_EMPTY POLY_EVAL_SUBFIELD_GENERATED POLY_POW_ALT PRIME_1
    PRIME_SUBFIELD_SUBFIELD_GENERATED PRIME_SUBRING REAL_RING_CHAR
    REAL_RING_CLAUSES REAL_RING_DIV REAL_RING_OF_INT RIGHT_FORALL_IMP_THM
    RIGHT_IMP_EXISTS_THM RING_1 RING_ADD_EQ_RIGHT RING_ADD_RNEG
    RING_CARRIER_SUBFIELD_GENERATED_SUBRING_QUOTIENTS
-   RING_CARRIER_SUBFIELD_GENERATED_SUBSET RING_CARRIER_SUBRING_GENERATED_0
+   RING_CARRIER_SUBFIELD_GENERATED_SUBSET
+   RING_CARRIER_SUBRING_GENERATED_0 RING_CARRIER_SUBRING_GENERATED_EMPTY
    RING_CARRIER_SUBRING_GENERATED_SUBSET RING_CHAR_SUBFIELD_GENERATED
    RING_HOMOMORPHISM_BETWEEN_SUBRINGS RING_HOMOMORPHISM_INTEGER_RING_OF_INT
    RING_HOMOMORPHISM_RING_OF_INT RING_HOMOMORPHISM_SUBFIELD_INCLUSION
@@ -103,9 +107,11 @@ structure CoreThms2 where
    RING_ISOMORPHISM_I RING_MUL RING_MUL_ASSOC RING_MUL_IN_SUBFIELD_GENERATED
    RING_MUL_LID RING_MUL_LINV RING_MUL_LNEG RING_MUL_LZERO RING_MUL_RID
    RING_MUL_RINV RING_MUL_RZERO RING_MUL_SYM RING_NEG RING_OF_INT RING_OF_INT_0
-   RING_OF_INT_1 RING_OF_INT_EQ_0_CHAR_0 RING_OF_INT_IN_SUBFIELD_GENERATED
+   RING_OF_INT_1 RING_OF_INT_EQ_0_CHAR_0
+   RING_OF_INT_EQ_CHAR_0 RING_OF_INT_IN_SUBFIELD_GENERATED RING_OF_INT_MUL
    RING_OF_INT_NEG RING_OF_INT_OF_NUM RING_OF_INT_SUB
-   RING_OF_INT_SUBFIELD_GENERATED RING_OF_INT_SUBRING_GENERATED RING_OF_NUM_0
+   RING_OF_INT_SUBFIELD_GENERATED RING_OF_INT_SUBRING_GENERATED
+   RING_OF_NUM RING_OF_NUM_0
    RING_OF_NUM_1 RING_OF_NUM_EQ_0 RING_OF_NUM_SUBFIELD_GENERATED
    RING_OF_NUM_SUBRING_GENERATED RING_POW RING_POW_1 RING_POW_SUBFIELD_GENERATED
    RING_POW_SUBRING_GENERATED RING_PRODUCT_SUBRING_GENERATED RING_RINV_UNIQUE
@@ -263,7 +269,7 @@ def setupNumfield01 [HolBase] (D : NumfieldDeps) :
   let { PRIME_SUBFIELD_SUBFIELD_GENERATED, REAL_RING_CHAR, REAL_RING_CLAUSES,
         REAL_RING_DIV, REAL_RING_OF_INT, RIGHT_IMP_EXISTS_THM, RING_1, RING_ADD_RNEG,
         RING_CARRIER_SUBFIELD_GENERATED_SUBRING_QUOTIENTS,
-        RING_CARRIER_SUBFIELD_GENERATED_SUBSET, RING_CARRIER_SUBRING_GENERATED_0,
+        RING_CARRIER_SUBFIELD_GENERATED_SUBSET, RING_CARRIER_SUBRING_GENERATED_EMPTY,
         RING_CARRIER_SUBRING_GENERATED_SUBSET, RING_CHAR_SUBFIELD_GENERATED,
         RING_HOMOMORPHISM_INTEGER_RING_OF_INT, RING_HOMOMORPHISM_SUBFIELD_INCLUSION,
         RING_INV, RING_INV_IN_SUBFIELD_GENERATED, RING_ISOMORPHISM_I, RING_MUL,
@@ -287,7 +293,7 @@ def setupNumfield01 [HolBase] (D : NumfieldDeps) :
 
   let number_field ← new_definition
     r"number_field (k:A ring) <=>
-  ring_char k = 0 /\ finite_extension (subfield_generated k {ring_0 k},k) I"
+  ring_char k = 0 /\ finite_extension (subfield_generated k {},k) I"
 
   let ring_of_integers ← new_definition
     r"ring_of_integers (k:A ring) =
@@ -404,21 +410,21 @@ def setupNumfield01 [HolBase] (D : NumfieldDeps) :
     r"!k:A ring.
         number_field k <=>
         field k /\ ring_char k = 0 /\
-        ?n g. free_basis (subfield_generated k {ring_0 k},k) I n g"
-    (GEN_TAC THEN REWRITE_TAC [number_field, FINITE_EXTENSION_BASIS] THEN ASM_CASES_TAC (← q r"field(k:A ring)") THENL [ALL_TAC, ASM_MESON_TAC [field_extension]] THEN ASM_SIMP_TAC [FIELD_EXTENSION_SUBFIELD_GENERATED] THEN MP_TAC (← ISPECL [(← q r"k:A ring"), (← q r"{ring_0 k:A}")] FIELD_EXTENSION_SUBFIELD_GENERATED) THEN ASM_REWRITE_TAC [field_extension] THEN REWRITE_TAC [ring_monomorphism] THEN STRIP_TAC THEN AP_TERM_TAC THEN EQ_TAC THENL [REWRITE_TAC [LEFT_IMP_EXISTS_THM] THEN X_GEN_TAC (← q r"b:A->bool") THEN STRIP_TAC THEN EXISTS_TAC (← q r"CARD(b:A->bool)") THEN MATCH_MP_TAC FREE_BASIS_FROM_RING_BASIS THEN ASM_REWRITE_TAC [], REWRITE_TAC [LEFT_IMP_EXISTS_THM] THEN MAP_EVERY X_GEN_TAC [(← q r"n:num"), (← q r"g:num->A")] THEN DISCH_TAC THEN EXISTS_TAC (← q r"IMAGE (g:num->A) {i | i < n}") THEN SIMP_TAC [FINITE_IMAGE, FINITE_NUMSEG_LT] THEN MP_TAC (← ISPECL [(← q r"I:A->A"), (← q r"subfield_generated k {ring_0 k:A}"), (← q r"k:A ring"), (← q r"n:num"), (← q r"g:num->A")] FREE_BASIS_FIELD) THEN ASM_REWRITE_TAC [] THEN SIMP_TAC []])
+        ?n g. free_basis (subfield_generated k {},k) I n g"
+    (GEN_TAC THEN REWRITE_TAC [number_field, FINITE_EXTENSION_BASIS] THEN ASM_CASES_TAC (← q r"field(k:A ring)") THENL [ALL_TAC, ASM_MESON_TAC [field_extension]] THEN ASM_SIMP_TAC [FIELD_EXTENSION_SUBFIELD_GENERATED] THEN MP_TAC (← ISPECL [(← q r"k:A ring"), (← q r"{}:A->bool")] FIELD_EXTENSION_SUBFIELD_GENERATED) THEN ASM_REWRITE_TAC [field_extension] THEN REWRITE_TAC [ring_monomorphism] THEN STRIP_TAC THEN AP_TERM_TAC THEN EQ_TAC THENL [REWRITE_TAC [LEFT_IMP_EXISTS_THM] THEN X_GEN_TAC (← q r"b:A->bool") THEN STRIP_TAC THEN EXISTS_TAC (← q r"CARD(b:A->bool)") THEN MATCH_MP_TAC FREE_BASIS_FROM_RING_BASIS THEN ASM_REWRITE_TAC [], REWRITE_TAC [LEFT_IMP_EXISTS_THM] THEN MAP_EVERY X_GEN_TAC [(← q r"n:num"), (← q r"g:num->A")] THEN DISCH_TAC THEN EXISTS_TAC (← q r"IMAGE (g:num->A) {i | i < n}") THEN SIMP_TAC [FINITE_IMAGE, FINITE_NUMSEG_LT] THEN MP_TAC (← ISPECL [(← q r"I:A->A"), (← q r"subfield_generated (k:A ring) {}"), (← q r"k:A ring"), (← q r"n:num"), (← q r"g:num->A")] FREE_BASIS_FIELD) THEN ASM_REWRITE_TAC [] THEN SIMP_TAC []])
 
   let NUMBER_FIELD_FREE_BASIS_DEGREE ← prove
     r"!k:A ring n g.
         number_field k /\
-        free_basis (subfield_generated k {ring_0 k},k) I n g
-        ==> n = extension_degree (subfield_generated k {ring_0 k},k) I"
+        free_basis (subfield_generated k {},k) I n g
+        ==> n = extension_degree (subfield_generated k {},k) I"
     (REPEAT STRIP_TAC THEN MATCH_MP_TAC FREE_BASIS_EXTENSION_DEGREE THEN EXISTS_TAC (← q r"g:num->A") THEN ASM_SIMP_TAC [FIELD_SUBFIELD_GENERATED, NUMBER_FIELD_IMP_FIELD, RING_HOMOMORPHISM_SUBFIELD_INCLUSION])
 
   let NUMBER_FIELD_FREE_BASIS ← prove
     r"!k:A ring.
         number_field k
-        ==> ?g. free_basis (subfield_generated k {ring_0 k},k) I
-                  (extension_degree (subfield_generated k {ring_0 k},k) I) g"
+        ==> ?g. free_basis (subfield_generated k {},k) I
+                  (extension_degree (subfield_generated k {},k) I) g"
     (MESON_TAC [number_field, FINITE_EXTENSION_FREE_BASIS])
 
   let NUMBER_FIELD_DEGREE_POS ← do
@@ -426,7 +432,7 @@ def setupNumfield01 [HolBase] (D : NumfieldDeps) :
     prove
       r"!k:A ring.
           number_field k
-          ==> 1 <= extension_degree (subfield_generated k {ring_0 k},k) I"
+          ==> 1 <= extension_degree (subfield_generated k {},k) I"
       (GEN_TAC THEN DISCH_TAC THEN FIRST_ASSUM ((X_CHOOSE_TAC (← q r"g:num->A")) o (MATCH_MP NUMBER_FIELD_FREE_BASIS)) THEN REWRITE_TAC [(← ARITH_RULE (← q r"1 <= n <=> ~(n = 0)"))] THEN DISCH_TAC THEN FIRST_X_ASSUM (MP_TAC o (CONJUNCT1 o (CONJUNCT2 o (GEN_REWRITE_RULE id [free_basis])))) THEN ASM_REWRITE_TAC [LT, EMPTY_GSPEC, RING_SUM_CLAUSES] THEN DISCH_THEN (MP_TAC o (SPEC (← q r"ring_1 k:A"))) THEN ASM_SIMP_TAC [RING_1, FIELD_NONTRIVIAL, NUMBER_FIELD_IMP_FIELD])
 
   let NUMBER_FIELD_DEGREE_EQ_1 ← do
@@ -434,74 +440,74 @@ def setupNumfield01 [HolBase] (D : NumfieldDeps) :
     prove
       r"!k:A ring.
           number_field k
-          ==> (extension_degree (subfield_generated k {ring_0 k},k) I = 1 <=>
-               ring_carrier(subfield_generated k {ring_0 k}) = ring_carrier k)"
-      (REPEAT STRIP_TAC THEN FIRST_ASSUM (ASSUME_TAC o (MATCH_MP NUMBER_FIELD_IMP_FIELD)) THEN MP_TAC (← ISPECL [(← q r"k:A ring"), (← q r"{ring_0 k:A}")] RING_CARRIER_SUBFIELD_GENERATED_SUBSET) THEN DISCH_TAC THEN EQ_TAC THEN DISCH_TAC THENL [FIRST_ASSUM ((X_CHOOSE_TAC (← q r"g:num->A")) o (MATCH_MP NUMBER_FIELD_FREE_BASIS)) THEN FIRST_X_ASSUM (MP_TAC o (GEN_REWRITE_RULE id [free_basis])) THEN ASM_REWRITE_TAC [(← ARITH_RULE (← q r"i < 1 <=> i = 0")), FORALL_UNWIND_THM2, SING_GSPEC, RING_SUM_SING, I_THM] THEN DISCH_THEN (CONJUNCTS_THEN2 ASSUME_TAC (ASSUME_TAC o CONJUNCT1)) THEN ASM_REWRITE_TAC [(← GSYM SUBSET_ANTISYM_EQ), SUBSET] THEN FIRST_ASSUM (MP_TAC o (SPEC (← q r"ring_1 k:A"))) THEN REWRITE_TAC [RING_1, LEFT_IMP_EXISTS_THM] THEN X_GEN_TAC (← q r"c:num->A") THEN STRIP_TAC THEN X_GEN_TAC (← q r"x:A") THEN DISCH_TAC THEN FIRST_X_ASSUM (MP_TAC o (SPEC (← q r"x:A"))) THEN ASM_REWRITE_TAC [LEFT_IMP_EXISTS_THM] THEN X_GEN_TAC (← q r"d:num->A") THEN STRIP_TAC THEN SUBGOAL_THEN (← q r"(c:num->A) 0 IN ring_carrier k /\ (d:num->A) 0 IN ring_carrier k") STRIP_ASSUME_TAC THENL [ASM SET_TAC [], ALL_TAC] THEN REPEAT (FIRST_X_ASSUM (MP_TAC o (checkM (fun z3 => (do let z4 ← (do let z5 ← (do let z6 ← (pure z3); pure (concl z6)); liftExcept (rand z5)); pure (HolCore.Classic.is_cond z4)))))) THEN ASM_SIMP_TAC [RING_MUL] THEN REPEAT DISCH_TAC THEN SUBGOAL_THEN (← q r"(g:num->A) 0 = ring_inv k (c 0)") SUBST1_TAC THENL [CONV_TAC SYM_CONV THEN MATCH_MP_TAC RING_RINV_UNIQUE THEN ASM_REWRITE_TAC [], ALL_TAC] THEN MATCH_MP_TAC RING_MUL_IN_SUBFIELD_GENERATED THEN ASM_REWRITE_TAC [] THEN MATCH_MP_TAC RING_INV_IN_SUBFIELD_GENERATED THEN ASM_SIMP_TAC [FIELD_SUBFIELD_GENERATED], MATCH_MP_TAC (← ARITH_RULE (← q r"1 = n ==> n = 1")) THEN MATCH_MP_TAC NUMBER_FIELD_FREE_BASIS_DEGREE THEN EXISTS_TAC (← q r"(\i. ring_1 k):num->A") THEN ASM_REWRITE_TAC [free_basis, (← ARITH_RULE (← q r"i < 1 <=> i = 0")), FORALL_UNWIND_THM2, SING_GSPEC, RING_SUM_SING, I_THM, RING_1] THEN CONJ_TAC THENL [X_GEN_TAC (← q r"x:A") THEN DISCH_TAC THEN EXISTS_TAC (← q r"(\i. x):num->A") THEN ASM_SIMP_TAC [RING_MUL, RING_1, RING_MUL_RID], X_GEN_TAC (← q r"c:num->A") THEN REWRITE_TAC [IMP_CONJ] THEN DISCH_TAC THEN ASM_SIMP_TAC [RING_MUL, RING_1, RING_MUL_RID, SUBFIELD_GENERATED]]])
+          ==> (extension_degree (subfield_generated k {},k) I = 1 <=>
+               ring_carrier(subfield_generated k {}) = ring_carrier k)"
+      (REPEAT STRIP_TAC THEN FIRST_ASSUM (ASSUME_TAC o (MATCH_MP NUMBER_FIELD_IMP_FIELD)) THEN MP_TAC (← ISPECL [(← q r"k:A ring"), (← q r"{}:A->bool")] RING_CARRIER_SUBFIELD_GENERATED_SUBSET) THEN DISCH_TAC THEN EQ_TAC THEN DISCH_TAC THENL [FIRST_ASSUM ((X_CHOOSE_TAC (← q r"g:num->A")) o (MATCH_MP NUMBER_FIELD_FREE_BASIS)) THEN FIRST_X_ASSUM (MP_TAC o (GEN_REWRITE_RULE id [free_basis])) THEN ASM_REWRITE_TAC [(← ARITH_RULE (← q r"i < 1 <=> i = 0")), FORALL_UNWIND_THM2, SING_GSPEC, RING_SUM_SING, I_THM] THEN DISCH_THEN (CONJUNCTS_THEN2 ASSUME_TAC (ASSUME_TAC o CONJUNCT1)) THEN ASM_REWRITE_TAC [(← GSYM SUBSET_ANTISYM_EQ), SUBSET] THEN FIRST_ASSUM (MP_TAC o (SPEC (← q r"ring_1 k:A"))) THEN REWRITE_TAC [RING_1, LEFT_IMP_EXISTS_THM] THEN X_GEN_TAC (← q r"c:num->A") THEN STRIP_TAC THEN X_GEN_TAC (← q r"x:A") THEN DISCH_TAC THEN FIRST_X_ASSUM (MP_TAC o (SPEC (← q r"x:A"))) THEN ASM_REWRITE_TAC [LEFT_IMP_EXISTS_THM] THEN X_GEN_TAC (← q r"d:num->A") THEN STRIP_TAC THEN SUBGOAL_THEN (← q r"(c:num->A) 0 IN ring_carrier k /\ (d:num->A) 0 IN ring_carrier k") STRIP_ASSUME_TAC THENL [ASM SET_TAC [], ALL_TAC] THEN REPEAT (FIRST_X_ASSUM (MP_TAC o (checkM (fun z3 => (do let z4 ← (do let z5 ← (do let z6 ← (pure z3); pure (concl z6)); liftExcept (rand z5)); pure (HolCore.Classic.is_cond z4)))))) THEN ASM_SIMP_TAC [RING_MUL] THEN REPEAT DISCH_TAC THEN SUBGOAL_THEN (← q r"(g:num->A) 0 = ring_inv k (c 0)") SUBST1_TAC THENL [CONV_TAC SYM_CONV THEN MATCH_MP_TAC RING_RINV_UNIQUE THEN ASM_REWRITE_TAC [], ALL_TAC] THEN MATCH_MP_TAC RING_MUL_IN_SUBFIELD_GENERATED THEN ASM_REWRITE_TAC [] THEN MATCH_MP_TAC RING_INV_IN_SUBFIELD_GENERATED THEN ASM_SIMP_TAC [FIELD_SUBFIELD_GENERATED], MATCH_MP_TAC (← ARITH_RULE (← q r"1 = n ==> n = 1")) THEN MATCH_MP_TAC NUMBER_FIELD_FREE_BASIS_DEGREE THEN EXISTS_TAC (← q r"(\i. ring_1 k):num->A") THEN ASM_REWRITE_TAC [free_basis, (← ARITH_RULE (← q r"i < 1 <=> i = 0")), FORALL_UNWIND_THM2, SING_GSPEC, RING_SUM_SING, I_THM, RING_1] THEN CONJ_TAC THENL [X_GEN_TAC (← q r"x:A") THEN DISCH_TAC THEN EXISTS_TAC (← q r"(\i. x):num->A") THEN ASM_SIMP_TAC [RING_MUL, RING_1, RING_MUL_RID], X_GEN_TAC (← q r"c:num->A") THEN REWRITE_TAC [IMP_CONJ] THEN DISCH_TAC THEN ASM_SIMP_TAC [RING_MUL, RING_1, RING_MUL_RID, SUBFIELD_GENERATED]]])
 
   let NUMBER_FIELD_ALGEBRAIC ← prove
     r"!k:A ring x.
         number_field k /\ x IN ring_carrier k
-        ==> algebraic_over (subfield_generated k {ring_0 k},k) I x"
+        ==> algebraic_over (subfield_generated k {},k) I x"
     (REWRITE_TAC [number_field] THEN REPEAT STRIP_TAC THEN FIRST_X_ASSUM (MP_TAC o (MATCH_MP FINITE_IMP_ALGEBRAIC_EXTENSION)) THEN ASM_SIMP_TAC [algebraic_extension])
 
   let NUMBER_FIELD_PRIME_SUBFIELD ← prove
     r"!k:A ring.
         field k /\ ring_char k = 0
-        ==> number_field (subfield_generated k {ring_0 k}) /\
-            extension_degree (subfield_generated k {ring_0 k},
-                              subfield_generated k {ring_0 k}) I = 1"
+        ==> number_field (subfield_generated k {}) /\
+            extension_degree (subfield_generated k {},
+                              subfield_generated k {}) I = 1"
     (REPEAT STRIP_TAC THEN ASM_SIMP_TAC [EXTENSION_DEGREE_REFL, FIELD_SUBFIELD_GENERATED] THEN ASM_REWRITE_TAC [number_field, RING_CHAR_SUBFIELD_GENERATED, PRIME_SUBFIELD_SUBFIELD_GENERATED] THEN MATCH_MP_TAC FINITE_EXTENSION_ISOMORPHISM THEN ASM_SIMP_TAC [RING_ISOMORPHISM_I, FIELD_SUBFIELD_GENERATED])
 
   let NUMBER_FIELD_RATIONAL_FIELD ← prove
-    r"number_field (subfield_generated real_ring {&0})"
+    r"number_field (subfield_generated real_ring {})"
     (MP_TAC (← ISPEC (← q r"real_ring") NUMBER_FIELD_PRIME_SUBFIELD) THEN SIMP_TAC [FIELD_REAL_RING, REAL_RING_CHAR, REAL_RING_CLAUSES])
 
   let NUMBER_FIELD_SUBFIELD_GENERATED_ALGEBRAIC ← prove
     r"!(k:A ring) s.
         field k /\ ring_char k = 0 /\ FINITE s /\
-        (!x. x IN s ==> algebraic_over (subfield_generated k {ring_0 k},k) I x)
+        (!x. x IN s ==> algebraic_over (subfield_generated k {},k) I x)
         ==> number_field(subfield_generated k s)"
-    (REPEAT STRIP_TAC THEN MP_TAC (← ISPECL [(← q r"I:A->A"), (← q r"subfield_generated k {ring_0 k:A}"), (← q r"k:A ring"), (← q r"s:A->bool")] FINITE_FINITELY_GENERATED_ALGEBRAIC_EXTENSION) THEN ASM_REWRITE_TAC [FIELD_EXTENSION_SUBFIELD_GENERATED, IMAGE_I] THEN DISCH_TAC THEN SUBGOAL_THEN (← q r"subring_generated k
-      (ring_carrier(subfield_generated k {ring_0 k}) UNION s) =
+    (REPEAT STRIP_TAC THEN MP_TAC (← ISPECL [(← q r"I:A->A"), (← q r"subfield_generated (k:A ring) {}"), (← q r"k:A ring"), (← q r"s:A->bool")] FINITE_FINITELY_GENERATED_ALGEBRAIC_EXTENSION) THEN ASM_REWRITE_TAC [FIELD_EXTENSION_SUBFIELD_GENERATED, IMAGE_I] THEN DISCH_TAC THEN SUBGOAL_THEN (← q r"subring_generated k
+      (ring_carrier(subfield_generated k {}) UNION s) =
     subfield_generated k (s:A->bool)") ASSUME_TAC THENL [FIRST_ASSUM (MP_TAC o (MATCH_MP FINITE_IMP_FIELD_EXTENSION)) THEN REWRITE_TAC [field_extension] THEN STRIP_TAC THEN FIRST_ASSUM (SUBST1_TAC o (MATCH_MP SUBRING_EQ_SUBFIELD_GENERATED)) THEN REWRITE_TAC [SUBFIELD_GENERATED_UNION_LEFT] THEN MATCH_MP_TAC SUBFIELDS_GENERATED_EQ THEN X_GEN_TAC (← q r"j:A->bool") THEN DISCH_TAC THEN FIRST_ASSUM (MP_TAC o (MATCH_MP IN_SUBFIELD_0)) THEN SET_TAC [], REWRITE_TAC [number_field, RING_CHAR_SUBFIELD_GENERATED, PRIME_SUBFIELD_SUBFIELD_GENERATED] THEN ASM_MESON_TAC []])
 
   let PRIME_SUBFIELD_CHAR_0 ← prove
     r"!k:A ring.
         field k /\ ring_char k = 0
-        ==> ring_carrier(subfield_generated k {ring_0 k}) =
+        ==> ring_carrier(subfield_generated k {}) =
             {ring_div k (ring_of_int k a) (ring_of_int k b) | a,b |
              ~(b = &0)}"
-    (REPEAT STRIP_TAC THEN wPart lhand (lhand o rand) RING_CARRIER_SUBFIELD_GENERATED_SUBRING_QUOTIENTS THEN REWRITE_TAC [RING_CARRIER_SUBRING_GENERATED_0] THEN ANTS_TAC THENL [ASM_SIMP_TAC [FIELD_IMP_NONTRIVIAL_RING, FIELD_UNIT, IN_ELIM_THM, IN_UNIV] THEN MESON_TAC [RING_OF_INT], DISCH_THEN SUBST1_TAC] THEN REWRITE_TAC [EXTENSION, IN_ELIM_THM, IN_UNIV] THEN MP_TAC (← ISPEC (← q r"k:A ring") RING_OF_INT_EQ_0_CHAR_0) THEN ASM_REWRITE_TAC [] THEN MESON_TAC [])
+    (REPEAT STRIP_TAC THEN wPart lhand (lhand o rand) RING_CARRIER_SUBFIELD_GENERATED_SUBRING_QUOTIENTS THEN REWRITE_TAC [RING_CARRIER_SUBRING_GENERATED_EMPTY] THEN ANTS_TAC THENL [ASM_SIMP_TAC [FIELD_IMP_NONTRIVIAL_RING, FIELD_UNIT, IN_ELIM_THM, IN_UNIV] THEN MESON_TAC [RING_OF_INT], DISCH_THEN SUBST1_TAC] THEN REWRITE_TAC [EXTENSION, IN_ELIM_THM, IN_UNIV] THEN MP_TAC (← ISPEC (← q r"k:A ring") RING_OF_INT_EQ_0_CHAR_0) THEN ASM_REWRITE_TAC [] THEN MESON_TAC [])
 
   let REAL_PRIME_SUBFIELD ← prove
-    r"ring_carrier(subfield_generated real_ring {&0}) = rational"
+    r"ring_carrier(subfield_generated real_ring {}) = rational"
     (MP_TAC (← ISPEC (← q r"real_ring") PRIME_SUBFIELD_CHAR_0) THEN REWRITE_TAC [FIELD_REAL_RING, REAL_RING_CHAR, REAL_RING_CLAUSES, REAL_RING_DIV, REAL_RING_OF_INT] THEN DISCH_THEN SUBST1_TAC THEN REWRITE_TAC [EXTENSION, IN_ELIM_THM] THEN REWRITE_TAC [IN, rational, int_eq, int_of_num_th] THEN MESON_TAC [int_tybij, INTEGER_REAL_OF_INT])
 
   let PRIME_SUBFIELD_COMMON_DENOMINATOR ← prove
     r"!k:A ring (s:K->bool) f.
         field k /\ FINITE s /\
-        (!i. i IN s ==> f i IN ring_carrier(subfield_generated k {ring_0 k}))
+        (!i. i IN s ==> f i IN ring_carrier(subfield_generated k {}))
         ==> ?d. ~(d = &0) /\
                 !i. i IN s
                     ==> ?m. ring_mul k (ring_of_int k d) (f i) =
                             ring_of_int k m"
-    (REPEAT STRIP_TAC THEN MP_TAC (← ISPECL [(← q r"k:A ring"), (← q r"{ring_0 k:A}"), (← q r"IMAGE (f:K->A) s")] FINITE_SUBSET_SUBFIELD_GENERATED_DENOMINATOR) THEN ASM_SIMP_TAC [FIELD_SUBFIELD_GENERATED, FINITE_IMAGE, SUBSET, FORALL_IN_IMAGE, RING_CARRIER_SUBRING_GENERATED_0, IMP_CONJ, FORALL_IN_GSPEC, IN_UNIV, LEFT_IMP_EXISTS_THM] THEN X_GEN_TAC (← q r"d:int") THEN REWRITE_TAC [IN_ELIM_THM, IN_UNIV] THEN REPEAT STRIP_TAC THEN EXISTS_TAC (← q r"d:int") THEN ASM_SIMP_TAC [] THEN ASM_MESON_TAC [RING_OF_INT_0])
+    (REPEAT STRIP_TAC THEN MP_TAC (← ISPECL [(← q r"k:A ring"), (← q r"{}:A->bool"), (← q r"IMAGE (f:K->A) s")] FINITE_SUBSET_SUBFIELD_GENERATED_DENOMINATOR) THEN ASM_SIMP_TAC [FIELD_SUBFIELD_GENERATED, FINITE_IMAGE, SUBSET, FORALL_IN_IMAGE, RING_CARRIER_SUBRING_GENERATED_EMPTY, IMP_CONJ, FORALL_IN_GSPEC, IN_UNIV, LEFT_IMP_EXISTS_THM] THEN X_GEN_TAC (← q r"d:int") THEN REWRITE_TAC [IN_ELIM_THM, IN_UNIV] THEN REPEAT STRIP_TAC THEN EXISTS_TAC (← q r"d:int") THEN ASM_SIMP_TAC [] THEN ASM_MESON_TAC [RING_OF_INT_0])
 
   let FREE_BASIS_PRIME_SUBFIELD_DENOMINATOR ← prove
     r"!k:A ring n g s.
-        field k /\ free_basis (subfield_generated k {ring_0 k},k) I n g /\
+        field k /\ free_basis (subfield_generated k {},k) I n g /\
         FINITE s /\ s SUBSET ring_carrier k
         ==> ?d. ~(d = &0) /\
                 !y. y IN s
                     ==> ?c. ring_mul k (ring_of_int k d) y =
                             ring_sum k {i | i < n}
                               (\i. ring_mul k (ring_of_int k (c i)) (g i))"
-    (REPEAT STRIP_TAC THEN FIRST_ASSUM (ASSUME_TAC o (CONJUNCT1 o (GEN_REWRITE_RULE id [free_basis]))) THEN ABBREV_TAC (← q r"C = basis_coordinates (subfield_generated k {ring_0 k},k) I n
+    (REPEAT STRIP_TAC THEN FIRST_ASSUM (ASSUME_TAC o (CONJUNCT1 o (GEN_REWRITE_RULE id [free_basis]))) THEN ABBREV_TAC (← q r"C = basis_coordinates (subfield_generated k {},k) I n
           (g:num->A)") THEN SUBGOAL_THEN (← q r"!y. y IN s
         ==> (!i. i < n
                  ==> (C:A->num->A) y i IN
-                     ring_carrier(subfield_generated k {ring_0 k})) /\
-            ring_sum k {i | i < n} (\i. ring_mul k (C y i) ((g:num->A) i)) = y") ASSUME_TAC THENL [X_GEN_TAC (← q r"y:A") THEN DISCH_TAC THEN MP_TAC (← ISPECL [(← q r"I:A->A"), (← q r"subfield_generated k {ring_0 k:A}"), (← q r"k:A ring"), (← q r"n:num"), (← q r"g:num->A"), (← q r"y:A")] BASIS_COORDINATES) THEN ANTS_TAC THENL [ASM SET_TAC [], ASM_REWRITE_TAC [I_THM]] THEN MESON_TAC [], ALL_TAC] THEN MP_TAC (← ISPECL [(← q r"k:A ring"), (← q r"(s:A->bool) CROSS {i:num | i < n}"), (← q r"\(y,i). (C:A->num->A) y i")] PRIME_SUBFIELD_COMMON_DENOMINATOR) THEN ASM_SIMP_TAC [FINITE_CROSS, FINITE_NUMSEG_LT, FORALL_PAIR_THM, IN_CROSS, IN_ELIM_THM] THEN MATCH_MP_TAC MONO_EXISTS THEN X_GEN_TAC (← q r"d:int") THEN DISCH_THEN (CONJUNCTS_THEN2 ASSUME_TAC MP_TAC) THEN ASM_REWRITE_TAC [] THEN DISCH_THEN ((X_CHOOSE_TAC (← q r"V:A->num->int")) o (REWRITE_RULE [RIGHT_IMP_EXISTS_THM, SKOLEM_THM])) THEN X_GEN_TAC (← q r"y:A") THEN DISCH_TAC THEN EXISTS_TAC (← q r"(V:A->num->int) y") THEN FIRST_ASSUM (MP_TAC o (← do let c := (← ASSUME (← q r"(y:A) IN s")); pure (fun th => MATCH_MP th c))) THEN DISCH_THEN (CONJUNCTS_THEN2 ASSUME_TAC (fun th => tactic_of do pure (GEN_REWRITE_TAC (LAND_CONV o RAND_CONV) [(← SYM th)]))) THEN SUBGOAL_THEN (← q r"!i. i < n ==> (C:A->num->A) y i IN ring_carrier k") ASSUME_TAC THENL [ASM_MESON_TAC [RING_CARRIER_SUBFIELD_GENERATED_SUBSET, SUBSET], ALL_TAC] THEN wPart lhand (rand o rand) RING_SUM_LMUL THEN ANTS_TAC THENL [ASM_SIMP_TAC [RING_OF_INT, FINITE_NUMSEG_LT, IN_ELIM_THM, RING_MUL], DISCH_THEN (SUBST1_TAC o SYM)] THEN MATCH_MP_TAC RING_SUM_EQ THEN REWRITE_TAC [IN_ELIM_THM] THEN REPEAT STRIP_TAC THEN ASM_SIMP_TAC [RING_MUL_ASSOC, RING_OF_INT])
+                     ring_carrier(subfield_generated k {})) /\
+            ring_sum k {i | i < n} (\i. ring_mul k (C y i) ((g:num->A) i)) = y") ASSUME_TAC THENL [X_GEN_TAC (← q r"y:A") THEN DISCH_TAC THEN MP_TAC (← ISPECL [(← q r"I:A->A"), (← q r"subfield_generated (k:A ring) {}"), (← q r"k:A ring"), (← q r"n:num"), (← q r"g:num->A"), (← q r"y:A")] BASIS_COORDINATES) THEN ANTS_TAC THENL [ASM SET_TAC [], ASM_REWRITE_TAC [I_THM]] THEN MESON_TAC [], ALL_TAC] THEN MP_TAC (← ISPECL [(← q r"k:A ring"), (← q r"(s:A->bool) CROSS {i:num | i < n}"), (← q r"\(y,i). (C:A->num->A) y i")] PRIME_SUBFIELD_COMMON_DENOMINATOR) THEN ASM_SIMP_TAC [FINITE_CROSS, FINITE_NUMSEG_LT, FORALL_PAIR_THM, IN_CROSS, IN_ELIM_THM] THEN MATCH_MP_TAC MONO_EXISTS THEN X_GEN_TAC (← q r"d:int") THEN DISCH_THEN (CONJUNCTS_THEN2 ASSUME_TAC MP_TAC) THEN ASM_REWRITE_TAC [] THEN DISCH_THEN ((X_CHOOSE_TAC (← q r"V:A->num->int")) o (REWRITE_RULE [RIGHT_IMP_EXISTS_THM, SKOLEM_THM])) THEN X_GEN_TAC (← q r"y:A") THEN DISCH_TAC THEN EXISTS_TAC (← q r"(V:A->num->int) y") THEN FIRST_ASSUM (MP_TAC o (← do let c := (← ASSUME (← q r"(y:A) IN s")); pure (fun th => MATCH_MP th c))) THEN DISCH_THEN (CONJUNCTS_THEN2 ASSUME_TAC (fun th => tactic_of do pure (GEN_REWRITE_TAC (LAND_CONV o RAND_CONV) [(← SYM th)]))) THEN SUBGOAL_THEN (← q r"!i. i < n ==> (C:A->num->A) y i IN ring_carrier k") ASSUME_TAC THENL [ASM_MESON_TAC [RING_CARRIER_SUBFIELD_GENERATED_SUBSET, SUBSET], ALL_TAC] THEN wPart lhand (rand o rand) RING_SUM_LMUL THEN ANTS_TAC THENL [ASM_SIMP_TAC [RING_OF_INT, FINITE_NUMSEG_LT, IN_ELIM_THM, RING_MUL], DISCH_THEN (SUBST1_TAC o SYM)] THEN MATCH_MP_TAC RING_SUM_EQ THEN REWRITE_TAC [IN_ELIM_THM] THEN REPEAT STRIP_TAC THEN ASM_SIMP_TAC [RING_MUL_ASSOC, RING_OF_INT])
 
   let FREE_BASIS_PRIME_SUBFIELD_INT_LINCOMB ← prove
     r"!k:A ring n w.
@@ -515,8 +521,8 @@ def setupNumfield01 [HolBase] (D : NumfieldDeps) :
                        ring_mul k (ring_of_int k d) x =
                        ring_sum k {i | i < n}
                          (\i. ring_mul k (ring_of_int k (c i)) (w i)))
-        ==> free_basis (subfield_generated k {ring_0 k},k) I n w"
-    (REPEAT GEN_TAC THEN DISCH_THEN (CONJUNCTS_THEN2 ASSUME_TAC (CONJUNCTS_THEN2 ASSUME_TAC (CONJUNCTS_THEN2 ASSUME_TAC (CONJUNCTS_THEN2 (LABEL_TAC "indep") (LABEL_TAC "span"))))) THEN SUBGOAL_THEN (← q r"!x:A. x IN ring_carrier(subfield_generated k {ring_0 k})
+        ==> free_basis (subfield_generated k {},k) I n w"
+    (REPEAT GEN_TAC THEN DISCH_THEN (CONJUNCTS_THEN2 ASSUME_TAC (CONJUNCTS_THEN2 ASSUME_TAC (CONJUNCTS_THEN2 ASSUME_TAC (CONJUNCTS_THEN2 (LABEL_TAC "indep") (LABEL_TAC "span"))))) THEN SUBGOAL_THEN (← q r"!x:A. x IN ring_carrier(subfield_generated k {})
           ==> x IN ring_carrier k") ASSUME_TAC THENL [MESON_TAC [RING_CARRIER_SUBFIELD_GENERATED_SUBSET, SUBSET], ALL_TAC] THEN REWRITE_TAC [free_basis, I_THM, (← CONJUNCT1 (← CONJUNCT2 SUBFIELD_GENERATED))] THEN ASM_REWRITE_TAC [] THEN CONJ_TAC THENL [X_GEN_TAC (← q r"x:A") THEN DISCH_TAC THEN REMOVE_THEN "span" (MP_TAC o (SPEC (← q r"x:A"))) THEN ASM_REWRITE_TAC [LEFT_IMP_EXISTS_THM] THEN MAP_EVERY X_GEN_TAC [(← q r"d:int"), (← q r"c:num->int")] THEN STRIP_TAC THEN EXISTS_TAC (← q r"\i:num. ring_mul k (ring_inv k (ring_of_int k d))
                         (ring_of_int k ((c:num->int) i)):A") THEN ASM_SIMP_TAC [RING_MUL_IN_SUBFIELD_GENERATED, RING_INV_IN_SUBFIELD_GENERATED, RING_OF_INT_IN_SUBFIELD_GENERATED, FIELD_SUBFIELD_GENERATED] THEN SUBGOAL_THEN (← q r"ring_inv k (ring_of_int k d) IN ring_carrier k /\
       ring_mul k (ring_inv k (ring_of_int k d)) (ring_of_int k d) = ring_1 k:A") STRIP_ASSUME_TAC THENL [ASM_SIMP_TAC [RING_INV, RING_OF_INT, FIELD_MUL_LINV, RING_OF_INT_EQ_0_CHAR_0], ALL_TAC] THEN TRANS_TAC EQ_TRANS (← q r"ring_mul k (ring_inv k (ring_of_int k d))
@@ -527,7 +533,7 @@ def setupNumfield01 [HolBase] (D : NumfieldDeps) :
   let NUMBER_FIELD_INT_LINCOMB_SANDWICH ← prove
     r"!k:A ring n g t D.
         number_field k /\
-        free_basis (subfield_generated k {ring_0 k},k) I n g /\
+        free_basis (subfield_generated k {},k) I n g /\
         ~(D = &0) /\ t SUBSET ring_carrier k /\
         (!x y. x IN t /\ y IN t ==> ring_sub k x y IN t) /\
         (!c. ring_sum k {i | i < n}
@@ -536,7 +542,7 @@ def setupNumfield01 [HolBase] (D : NumfieldDeps) :
              ==> ?c. ring_mul k (ring_of_int k D) x =
                      ring_sum k {i | i < n}
                        (\i. ring_mul k (ring_of_int k (c i)) (g i)))
-        ==> ?w. free_basis (subfield_generated k {ring_0 k},k) I n w /\
+        ==> ?w. free_basis (subfield_generated k {},k) I n w /\
                 (!i. i < n ==> w i IN t) /\
                 (!x. x IN t
                      ==> ?c. x = ring_sum k {i | i < n}
@@ -729,15 +735,15 @@ def setupNumfield02 [HolBase] (D : NumfieldDeps) (BNumfield01 : Numfield01) :
     r"!k:A ring.
         field k /\ ring_char k = 0
         ==> ring_carrier(ring_of_integers k) INTER
-            ring_carrier(subfield_generated k {ring_0 k}) =
+            ring_carrier(subfield_generated k {}) =
             {ring_of_int k n | n IN (:int)}"
     (REPEAT STRIP_TAC THEN REWRITE_TAC [(← GSYM SUBSET_ANTISYM_EQ), SUBSET, IN_INTER] THEN CONJ_TAC THENL [X_GEN_TAC (← q r"x:A") THEN REWRITE_TAC [RING_OF_INTEGERS_CARRIER, IN_ELIM_THM, IN_UNIV] THEN STRIP_TAC THEN MATCH_MP_TAC INTEGRAL_ELEMENT_PRIME_SUBFIELD THEN ASM_REWRITE_TAC [], REWRITE_TAC [FORALL_IN_GSPEC, IN_UNIV, RING_OF_INT_IN_RING_OF_INTEGERS, RING_OF_INT_IN_SUBFIELD_GENERATED]])
 
   let RING_OF_INTEGERS_ALGEBRAIC ← prove
     r"!(k:A ring) x.
         field k /\ x IN ring_carrier(ring_of_integers k)
-        ==> algebraic_over (subfield_generated k {ring_0 k},k) I x"
-    (REPEAT STRIP_TAC THEN MP_TAC (← ISPECL [(← q r"subfield_generated k {ring_0 k:A}"), (← q r"k:A ring"), (← q r"I:A->A"), (← q r"x:A")] INTEGRAL_OVER_FIELD_EQ_ALGEBRAIC) THEN ASM_REWRITE_TAC [FIELD_EXTENSION_SUBFIELD_GENERATED] THEN DISCH_THEN (SUBST1_TAC o SYM) THEN MP_TAC (← ISPECL [(← q r"integer_ring"), (← q r"k:A ring"), (← q r"ring_of_int k:int->A"), (← q r"ring_carrier(subfield_generated k {ring_0 k:A})"), (← q r"x:A")] INTEGRAL_ELEMENT_OVER_SUBRING) THEN REWRITE_TAC [SUBRING_GENERATED_BY_SUBFIELD_GENERATED] THEN DISCH_THEN MATCH_MP_TAC THEN RULE_ASSUM_TAC (REWRITE_RULE [RING_OF_INTEGERS_CARRIER, IN_ELIM_THM]) THEN ASM_REWRITE_TAC [RING_HOMOMORPHISM_INTEGER_RING_OF_INT] THEN REWRITE_TAC [SUBSET, FORALL_IN_IMAGE] THEN X_GEN_TAC (← q r"n:int") THEN DISCH_TAC THEN MP_TAC (← ISPECL [(← q r"subfield_generated k {ring_0 k:A}"), (← q r"n:int")] RING_OF_INT) THEN REWRITE_TAC [RING_OF_INT_SUBFIELD_GENERATED])
+        ==> algebraic_over (subfield_generated k {},k) I x"
+    (REPEAT STRIP_TAC THEN MP_TAC (← ISPECL [(← q r"subfield_generated (k:A ring) {}"), (← q r"k:A ring"), (← q r"I:A->A"), (← q r"x:A")] INTEGRAL_OVER_FIELD_EQ_ALGEBRAIC) THEN ASM_REWRITE_TAC [FIELD_EXTENSION_SUBFIELD_GENERATED] THEN DISCH_THEN (SUBST1_TAC o SYM) THEN MP_TAC (← ISPECL [(← q r"integer_ring"), (← q r"k:A ring"), (← q r"ring_of_int k:int->A"), (← q r"ring_carrier(subfield_generated (k:A ring) {})"), (← q r"x:A")] INTEGRAL_ELEMENT_OVER_SUBRING) THEN REWRITE_TAC [SUBRING_GENERATED_BY_SUBFIELD_GENERATED] THEN DISCH_THEN MATCH_MP_TAC THEN RULE_ASSUM_TAC (REWRITE_RULE [RING_OF_INTEGERS_CARRIER, IN_ELIM_THM]) THEN ASM_REWRITE_TAC [RING_HOMOMORPHISM_INTEGER_RING_OF_INT] THEN REWRITE_TAC [SUBSET, FORALL_IN_IMAGE] THEN X_GEN_TAC (← q r"n:int") THEN DISCH_TAC THEN MP_TAC (← ISPECL [(← q r"subfield_generated (k:A ring) {}"), (← q r"n:int")] RING_OF_INT) THEN REWRITE_TAC [RING_OF_INT_SUBFIELD_GENERATED])
 
   let RING_OF_INTEGERS_RING_OF_INT_MUL ← prove
     r"!(k:A ring) c z.
@@ -777,7 +783,7 @@ def setupNumfield02 [HolBase] (D : NumfieldDeps) (BNumfield01 : Numfield01) :
           ==> ?d. ~(d = &0) /\
                   ring_mul k (ring_of_int k d) x IN
                   ring_carrier(ring_of_integers k)"
-      (REPEAT STRIP_TAC THEN FIRST_ASSUM (ASSUME_TAC o (MATCH_MP NUMBER_FIELD_IMP_FIELD)) THEN FIRST_ASSUM (ASSUME_TAC o (CONJUNCT1 o (GEN_REWRITE_RULE id [number_field]))) THEN FIRST_ASSUM ((X_CHOOSE_TAC (← q r"g:num->A")) o (MATCH_MP NUMBER_FIELD_FREE_BASIS)) THEN ABBREV_TAC (← q r"n = extension_degree (subfield_generated k {ring_0 k:A},k) I") THEN FIRST_ASSUM (ASSUME_TAC o (CONJUNCT1 o (GEN_REWRITE_RULE id [free_basis]))) THEN MP_TAC (← ISPECL [(← q r"k:A ring"), (← q r"n:num"), (← q r"g:num->A"), (← q r"ring_1 k INSERT IMAGE (\j. ring_mul k (x:A) ((g:num->A) j))
+      (REPEAT STRIP_TAC THEN FIRST_ASSUM (ASSUME_TAC o (MATCH_MP NUMBER_FIELD_IMP_FIELD)) THEN FIRST_ASSUM (ASSUME_TAC o (CONJUNCT1 o (GEN_REWRITE_RULE id [number_field]))) THEN FIRST_ASSUM ((X_CHOOSE_TAC (← q r"g:num->A")) o (MATCH_MP NUMBER_FIELD_FREE_BASIS)) THEN ABBREV_TAC (← q r"n = extension_degree (subfield_generated (k:A ring) {},k) I") THEN FIRST_ASSUM (ASSUME_TAC o (CONJUNCT1 o (GEN_REWRITE_RULE id [free_basis]))) THEN MP_TAC (← ISPECL [(← q r"k:A ring"), (← q r"n:num"), (← q r"g:num->A"), (← q r"ring_1 k INSERT IMAGE (\j. ring_mul k (x:A) ((g:num->A) j))
                                           {j | j < n}")] FREE_BASIS_PRIME_SUBFIELD_DENOMINATOR) THEN ASM_SIMP_TAC [FINITE_INSERT, FINITE_IMAGE, FINITE_NUMSEG_LT, INSERT_SUBSET, SUBSET, FORALL_IN_IMAGE, IN_ELIM_THM, RING_1, RING_MUL, FORALL_IN_INSERT] THEN MATCH_MP_TAC MONO_EXISTS THEN X_GEN_TAC (← q r"D:int") THEN DISCH_THEN (CONJUNCTS_THEN2 ASSUME_TAC (CONJUNCTS_THEN2 (X_CHOOSE_TAC (← q r"a:num->int")) ((X_CHOOSE_TAC (← q r"b:num->num->int")) o (REWRITE_RULE [RIGHT_IMP_EXISTS_THM, SKOLEM_THM])))) THEN ASM_REWRITE_TAC [RING_OF_INTEGERS_CARRIER, IN_ELIM_THM] THEN ABBREV_TAC (← q r"e = ring_inv k (ring_of_int k D):A") THEN SUBGOAL_THEN (← q r"(e:A) IN ring_carrier k /\ ring_mul k e (ring_of_int k D) = ring_1 k") STRIP_ASSUME_TAC THENL [EXPAND_TAC "e" THEN ASM_SIMP_TAC [RING_INV, RING_OF_INT, FIELD_MUL_LINV, RING_OF_INT_EQ_0_CHAR_0], ALL_TAC] THEN MP_TAC (← ISPECL [(← q r"integer_ring"), (← q r"k:A ring"), (← q r"ring_of_int k:int->A"), (← q r"ring_mul k (ring_of_int k D) x:A"), (← q r"{i:num | i < n}"), (← q r"\i. ring_mul k e ((g:num->A) i)")] INTEGRAL_ELEMENT_FINITE_MODULE) THEN DISCH_THEN MATCH_MP_TAC THEN ASM_SIMP_TAC [RING_HOMOMORPHISM_INTEGER_RING_OF_INT, FINITE_NUMSEG_LT, RING_MUL, RING_OF_INT, IN_ELIM_THM, INTEGER_RING, IN_UNIV] THEN CONJ_TAC THENL [EXISTS_TAC (← q r"a:num->int") THEN TRANS_TAC EQ_TRANS (← q r"ring_mul k e (ring_mul k (ring_of_int k D) (ring_1 k)):A") THEN CONJ_TAC THENL [ASM_SIMP_TAC [RING_MUL_ASSOC, RING_OF_INT, RING_1, RING_MUL_LID], ASM_SIMP_TAC [RING_MUL_INT_LINCOMB, FINITE_NUMSEG_LT, IN_ELIM_THM]], X_GEN_TAC (← q r"j:num") THEN DISCH_TAC THEN EXISTS_TAC (← q r"(b:num->num->int) j") THEN TRANS_TAC EQ_TRANS (← q r"ring_mul k e (ring_mul k (ring_of_int k D)
           (ring_mul k x ((g:num->A) j)))") THEN CONJ_TAC THENL [MATCH_MP_TAC (← RING_RULE (← q r"ring_mul (r:A ring) (ring_mul r d x) (ring_mul r e g) =
         ring_mul r e (ring_mul r d (ring_mul r x g))")) THEN ASM_SIMP_TAC [RING_OF_INT], ASM_SIMP_TAC [RING_MUL_INT_LINCOMB, FINITE_NUMSEG_LT, IN_ELIM_THM]]])
@@ -815,119 +821,119 @@ def setupNumfield02 [HolBase] (D : NumfieldDeps) (BNumfield01 : Numfield01) :
   let NUMBER_FIELD_INTEGRAL_FREE_BASIS ← prove
     r"!k:A ring.
         number_field k
-        ==> ?g. free_basis (subfield_generated k {ring_0 k},k) I
-                  (extension_degree (subfield_generated k {ring_0 k},k) I) g /\
-                (!i. i < extension_degree (subfield_generated k {ring_0 k},k) I
+        ==> ?g. free_basis (subfield_generated k {},k) I
+                  (extension_degree (subfield_generated k {},k) I) g /\
+                (!i. i < extension_degree (subfield_generated k {},k) I
                      ==> g i IN ring_carrier(ring_of_integers k))"
-    (REPEAT STRIP_TAC THEN FIRST_ASSUM (ASSUME_TAC o (MATCH_MP NUMBER_FIELD_IMP_FIELD)) THEN FIRST_ASSUM (ASSUME_TAC o (CONJUNCT1 o (GEN_REWRITE_RULE id [number_field]))) THEN FIRST_ASSUM ((X_CHOOSE_TAC (← q r"g:num->A")) o (MATCH_MP NUMBER_FIELD_FREE_BASIS)) THEN ABBREV_TAC (← q r"n = extension_degree (subfield_generated k {ring_0 k:A},k) I") THEN SUBGOAL_THEN (← q r"!i. i < n ==> ?d. ~(d = &0) /\
+    (REPEAT STRIP_TAC THEN FIRST_ASSUM (ASSUME_TAC o (MATCH_MP NUMBER_FIELD_IMP_FIELD)) THEN FIRST_ASSUM (ASSUME_TAC o (CONJUNCT1 o (GEN_REWRITE_RULE id [number_field]))) THEN FIRST_ASSUM ((X_CHOOSE_TAC (← q r"g:num->A")) o (MATCH_MP NUMBER_FIELD_FREE_BASIS)) THEN ABBREV_TAC (← q r"n = extension_degree (subfield_generated (k:A ring) {},k) I") THEN SUBGOAL_THEN (← q r"!i. i < n ==> ?d. ~(d = &0) /\
                       ring_mul k (ring_of_int k d) ((g:num->A) i) IN
-                      ring_carrier(ring_of_integers k)") MP_TAC THENL [REPEAT STRIP_TAC THEN MATCH_MP_TAC NUMBER_FIELD_INTEGRAL_MULTIPLE THEN ASM_REWRITE_TAC [] THEN FIRST_ASSUM (MATCH_MP_TAC o (CONJUNCT1 o (GEN_REWRITE_RULE id [free_basis]))) THEN ASM_REWRITE_TAC [], DISCH_THEN ((X_CHOOSE_TAC (← q r"d:num->int")) o (REWRITE_RULE [RIGHT_IMP_EXISTS_THM, SKOLEM_THM]))] THEN EXISTS_TAC (← q r"\i. ring_mul k (ring_of_int k ((d:num->int) i)) ((g:num->A) i)") THEN ASM_SIMP_TAC [] THEN MP_TAC (← ISPECL [(← q r"subfield_generated k {ring_0 k:A}"), (← q r"k:A ring"), (← q r"I:A->A"), (← q r"n:num"), (← q r"g:num->A"), (← q r"\i. ring_of_int k ((d:num->int) i):A")] FREE_BASIS_SCALE) THEN ASM_SIMP_TAC [FIELD_SUBFIELD_GENERATED, RING_OF_INT_IN_SUBFIELD_GENERATED, (← CONJUNCT1 (← CONJUNCT2 SUBFIELD_GENERATED)), RING_OF_INT_EQ_0_CHAR_0, I_THM] THEN ANTS_TAC THENL [ALL_TAC, REWRITE_TAC [ETA_AX]] THEN MP_TAC (← ISPECL [(← q r"k:A ring"), (← q r"{ring_0 k:A}")] FIELD_EXTENSION_SUBFIELD_GENERATED) THEN ASM_SIMP_TAC [field_extension, ring_monomorphism])
+                      ring_carrier(ring_of_integers k)") MP_TAC THENL [REPEAT STRIP_TAC THEN MATCH_MP_TAC NUMBER_FIELD_INTEGRAL_MULTIPLE THEN ASM_REWRITE_TAC [] THEN FIRST_ASSUM (MATCH_MP_TAC o (CONJUNCT1 o (GEN_REWRITE_RULE id [free_basis]))) THEN ASM_REWRITE_TAC [], DISCH_THEN ((X_CHOOSE_TAC (← q r"d:num->int")) o (REWRITE_RULE [RIGHT_IMP_EXISTS_THM, SKOLEM_THM]))] THEN EXISTS_TAC (← q r"\i. ring_mul k (ring_of_int k ((d:num->int) i)) ((g:num->A) i)") THEN ASM_SIMP_TAC [] THEN MP_TAC (← ISPECL [(← q r"subfield_generated (k:A ring) {}"), (← q r"k:A ring"), (← q r"I:A->A"), (← q r"n:num"), (← q r"g:num->A"), (← q r"\i. ring_of_int k ((d:num->int) i):A")] FREE_BASIS_SCALE) THEN ASM_SIMP_TAC [FIELD_SUBFIELD_GENERATED, RING_OF_INT_IN_SUBFIELD_GENERATED, (← CONJUNCT1 (← CONJUNCT2 SUBFIELD_GENERATED)), RING_OF_INT_EQ_0_CHAR_0, I_THM] THEN ANTS_TAC THENL [ALL_TAC, REWRITE_TAC [ETA_AX]] THEN MP_TAC (← ISPECL [(← q r"k:A ring"), (← q r"{}:A->bool")] FIELD_EXTENSION_SUBFIELD_GENERATED) THEN ASM_SIMP_TAC [field_extension, ring_monomorphism])
 
   let NUMBER_FIELD_TRACE_ADD ← prove
     r"!k:A ring x y.
         number_field k /\ x IN ring_carrier k /\ y IN ring_carrier k
-        ==> algebra_trace (subfield_generated k {ring_0 k},k) I
+        ==> algebra_trace (subfield_generated k {},k) I
               (ring_add k x y) =
-            ring_add k (algebra_trace (subfield_generated k {ring_0 k},k) I x)
-                       (algebra_trace (subfield_generated k {ring_0 k},k) I y)"
+            ring_add k (algebra_trace (subfield_generated k {},k) I x)
+                       (algebra_trace (subfield_generated k {},k) I y)"
     (SIMP_TAC [ALGEBRA_TRACE_ADD, RING_HOMOMORPHISM_SUBFIELD_INCLUSION, (← CONJUNCT2 SUBFIELD_GENERATED)])
 
   let NUMBER_FIELD_NORM_MUL ← prove
     r"!k:A ring x y.
         number_field k /\ x IN ring_carrier k /\ y IN ring_carrier k
-        ==> algebra_norm (subfield_generated k {ring_0 k},k) I
+        ==> algebra_norm (subfield_generated k {},k) I
               (ring_mul k x y) =
-            ring_mul k (algebra_norm (subfield_generated k {ring_0 k},k) I x)
-                       (algebra_norm (subfield_generated k {ring_0 k},k) I y)"
+            ring_mul k (algebra_norm (subfield_generated k {},k) I x)
+                       (algebra_norm (subfield_generated k {},k) I y)"
     (SIMP_TAC [ALGEBRA_NORM_MUL, RING_HOMOMORPHISM_SUBFIELD_INCLUSION, (← CONJUNCT2 SUBFIELD_GENERATED)])
 
   let NUMBER_FIELD_NORM_EQ_0 ← prove
     r"!k:A ring x.
         number_field k /\ x IN ring_carrier k
-        ==> (algebra_norm (subfield_generated k {ring_0 k},k) I x =
+        ==> (algebra_norm (subfield_generated k {},k) I x =
              ring_0 k <=>
              x = ring_0 k)"
-    (REWRITE_TAC [number_field] THEN REPEAT STRIP_TAC THEN MP_TAC (← ISPECL [(← q r"I:A->A"), (← q r"subfield_generated k {ring_0 k:A}"), (← q r"k:A ring"), (← q r"x:A")] ALGEBRA_NORM_EQ_0) THEN ASM_REWRITE_TAC [(← CONJUNCT2 SUBFIELD_GENERATED)])
+    (REWRITE_TAC [number_field] THEN REPEAT STRIP_TAC THEN MP_TAC (← ISPECL [(← q r"I:A->A"), (← q r"subfield_generated (k:A ring) {}"), (← q r"k:A ring"), (← q r"x:A")] ALGEBRA_NORM_EQ_0) THEN ASM_REWRITE_TAC [(← CONJUNCT2 SUBFIELD_GENERATED)])
 
   let NUMBER_FIELD_NORM_RATIONAL ← prove
     r"!k:A ring a.
-        number_field k /\ a IN ring_carrier(subfield_generated k {ring_0 k})
-        ==> algebra_norm (subfield_generated k {ring_0 k},k) I a =
+        number_field k /\ a IN ring_carrier(subfield_generated k {})
+        ==> algebra_norm (subfield_generated k {},k) I a =
             ring_pow k a
-              (extension_degree (subfield_generated k {ring_0 k},k) I)"
-    (REWRITE_TAC [number_field] THEN REPEAT STRIP_TAC THEN MP_TAC (← ISPECL [(← q r"I:A->A"), (← q r"subfield_generated k {ring_0 k:A}"), (← q r"k:A ring"), (← q r"a:A")] ALGEBRA_TRACE_NORM_BASE) THEN ASM_SIMP_TAC [FINITE_IMP_FIELD_EXTENSION, I_THM, RING_POW_SUBFIELD_GENERATED])
+              (extension_degree (subfield_generated k {},k) I)"
+    (REWRITE_TAC [number_field] THEN REPEAT STRIP_TAC THEN MP_TAC (← ISPECL [(← q r"I:A->A"), (← q r"subfield_generated (k:A ring) {}"), (← q r"k:A ring"), (← q r"a:A")] ALGEBRA_TRACE_NORM_BASE) THEN ASM_SIMP_TAC [FINITE_IMP_FIELD_EXTENSION, I_THM, RING_POW_SUBFIELD_GENERATED])
 
   let NUMBER_FIELD_NORM_SUB_MINIMAL_POLYNOMIAL ← do
     -- the rules of the tactics, in OCaml's order (right to left)
     prove
       r"!(k:A ring) a c.
           number_field k /\ a IN ring_carrier k /\
-          c IN ring_carrier(subfield_generated k {ring_0 k}) /\
-          poly_deg (subfield_generated k {ring_0 k})
-            (minimal_polynomial (subfield_generated k {ring_0 k},k) I a) =
-          extension_degree (subfield_generated k {ring_0 k},k) I
-          ==> algebra_norm (subfield_generated k {ring_0 k},k) I
+          c IN ring_carrier(subfield_generated k {}) /\
+          poly_deg (subfield_generated k {})
+            (minimal_polynomial (subfield_generated k {},k) I a) =
+          extension_degree (subfield_generated k {},k) I
+          ==> algebra_norm (subfield_generated k {},k) I
                 (ring_sub k c a) =
               poly_eval k
-                (minimal_polynomial (subfield_generated k {ring_0 k},k) I a) c"
-      (REPEAT STRIP_TAC THEN FIRST_ASSUM (ASSUME_TAC o (MATCH_MP NUMBER_FIELD_IMP_FIELD)) THEN FIRST_ASSUM (MP_TAC o (MATCH_MP NUMBER_FIELD_DEGREE_POS)) THEN FIRST_ASSUM (STRIP_ASSUME_TAC o (GEN_REWRITE_RULE id [number_field])) THEN FIRST_ASSUM ((X_CHOOSE_TAC (← q r"g:num->A")) o (MATCH_MP NUMBER_FIELD_FREE_BASIS)) THEN MP_TAC (← ISPECL [(← q r"k:A ring"), (← q r"a:A")] NUMBER_FIELD_ALGEBRAIC) THEN MP_TAC (← ISPECL [(← q r"k:A ring"), (← q r"{ring_0 k:A}")] FIELD_EXTENSION_SUBFIELD_GENERATED) THEN ASM_REWRITE_TAC [] THEN REPEAT DISCH_TAC THEN MP_TAC (← ISPECL [(← q r"I:A->A"), (← q r"subfield_generated k {ring_0 k:A}"), (← q r"k:A ring"), (← q r"extension_degree (subfield_generated k {ring_0 k:A},k) I"), (← q r"g:num->A"), (← q r"c:A"), (← q r"a:A")] ALGEBRA_NORM_SUB_CHARPOLY) THEN ASM_REWRITE_TAC [RING_HOMOMORPHISM_SUBFIELD_INCLUSION, I_THM] THEN DISCH_THEN SUBST1_TAC THEN MP_TAC (← ISPECL [(← q r"I:A->A"), (← q r"subfield_generated k {ring_0 k:A}"), (← q r"k:A ring"), (← q r"extension_degree (subfield_generated k {ring_0 k:A},k) I"), (← q r"g:num->A"), (← q r"a:A")] FIELD_CHARPOLY_MINIMAL_POLYNOMIAL) THEN ASM_REWRITE_TAC [] THEN DISCH_THEN SUBST1_TAC THEN MP_TAC (← ISPECL [(← q r"I:A->A"), (← q r"subfield_generated k {ring_0 k:A}"), (← q r"k:A ring"), (← q r"a:A")] SUBFIELD_GENERATED_SIMPLE_ALGEBRAIC) THEN ASM_REWRITE_TAC [] THEN STRIP_TAC THEN SUBGOAL_THEN (← q r"extension_degree
+                (minimal_polynomial (subfield_generated k {},k) I a) c"
+      (REPEAT STRIP_TAC THEN FIRST_ASSUM (ASSUME_TAC o (MATCH_MP NUMBER_FIELD_IMP_FIELD)) THEN FIRST_ASSUM (MP_TAC o (MATCH_MP NUMBER_FIELD_DEGREE_POS)) THEN FIRST_ASSUM (STRIP_ASSUME_TAC o (GEN_REWRITE_RULE id [number_field])) THEN FIRST_ASSUM ((X_CHOOSE_TAC (← q r"g:num->A")) o (MATCH_MP NUMBER_FIELD_FREE_BASIS)) THEN MP_TAC (← ISPECL [(← q r"k:A ring"), (← q r"a:A")] NUMBER_FIELD_ALGEBRAIC) THEN MP_TAC (← ISPECL [(← q r"k:A ring"), (← q r"{}:A->bool")] FIELD_EXTENSION_SUBFIELD_GENERATED) THEN ASM_REWRITE_TAC [] THEN REPEAT DISCH_TAC THEN MP_TAC (← ISPECL [(← q r"I:A->A"), (← q r"subfield_generated (k:A ring) {}"), (← q r"k:A ring"), (← q r"extension_degree (subfield_generated (k:A ring) {},k) I"), (← q r"g:num->A"), (← q r"c:A"), (← q r"a:A")] ALGEBRA_NORM_SUB_CHARPOLY) THEN ASM_REWRITE_TAC [RING_HOMOMORPHISM_SUBFIELD_INCLUSION, I_THM] THEN DISCH_THEN SUBST1_TAC THEN MP_TAC (← ISPECL [(← q r"I:A->A"), (← q r"subfield_generated (k:A ring) {}"), (← q r"k:A ring"), (← q r"extension_degree (subfield_generated (k:A ring) {},k) I"), (← q r"g:num->A"), (← q r"a:A")] FIELD_CHARPOLY_MINIMAL_POLYNOMIAL) THEN ASM_REWRITE_TAC [] THEN DISCH_THEN SUBST1_TAC THEN MP_TAC (← ISPECL [(← q r"I:A->A"), (← q r"subfield_generated (k:A ring) {}"), (← q r"k:A ring"), (← q r"a:A")] SUBFIELD_GENERATED_SIMPLE_ALGEBRAIC) THEN ASM_REWRITE_TAC [] THEN STRIP_TAC THEN SUBGOAL_THEN (← q r"extension_degree
        (subfield_generated k
-         (a INSERT IMAGE I (ring_carrier(subfield_generated k {ring_0 k}))),k)
-       (I:A->A) = 1") SUBST1_TAC THENL [MP_TAC (← ISPECL [(← q r"I:A->A"), (← q r"I:A->A"), (← q r"subfield_generated k {ring_0 k:A}"), (← q r"subfield_generated k
-          (a INSERT IMAGE I (ring_carrier(subfield_generated k {ring_0 k:A})))"), (← q r"k:A ring")] EXTENSION_DEGREE_TOWER_LAW) THEN ASM_SIMP_TAC [FINITE_IMP_FIELD_EXTENSION, FIELD_EXTENSION_SUBFIELD_GENERATED, I_O_ID] THEN REWRITE_TAC [(← ARITH_RULE (← q r"(m:num) = m * d <=> m * 1 = m * d")), EQ_MULT_LCANCEL] THEN ASM_ARITH_TAC, ALL_TAC] THEN MP_TAC (← ISPECL [(← q r"I:A->A"), (← q r"subfield_generated k {ring_0 k:A}"), (← q r"k:A ring"), (← q r"a:A")] MINIMAL_POLYNOMIAL) THEN ASM_SIMP_TAC [POLY_POW_ALT, RING_POW_1, POLY_EVAL_SUBFIELD_GENERATED])
+         (a INSERT IMAGE I (ring_carrier(subfield_generated k {}))),k)
+       (I:A->A) = 1") SUBST1_TAC THENL [MP_TAC (← ISPECL [(← q r"I:A->A"), (← q r"I:A->A"), (← q r"subfield_generated (k:A ring) {}"), (← q r"subfield_generated k
+          (a INSERT IMAGE I (ring_carrier(subfield_generated (k:A ring) {})))"), (← q r"k:A ring")] EXTENSION_DEGREE_TOWER_LAW) THEN ASM_SIMP_TAC [FINITE_IMP_FIELD_EXTENSION, FIELD_EXTENSION_SUBFIELD_GENERATED, I_O_ID] THEN REWRITE_TAC [(← ARITH_RULE (← q r"(m:num) = m * d <=> m * 1 = m * d")), EQ_MULT_LCANCEL] THEN ASM_ARITH_TAC, ALL_TAC] THEN MP_TAC (← ISPECL [(← q r"I:A->A"), (← q r"subfield_generated (k:A ring) {}"), (← q r"k:A ring"), (← q r"a:A")] MINIMAL_POLYNOMIAL) THEN ASM_SIMP_TAC [POLY_POW_ALT, RING_POW_1, POLY_EVAL_SUBFIELD_GENERATED])
 
   let NUMBER_FIELD_TRACE_RATIONAL ← prove
     r"!k:A ring a.
-        number_field k /\ a IN ring_carrier(subfield_generated k {ring_0 k})
-        ==> algebra_trace (subfield_generated k {ring_0 k},k) I a =
+        number_field k /\ a IN ring_carrier(subfield_generated k {})
+        ==> algebra_trace (subfield_generated k {},k) I a =
             ring_mul k (ring_of_num k
-              (extension_degree (subfield_generated k {ring_0 k},k) I)) a"
-    (REWRITE_TAC [number_field] THEN REPEAT STRIP_TAC THEN MP_TAC (← ISPECL [(← q r"I:A->A"), (← q r"subfield_generated k {ring_0 k:A}"), (← q r"k:A ring"), (← q r"a:A")] ALGEBRA_TRACE_NORM_BASE) THEN ASM_SIMP_TAC [FINITE_IMP_FIELD_EXTENSION, I_THM, RING_OF_NUM_SUBFIELD_GENERATED, (← CONJUNCT2 SUBFIELD_GENERATED)])
+              (extension_degree (subfield_generated k {},k) I)) a"
+    (REWRITE_TAC [number_field] THEN REPEAT STRIP_TAC THEN MP_TAC (← ISPECL [(← q r"I:A->A"), (← q r"subfield_generated (k:A ring) {}"), (← q r"k:A ring"), (← q r"a:A")] ALGEBRA_TRACE_NORM_BASE) THEN ASM_SIMP_TAC [FINITE_IMP_FIELD_EXTENSION, I_THM, RING_OF_NUM_SUBFIELD_GENERATED, (← CONJUNCT2 SUBFIELD_GENERATED)])
 
   let NUMBER_FIELD_TRACE_SCALAR_MUL ← prove
     r"!k:A ring a x.
         number_field k /\
-        a IN ring_carrier(subfield_generated k {ring_0 k}) /\
+        a IN ring_carrier(subfield_generated k {}) /\
         x IN ring_carrier k
-        ==> algebra_trace (subfield_generated k {ring_0 k},k) I
+        ==> algebra_trace (subfield_generated k {},k) I
               (ring_mul k a x) =
             ring_mul k a
-              (algebra_trace (subfield_generated k {ring_0 k},k) I x)"
-    (REPEAT STRIP_TAC THEN MP_TAC (← ISPECL [(← q r"I:A->A"), (← q r"subfield_generated k {ring_0 k:A}"), (← q r"k:A ring"), (← q r"a:A"), (← q r"x:A")] ALGEBRA_TRACE_SCALAR) THEN ASM_SIMP_TAC [RING_HOMOMORPHISM_SUBFIELD_INCLUSION, I_THM, (← CONJUNCT2 SUBFIELD_GENERATED)])
+              (algebra_trace (subfield_generated k {},k) I x)"
+    (REPEAT STRIP_TAC THEN MP_TAC (← ISPECL [(← q r"I:A->A"), (← q r"subfield_generated (k:A ring) {}"), (← q r"k:A ring"), (← q r"a:A"), (← q r"x:A")] ALGEBRA_TRACE_SCALAR) THEN ASM_SIMP_TAC [RING_HOMOMORPHISM_SUBFIELD_INCLUSION, I_THM, (← CONJUNCT2 SUBFIELD_GENERATED)])
 
   let NUMBER_FIELD_TRACE_MUL_LINCOMB ← prove
     r"!k:A ring (s:K->bool) c y x.
         number_field k /\ FINITE s /\
-        (!i. i IN s ==> c i IN ring_carrier(subfield_generated k {ring_0 k})) /\
+        (!i. i IN s ==> c i IN ring_carrier(subfield_generated k {})) /\
         (!i. i IN s ==> y i IN ring_carrier k) /\ x IN ring_carrier k
-        ==> algebra_trace (subfield_generated k {ring_0 k},k) I
+        ==> algebra_trace (subfield_generated k {},k) I
               (ring_mul k x (ring_sum k s (\i. ring_mul k (c i) (y i)))) =
             ring_sum k s
               (\i. ring_mul k (c i)
-                     (algebra_trace (subfield_generated k {ring_0 k},k) I
+                     (algebra_trace (subfield_generated k {},k) I
                         (ring_mul k x (y i))))"
-    (REPEAT STRIP_TAC THEN MP_TAC (← ISPECL [(← q r"I:A->A"), (← q r"subfield_generated k {ring_0 k:A}"), (← q r"k:A ring"), (← q r"s:K->bool"), (← q r"c:K->A"), (← q r"y:K->A"), (← q r"x:A")] ALGEBRA_TRACE_MUL_LINCOMB) THEN ASM_SIMP_TAC [RING_HOMOMORPHISM_SUBFIELD_INCLUSION, (← CONJUNCT2 SUBFIELD_GENERATED), I_THM] THEN DISCH_THEN (fun (_ : thm) => ALL_TAC) THEN MP_TAC (← ISPECL [(← q r"subfield_generated k {ring_0 k:A}"), (← q r"k:A ring"), (← q r"I:A->A")] RING_HOMOMORPHISM_SUM) THEN REWRITE_TAC [RING_HOMOMORPHISM_SUBFIELD_INCLUSION, I_THM, I_O_ID] THEN DISCH_THEN MATCH_MP_TAC THEN ASM_SIMP_TAC [RING_MUL_IN_SUBFIELD_GENERATED, ALGEBRA_TRACE_NORM_IN_CARRIER])
+    (REPEAT STRIP_TAC THEN MP_TAC (← ISPECL [(← q r"I:A->A"), (← q r"subfield_generated (k:A ring) {}"), (← q r"k:A ring"), (← q r"s:K->bool"), (← q r"c:K->A"), (← q r"y:K->A"), (← q r"x:A")] ALGEBRA_TRACE_MUL_LINCOMB) THEN ASM_SIMP_TAC [RING_HOMOMORPHISM_SUBFIELD_INCLUSION, (← CONJUNCT2 SUBFIELD_GENERATED), I_THM] THEN DISCH_THEN (fun (_ : thm) => ALL_TAC) THEN MP_TAC (← ISPECL [(← q r"subfield_generated (k:A ring) {}"), (← q r"k:A ring"), (← q r"I:A->A")] RING_HOMOMORPHISM_SUM) THEN REWRITE_TAC [RING_HOMOMORPHISM_SUBFIELD_INCLUSION, I_THM, I_O_ID] THEN DISCH_THEN MATCH_MP_TAC THEN ASM_SIMP_TAC [RING_MUL_IN_SUBFIELD_GENERATED, ALGEBRA_TRACE_NORM_IN_CARRIER])
 
   let NUMBER_FIELD_TRACE_FORM_INJECTIVE ← do
     -- the rules of the tactics, in OCaml's order (right to left)
     prove
       r"!k:A ring n w x y.
           number_field k /\
-          free_basis (subfield_generated k {ring_0 k},k) I n w /\
+          free_basis (subfield_generated k {},k) I n w /\
           x IN ring_carrier k /\ y IN ring_carrier k /\
           (!i. i < n
-               ==> algebra_trace (subfield_generated k {ring_0 k},k) I
+               ==> algebra_trace (subfield_generated k {},k) I
                      (ring_mul k (w i) x) =
-                   algebra_trace (subfield_generated k {ring_0 k},k) I
+                   algebra_trace (subfield_generated k {},k) I
                      (ring_mul k (w i) y))
           ==> x = y"
       (REPEAT STRIP_TAC THEN FIRST_ASSUM (ASSUME_TAC o (MATCH_MP NUMBER_FIELD_IMP_FIELD)) THEN FIRST_ASSUM (ASSUME_TAC o (MATCH_MP FREE_BASIS_IN_CARRIER)) THEN SUBGOAL_THEN (← q r"!x:A. x IN ring_carrier k
-            ==> algebra_trace (subfield_generated k {ring_0 k},k) I x IN
+            ==> algebra_trace (subfield_generated k {},k) I x IN
                 ring_carrier k") ASSUME_TAC THENL [ASM_MESON_TAC [ALGEBRA_TRACE_NORM_IN_CARRIER, RING_CARRIER_SUBFIELD_GENERATED_SUBSET, SUBSET], ALL_TAC] THEN MP_TAC (← ISPECL [(← q r"k:A ring"), (← q r"x:A"), (← q r"y:A")] RING_SUB_EQ_0) THEN ASM_REWRITE_TAC [] THEN DISCH_THEN (SUBST1_TAC o SYM) THEN ABBREV_TAC (← q r"z = ring_sub k x y:A") THEN SUBGOAL_THEN (← q r"(z:A) IN ring_carrier k") ASSUME_TAC THENL [EXPAND_TAC "z" THEN ASM_SIMP_TAC [RING_SUB], ALL_TAC] THEN SUBGOAL_THEN (← q r"!i. i < n
-          ==> algebra_trace (subfield_generated k {ring_0 k},k) I
-                (ring_mul k z ((w:num->A) i)) = ring_0 k") ASSUME_TAC THENL [X_GEN_TAC (← q r"i:num") THEN DISCH_TAC THEN FIRST_X_ASSUM (MP_TAC o ((← do let c := (← ASSUME (← q r"i:num < n")); pure (fun th => MATCH_MP th c)) o (checkM (fun z3 => (do let z4 ← (do let z5 ← (pure z3); pure (concl z5)); canM (fun z6 => (do let z7 ← (pure z6); find_termM (fun z8 => (do let z10 ← (pure z8); let z9 ← (q r"algebra_trace (subfield_generated k {ring_0 k},k)                                          (I:A->A)"); pure (z9 == z10))) z7)) z4))))) THEN SUBGOAL_THEN (← q r"(w:num->A) i IN ring_carrier k") ASSUME_TAC THENL [ASM_SIMP_TAC [], ALL_TAC] THEN SUBGOAL_THEN (← q r"ring_mul k (w i) x = ring_add k (ring_mul k z ((w:num->A) i))
+          ==> algebra_trace (subfield_generated k {},k) I
+                (ring_mul k z ((w:num->A) i)) = ring_0 k") ASSUME_TAC THENL [X_GEN_TAC (← q r"i:num") THEN DISCH_TAC THEN FIRST_X_ASSUM (MP_TAC o ((← do let c := (← ASSUME (← q r"i:num < n")); pure (fun th => MATCH_MP th c)) o (checkM (fun z3 => (do let z4 ← (do let z5 ← (pure z3); pure (concl z5)); canM (fun z6 => (do let z7 ← (pure z6); find_termM (fun z8 => (do let z10 ← (pure z8); let z9 ← (q r"algebra_trace (subfield_generated k {},k)                                          (I:A->A)"); pure (z9 == z10))) z7)) z4))))) THEN SUBGOAL_THEN (← q r"(w:num->A) i IN ring_carrier k") ASSUME_TAC THENL [ASM_SIMP_TAC [], ALL_TAC] THEN SUBGOAL_THEN (← q r"ring_mul k (w i) x = ring_add k (ring_mul k z ((w:num->A) i))
                                         (ring_mul k (w i) y)") SUBST1_TAC THENL [EXPAND_TAC "z" THEN MATCH_MP_TAC (← RING_RULE (← q r"ring_mul (r:A ring) a b =
-        ring_add r (ring_mul r (ring_sub r b c) a) (ring_mul r a c)")) THEN ASM_REWRITE_TAC [], ASM_SIMP_TAC [NUMBER_FIELD_TRACE_ADD, RING_MUL, RING_ADD_EQ_RIGHT]], ALL_TAC] THEN MATCH_MP_TAC (← TAUT (← q r"(~p ==> F) ==> p")) THEN DISCH_TAC THEN MP_TAC (← ISPECL [(← q r"I:A->A"), (← q r"subfield_generated k {ring_0 k:A}"), (← q r"k:A ring"), (← q r"n:num"), (← q r"w:num->A"), (← q r"z:A")] TRACE_FORM_NONDEGENERATE) THEN ANTS_TAC THENL [ASM_REWRITE_TAC [RING_HOMOMORPHISM_SUBFIELD_INCLUSION, RING_OF_NUM_SUBFIELD_GENERATED, SUBFIELD_GENERATED] THEN FIRST_ASSUM (MP_TAC o (MATCH_MP NUMBER_FIELD_DEGREE_POS)) THEN FIRST_ASSUM (MP_TAC o (CONJUNCT1 o (GEN_REWRITE_RULE id [number_field]))) THEN ASM_SIMP_TAC [RING_OF_NUM_EQ_0, DIVIDES_ZERO, (← GSYM (← MATCH_MP NUMBER_FIELD_FREE_BASIS_DEGREE (← CONJ (← ASSUME (← q r"number_field (k:A ring)")) (← ASSUME (← q r"free_basis (subfield_generated k {ring_0 k},k) I n
+        ring_add r (ring_mul r (ring_sub r b c) a) (ring_mul r a c)")) THEN ASM_REWRITE_TAC [], ASM_SIMP_TAC [NUMBER_FIELD_TRACE_ADD, RING_MUL, RING_ADD_EQ_RIGHT]], ALL_TAC] THEN MATCH_MP_TAC (← TAUT (← q r"(~p ==> F) ==> p")) THEN DISCH_TAC THEN MP_TAC (← ISPECL [(← q r"I:A->A"), (← q r"subfield_generated (k:A ring) {}"), (← q r"k:A ring"), (← q r"n:num"), (← q r"w:num->A"), (← q r"z:A")] TRACE_FORM_NONDEGENERATE) THEN ANTS_TAC THENL [ASM_REWRITE_TAC [RING_HOMOMORPHISM_SUBFIELD_INCLUSION, RING_OF_NUM_SUBFIELD_GENERATED, SUBFIELD_GENERATED] THEN FIRST_ASSUM (MP_TAC o (MATCH_MP NUMBER_FIELD_DEGREE_POS)) THEN FIRST_ASSUM (MP_TAC o (CONJUNCT1 o (GEN_REWRITE_RULE id [number_field]))) THEN ASM_SIMP_TAC [RING_OF_NUM_EQ_0, DIVIDES_ZERO, (← GSYM (← MATCH_MP NUMBER_FIELD_FREE_BASIS_DEGREE (← CONJ (← ASSUME (← q r"number_field (k:A ring)")) (← ASSUME (← q r"free_basis (subfield_generated k {},k) I n
                      (w:num->A)")))))] THEN ARITH_TAC, REWRITE_TAC [NOT_EXISTS_THM]] THEN X_GEN_TAC (← q r"u:A") THEN ASM_CASES_TAC (← q r"(u:A) IN ring_carrier k") THEN ASM_REWRITE_TAC [] THEN FIRST_ASSUM (MP_TAC o ((SPEC (← q r"u:A")) o (CONJUNCT1 o (CONJUNCT2 o (GEN_REWRITE_RULE id [free_basis]))))) THEN ASM_REWRITE_TAC [I_THM, LEFT_IMP_EXISTS_THM] THEN X_GEN_TAC (← q r"c:num->A") THEN STRIP_TAC THEN ASM_SIMP_TAC [RING_MUL, SUBFIELD_GENERATED] THEN ASM_SIMP_TAC [NUMBER_FIELD_TRACE_MUL_LINCOMB, FINITE_NUMSEG_LT, IN_ELIM_THM, RING_MUL_RZERO] THEN MATCH_MP_TAC RING_SUM_EQ_0 THEN ASM_SIMP_TAC [IN_ELIM_THM] THEN REPEAT STRIP_TAC THEN MATCH_MP_TAC RING_MUL_RZERO THEN ASM_MESON_TAC [RING_CARRIER_SUBFIELD_GENERATED_SUBSET, SUBSET])
 
   let RING_OF_INTEGERS_INTEGER_MATRIX ← do
@@ -935,7 +941,7 @@ def setupNumfield02 [HolBase] (D : NumfieldDeps) (BNumfield01 : Numfield01) :
     prove
       r"!k:A ring x.
           number_field k /\ x IN ring_carrier(ring_of_integers k)
-          ==> ?n w. free_basis (subfield_generated k {ring_0 k},k) I n w /\
+          ==> ?n w. free_basis (subfield_generated k {},k) I n w /\
                     !j. j < n
                         ==> ?c. (!i. i < n
                                      ==> c i IN
@@ -946,7 +952,7 @@ def setupNumfield02 [HolBase] (D : NumfieldDeps) (BNumfield01 : Numfield01) :
       (REPEAT GEN_TAC THEN STRIP_TAC THEN FIRST_ASSUM (ASSUME_TAC o (MATCH_MP NUMBER_FIELD_IMP_FIELD)) THEN FIRST_ASSUM (ASSUME_TAC o (CONJUNCT1 o (GEN_REWRITE_RULE id [number_field]))) THEN SUBGOAL_THEN (← q r"(x:A) IN ring_carrier k") ASSUME_TAC THENL [ASM_MESON_TAC [RING_OF_INTEGERS_SUBSET, SUBSET], ALL_TAC] THEN UNDISCH_TAC (← q r"(x:A) IN ring_carrier(ring_of_integers k)") THEN REWRITE_TAC [RING_OF_INTEGERS_CARRIER, IN_ELIM_THM] THEN MP_TAC (← ISPECL [(← q r"integer_ring"), (← q r"k:A ring"), (← q r"ring_of_int k:int->A"), (← q r"x:A")] INTEGRAL_ELEMENT_EXPLICIT) THEN REWRITE_TAC [RING_HOMOMORPHISM_INTEGER_RING_OF_INT, INTEGER_RING, IN_UNIV] THEN DISCH_THEN SUBST1_TAC THEN ASM_REWRITE_TAC [LEFT_IMP_EXISTS_THM] THEN MAP_EVERY X_GEN_TAC [(← q r"m:num"), (← q r"c:num->int")] THEN STRIP_TAC THEN SUBGOAL_THEN (← q r"!i. i < m
           ==> ?b. ring_pow k (x:A) (SUC i) =
                   ring_sum k {l | l < m}
-                    (\l. ring_mul k (ring_of_int k (b l)) (ring_pow k x l))") (LABEL_TAC "pow") THENL [X_GEN_TAC (← q r"i:num") THEN DISCH_TAC THEN ASM_CASES_TAC (← q r"SUC i < m") THENL [EXISTS_TAC (← q r"\l:num. if l = SUC i then &1:int else &0") THEN REWRITE_TAC [COND_RAND, COND_RATOR, RING_OF_INT_1, RING_OF_INT_0] THEN ASM_SIMP_TAC [RING_MUL_LID, RING_MUL_LZERO, RING_POW, RING_SUM_DELTA, IN_ELIM_THM], SUBGOAL_THEN (← q r"SUC i = m") SUBST1_TAC THENL [ASM_ARITH_TAC, ALL_TAC] THEN EXISTS_TAC (← q r"\l. --((c:num->int) l)") THEN REWRITE_TAC [RING_OF_INT_NEG] THEN ASM_SIMP_TAC [RING_MUL_LNEG, RING_OF_INT, RING_POW, RING_SUM_NEG, FINITE_NUMSEG_LT, RING_MUL, IN_ELIM_THM] THEN MATCH_MP_TAC (← REWRITE_RULE [IMP_IMP] (← RING_RULE (← q r"ring_add r (p:A) s = ring_0 r ==> p = ring_neg r s"))) THEN ASM_SIMP_TAC [RING_POW, RING_SUM]], ALL_TAC] THEN FIRST_ASSUM ((X_CHOOSE_TAC (← q r"g:num->A")) o (MATCH_MP NUMBER_FIELD_FREE_BASIS)) THEN ABBREV_TAC (← q r"n = extension_degree (subfield_generated k {ring_0 k:A},k) I") THEN FIRST_ASSUM (ASSUME_TAC o (CONJUNCT1 o (GEN_REWRITE_RULE id [free_basis]))) THEN MP_TAC (← ISPECL [(← q r"k:A ring"), (← q r"{i:num | i < n}"), (← q r"g:num->A")] RING_INT_LINCOMB) THEN ASM_REWRITE_TAC [FINITE_NUMSEG_LT, IN_ELIM_THM] THEN DISCH_THEN (ASSUME_TAC o (CONJUNCT1 o CONJUNCT2)) THEN ABBREV_TAC (← q r"N = {y:A | ?c. y = ring_sum k {j | j < n}
+                    (\l. ring_mul k (ring_of_int k (b l)) (ring_pow k x l))") (LABEL_TAC "pow") THENL [X_GEN_TAC (← q r"i:num") THEN DISCH_TAC THEN ASM_CASES_TAC (← q r"SUC i < m") THENL [EXISTS_TAC (← q r"\l:num. if l = SUC i then &1:int else &0") THEN REWRITE_TAC [COND_RAND, COND_RATOR, RING_OF_INT_1, RING_OF_INT_0] THEN ASM_SIMP_TAC [RING_MUL_LID, RING_MUL_LZERO, RING_POW, RING_SUM_DELTA, IN_ELIM_THM], SUBGOAL_THEN (← q r"SUC i = m") SUBST1_TAC THENL [ASM_ARITH_TAC, ALL_TAC] THEN EXISTS_TAC (← q r"\l. --((c:num->int) l)") THEN REWRITE_TAC [RING_OF_INT_NEG] THEN ASM_SIMP_TAC [RING_MUL_LNEG, RING_OF_INT, RING_POW, RING_SUM_NEG, FINITE_NUMSEG_LT, RING_MUL, IN_ELIM_THM] THEN MATCH_MP_TAC (← REWRITE_RULE [IMP_IMP] (← RING_RULE (← q r"ring_add r (p:A) s = ring_0 r ==> p = ring_neg r s"))) THEN ASM_SIMP_TAC [RING_POW, RING_SUM]], ALL_TAC] THEN FIRST_ASSUM ((X_CHOOSE_TAC (← q r"g:num->A")) o (MATCH_MP NUMBER_FIELD_FREE_BASIS)) THEN ABBREV_TAC (← q r"n = extension_degree (subfield_generated (k:A ring) {},k) I") THEN FIRST_ASSUM (ASSUME_TAC o (CONJUNCT1 o (GEN_REWRITE_RULE id [free_basis]))) THEN MP_TAC (← ISPECL [(← q r"k:A ring"), (← q r"{i:num | i < n}"), (← q r"g:num->A")] RING_INT_LINCOMB) THEN ASM_REWRITE_TAC [FINITE_NUMSEG_LT, IN_ELIM_THM] THEN DISCH_THEN (ASSUME_TAC o (CONJUNCT1 o CONJUNCT2)) THEN ABBREV_TAC (← q r"N = {y:A | ?c. y = ring_sum k {j | j < n}
                            (\j. ring_mul k (ring_of_int k (c j))
                                            ((g:num->A) j))}") THEN SUBGOAL_THEN (← q r"!(s:num->bool) (y:num->A) b.
           FINITE s /\ (!i. i IN s ==> y i IN N)
@@ -964,18 +970,18 @@ def setupNumfield02 [HolBase] (D : NumfieldDeps) (BNumfield01 : Numfield01) :
   let NUMBER_FIELD_TRACE_INTEGRAL_Q ← prove
     r"!k:A ring x.
         number_field k /\ x IN ring_carrier(ring_of_integers k)
-        ==> ?m. algebra_trace (subfield_generated k {ring_0 k},k) I x =
+        ==> ?m. algebra_trace (subfield_generated k {},k) I x =
                 ring_of_int k m"
-    (REPEAT STRIP_TAC THEN SUBGOAL_THEN (← q r"(x:A) IN ring_carrier k") ASSUME_TAC THENL [ASM_MESON_TAC [RING_OF_INTEGERS_SUBSET, SUBSET], ALL_TAC] THEN MP_TAC (← ISPECL [(← q r"k:A ring"), (← q r"x:A")] RING_OF_INTEGERS_INTEGER_MATRIX) THEN ASM_REWRITE_TAC [LEFT_IMP_EXISTS_THM] THEN MAP_EVERY X_GEN_TAC [(← q r"n:num"), (← q r"w:num->A")] THEN STRIP_TAC THEN MP_TAC (← ISPECL [(← q r"I:A->A"), (← q r"subfield_generated k {ring_0 k:A}"), (← q r"k:A ring"), (← q r"n:num"), (← q r"w:num->A"), (← q r"{ring_of_int k m:A | m IN (:int)}"), (← q r"x:A")] ALGEBRA_TRACE_SUBRING) THEN ANTS_TAC THENL [ASM_SIMP_TAC [RING_HOMOMORPHISM_SUBFIELD_INCLUSION, NUMBER_FIELD_IMP_FIELD, I_THM] THEN MP_TAC (← ISPEC (← q r"subfield_generated k {ring_0 k:A}") PRIME_SUBRING) THEN REWRITE_TAC [RING_OF_INT_SUBFIELD_GENERATED], REWRITE_TAC [IN_ELIM_THM, IN_UNIV] THEN MESON_TAC []])
+    (REPEAT STRIP_TAC THEN SUBGOAL_THEN (← q r"(x:A) IN ring_carrier k") ASSUME_TAC THENL [ASM_MESON_TAC [RING_OF_INTEGERS_SUBSET, SUBSET], ALL_TAC] THEN MP_TAC (← ISPECL [(← q r"k:A ring"), (← q r"x:A")] RING_OF_INTEGERS_INTEGER_MATRIX) THEN ASM_REWRITE_TAC [LEFT_IMP_EXISTS_THM] THEN MAP_EVERY X_GEN_TAC [(← q r"n:num"), (← q r"w:num->A")] THEN STRIP_TAC THEN MP_TAC (← ISPECL [(← q r"I:A->A"), (← q r"subfield_generated (k:A ring) {}"), (← q r"k:A ring"), (← q r"n:num"), (← q r"w:num->A"), (← q r"{ring_of_int k m:A | m IN (:int)}"), (← q r"x:A")] ALGEBRA_TRACE_SUBRING) THEN ANTS_TAC THENL [ASM_SIMP_TAC [RING_HOMOMORPHISM_SUBFIELD_INCLUSION, NUMBER_FIELD_IMP_FIELD, I_THM] THEN MP_TAC (← ISPEC (← q r"subfield_generated (k:A ring) {}") PRIME_SUBRING) THEN REWRITE_TAC [RING_OF_INT_SUBFIELD_GENERATED], REWRITE_TAC [IN_ELIM_THM, IN_UNIV] THEN MESON_TAC []])
 
   let NUMBER_FIELD_TRACE_IN_RING_OF_INTEGERS ← prove
     r"!k:A ring x.
         number_field k /\ x IN ring_carrier k
-        ==> (algebra_trace (subfield_generated k {ring_0 k},k) I x IN
+        ==> (algebra_trace (subfield_generated k {},k) I x IN
              ring_carrier(ring_of_integers k) <=>
-             ?m. algebra_trace (subfield_generated k {ring_0 k},k) I x =
+             ?m. algebra_trace (subfield_generated k {},k) I x =
                  ring_of_int k m)"
-    (REPEAT STRIP_TAC THEN EQ_TAC THEN STRIP_TAC THEN ASM_REWRITE_TAC [RING_OF_INT_IN_RING_OF_INTEGERS] THEN MP_TAC (← ISPEC (← q r"k:A ring") RING_OF_INTEGERS_PRIME_SUBFIELD) THEN MP_TAC (← CONJUNCT1 (← ISPECL [(← q r"I:A->A"), (← q r"subfield_generated k {ring_0 k:A}"), (← q r"k:A ring"), (← q r"x:A")] ALGEBRA_TRACE_NORM_IN_CARRIER)) THEN FIRST_ASSUM (MP_TAC o (CONJUNCT1 o (GEN_REWRITE_RULE id [number_field]))) THEN ASM_SIMP_TAC [NUMBER_FIELD_IMP_FIELD] THEN ASM SET_TAC [])
+    (REPEAT STRIP_TAC THEN EQ_TAC THEN STRIP_TAC THEN ASM_REWRITE_TAC [RING_OF_INT_IN_RING_OF_INTEGERS] THEN MP_TAC (← ISPEC (← q r"k:A ring") RING_OF_INTEGERS_PRIME_SUBFIELD) THEN MP_TAC (← CONJUNCT1 (← ISPECL [(← q r"I:A->A"), (← q r"subfield_generated (k:A ring) {}"), (← q r"k:A ring"), (← q r"x:A")] ALGEBRA_TRACE_NORM_IN_CARRIER)) THEN FIRST_ASSUM (MP_TAC o (CONJUNCT1 o (GEN_REWRITE_RULE id [number_field]))) THEN ASM_SIMP_TAC [NUMBER_FIELD_IMP_FIELD] THEN ASM SET_TAC [])
 
   -- @@RETURN BEGIN
   return { RING_OF_INTEGERS_ROOT_OF_UNITY_UNIT, INTEGRAL_DOMAIN_RING_OF_INTEGERS,
@@ -1003,6 +1009,9 @@ def setupNumfield02 [HolBase] (D : NumfieldDeps) (BNumfield01 : Numfield01) :
 structure Numfield03 where
   -- @@FIELDS
   NUMBER_FIELD_NORM_INTEGRAL_Q : thm
+  RING_OF_INTEGERS_UNIT_INV : thm
+  RING_OF_INTEGERS_RING_OF_NUM_PRIME_NONUNIT : thm
+  RING_OF_INTEGERS_MAXIMAL_IDEAL_RING_OF_NUM_PRIME : thm
   deriving Inhabited
 
 set_option maxHeartbeats 64000000 in
@@ -1011,23 +1020,53 @@ set_option maxRecDepth 16384 in
 def setupNumfield03 [HolBase] (D : NumfieldDeps) (BNumfield01 : Numfield01) (BNumfield02 : Numfield02) :
     ExceptT String IO Numfield03 := do
   -- @@SCOPE BEGIN
-  let { ASM_MESON_TAC, MESON_TAC, .. } := D
-  let { ALGEBRA_NORM_SUBRING, IN_ELIM_THM, IN_UNIV, I_THM, LEFT_IMP_EXISTS_THM, .. } := D.core1
-  let { PRIME_SUBRING, RING_HOMOMORPHISM_SUBFIELD_INCLUSION,
-        RING_OF_INT_SUBFIELD_GENERATED, SUBSET, .. } := D.core2
-  let { NUMBER_FIELD_IMP_FIELD, RING_OF_INTEGERS_SUBSET, .. } := BNumfield01
-  let { RING_OF_INTEGERS_INTEGER_MATRIX, .. } := BNumfield02
+  let { ASM_MESON_TAC, INT_ARITH, MESON_TAC, .. } := D
+  let { ALGEBRA_NORM_SUBRING, EXTENSION, FIELD_SUBFIELD_GENERATED, INT_MUL_EQ_1,
+        INT_OF_NUM_EQ, IN_ELIM_THM, IN_INTER, IN_UNIV, I_THM, LEFT_IMP_EXISTS_THM,
+        MAXIMAL_CONTAINING_IDEAL_EXISTS, .. } := D.core1
+  let { PRIME_1, PRIME_SUBRING, RING_HOMOMORPHISM_SUBFIELD_INCLUSION, RING_INV,
+        RING_INV_IN_SUBFIELD_GENERATED, RING_MUL_RINV, RING_OF_INT_1,
+        RING_OF_INT_EQ_CHAR_0, RING_OF_INT_IN_SUBFIELD_GENERATED, RING_OF_INT_MUL,
+        RING_OF_INT_OF_NUM, RING_OF_INT_SUBFIELD_GENERATED, RING_OF_NUM,
+        RING_RINV_UNIQUE, RING_UNIT_IN_CARRIER, SUBRING_GENERATED, SUBSET, ring_unit, .. } := D.core2
+  let { NUMBER_FIELD_IMP_FIELD, RING_OF_INTEGERS, RING_OF_INTEGERS_SUBSET,
+        RING_OF_INT_IN_RING_OF_INTEGERS, ring_of_integers, .. } := BNumfield01
+  let { RING_OF_INTEGERS_INTEGER_MATRIX, RING_OF_INTEGERS_PRIME_SUBFIELD, .. } := BNumfield02
   -- @@SCOPE END
 
   let NUMBER_FIELD_NORM_INTEGRAL_Q ← prove
     r"!k:A ring x.
         number_field k /\ x IN ring_carrier(ring_of_integers k)
-        ==> ?m. algebra_norm (subfield_generated k {ring_0 k},k) I x =
+        ==> ?m. algebra_norm (subfield_generated k {},k) I x =
                 ring_of_int k m"
-    (REPEAT STRIP_TAC THEN SUBGOAL_THEN (← q r"(x:A) IN ring_carrier k") ASSUME_TAC THENL [ASM_MESON_TAC [RING_OF_INTEGERS_SUBSET, SUBSET], ALL_TAC] THEN MP_TAC (← ISPECL [(← q r"k:A ring"), (← q r"x:A")] RING_OF_INTEGERS_INTEGER_MATRIX) THEN ASM_REWRITE_TAC [LEFT_IMP_EXISTS_THM] THEN MAP_EVERY X_GEN_TAC [(← q r"n:num"), (← q r"w:num->A")] THEN STRIP_TAC THEN MP_TAC (← ISPECL [(← q r"I:A->A"), (← q r"subfield_generated k {ring_0 k:A}"), (← q r"k:A ring"), (← q r"n:num"), (← q r"w:num->A"), (← q r"{ring_of_int k m:A | m IN (:int)}"), (← q r"x:A")] ALGEBRA_NORM_SUBRING) THEN ANTS_TAC THENL [ASM_SIMP_TAC [RING_HOMOMORPHISM_SUBFIELD_INCLUSION, NUMBER_FIELD_IMP_FIELD, I_THM] THEN MP_TAC (← ISPEC (← q r"subfield_generated k {ring_0 k:A}") PRIME_SUBRING) THEN REWRITE_TAC [RING_OF_INT_SUBFIELD_GENERATED], REWRITE_TAC [IN_ELIM_THM, IN_UNIV] THEN MESON_TAC []])
+    (REPEAT STRIP_TAC THEN SUBGOAL_THEN (← q r"(x:A) IN ring_carrier k") ASSUME_TAC THENL [ASM_MESON_TAC [RING_OF_INTEGERS_SUBSET, SUBSET], ALL_TAC] THEN MP_TAC (← ISPECL [(← q r"k:A ring"), (← q r"x:A")] RING_OF_INTEGERS_INTEGER_MATRIX) THEN ASM_REWRITE_TAC [LEFT_IMP_EXISTS_THM] THEN MAP_EVERY X_GEN_TAC [(← q r"n:num"), (← q r"w:num->A")] THEN STRIP_TAC THEN MP_TAC (← ISPECL [(← q r"I:A->A"), (← q r"subfield_generated (k:A ring) {}"), (← q r"k:A ring"), (← q r"n:num"), (← q r"w:num->A"), (← q r"{ring_of_int k m:A | m IN (:int)}"), (← q r"x:A")] ALGEBRA_NORM_SUBRING) THEN ANTS_TAC THENL [ASM_SIMP_TAC [RING_HOMOMORPHISM_SUBFIELD_INCLUSION, NUMBER_FIELD_IMP_FIELD, I_THM] THEN MP_TAC (← ISPEC (← q r"subfield_generated (k:A ring) {}") PRIME_SUBRING) THEN REWRITE_TAC [RING_OF_INT_SUBFIELD_GENERATED], REWRITE_TAC [IN_ELIM_THM, IN_UNIV] THEN MESON_TAC []])
+
+  let RING_OF_INTEGERS_UNIT_INV ← prove
+    r"!(l:B ring) x.
+        ring_unit (ring_of_integers l) x
+        ==> ring_inv (ring_of_integers l) x = ring_inv l x"
+    (REPEAT STRIP_TAC THEN CONV_TAC SYM_CONV THEN MATCH_MP_TAC RING_RINV_UNIQUE THEN FIRST_ASSUM (MP_TAC o (MATCH_MP RING_MUL_RINV)) THEN REWRITE_TAC [RING_OF_INTEGERS] THEN DISCH_THEN ASSUME_TAC THEN ASM_REWRITE_TAC [] THEN MP_TAC (← ISPEC (← q r"l:B ring") RING_OF_INTEGERS_SUBSET) THEN FIRST_ASSUM (ASSUME_TAC o (MATCH_MP RING_UNIT_IN_CARRIER)) THEN FIRST_ASSUM (ASSUME_TAC o (MATCH_MP RING_INV)) THEN REWRITE_TAC [SUBSET] THEN ASM_MESON_TAC [])
+
+  let RING_OF_INTEGERS_RING_OF_NUM_PRIME_NONUNIT ← do
+    -- the rules of the tactics, in OCaml's order (right to left)
+    prove
+      r"!k:A ring p.
+          field k /\ ring_char k = 0 /\ prime p
+          ==> ~(ring_unit (ring_of_integers k) (ring_of_num k p))"
+      (REPEAT GEN_TAC THEN STRIP_TAC THEN SUBGOAL_THEN (← q r"ring_mul (ring_of_integers k) = ring_mul (k:A ring) /\
+      ring_1 (ring_of_integers k) = ring_1 k") STRIP_ASSUME_TAC THENL [REWRITE_TAC [ring_of_integers, SUBRING_GENERATED], ALL_TAC] THEN ASM_REWRITE_TAC [ring_unit] THEN DISCH_THEN ((X_CHOOSE_THEN (← q r"y:A") STRIP_ASSUME_TAC) o CONJUNCT2) THEN SUBGOAL_THEN (← q r"(y:A) IN ring_carrier k") ASSUME_TAC THENL [ASM_MESON_TAC [RING_OF_INTEGERS_SUBSET, SUBSET], ALL_TAC] THEN SUBGOAL_THEN (← q r"y = ring_inv k (ring_of_num k p:A)") SUBST_ALL_TAC THENL [CONV_TAC SYM_CONV THEN MATCH_MP_TAC RING_RINV_UNIQUE THEN ASM_REWRITE_TAC [RING_OF_NUM], ALL_TAC] THEN SUBGOAL_THEN (← q r"ring_inv k (ring_of_num k p:A) IN
+      ring_carrier(subfield_generated k {})") ASSUME_TAC THENL [MATCH_MP_TAC RING_INV_IN_SUBFIELD_GENERATED THEN ASM_SIMP_TAC [FIELD_SUBFIELD_GENERATED] THEN REWRITE_TAC [(← GSYM RING_OF_INT_OF_NUM), RING_OF_INT_IN_SUBFIELD_GENERATED], ALL_TAC] THEN MP_TAC (← ISPEC (← q r"k:A ring") RING_OF_INTEGERS_PRIME_SUBFIELD) THEN ASM_REWRITE_TAC [EXTENSION, IN_INTER, IN_ELIM_THM, IN_UNIV] THEN DISCH_THEN (MP_TAC o (SPEC (← q r"ring_inv k (ring_of_num k p:A)"))) THEN ASM_REWRITE_TAC [] THEN DISCH_THEN (X_CHOOSE_THEN (← q r"n:int") SUBST_ALL_TAC) THEN UNDISCH_TAC (← q r"ring_mul k (ring_of_num k p) (ring_of_int k n:A) = ring_1 k") THEN REWRITE_TAC [(← GSYM RING_OF_INT_OF_NUM), (← GSYM RING_OF_INT_MUL), (← GSYM RING_OF_INT_1)] THEN ASM_SIMP_TAC [RING_OF_INT_EQ_CHAR_0, INT_MUL_EQ_1, INT_OF_NUM_EQ] THEN DISCH_THEN (DISJ_CASES_THEN STRIP_ASSUME_TAC) THENL [ASM_MESON_TAC [PRIME_1], ASM_MESON_TAC [(← INT_ARITH (← q r"~(&p:int = -- &1)"))]])
+
+  let RING_OF_INTEGERS_MAXIMAL_IDEAL_RING_OF_NUM_PRIME ← prove
+    r"!k:A ring p.
+        field k /\ ring_char k = 0 /\ prime p
+        ==> ?m. maximal_ideal (ring_of_integers k) m /\ ring_of_num k p IN m"
+    (REPEAT STRIP_TAC THEN MATCH_MP_TAC MAXIMAL_CONTAINING_IDEAL_EXISTS THEN ASM_SIMP_TAC [RING_OF_INTEGERS_RING_OF_NUM_PRIME_NONUNIT] THEN REWRITE_TAC [(← GSYM RING_OF_INT_OF_NUM), RING_OF_INT_IN_RING_OF_INTEGERS])
 
   -- @@RETURN BEGIN
-  return { NUMBER_FIELD_NORM_INTEGRAL_Q }
+  return { NUMBER_FIELD_NORM_INTEGRAL_Q, RING_OF_INTEGERS_UNIT_INV,
+           RING_OF_INTEGERS_RING_OF_NUM_PRIME_NONUNIT,
+           RING_OF_INTEGERS_MAXIMAL_IDEAL_RING_OF_NUM_PRIME }
   -- @@RETURN END
 
 end HolANT.Numfield

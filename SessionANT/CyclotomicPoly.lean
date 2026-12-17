@@ -190,6 +190,7 @@ def core1 : HolANT.CyclotomicPoly.CoreThms1 where
 def core2 : HolANT.CyclotomicPoly.CoreThms2 where
   POLY_EVAL := SessionLibrary.RingTheory.«POLY_EVAL»
   POLY_EVAL_1 := SessionLibrary.RingTheory.«POLY_EVAL_1»
+  POLY_EVAL_CONST := SessionLibrary.RingTheory.«POLY_EVAL_CONST»
   POLY_EVAL_HOMOMORPHIC_IMAGE := SessionLibrary.RingTheory.«POLY_EVAL_HOMOMORPHIC_IMAGE»
   POLY_EVAL_MUL := SessionLibrary.RingTheory.«POLY_EVAL_MUL»
   POLY_EVAL_POW := SessionLibrary.RingTheory.«POLY_EVAL_POW»
@@ -238,6 +239,7 @@ def core2 : HolANT.CyclotomicPoly.CoreThms2 where
   RING_HOMOMORPHISM_1 := SessionLibrary.RingTheory.«RING_HOMOMORPHISM_1»
   RING_HOMOMORPHISM_INTEGER_RING_OF_INT := SessionLibrary.RingTheory.«RING_HOMOMORPHISM_INTEGER_RING_OF_INT»
   RING_HOMOMORPHISM_MUL := SessionLibrary.RingTheory.«RING_HOMOMORPHISM_MUL»
+  RING_HOMOMORPHISM_POLY_EVAL := SessionLibrary.RingTheory.«RING_HOMOMORPHISM_POLY_EVAL»
   RING_HOMOMORPHISM_POLY_RINGS := SessionLibrary.RingTheory.«RING_HOMOMORPHISM_POLY_RINGS»
   RING_HOMOMORPHISM_PRODUCT := SessionLibrary.RingTheory.«RING_HOMOMORPHISM_PRODUCT»
   RING_HOMOMORPHISM_RING_OF_INT := SessionLibrary.RingTheory.«RING_HOMOMORPHISM_RING_OF_INT»
@@ -258,6 +260,7 @@ def core2 : HolANT.CyclotomicPoly.CoreThms2 where
   RING_ORDER_POW_GEN := SessionLibrary.RingTheory.«RING_ORDER_POW_GEN»
   RING_POLYNOMIAL := SessionLibrary.RingTheory.«RING_POLYNOMIAL»
   RING_POLYNOMIAL_1 := SessionLibrary.RingTheory.«RING_POLYNOMIAL_1»
+  RING_POLYNOMIAL_CONST := SessionLibrary.RingTheory.«RING_POLYNOMIAL_CONST»
   RING_POLYNOMIAL_IMP_POWERSERIES := SessionLibrary.RingTheory.«RING_POLYNOMIAL_IMP_POWERSERIES»
   RING_POLYNOMIAL_POW := SessionLibrary.RingTheory.«RING_POLYNOMIAL_POW»
   RING_POLYNOMIAL_SUB := SessionLibrary.RingTheory.«RING_POLYNOMIAL_SUB»
@@ -274,6 +277,7 @@ def core2 : HolANT.CyclotomicPoly.CoreThms2 where
   RING_POW_EQ_LT_EQ := SessionLibrary.RingTheory.«RING_POW_EQ_LT_EQ»
   RING_POW_ONE := SessionLibrary.RingTheory.«RING_POW_ONE»
   RING_POW_POW := SessionLibrary.RingTheory.«RING_POW_POW»
+  RING_POW_RING_ORDER := SessionLibrary.RingTheory.«RING_POW_RING_ORDER»
   RING_POW_ZERO := SessionLibrary.RingTheory.«RING_POW_ZERO»
   RING_PRODUCT := SessionLibrary.RingTheory.«RING_PRODUCT»
   RING_PRODUCT_CLAUSES := SessionLibrary.RingTheory.«RING_PRODUCT_CLAUSES»
@@ -449,6 +453,7 @@ def CYCLOTOMIC_POLY_RING_CHAR : thm := BCyclotomicPoly02.CYCLOTOMIC_POLY_RING_CH
 def CYCLOTOMIC_POLY_IRREDUCIBLE_FACTOR_DEG : thm := BCyclotomicPoly02.CYCLOTOMIC_POLY_IRREDUCIBLE_FACTOR_DEG
 def MONIC_POLY_IRREDUCIBLE_FACTORIZATION : thm := BCyclotomicPoly02.MONIC_POLY_IRREDUCIBLE_FACTORIZATION
 def CYCLOTOMIC_POLY_IRREDUCIBLE_FACTORIZATION : thm := BCyclotomicPoly02.CYCLOTOMIC_POLY_IRREDUCIBLE_FACTORIZATION
+def RING_PRODUCT_SUB_ROOTS_OF_UNITY : thm := BCyclotomicPoly02.RING_PRODUCT_SUB_ROOTS_OF_UNITY
 
 /-- `needs "ANT/cyclotomic_poly.ml"`: already done by importing this module. -/
 def ensureCyclotomicPoly : IO Unit := pure ()

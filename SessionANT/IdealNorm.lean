@@ -39,6 +39,7 @@ namespace SessionANT.IdealNorm
 def core1 : HolANT.IdealNorm.CoreThms1 where
   CARD_EQ_0 := Session.CARD_EQ_0
   CARD_EQ_CARD_IMP := SessionLibrary.Card.«CARD_EQ_CARD_IMP»
+  CARD_EQ_IMAGE := SessionLibrary.Card.«CARD_EQ_IMAGE»
   CARD_EQ_IMAGES := SessionLibrary.Card.«CARD_EQ_IMAGES»
   CARD_EQ_REFL := SessionLibrary.Card.«CARD_EQ_REFL»
   CARD_EQ_RING_IMAGE_KERNEL := SessionLibrary.RingTheory.«CARD_EQ_RING_IMAGE_KERNEL»
@@ -59,6 +60,7 @@ def core1 : HolANT.IdealNorm.CoreThms1 where
   EQ_IMP := Session.EQ_IMP
   EQ_MULT_LCANCEL := Session.EQ_MULT_LCANCEL
   ETA_AX := Session.ETA_AX
+  EXISTS_UNIQUE_THM := Session.EXISTS_UNIQUE_THM
   EXP := Session.EXP
   FIELD_EQ_TRIVIAL_IDEALS := SessionLibrary.RingTheory.«FIELD_EQ_TRIVIAL_IDEALS»
   FINITE_FUNSPACE := Session.FINITE_FUNSPACE
@@ -68,6 +70,7 @@ def core1 : HolANT.IdealNorm.CoreThms1 where
   FINITE_INTEGRAL_DOMAIN_IMP_FIELD := SessionLibrary.RingTheory.«FINITE_INTEGRAL_DOMAIN_IMP_FIELD»
   FINITE_SUBSET := Session.FINITE_SUBSET
   FINITE_SUBSET_IMAGE := Session.FINITE_SUBSET_IMAGE
+  FORALL_IN_GSPEC := Session.FORALL_IN_GSPEC
   FORALL_IN_IMAGE := Session.FORALL_IN_IMAGE
   FORALL_IN_INSERT := Session.FORALL_IN_INSERT
   FUN_IN_IMAGE := Session.FUN_IN_IMAGE
@@ -144,6 +147,7 @@ def core1 : HolANT.IdealNorm.CoreThms1 where
   RING_SETADD_MONO := SessionLibrary.RingTheory.«RING_SETADD_MONO»
   RING_SUB := SessionLibrary.RingTheory.«RING_SUB»
   RING_SUB_RDISTRIB := SessionLibrary.RingTheory.«RING_SUB_RDISTRIB»
+  RING_SUB_REFL := SessionLibrary.RingTheory.«RING_SUB_REFL»
   RING_SUB_RZERO := SessionLibrary.RingTheory.«RING_SUB_RZERO»
   RING_SUM := SessionLibrary.RingTheory.«RING_SUM»
   RING_SUM_SUB := SessionLibrary.RingTheory.«RING_SUM_SUB»
@@ -260,6 +264,8 @@ def IDEAL_NORM_PRIME_POWER : thm := BIdealNorm.IDEAL_NORM_PRIME_POWER
 def IDEAL_NORM_IDEAL_PRODUCT : thm := BIdealNorm.IDEAL_NORM_IDEAL_PRODUCT
 def IDEAL_NORM_FACTORIZATION : thm := BIdealNorm.IDEAL_NORM_FACTORIZATION
 def DEDEKIND_IDEAL_NORM_PRIME_POWERS : thm := BIdealNorm.DEDEKIND_IDEAL_NORM_PRIME_POWERS
+def CARD_EQ_QUOTIENT_RING_REPRESENTATIVES : thm := BIdealNorm.CARD_EQ_QUOTIENT_RING_REPRESENTATIVES
+def CARD_QUOTIENT_RING_REPRESENTATIVES : thm := BIdealNorm.CARD_QUOTIENT_RING_REPRESENTATIVES
 
 /-- `needs "ANT/ideal_norm.ml"`: already done by importing this module. -/
 def ensureIdealNorm : IO Unit := pure ()

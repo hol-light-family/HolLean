@@ -54,24 +54,27 @@ structure CoreThms1 where
    GROUP_ELEMENT_ORDER_ID GROUP_ELEMENT_ORDER_POW_GEN
    GROUP_ELEMENT_ORDER_SUBGROUP_GENERATED GROUP_HOMOMORPHISM GROUP_ID
    GROUP_INV GROUP_ISOMORPHISM GROUP_ISOMORPHISM_ONTO_IMAGE GROUP_MONOMORPHISM_ALT
-   GROUP_MONOMORPHISM_IMP_HOMOMORPHISM GROUP_MUL GROUP_MUL_ASSOC
+   GROUP_MONOMORPHISM_IMP_HOMOMORPHISM GROUP_MUL GROUP_MUL_ASSOC GROUP_MUL_LINV
    GROUP_MUL_RID GROUP_ORBIT_SUBSET GROUP_POW GROUP_POW_1 GROUP_POW_ADD
    GROUP_POW_EQ_ID IMP_CONJ INTER_SUBSET IN_DELETE IN_DIFF IN_ELIM_THM
-   IN_GROUP_ORBIT IN_IMAGE IN_INTER IN_SING IN_SUBGROUP_CONJUGATION
+   IN_GROUP_ORBIT IN_IMAGE IN_INTER
+   IN_RIGHT_COSET_EQ IN_SING IN_SUBGROUP_CONJUGATION
    IN_SUBGROUP_INV IN_SUBGROUP_MUL IN_SUBGROUP_POW ISOMORPHIC_GROUP_SYM
    I_O_ID I_THM LE_REFL : thm)
   deriving Inhabited
 
 /-- Theorems used from the core library and the parent Library files. -/
 structure CoreThms2 where
-  (LT_NZ MEMBER_NOT_EMPTY MULT_SYM NORMAL_SUBGROUP_IMP_SUBGROUP ONE
+  (LT_NZ MEMBER_NOT_EMPTY MONO_EXISTS MULT_SYM NORMAL_SUBGROUP_IMP_SUBGROUP ONE
    ORBIT_STABILIZER_MUL PAIR_EQ PERMUTATION_COMPOSE
-   PERMUTATION_I PERMUTES_COMPOSE PERMUTES_I
+   PERMUTATION_I PERMUTES PERMUTES_COMPOSE PERMUTES_I
    PERMUTES_INDUCT_STRONG PERMUTES_INJECTIVE PERMUTES_INVERSE
    PERMUTES_INVERSES_o PERMUTES_INVERSE_FUNCTION PERMUTES_IN_IMAGE
    PERMUTES_SUBSET PERMUTES_SUPERSET PERMUTES_SWAP PERMUTES_THREE_CYCLE
    PRIME_0 PRIME_1 PRIME_COPRIME_EQ RESTRICT_COMPOSE RESTRICT_I
-   RESTRICT_INVERSE RESTRICT_PERMUTES_SUBSET SUBGROUP_GENERATED
+   RESTRICT_INVERSE RESTRICT_PERMUTES_SUBSET
+   RIGHT_COSET_EQ RIGHT_COSET_REPRESENTATIVES_ALT
+   RIGHT_EXISTS_IMP_THM SKOLEM_THM SUBGROUP_GENERATED
    SUBGROUP_GROUP_IMAGE SUBGROUP_OF_IMP_SUBSET
    SUBGROUP_OF_SUBGROUP_GENERATED_SUBGROUP_EQ SUBSET
    SUBSET_ANTISYM SUBSET_ANTISYM_EQ
@@ -623,13 +626,12 @@ def setupPcycleMachinery [HolBase] (D : SymmetricGroupDeps) (BBasics : Basics) :
     ExceptT String IO PcycleMachinery := do
   -- @@SCOPE BEGIN
   let { ARITH_RULE, ASM_MESON_TAC, INDUCT_TAC, MESON_TAC, .. } := D
-  let { CARD_DELETE, DIVIDES_FACT_PRIME, DIVIDES_REFL, FINITE_DELETE,
-        GROUP_ELEMENT_ORDER_DIVIDES_GROUP_ORDER, GROUP_ELEMENT_ORDER_EQ_1,
-        GROUP_ELEMENT_ORDER_ID, GROUP_POW_EQ_ID, IN_DELETE, IN_DIFF, IN_ELIM_THM,
-        I_THM, .. } := D.core1
-  let { EVEN, EVENPERM_COMPOSE, EVENPERM_I, .. } := D.core1
-  let { PERMUTATION_COMPOSE, PERMUTATION_I, PERMUTES_IN_IMAGE, PERMUTES_SUPERSET, PRIME_0,
-        PRIME_1, group_pow, o_THM, prime, .. } := D.core2
+  let { CARD_DELETE, DIVIDES_FACT_PRIME, DIVIDES_REFL, EVEN, EVENPERM_COMPOSE,
+        EVENPERM_I, FINITE_DELETE, GROUP_ELEMENT_ORDER_DIVIDES_GROUP_ORDER,
+        GROUP_ELEMENT_ORDER_EQ_1, GROUP_ELEMENT_ORDER_ID, GROUP_POW_EQ_ID, IN_DELETE,
+        IN_DIFF, IN_ELIM_THM, I_THM, .. } := D.core1
+  let { PERMUTATION_COMPOSE, PERMUTATION_I, PERMUTES_IN_IMAGE, PERMUTES_SUPERSET,
+        PRIME_0, PRIME_1, group_pow, o_THM, prime, .. } := D.core2
   let { CARD_SYMMETRIC_GROUP, FINITE_SYMMETRIC_GROUP, SYMMETRIC_GROUP, .. } := BBasics
   -- @@SCOPE END
 
@@ -1214,18 +1216,22 @@ structure Transitive where
   -- @@FIELDS
   TRANSITIVE_TRANSPOSITION_GENERATES_SYMMETRIC : thm
   TRANSITIVE_TRANSPOSITION_SYMMETRIC_ISOMORPHISM : thm
+  RIGHT_COSET_REPRESENTATIVES_PERMUTES : thm
   deriving Inhabited
 
 @[nospecialize]
 def setupTransitive [HolBase] (D : SymmetricGroupDeps) (BBasics : Basics) (BCayley : Cayley) (BSwapGen : SwapGen) :
     ExceptT String IO Transitive := do
   -- @@SCOPE BEGIN
-  let { ASM_MESON_TAC, .. } := D
+  let { ASM_MESON_TAC, GROUP_RULE, SET_TAC, .. } := D
   let { CARRIER_SUBGROUP_GENERATED_SUBGROUP, CAUCHY_GROUP_THEOREM, FINITE_SUBSET,
-        GROUP_ACTION_FROM_SUBGROUP, GROUP_ELEMENT_ORDER_SUBGROUP_GENERATED,
-        GROUP_ISOMORPHISM, GROUP_ORBIT_SUBSET, IN_GROUP_ORBIT, .. } := D.core1
-  let { MULT_SYM, ORBIT_STABILIZER_MUL, SUBGROUP_GROUP_IMAGE, SUBGROUP_OF_IMP_SUBSET, SUBSET,
-        SUBSET_ANTISYM, SUBSET_ANTISYM_EQ, divides, group_homomorphism, group_image,
+        GROUP_ACTION_FROM_SUBGROUP, GROUP_ELEMENT_ORDER_SUBGROUP_GENERATED, GROUP_INV,
+        GROUP_ISOMORPHISM, GROUP_MUL, GROUP_MUL_ASSOC, GROUP_MUL_LINV, GROUP_MUL_RID,
+        GROUP_ORBIT_SUBSET, IN_GROUP_ORBIT, IN_RIGHT_COSET_EQ, .. } := D.core1
+  let { MONO_EXISTS, MULT_SYM, ORBIT_STABILIZER_MUL, PERMUTES, RIGHT_COSET_EQ,
+        RIGHT_COSET_REPRESENTATIVES_ALT, RIGHT_EXISTS_IMP_THM, SKOLEM_THM,
+        SUBGROUP_GROUP_IMAGE, SUBGROUP_OF_IMP_SUBSET, SUBSET, SUBSET_ANTISYM,
+        SUBSET_ANTISYM_EQ, divides, group_homomorphism, group_image,
         group_monomorphism, .. } := D.core2
   let { FINITE_SYMMETRIC_GROUP, .. } := BBasics
   let { SYMMETRIC_GROUP_ACTION, .. } := BCayley
@@ -1335,9 +1341,106 @@ def setupTransitive [HolBase] (D : SymmetricGroupDeps) (BBasics : Basics) (BCayl
         group_image(G,symmetric_group s) (rho:A->B->B)") THEN
       REWRITE_TAC [group_image]])
 
+  /- --------------------------------------------------------------------- -/
+  /- The action of a group on the right cosets of a subgroup h in terms of  -/
+  /- representatives: right multiplication by g permutes a set r of right   -/
+  /- coset representatives up to left factors in h.                         -/
+  /- (symmetric_group.ml 1015-1109)                                          -/
+  /- --------------------------------------------------------------------- -/
+
+  let RIGHT_COSET_REPRESENTATIVES_PERMUTES ← prove
+   r"!G h r g:A.
+        h subgroup_of G /\ r SUBSET group_carrier G /\
+        (!x. x IN group_carrier G
+             ==> ?!y. y IN r /\ x IN right_coset G h y) /\
+        g IN group_carrier G
+        ==> ?p. p permutes r /\
+                !x. x IN r ==> group_mul G x g IN right_coset G h (p x)"
+   (← do
+    pure (REPEAT STRIP_TAC THEN
+      MP_TAC (← ISPECL [← q r"G:A group", ← q r"h:A->bool", ← q r"r:A->bool"]
+        RIGHT_COSET_REPRESENTATIVES_ALT) THEN
+      ASM_REWRITE_TAC [] THEN STRIP_TAC THEN
+      SUBGOAL_THEN (← q r"!x:A. x IN r ==> x IN group_carrier G") ASSUME_TAC THENL
+       [ASM SET_TAC [], ALL_TAC] THEN
+      SUBGOAL_THEN
+       (← q r"!x y:A. x IN group_carrier G /\ y IN group_carrier G
+                ==> (right_coset G h (group_mul G x g) =
+                     right_coset G h (group_mul G y g) <=>
+                     right_coset G h x = right_coset G h y)")
+      ASSUME_TAC THENL
+       [REPEAT STRIP_TAC THEN
+        MP_TAC (← ISPECL [← q r"G:A group", ← q r"h:A->bool"] RIGHT_COSET_EQ) THEN
+        ASM_REWRITE_TAC [] THEN
+        DISCH_THEN (fun th => ASM_SIMP_TAC [th, GROUP_MUL]) THEN
+        AP_THM_TAC THEN AP_TERM_TAC THEN
+        MATCH_MP_TAC (← GROUP_RULE
+         (← q r"!G x y g:A.
+              x IN group_carrier G /\ y IN group_carrier G /\
+              g IN group_carrier G
+              ==> group_div G (group_mul G x g) (group_mul G y g) =
+                  group_div G x y")) THEN
+        ASM_REWRITE_TAC [],
+        ALL_TAC] THEN
+      SUBGOAL_THEN
+       (← q r"?p. !x:A. x IN r
+                  ==> p x IN r /\ group_mul G x g IN right_coset G h (p x)")
+      (X_CHOOSE_TAC (← q r"p:A->A")) THENL
+       [REWRITE_TAC [← GSYM SKOLEM_THM, RIGHT_EXISTS_IMP_THM] THEN
+        ASM_MESON_TAC [GROUP_MUL],
+        ALL_TAC] THEN
+      EXISTS_TAC (← q r"\x:A. if x IN r then p x else x") THEN
+      REWRITE_TAC [PERMUTES] THEN ASM_SIMP_TAC [] THEN
+      SUBGOAL_THEN
+       (← q r"!x:A. x IN r
+              ==> right_coset G h (p x) = right_coset G h (group_mul G x g)")
+      ASSUME_TAC THENL
+       [X_GEN_TAC (← q "x:A") THEN DISCH_TAC THEN CONV_TAC SYM_CONV THEN
+        MP_TAC (← ISPECL
+         [← q r"G:A group", ← q r"h:A->bool", ← q r"group_mul G x g:A", ← q r"(p:A->A) x"]
+         IN_RIGHT_COSET_EQ) THEN
+        ASM_SIMP_TAC [GROUP_MUL],
+        ALL_TAC] THEN
+      CONJ_TAC THENL
+       [MAP_EVERY X_GEN_TAC [← q "x:A", ← q "y:A"] THEN
+        DISCH_THEN (CONJUNCTS_THEN2 ASSUME_TAC
+         (CONJUNCTS_THEN2 ASSUME_TAC MP_TAC)) THEN
+        ASM_REWRITE_TAC [] THEN DISCH_TAC THEN
+        FIRST_X_ASSUM (MATCH_MP_TAC o SPECL [← q "x:A", ← q "y:A"] o
+          check (fun th => match rand (strip_forall (concl th)).2 with
+                           | .ok t => is_eq t | .error _ => false)) THEN
+        ASM_REWRITE_TAC [] THEN
+        FIRST_X_ASSUM (fun th => tactic_of do
+          pure (MP_TAC (← SPEC (← q "y:A") th) THEN MP_TAC (← SPEC (← q "x:A") th))) THEN
+        ASM_REWRITE_TAC [] THEN ASM_MESON_TAC [],
+        X_GEN_TAC (← q "y:A") THEN DISCH_TAC THEN
+        SUBGOAL_THEN
+         (← q r"?x:A. x IN r /\ group_mul G y (group_inv G g) IN right_coset G h x")
+        MP_TAC THENL
+         [FIRST_X_ASSUM (MATCH_MP_TAC o
+            check (fun th => match rand (strip_forall (concl th)).2 with
+                             | .ok t => is_exists t | .error _ => false)) THEN
+          ASM_SIMP_TAC [GROUP_MUL, GROUP_INV],
+          ALL_TAC] THEN
+        MATCH_MP_TAC MONO_EXISTS THEN X_GEN_TAC (← q "x:A") THEN STRIP_TAC THEN
+        ASM_REWRITE_TAC [] THEN
+        FIRST_X_ASSUM (MATCH_MP_TAC o SPECL [← q r"(p:A->A) x", ← q "y:A"] o
+          check (fun th => match rand (strip_forall (concl th)).2 with
+                           | .ok t => is_eq t | .error _ => false)) THEN
+        ASM_SIMP_TAC [] THEN
+        FIRST_X_ASSUM (MP_TAC o SPECL
+         [← q "x:A", ← q r"group_mul G y (group_inv G g):A"]) THEN
+        ASM_SIMP_TAC [GROUP_MUL, GROUP_INV] THEN
+        SUBGOAL_THEN
+         (← q r"group_mul G (group_mul G y (group_inv G g)) g:A = y") SUBST1_TAC THENL
+         [ASM_SIMP_TAC [← GSYM GROUP_MUL_ASSOC, GROUP_INV, GROUP_MUL_LINV,
+                        GROUP_MUL_RID],
+          DISCH_THEN SUBST1_TAC THEN CONV_TAC SYM_CONV THEN
+          ASM_SIMP_TAC [← GSYM IN_RIGHT_COSET_EQ, GROUP_MUL, GROUP_INV]]]))
+
   -- @@RETURN BEGIN
   return { TRANSITIVE_TRANSPOSITION_GENERATES_SYMMETRIC,
-           TRANSITIVE_TRANSPOSITION_SYMMETRIC_ISOMORPHISM }
+           TRANSITIVE_TRANSPOSITION_SYMMETRIC_ISOMORPHISM, RIGHT_COSET_REPRESENTATIVES_PERMUTES }
   -- @@RETURN END
 
 end HolLibrary.SymmetricGroup

@@ -42,24 +42,30 @@ namespace HolLibrary.Integer
 -- @@COREFILL BEGIN
 /-- Theorems used from the core library and the parent Library files. -/
 structure CoreThms1 where
-  (CONJ_ASSOC CONTRAPOS_THM DE_MORGAN_THM DISJ_ACI EQ_ADD_RCANCEL_0
-   EXISTS_OR_THM FACT FACT_NZ FINITE_IMAGE_INJ INFINITE INT_ABS INT_ABS_ABS
+  (ARITH_EQ CARD_CLAUSES CONJ_ASSOC
+   CONTRAPOS_THM DE_MORGAN_THM DISJ_ACI EQ_ADD_RCANCEL_0
+   EXISTS_OR_THM EXP_EQ_0 EXTENSION FACT FACT_NZ FINITE_EMPTY
+   FINITE_IMAGE_INJ FINITE_INSERT INFINITE INT_ABS INT_ABS_ABS
    INT_ABS_MUL INT_ABS_MUL_1 INT_ABS_NEG INT_ABS_NUM INT_ABS_POS INT_ABS_POW
-   INT_ABS_ZERO INT_CONG_DIV2 INT_CONG_RREM INT_DIVIDES_ABS INT_DIVIDES_LABS
+   INT_ABS_ZERO INT_CONG_DIV2 INT_CONG_RREM
+   INT_DIVIDES_ABS INT_DIVIDES_DIV_DIVIDES INT_DIVIDES_LABS
    INT_DIVIDES_LCM_GCD INT_DIVIDES_RABS INT_DIV_1 INT_DIV_MUL INT_ENTIRE
    INT_EQ_MUL_LCANCEL INT_EXISTS_POS INT_GT INT_IMAGE INT_LCM_DIVIDES
-   INT_LCM_POS INT_LE_LMUL INT_LE_MUL INT_LT_LE INT_LT_MUL INT_MUL_AC
+   INT_LCM_POS INT_LE_LMUL INT_LE_MUL INT_LE_POW_2 INT_LT_LE INT_LT_MUL INT_MUL_AC
    INT_MUL_LCM_GCD INT_MUL_LID INT_MUL_LNEG INT_MUL_LZERO INT_MUL_RID
    INT_MUL_RNEG INT_MUL_RZERO INT_MUL_SYM INT_NEG_EQ_0 INT_NEG_NEG INT_NOT_LE
-   INT_OF_NUM_ADD INT_OF_NUM_EQ INT_OF_NUM_LT INT_OF_NUM_MUL INT_OF_NUM_SUC
-   INT_POS INT_POW INT_POW_ADD INT_POW_EQ_0 INT_POW_MONO_LT INT_POW_MUL
-   INT_POW_NEG INT_POW_ONE INT_POW_ZERO INT_SUB_0 IN_ELIM_THM
+   INT_OF_NUM_ADD INT_OF_NUM_EQ INT_OF_NUM_LT
+   INT_OF_NUM_MUL INT_OF_NUM_OF_INT INT_OF_NUM_POW INT_OF_NUM_SUC
+   INT_POS INT_POW INT_POW2_ABS INT_POW_2
+   INT_POW_ADD INT_POW_EQ_0 INT_POW_MONO_LT INT_POW_MUL
+   INT_POW_NEG INT_POW_ONE INT_POW_ZERO
+   INT_REM_POS INT_SUB_0 IN_ELIM_THM IN_INSERT
    LEFT_EXISTS_AND_THM LEFT_IMP_EXISTS_THM LE_EXISTS MONO_AND : thm)
   deriving Inhabited
 
 /-- Theorems used from the core library and the parent Library files. -/
 structure CoreThms2 where
-  (MONO_EXISTS MONO_FORALL NOT_EXISTS_THM NOT_FORALL_THM NOT_IMP NOT_LE
+  (MONO_EXISTS MONO_FORALL NOT_EXISTS_THM NOT_FORALL_THM NOT_IMP NOT_IN_EMPTY NOT_LE
    NOT_ODD NOT_SUC OR_EXISTS_THM RIGHT_EXISTS_AND_THM RIGHT_OR_DISTRIB
    SWAP_FORALL_THM UNWIND_THM2 WF_INT_MEASURE int_congruent int_divides
    int_gcd int_lcm num_FINITE : thm)
@@ -96,6 +102,7 @@ structure IntegerDeps where
   -- INT_REDUCE_CONV: Session's integer literal reduction conv (as in Words/Frag)
   INT_REDUCE_CONV : ioconv
   METIS_TAC : List thm → tactic
+  NUM_REDUCE_CONV : ioconv
   core1 : CoreThms1
   core2 : CoreThms2
   core3 : CoreThms3
@@ -1517,8 +1524,8 @@ structure IntPrime2 where
 def setupIntPrime2 [HolBase] (D : IntegerDeps) (BDivides : Divides) (BGcd : Gcd) (BCoprime : Coprime) (BCrt : Crt) (BIntPrime : IntPrime) :
     ExceptT String IO IntPrime2 := do
   -- @@SCOPE BEGIN
-  let { ARITH_TAC, ASM_MESON_TAC, INDUCT_TAC, INTEGER_RULE,
-        INTEGER_TAC, INT_ARITH, INT_ARITH_TAC, INT_RING, MESON_TAC, .. } := D
+  let { ARITH_TAC, ASM_MESON_TAC, INDUCT_TAC, INTEGER_RULE, INTEGER_TAC, INT_ARITH,
+        INT_ARITH_TAC, INT_RING, MESON_TAC, .. } := D
   let { CONTRAPOS_THM, EQ_ADD_RCANCEL_0, FACT, FACT_NZ, FINITE_IMAGE_INJ, INFINITE,
         INT_ABS, INT_ABS_ABS, INT_ABS_MUL, INT_ABS_MUL_1, INT_ABS_NEG, INT_ABS_NUM,
         INT_ABS_POW, INT_DIVIDES_LABS, INT_DIVIDES_RABS, INT_ENTIRE,
@@ -1843,6 +1850,162 @@ def setupIntPrime2 [HolBase] (D : IntegerDeps) (BDivides : Divides) (BGcd : Gcd)
            INT_POW_MUL_EXISTS, INT_COPRIME_POW_ABS, INT_COPRIME_POW_ODD,
            INT_DIVIDES_PRIME_POW_LE, INT_EQ_PRIME_POW_ABS, INT_EQ_PRIME_POW_POS,
            INT_DIVIDES_FACT_PRIME }
+  -- @@RETURN END
+
+/- ------------------------------------------------------------------------- -/
+/- The integer points where c^2 + d^2 and c^2 + c d + d^2 take the value 1,  -/
+/- and the lower bound 1 for both forms away from the origin; n divides     -/
+/- h * x iff n div gcd(n,x) divides h; num_of_int(x rem &n); the integers   -/
+/- with a given square &n.  (integer.ml 1251-1376)                          -/
+/- ------------------------------------------------------------------------- -/
+
+structure IntForms where
+  INT_ABS_LE_POW_2 : thm
+  INT_SUM_SQUARES_EQ_1 : thm
+  INT_SUM_SQUARES_GE_1 : thm
+  INT_QUADRATIC_FORM_EQ_1 : thm
+  INT_QUADRATIC_FORM_GE_1 : thm
+  INT_DIVIDES_MUL_DIV_GCD : thm
+  INT_OF_NUM_OF_INT_REM : thm
+  INT_SQUARE_EQ_NUM : thm
+  CARD_INT_SQUARE_ROOTS : thm
+  deriving Inhabited
+
+@[nospecialize]
+def setupIntForms [HolBase] (D : IntegerDeps) (BGcd : Gcd) :
+    ExceptT String IO IntForms := do
+  -- @@SCOPE BEGIN
+  let { ASM_INT_ARITH_TAC, ASM_MESON_TAC, INTEGER_RULE, INT_ARITH, INT_ARITH_TAC,
+        INT_REDUCE_CONV, INT_RING, MESON_TAC, NUM_REDUCE_CONV, .. } := D
+  let { ARITH_EQ, CARD_CLAUSES, EXP_EQ_0, EXTENSION, FINITE_EMPTY, FINITE_INSERT,
+        INT_ABS_POS, INT_DIVIDES_DIV_DIVIDES, INT_LE_MUL, INT_LE_POW_2, INT_OF_NUM_EQ,
+        INT_OF_NUM_OF_INT, INT_OF_NUM_POW, INT_POW2_ABS, INT_POW_2, INT_REM_POS,
+        IN_ELIM_THM, IN_INSERT, .. } := D.core1
+  let { NOT_EXISTS_THM, NOT_IN_EMPTY, .. } := D.core2
+  let { INT_GCD_DIVIDES, .. } := BGcd
+  -- @@SCOPE END
+
+  let INT_ABS_LE_POW_2 ← prove
+   r"!x:int. abs x <= x pow 2"
+   (← do
+    pure (GEN_TAC THEN ONCE_REWRITE_TAC [← GSYM INT_POW2_ABS] THEN
+      ASM_CASES_TAC (← q r"x:int = &0") THENL
+       [ASM_REWRITE_TAC [] THEN CONV_TAC INT_REDUCE_CONV,
+        MP_TAC (← ISPECL [← q r"abs(x:int) - &1", ← q r"abs(x:int)"] INT_LE_MUL) THEN
+        REWRITE_TAC [INT_POW_2] THEN ASM_INT_ARITH_TAC]))
+
+  let INT_SUM_SQUARES_EQ_1 ← prove
+   r"!c d:int.
+        c pow 2 + d pow 2 = &1 <=>
+        c = &1 /\ d = &0 \/ c = -- &1 /\ d = &0 \/
+        c = &0 /\ d = &1 \/ c = &0 /\ d = -- &1"
+   (← do
+    pure (REPEAT GEN_TAC THEN EQ_TAC THENL
+       [DISCH_TAC THEN
+        SUBGOAL_THEN (← q r"abs(c:int) <= &1 /\ abs(d:int) <= &1") MP_TAC THENL
+         [MP_TAC (← SPEC (← q "c:int") INT_ABS_LE_POW_2) THEN
+          MP_TAC (← SPEC (← q "d:int") INT_ABS_LE_POW_2) THEN
+          MP_TAC (← SPEC (← q "c:int") INT_LE_POW_2) THEN
+          MP_TAC (← SPEC (← q "d:int") INT_LE_POW_2) THEN ASM_INT_ARITH_TAC,
+          ALL_TAC] THEN
+        REWRITE_TAC [(← INT_ARITH
+         (← q r"abs(x:int) <= &1 <=> x = -- &1 \/ x = &0 \/ x = &1"))] THEN
+        STRIP_TAC THEN UNDISCH_TAC (← q r"(c:int) pow 2 + d pow 2 = &1") THEN
+        ASM_REWRITE_TAC [] THEN CONV_TAC INT_REDUCE_CONV,
+        STRIP_TAC THEN ASM_REWRITE_TAC [] THEN CONV_TAC INT_REDUCE_CONV]))
+
+  let INT_SUM_SQUARES_GE_1 ← prove
+   r"!c d:int. ~(c = &0 /\ d = &0) ==> &1 <= c pow 2 + d pow 2"
+   (← do
+    pure (REPEAT GEN_TAC THEN MP_TAC (← SPEC (← q "c:int") INT_ABS_LE_POW_2) THEN
+      MP_TAC (← SPEC (← q "d:int") INT_ABS_LE_POW_2) THEN INT_ARITH_TAC))
+
+  let INT_QUADRATIC_FORM_EQ_1 ← prove
+   r"!c d:int.
+        c pow 2 + c * d + d pow 2 = &1 <=>
+        c = &1 /\ d = &0 \/ c = -- &1 /\ d = &0 \/
+        c = &0 /\ d = &1 \/ c = &0 /\ d = -- &1 \/
+        c = &1 /\ d = -- &1 \/ c = -- &1 /\ d = &1"
+   (← do
+    pure (REPEAT GEN_TAC THEN EQ_TAC THENL
+       [DISCH_TAC THEN
+        SUBGOAL_THEN (← q r"abs(c:int) <= &1 /\ abs(d:int) <= &1") MP_TAC THENL
+         [MP_TAC (← SPEC (← q "c:int") INT_ABS_LE_POW_2) THEN
+          MP_TAC (← SPEC (← q "d:int") INT_ABS_LE_POW_2) THEN
+          MP_TAC (← SPEC (← q r"&2 * c + d:int") INT_LE_POW_2) THEN
+          MP_TAC (← SPEC (← q r"c + &2 * d:int") INT_LE_POW_2) THEN
+          POP_ASSUM MP_TAC THEN REWRITE_TAC [INT_POW_2] THEN INT_ARITH_TAC,
+          ALL_TAC] THEN
+        REWRITE_TAC [(← INT_ARITH
+         (← q r"abs(x:int) <= &1 <=> x = -- &1 \/ x = &0 \/ x = &1"))] THEN
+        STRIP_TAC THEN UNDISCH_TAC (← q r"(c:int) pow 2 + c * d + d pow 2 = &1") THEN
+        ASM_REWRITE_TAC [] THEN CONV_TAC INT_REDUCE_CONV,
+        STRIP_TAC THEN ASM_REWRITE_TAC [] THEN CONV_TAC INT_REDUCE_CONV]))
+
+  let INT_QUADRATIC_FORM_GE_1 ← prove
+   r"!c d:int. ~(c = &0 /\ d = &0) ==> &1 <= c pow 2 + c * d + d pow 2"
+   (← do
+    pure (REPEAT GEN_TAC THEN DISCH_TAC THEN
+      MP_TAC (← SPEC (← q "c:int") INT_ABS_LE_POW_2) THEN
+      MP_TAC (← SPEC (← q "d:int") INT_ABS_LE_POW_2) THEN
+      MP_TAC (← SPEC (← q r"&2 * c + d:int") INT_LE_POW_2) THEN
+      MP_TAC (← SPEC (← q r"c + &2 * d:int") INT_LE_POW_2) THEN
+      POP_ASSUM MP_TAC THEN REWRITE_TAC [INT_POW_2] THEN INT_ARITH_TAC))
+
+  let INT_DIVIDES_MUL_DIV_GCD ← prove
+   r"!n x h:int.
+        ~(n = &0) ==> (n divides h * x <=> (n div gcd(n,x)) divides h)"
+   (← do
+    pure (REPEAT STRIP_TAC THEN
+      MP_TAC (← SPECL [← q "n:int", ← q r"gcd(n:int,x)", ← q "h:int"] INT_DIVIDES_DIV_DIVIDES) THEN
+      ASM_REWRITE_TAC [INT_GCD_DIVIDES] THEN DISCH_THEN SUBST1_TAC THEN
+      CONV_TAC INTEGER_RULE))
+
+  let INT_OF_NUM_OF_INT_REM ← prove
+   r"!n x. ~(n = 0) ==> &(num_of_int(x rem &n)) = x rem &n"
+   (REPEAT STRIP_TAC THEN MATCH_MP_TAC INT_OF_NUM_OF_INT THEN
+    MATCH_MP_TAC INT_REM_POS THEN ASM_REWRITE_TAC [INT_OF_NUM_EQ])
+
+  let INT_SQUARE_EQ_NUM ← prove
+   r"!x:int n. num_of_int(abs x) EXP 2 = n <=> x pow 2 = &n"
+   (REPEAT GEN_TAC THEN
+    REWRITE_TAC [← GSYM INT_OF_NUM_EQ, ← GSYM INT_OF_NUM_POW] THEN
+    SIMP_TAC [INT_OF_NUM_OF_INT, INT_ABS_POS, INT_POW2_ABS])
+
+  let CARD_INT_SQUARE_ROOTS ← prove
+   r"!n. FINITE {x:int | x pow 2 = &n} /\
+       CARD {x:int | x pow 2 = &n} =
+       if n = 0 then 1 else if ?m. n = m EXP 2 then 2 else 0"
+   (← do
+    pure (GEN_TAC THEN ASM_CASES_TAC (← q r"?m. n = m EXP 2") THENL
+       [FIRST_X_ASSUM (X_CHOOSE_THEN (← q "m:num") SUBST1_TAC) THEN
+        SUBGOAL_THEN (← q r"{x:int | x pow 2 = &(m EXP 2)} = {&m,--(&m)}")
+        SUBST1_TAC THENL
+         [REWRITE_TAC [EXTENSION, IN_ELIM_THM, IN_INSERT, NOT_IN_EMPTY,
+                       ← GSYM INT_OF_NUM_POW] THEN
+          GEN_TAC THEN CONV_TAC INT_RING,
+          ALL_TAC] THEN
+        REWRITE_TAC [FINITE_INSERT, FINITE_EMPTY, EXP_EQ_0, ARITH_EQ] THEN
+        SIMP_TAC [CARD_CLAUSES, FINITE_INSERT, FINITE_EMPTY, IN_INSERT,
+                  NOT_IN_EMPTY] THEN
+        REWRITE_TAC [(← INT_ARITH (← q r"x:int = --x <=> x = &0")), INT_OF_NUM_EQ] THEN
+        SUBGOAL_THEN (← q r"?m'. m EXP 2 = m' EXP 2") (fun th => REWRITE_TAC [th]) THENL
+         [MESON_TAC [], ALL_TAC] THEN
+        COND_CASES_TAC THEN ASM_REWRITE_TAC [] THEN CONV_TAC NUM_REDUCE_CONV,
+        SUBGOAL_THEN (← q r"{x:int | x pow 2 = &n} = {}") SUBST1_TAC THENL
+         [REWRITE_TAC [EXTENSION, IN_ELIM_THM, NOT_IN_EMPTY] THEN
+          REWRITE_TAC [← GSYM INT_SQUARE_EQ_NUM] THEN ASM_MESON_TAC [],
+          ALL_TAC] THEN
+        ASM_CASES_TAC (← q r"n = 0") THENL
+         [FIRST_X_ASSUM (MP_TAC o SPEC (← q "0") o
+            GEN_REWRITE_RULE I [NOT_EXISTS_THM]) THEN
+          ASM_REWRITE_TAC [] THEN CONV_TAC NUM_REDUCE_CONV,
+          ASM_REWRITE_TAC [FINITE_EMPTY, CARD_CLAUSES]]]))
+
+  -- @@RETURN BEGIN
+  return { INT_ABS_LE_POW_2, INT_SUM_SQUARES_EQ_1, INT_SUM_SQUARES_GE_1,
+           INT_QUADRATIC_FORM_EQ_1, INT_QUADRATIC_FORM_GE_1, INT_DIVIDES_MUL_DIV_GCD,
+           INT_OF_NUM_OF_INT_REM, INT_SQUARE_EQ_NUM, CARD_INT_SQUARE_ROOTS }
   -- @@RETURN END
 
 end HolLibrary.Integer

@@ -20,12 +20,12 @@ namespace SessionLibrary.Binomial
 
 /-- The core theorems binomial.ml uses. -/
 def core1 : HolLibrary.Binomial.CoreThms1 where
+  ADD := Session.ADD
   ADD1 := Session.ADD1
   ADD_0 := Session.ADD_0
   ADD_AC := Session.ADD_AC
   ADD_ASSOC := Session.ADD_ASSOC
   ADD_CLAUSES := Session.ADD_CLAUSES
-  ADD := Session.ADD
   ADD_SUB := Session.ADD_SUB
   ADD_SUB2 := Session.ADD_SUB2
   ADD_SUC := Session.ADD_SUC
@@ -54,6 +54,8 @@ def core1 : HolLibrary.Binomial.CoreThms1 where
   HAS_SIZE_IMAGE_INJ := Session.HAS_SIZE_IMAGE_INJ
   HAS_SIZE_SUC := Session.HAS_SIZE_SUC
   HAS_SIZE_UNION := Session.HAS_SIZE_UNION
+  INT_OF_NUM_ADD := Session.INT_OF_NUM_ADD
+  INT_POW := Session.INT_POW
   IN_ELIM_PAIR_THM := Session.IN_ELIM_PAIR_THM
   IN_ELIM_THM := Session.IN_ELIM_THM
   IN_IMAGE := Session.IN_IMAGE
@@ -62,6 +64,7 @@ def core1 : HolLibrary.Binomial.CoreThms1 where
   IN_SING := Session.IN_SING
 /-- The core theorems binomial.ml uses. -/
 def core2 : HolLibrary.Binomial.CoreThms2 where
+  LEFT_ADD_DISTRIB := Session.LEFT_ADD_DISTRIB
   LEFT_IMP_EXISTS_THM := Session.LEFT_IMP_EXISTS_THM
   LE_0 := Session.LE_0
   LE_EXISTS := Session.LE_EXISTS
@@ -123,6 +126,7 @@ def core3 : HolLibrary.Binomial.CoreThms3 where
   SUM_RMUL := Session.SUM_RMUL
   SUM_SING_NUMSEG := Session.SUM_SING_NUMSEG
   SUM_SUM_PRODUCT := Session.SUM_SUM_PRODUCT
+  num_divides := Session.num_divides
   real_pow := Session.real_pow
 
 /-- What binomial.ml uses from Session. -/
@@ -149,6 +153,7 @@ def deps : HolLibrary.Binomial.BinomialDeps where
   NUM_LT_CONV := Session.NUM_LT_CONV
   NUM_SUB_CONV := Session.NUM_SUB_CONV
   NUM_SUC_CONV := Session.NUM_SUC_CONV
+  INTEGER_TAC := Session.INTEGER_TAC
   core1 := core1
   core2 := core2
   core3 := core3
@@ -190,6 +195,9 @@ def BINOM_SYM : thm := BBinomial.BINOM_SYM
 def BINOM_MUL_SHIFT : thm := BBinomial.BINOM_MUL_SHIFT
 def APPELL_SEQUENCE : thm := BBinomial.APPELL_SEQUENCE
 def NUM_BINOM_CONV : term → IO (Except String thm) := fun t => (BBinomial.NUM_BINOM_CONV t).run
+def INT_CONG_BINOM_PRIME_PRED : thm := BBinomial.INT_CONG_BINOM_PRIME_PRED
+def BINOM_2_DOUBLE : thm := BBinomial.BINOM_2_DOUBLE
+def BINOM_2 : thm := BBinomial.BINOM_2
 
 /-- `needs "Library/binomial.ml"`: already done by importing this module. -/
 def ensureBinomial : IO Unit := pure ()

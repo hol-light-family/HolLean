@@ -392,41 +392,41 @@ def setupPlaces01 [HolBase] (D : PlacesDeps) :
     r"!k:A ring p q.
         field k /\ ring_char k = 0 /\ prime p /\ prime q
         ==> (ideal_generated
-              (ring_of_integers(subfield_generated k {ring_0 k}))
+              (ring_of_integers(subfield_generated k {}))
               {ring_of_num k p} =
              ideal_generated
-              (ring_of_integers(subfield_generated k {ring_0 k}))
+              (ring_of_integers(subfield_generated k {}))
               {ring_of_num k q} <=>
              p = q)"
-    (REPEAT STRIP_TAC THEN EQ_TAC THENL [ALL_TAC, SIMP_TAC []] THEN ABBREV_TAC (← q r"O = ring_of_integers(subfield_generated k {ring_0 k:A})") THEN DISCH_THEN (LABEL_TAC "eq") THEN SUBGOAL_THEN (← q r"ring_of_num O = ring_of_num (k:A ring) /\
+    (REPEAT STRIP_TAC THEN EQ_TAC THENL [ALL_TAC, SIMP_TAC []] THEN ABBREV_TAC (← q r"O = ring_of_integers(subfield_generated (k:A ring) {})") THEN DISCH_THEN (LABEL_TAC "eq") THEN SUBGOAL_THEN (← q r"ring_of_num O = ring_of_num (k:A ring) /\
                 ring_of_int O = ring_of_int (k:A ring)") STRIP_ASSUME_TAC THENL [EXPAND_TAC "O" THEN REWRITE_TAC [RING_OF_INTEGERS, RING_OF_NUM_SUBFIELD_GENERATED, RING_OF_INT_SUBFIELD_GENERATED], ALL_TAC] THEN SUBGOAL_THEN (← q r"prime_ideal O (ideal_generated O {ring_of_num k q:A})") ASSUME_TAC THENL [MP_TAC (← ISPECL [(← q r"k:A ring"), (← q r"ideal_generated O {ring_of_num k q:A}")] RING_OF_INTEGERS_PRIME_SUBFIELD_PRIME_IDEAL) THEN ASM_REWRITE_TAC [] THEN ASM_MESON_TAC [], ALL_TAC] THEN SUBGOAL_THEN (← q r"!n. ring_of_num k n IN ideal_generated O {ring_of_num k n:A}") ASSUME_TAC THENL [GEN_TAC THEN MATCH_MP_TAC IDEAL_GENERATED_INC_GEN THEN REWRITE_TAC [IN_SING] THEN ASM_MESON_TAC [RING_OF_NUM], ALL_TAC] THEN MP_TAC (← ISPECL [(← q r"O:A ring"), (← q r"ideal_generated O {ring_of_num k q:A}"), (← q r"q:num")] RING_OF_INT_IN_PRIME_IDEAL) THEN ASM_REWRITE_TAC [] THEN DISCH_THEN (MP_TAC o (SPEC (← q r"&p:int"))) THEN REWRITE_TAC [RING_OF_INT_OF_NUM] THEN REMOVE_THEN "eq" (SUBST1_TAC o SYM) THEN ASM_REWRITE_TAC [(← GSYM num_divides)] THEN ASM_MESON_TAC [DIVIDES_PRIME_PRIME])
 
   let OSTROWSKI_PRIME_SUBFIELD ← prove
     r"!k (f:A->real).
         field k /\ ring_char k = 0 /\
-        absolute_value (subfield_generated k {ring_0 k}) f /\
-        (?x. x IN ring_carrier(subfield_generated k {ring_0 k}) /\
+        absolute_value (subfield_generated k {}) f /\
+        (?x. x IN ring_carrier(subfield_generated k {}) /\
              ~(x = ring_0 k) /\ ~(f x = &1))
-        ==> (~nonarchimedean_absolute_value (subfield_generated k {ring_0 k}) f
+        ==> (~nonarchimedean_absolute_value (subfield_generated k {}) f
              ==> ?s. &0 < s /\ s <= &1 /\
                      !n. f(ring_of_num k n) = &n rpow s) /\
-            (nonarchimedean_absolute_value (subfield_generated k {ring_0 k}) f
+            (nonarchimedean_absolute_value (subfield_generated k {}) f
              ==> ?!p. prime p /\
                       ?c. &1 < c /\
                           !x. x IN
-                              ring_carrier(subfield_generated k {ring_0 k}) /\
+                              ring_carrier(subfield_generated k {}) /\
                               ~(x = ring_0 k)
                               ==> f x =
                                   c zpow
                                   --(dedekind_valuation
                                       (ring_of_integers
-                                        (subfield_generated k {ring_0 k}),
-                                       subfield_generated k {ring_0 k}) I
+                                        (subfield_generated k {}),
+                                       subfield_generated k {}) I
                                       (ideal_generated
                                         (ring_of_integers
-                                          (subfield_generated k {ring_0 k}))
+                                          (subfield_generated k {}))
                                         {ring_of_num k p}) x))"
-    (REPEAT GEN_TAC THEN STRIP_TAC THEN ABBREV_TAC (← q r"Q = subfield_generated k {ring_0 k:A}") THEN SUBGOAL_THEN (← q r"ring_0 Q:A = ring_0 k /\ ring_1 Q = ring_1 k /\
+    (REPEAT GEN_TAC THEN STRIP_TAC THEN ABBREV_TAC (← q r"Q = subfield_generated (k:A ring) {}") THEN SUBGOAL_THEN (← q r"ring_0 Q:A = ring_0 k /\ ring_1 Q = ring_1 k /\
     ring_neg Q = ring_neg k /\ ring_add Q = ring_add k /\
     ring_mul Q = ring_mul k /\ ring_of_num Q = ring_of_num k /\
     ring_of_int Q = ring_of_int k") STRIP_ASSUME_TAC THENL [EXPAND_TAC "Q" THEN REWRITE_TAC [SUBFIELD_GENERATED, RING_OF_NUM_SUBFIELD_GENERATED, RING_OF_INT_SUBFIELD_GENERATED], ALL_TAC] THEN CONJ_TAC THENL [DISCH_TAC THEN SUBGOAL_THEN (← q r"!n. ring_of_num k n:A IN ring_carrier Q") ASSUME_TAC THENL [ASM_MESON_TAC [RING_OF_NUM], ALL_TAC] THEN MP_TAC (← ISPEC (← q r"\n. (f:A->real)(ring_of_num k n)") OSTROWSKI_NUM_LEMMA) THEN REWRITE_TAC [] THEN ANTS_TAC THENL [ALL_TAC, MATCH_MP_TAC MONO_EXISTS THEN X_GEN_TAC (← q r"s:real") THEN STRIP_TAC THEN ASM_REWRITE_TAC [] THEN MP_TAC (← ISPECL [(← q r"Q:A ring"), (← q r"f:A->real"), (← q r"2")] ABSOLUTE_VALUE_RING_OF_NUM_LE) THEN ASM_REWRITE_TAC [] THEN DISCH_TAC THEN MP_TAC (← ISPECL [(← q r"s:real"), (← q r"(&1:real)"), (← q r"(&2:real)")] RPOW_MONO_LE_EQ) THEN REWRITE_TAC [RPOW_POW, REAL_POW_1] THEN ASM_REAL_ARITH_TAC] THEN REPEAT CONJ_TAC THENL [REWRITE_TAC [ring_of_num] THEN ASM_MESON_TAC [ABSOLUTE_VALUE_0], REWRITE_TAC [RING_OF_NUM_1] THEN ASM_MESON_TAC [ABSOLUTE_VALUE_1, FIELD_NONTRIVIAL], ASM_MESON_TAC [ABSOLUTE_VALUE_POS], REWRITE_TAC [RING_OF_NUM_MUL] THEN ASM_MESON_TAC [ABSOLUTE_VALUE_MUL], REWRITE_TAC [RING_OF_NUM_ADD] THEN ASM_MESON_TAC [ABSOLUTE_VALUE_TRIANGLE], ALL_TAC] THEN UNDISCH_TAC (← q r"~nonarchimedean_absolute_value Q (f:A->real)") THEN MP_TAC (← ISPECL [(← q r"Q:A ring"), (← q r"f:A->real")] NONARCHIMEDEAN_ABSOLUTE_VALUE_BOUNDED) THEN ASM_REWRITE_TAC [] THEN DISCH_THEN (SUBST1_TAC o CONJUNCT1) THEN REWRITE_TAC [NOT_FORALL_THM, REAL_NOT_LE, FORALL_INT_CASES, EXISTS_INT_CASES] THEN REWRITE_TAC [RING_OF_INT_CASES] THEN ASM_MESON_TAC [ABSOLUTE_VALUE_NEG], DISCH_TAC] THEN SUBGOAL_THEN (← q r"number_field(Q:A ring)") ASSUME_TAC THENL [EXPAND_TAC "Q" THEN ASM_SIMP_TAC [NUMBER_FIELD_PRIME_SUBFIELD], ALL_TAC] THEN SUBGOAL_THEN (← q r"!P. prime_ideal (ring_of_integers Q) P /\ ~(P = {ring_0 k}) <=>
@@ -442,7 +442,7 @@ def setupPlaces01 [HolBase] (D : PlacesDeps) :
     prove
       r"!k (f:A->real).
           field k /\ ring_char k = 0 /\
-          ring_carrier(subfield_generated k {ring_0 k}) = ring_carrier k /\
+          ring_carrier(subfield_generated k {}) = ring_carrier k /\
           absolute_value k f /\
           (?x. x IN ring_carrier k /\ ~(x = ring_0 k) /\ ~(f x = &1))
           ==> (~nonarchimedean_absolute_value k f
@@ -460,42 +460,42 @@ def setupPlaces01 [HolBase] (D : PlacesDeps) :
                                         (ring_of_integers k,k) I
                                         (ideal_generated (ring_of_integers k)
                                           {ring_of_num k p}) x))"
-      (REPEAT GEN_TAC THEN STRIP_TAC THEN SUBGOAL_THEN (← q r"subfield_generated k {ring_0 k} = (k:A ring)") ASSUME_TAC THENL [ASM_REWRITE_TAC [RINGS_EQ, (← CONJUNCT2 SUBFIELD_GENERATED)], ALL_TAC] THEN MP_TAC (← ISPECL [(← q r"k:A ring"), (← q r"f:A->real")] OSTROWSKI_PRIME_SUBFIELD) THEN ASM_REWRITE_TAC [] THEN ANTS_TAC THENL [ASM_MESON_TAC [], ALL_TAC] THEN MATCH_MP_TAC (← TAUT (← q r"(p ==> r) ==> p /\ q ==> r /\ q")) THEN MATCH_MP_TAC MONO_IMP THEN REWRITE_TAC [] THEN MATCH_MP_TAC MONO_EXISTS THEN X_GEN_TAC (← q r"s:real") THEN STRIP_TAC THEN ASM_REWRITE_TAC [] THEN MAP_EVERY X_GEN_TAC [(← q r"g:A->real"), (← q r"y:A")] THEN STRIP_TAC THEN SUBGOAL_THEN (← q r"!a. (f:A->real)(ring_of_int k a) = abs(real_of_int a) rpow s") ASSUME_TAC THENL [REWRITE_TAC [FORALL_INT_CASES, RING_OF_INT_CASES, int_of_num_th, int_neg_th, REAL_ABS_NEG, REAL_ABS_NUM] THEN ASM_SIMP_TAC [ABSOLUTE_VALUE_NEG, RING_OF_NUM], ALL_TAC] THEN MP_TAC (← ISPEC (← q r"k:A ring") PRIME_SUBFIELD_CHAR_0) THEN ASM_REWRITE_TAC [EXTENSION] THEN DISCH_THEN (MP_TAC o (SPEC (← q r"y:A"))) THEN ASM_REWRITE_TAC [IN_ELIM_THM, LEFT_IMP_EXISTS_THM] THEN MAP_EVERY X_GEN_TAC [(← q r"a:int"), (← q r"b:int")] THEN DISCH_THEN (CONJUNCTS_THEN2 ASSUME_TAC SUBST1_TAC) THEN MP_TAC (← ISPECL [(← q r"k:A ring"), (← q r"real_ring"), (← q r"g:A->real")] FIELD_HOMOMORPHISM_DIV) THEN ASM_SIMP_TAC [ABSOLUTE_VALUE_DIV, RING_OF_INT, REAL_RING_DIV] THEN DISCH_THEN (fun (_ : thm) => ALL_TAC) THEN FIRST_ASSUM (fun th => tactic_of do pure (REWRITE_TAC [(← MATCH_MP RING_HOMOMORPHISM_RING_OF_INT th)])) THEN REWRITE_TAC [REAL_RING_OF_INT, REAL_ABS_DIV, RPOW_DIV])
+      (REPEAT GEN_TAC THEN STRIP_TAC THEN SUBGOAL_THEN (← q r"subfield_generated k {} = (k:A ring)") ASSUME_TAC THENL [ASM_REWRITE_TAC [RINGS_EQ, (← CONJUNCT2 SUBFIELD_GENERATED)], ALL_TAC] THEN MP_TAC (← ISPECL [(← q r"k:A ring"), (← q r"f:A->real")] OSTROWSKI_PRIME_SUBFIELD) THEN ASM_REWRITE_TAC [] THEN ANTS_TAC THENL [ASM_MESON_TAC [], ALL_TAC] THEN MATCH_MP_TAC (← TAUT (← q r"(p ==> r) ==> p /\ q ==> r /\ q")) THEN MATCH_MP_TAC MONO_IMP THEN REWRITE_TAC [] THEN MATCH_MP_TAC MONO_EXISTS THEN X_GEN_TAC (← q r"s:real") THEN STRIP_TAC THEN ASM_REWRITE_TAC [] THEN MAP_EVERY X_GEN_TAC [(← q r"g:A->real"), (← q r"y:A")] THEN STRIP_TAC THEN SUBGOAL_THEN (← q r"!a. (f:A->real)(ring_of_int k a) = abs(real_of_int a) rpow s") ASSUME_TAC THENL [REWRITE_TAC [FORALL_INT_CASES, RING_OF_INT_CASES, int_of_num_th, int_neg_th, REAL_ABS_NEG, REAL_ABS_NUM] THEN ASM_SIMP_TAC [ABSOLUTE_VALUE_NEG, RING_OF_NUM], ALL_TAC] THEN MP_TAC (← ISPEC (← q r"k:A ring") PRIME_SUBFIELD_CHAR_0) THEN ASM_REWRITE_TAC [EXTENSION] THEN DISCH_THEN (MP_TAC o (SPEC (← q r"y:A"))) THEN ASM_REWRITE_TAC [IN_ELIM_THM, LEFT_IMP_EXISTS_THM] THEN MAP_EVERY X_GEN_TAC [(← q r"a:int"), (← q r"b:int")] THEN DISCH_THEN (CONJUNCTS_THEN2 ASSUME_TAC SUBST1_TAC) THEN MP_TAC (← ISPECL [(← q r"k:A ring"), (← q r"real_ring"), (← q r"g:A->real")] FIELD_HOMOMORPHISM_DIV) THEN ASM_SIMP_TAC [ABSOLUTE_VALUE_DIV, RING_OF_INT, REAL_RING_DIV] THEN DISCH_THEN (fun (_ : thm) => ALL_TAC) THEN FIRST_ASSUM (fun th => tactic_of do pure (REWRITE_TAC [(← MATCH_MP RING_HOMOMORPHISM_RING_OF_INT th)])) THEN REWRITE_TAC [REAL_RING_OF_INT, REAL_ABS_DIV, RPOW_DIV])
 
   let OSTROWSKI_RATIONAL ← do
     -- the rules of the tactics, in OCaml's order (right to left)
     prove
-      r"!f. absolute_value (subfield_generated real_ring {&0}) f /\
-         (?x. x IN ring_carrier(subfield_generated real_ring {&0}) /\
+      r"!f. absolute_value (subfield_generated real_ring {}) f /\
+         (?x. x IN ring_carrier(subfield_generated real_ring {}) /\
               ~(x = &0) /\ ~(f x = &1))
-         ==> (~nonarchimedean_absolute_value (subfield_generated real_ring {&0}) f
+         ==> (~nonarchimedean_absolute_value (subfield_generated real_ring {}) f
               ==> ?s. &0 < s /\ s <= &1 /\
-                      !x. x IN ring_carrier(subfield_generated real_ring {&0})
+                      !x. x IN ring_carrier(subfield_generated real_ring {})
                           ==> f x = abs x rpow s) /\
-             (nonarchimedean_absolute_value (subfield_generated real_ring {&0}) f
+             (nonarchimedean_absolute_value (subfield_generated real_ring {}) f
               ==> ?!p. prime p /\
                        ?c. &1 < c /\
                            !x. x IN ring_carrier
-                                     (subfield_generated real_ring {&0}) /\
+                                     (subfield_generated real_ring {}) /\
                                ~(x = &0)
                                ==> f x =
                                    c zpow
                                    --(dedekind_valuation
                                        (ring_of_integers
-                                         (subfield_generated real_ring {&0}),
-                                        subfield_generated real_ring {&0}) I
+                                         (subfield_generated real_ring {}),
+                                        subfield_generated real_ring {}) I
                                        (ideal_generated
                                          (ring_of_integers
-                                           (subfield_generated real_ring {&0}))
+                                           (subfield_generated real_ring {}))
                                          {&p}) x))"
-      (GEN_TAC THEN STRIP_TAC THEN MP_TAC (← ISPECL [(← q r"subfield_generated real_ring {&0}"), (← q r"f:real->real")] OSTROWSKI) THEN REWRITE_TAC [PRIME_SUBFIELD_SUBFIELD_GENERATED] THEN REWRITE_TAC [RING_CHAR_SUBFIELD_GENERATED, (← CONJUNCT2 SUBFIELD_GENERATED), RING_OF_NUM_SUBFIELD_GENERATED, REAL_RING_CLAUSES, REAL_RING_CHAR, REAL_RING_OF_NUM] THEN SIMP_TAC [FIELD_SUBFIELD_GENERATED, FIELD_REAL_RING] THEN ANTS_TAC THENL [ASM_MESON_TAC [], ALL_TAC] THEN MATCH_MP_TAC (← TAUT (← q r"(p ==> r) ==> p /\ q ==> r /\ q")) THEN MATCH_MP_TAC MONO_IMP THEN REWRITE_TAC [] THEN MATCH_MP_TAC MONO_EXISTS THEN X_GEN_TAC (← q r"s:real") THEN STRIP_TAC THEN ASM_REWRITE_TAC [] THEN X_GEN_TAC (← q r"y:real") THEN DISCH_TAC THEN FIRST_X_ASSUM (MP_TAC o (SPECL [(← q r"I:real->real"), (← q r"y:real")])) THEN ASM_REWRITE_TAC [RING_HOMOMORPHISM_SUBFIELD_INCLUSION, I_THM])
+      (GEN_TAC THEN STRIP_TAC THEN MP_TAC (← ISPECL [(← q r"subfield_generated real_ring {}"), (← q r"f:real->real")] OSTROWSKI) THEN REWRITE_TAC [PRIME_SUBFIELD_SUBFIELD_GENERATED] THEN REWRITE_TAC [RING_CHAR_SUBFIELD_GENERATED, (← CONJUNCT2 SUBFIELD_GENERATED), RING_OF_NUM_SUBFIELD_GENERATED, REAL_RING_CLAUSES, REAL_RING_CHAR, REAL_RING_OF_NUM] THEN SIMP_TAC [FIELD_SUBFIELD_GENERATED, FIELD_REAL_RING] THEN ANTS_TAC THENL [ASM_MESON_TAC [], ALL_TAC] THEN MATCH_MP_TAC (← TAUT (← q r"(p ==> r) ==> p /\ q ==> r /\ q")) THEN MATCH_MP_TAC MONO_IMP THEN REWRITE_TAC [] THEN MATCH_MP_TAC MONO_EXISTS THEN X_GEN_TAC (← q r"s:real") THEN STRIP_TAC THEN ASM_REWRITE_TAC [] THEN X_GEN_TAC (← q r"y:real") THEN DISCH_TAC THEN FIRST_X_ASSUM (MP_TAC o (SPECL [(← q r"I:real->real"), (← q r"y:real")])) THEN ASM_REWRITE_TAC [RING_HOMOMORPHISM_SUBFIELD_INCLUSION, I_THM])
 
   let RATIONAL_FIELD_COMPLEX_EMBEDDINGS ← prove
-    r"complex_embeddings(subfield_generated real_ring {&0}) HAS_SIZE 1 /\
-   !g x. g IN complex_embeddings(subfield_generated real_ring {&0}) /\
-         x IN ring_carrier(subfield_generated real_ring {&0})
+    r"complex_embeddings(subfield_generated real_ring {}) HAS_SIZE 1 /\
+   !g x. g IN complex_embeddings(subfield_generated real_ring {}) /\
+         x IN ring_carrier(subfield_generated real_ring {})
          ==> g x = Cx x"
-    (ABBREV_TAC (← q r"Q = subfield_generated real_ring {&0}") THEN SUBGOAL_THEN (← q r"number_field (Q:real ring) /\ field Q") STRIP_ASSUME_TAC THENL [EXPAND_TAC "Q" THEN SIMP_TAC [NUMBER_FIELD_RATIONAL_FIELD, FIELD_SUBFIELD_GENERATED, FIELD_REAL_RING], ALL_TAC] THEN CONJ_TAC THENL [MP_TAC (← ISPEC (← q r"Q:real ring") COMPLEX_EMBEDDINGS_HAS_SIZE) THEN ASM_REWRITE_TAC [] THEN MATCH_MP_TAC EQ_IMP THEN AP_TERM_TAC THEN EXPAND_TAC "Q" THEN REWRITE_TAC [PRIME_SUBFIELD_SUBFIELD_GENERATED, REAL_RING_CLAUSES] THEN MP_TAC (← ISPEC (← q r"real_ring") NUMBER_FIELD_PRIME_SUBFIELD) THEN REWRITE_TAC [FIELD_REAL_RING, REAL_RING_CHAR, REAL_RING_CLAUSES] THEN SIMP_TAC [], ALL_TAC] THEN MAP_EVERY X_GEN_TAC [(← q r"g:real->complex"), (← q r"x:real")] THEN STRIP_TAC THEN SUBGOAL_THEN (← q r"ring_homomorphism(Q,complex_ring) (g:real->complex)") ASSUME_TAC THENL [ASM_MESON_TAC [COMPLEX_EMBEDDINGS_MONOMORPHISM, RING_MONOMORPHISM_IMP_HOMOMORPHISM], ALL_TAC] THEN SUBGOAL_THEN (← q r"ring_carrier Q = {real_of_int a / real_of_int b | a,b | ~(b = &0)} /\
+    (ABBREV_TAC (← q r"Q = subfield_generated real_ring {}") THEN SUBGOAL_THEN (← q r"number_field (Q:real ring) /\ field Q") STRIP_ASSUME_TAC THENL [EXPAND_TAC "Q" THEN SIMP_TAC [NUMBER_FIELD_RATIONAL_FIELD, FIELD_SUBFIELD_GENERATED, FIELD_REAL_RING], ALL_TAC] THEN CONJ_TAC THENL [MP_TAC (← ISPEC (← q r"Q:real ring") COMPLEX_EMBEDDINGS_HAS_SIZE) THEN ASM_REWRITE_TAC [] THEN MATCH_MP_TAC EQ_IMP THEN AP_TERM_TAC THEN EXPAND_TAC "Q" THEN REWRITE_TAC [PRIME_SUBFIELD_SUBFIELD_GENERATED, REAL_RING_CLAUSES] THEN MP_TAC (← ISPEC (← q r"real_ring") NUMBER_FIELD_PRIME_SUBFIELD) THEN REWRITE_TAC [FIELD_REAL_RING, REAL_RING_CHAR, REAL_RING_CLAUSES] THEN SIMP_TAC [], ALL_TAC] THEN MAP_EVERY X_GEN_TAC [(← q r"g:real->complex"), (← q r"x:real")] THEN STRIP_TAC THEN SUBGOAL_THEN (← q r"ring_homomorphism(Q,complex_ring) (g:real->complex)") ASSUME_TAC THENL [ASM_MESON_TAC [COMPLEX_EMBEDDINGS_MONOMORPHISM, RING_MONOMORPHISM_IMP_HOMOMORPHISM], ALL_TAC] THEN SUBGOAL_THEN (← q r"ring_carrier Q = {real_of_int a / real_of_int b | a,b | ~(b = &0)} /\
     ring_mul Q = ( * ) /\ ring_of_int Q = real_of_int") STRIP_ASSUME_TAC THENL [EXPAND_TAC "Q" THEN MP_TAC (← ISPEC (← q r"real_ring") PRIME_SUBFIELD_CHAR_0) THEN REWRITE_TAC [FIELD_REAL_RING, REAL_RING_CHAR, REAL_RING_CLAUSES, REAL_RING_OF_INT, REAL_RING_DIV] THEN SIMP_TAC [SUBFIELD_GENERATED, RING_OF_INT_SUBFIELD_GENERATED, REAL_RING_CLAUSES, REAL_RING_OF_INT], ALL_TAC] THEN UNDISCH_TAC (← q r"(x:real) IN ring_carrier Q") THEN ASM_REWRITE_TAC [IN_ELIM_THM] THEN DISCH_THEN (X_CHOOSE_THEN (← q r"a:int") (X_CHOOSE_THEN (← q r"b:int") STRIP_ASSUME_TAC)) THEN SUBGOAL_THEN (← q r"~(real_of_int b = &0)") ASSUME_TAC THENL [UNDISCH_TAC (← q r"~(b:int = &0)") THEN REWRITE_TAC [int_eq, int_of_num_th], ALL_TAC] THEN FIRST_ASSUM (MP_TAC o (MATCH_MP RING_HOMOMORPHISM_RING_OF_INT)) THEN ASM_REWRITE_TAC [COMPLEX_RING_OF_INT] THEN DISCH_TAC THEN FIRST_ASSUM (MP_TAC o ((SPECL [(← q r"x:real"), (← q r"real_of_int b")]) o (MATCH_MP RING_HOMOMORPHISM_MUL))) THEN ANTS_TAC THENL [CONJ_TAC THENL [ASM_REWRITE_TAC [IN_ELIM_THM] THEN ASM_MESON_TAC [], ASM_MESON_TAC [RING_OF_INT]], ALL_TAC] THEN ASM_SIMP_TAC [REAL_DIV_RMUL, COMPLEX_RING_CLAUSES] THEN ASM_REWRITE_TAC [CX_DIV] THEN SUBGOAL_THEN (← q r"~(Cx(real_of_int b) = Cx(&0))") MP_TAC THENL [ASM_REWRITE_TAC [CX_INJ], ALL_TAC] THEN CONV_TAC COMPLEX_FIELD)
 
   -- @@RETURN BEGIN
@@ -538,35 +538,35 @@ def setupPlaces02 [HolBase] (D : PlacesDeps) (BPlaces01 : Places01) :
   -- @@SCOPE END
 
   let RATIONAL_PRODUCT_FORMULA ← prove
-    r"!x. x IN ring_carrier(subfield_generated real_ring {&0}) /\ ~(x = &0)
+    r"!x. x IN ring_carrier(subfield_generated real_ring {}) /\ ~(x = &0)
        ==> FINITE {p | prime p /\
                        ~(dedekind_valuation
-                          (ring_of_integers(subfield_generated real_ring {&0}),
-                           subfield_generated real_ring {&0}) I
+                          (ring_of_integers(subfield_generated real_ring {}),
+                           subfield_generated real_ring {}) I
                           (ideal_generated
                             (ring_of_integers
-                              (subfield_generated real_ring {&0})) {&p})
+                              (subfield_generated real_ring {})) {&p})
                           x = &0)} /\
            product {p | prime p /\
                         ~(dedekind_valuation
                            (ring_of_integers
-                             (subfield_generated real_ring {&0}),
-                            subfield_generated real_ring {&0}) I
+                             (subfield_generated real_ring {}),
+                            subfield_generated real_ring {}) I
                            (ideal_generated
                              (ring_of_integers
-                               (subfield_generated real_ring {&0})) {&p})
+                               (subfield_generated real_ring {})) {&p})
                            x = &0)}
                    (\p. &p zpow
                         --(dedekind_valuation
                             (ring_of_integers
-                              (subfield_generated real_ring {&0}),
-                             subfield_generated real_ring {&0}) I
+                              (subfield_generated real_ring {}),
+                             subfield_generated real_ring {}) I
                             (ideal_generated
                               (ring_of_integers
-                                (subfield_generated real_ring {&0})) {&p})
+                                (subfield_generated real_ring {})) {&p})
                             x)) *
            abs x = &1"
-    (GEN_TAC THEN STRIP_TAC THEN ABBREV_TAC (← q r"Q = subfield_generated real_ring {&0}") THEN ABBREV_TAC (← q r"O = ring_of_integers(Q:real ring)") THEN SUBGOAL_THEN (← q r"number_field(Q:real ring) /\ ring_0 Q = &0") STRIP_ASSUME_TAC THENL [EXPAND_TAC "Q" THEN REWRITE_TAC [NUMBER_FIELD_RATIONAL_FIELD, SUBFIELD_GENERATED, REAL_RING_CLAUSES], ALL_TAC] THEN SUBGOAL_THEN (← q r"!y. y IN ring_carrier Q
+    (GEN_TAC THEN STRIP_TAC THEN ABBREV_TAC (← q r"Q = subfield_generated real_ring {}") THEN ABBREV_TAC (← q r"O = ring_of_integers(Q:real ring)") THEN SUBGOAL_THEN (← q r"number_field(Q:real ring) /\ ring_0 Q = &0") STRIP_ASSUME_TAC THENL [EXPAND_TAC "Q" THEN REWRITE_TAC [NUMBER_FIELD_RATIONAL_FIELD, SUBFIELD_GENERATED, REAL_RING_CLAUSES], ALL_TAC] THEN SUBGOAL_THEN (← q r"!y. y IN ring_carrier Q
         ==> product (complex_embeddings Q) (\g. norm(g y)) = abs y") (LABEL_TAC "emb") THENL [X_GEN_TAC (← q r"y:real") THEN DISCH_TAC THEN MP_TAC RATIONAL_FIELD_COMPLEX_EMBEDDINGS THEN ASM_REWRITE_TAC [HAS_SIZE] THEN STRIP_TAC THEN TRANS_TAC EQ_TRANS (← q r"product (complex_embeddings Q) (\g:real->complex. abs y)") THEN CONJ_TAC THENL [MATCH_MP_TAC PRODUCT_EQ THEN ASM_SIMP_TAC [COMPLEX_NORM_CX], ASM_SIMP_TAC [PRODUCT_CONST, REAL_POW_1]], ALL_TAC] THEN MP_TAC (← ISPECL [(← q r"Q:real ring"), (← q r"x:real")] NUMBER_FIELD_PRODUCT_FORMULA) THEN ASM_SIMP_TAC [] THEN SUBGOAL_THEN (← q r"{P | prime_ideal O P /\ ~(P = {&0}) /\
          ~(dedekind_valuation (O,Q) I P (x:real) = &0)} =
     IMAGE (\p. ideal_generated O {&p})

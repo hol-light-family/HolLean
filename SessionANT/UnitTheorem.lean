@@ -235,6 +235,7 @@ def core2 : HolANT.UnitTheorem.CoreThms2 where
   RING_OF_INTEGERS := SessionANT.Numfield.«RING_OF_INTEGERS»
   RING_OF_INTEGERS_BOUNDED_CONJUGATES_FINITE := SessionANT.ComplexEmbeddings.«RING_OF_INTEGERS_BOUNDED_CONJUGATES_FINITE»
   RING_OF_INTEGERS_SUBSET := SessionANT.Numfield.«RING_OF_INTEGERS_SUBSET»
+  RING_OF_INTEGERS_UNIT_INV := SessionANT.Numfield.«RING_OF_INTEGERS_UNIT_INV»
   RING_OF_INTEGERS_UNIT_NORM_PRODUCT := SessionANT.InfinitePlaces.«RING_OF_INTEGERS_UNIT_NORM_PRODUCT»
   RING_POW_MUL := SessionLibrary.RingTheory.«RING_POW_MUL»
   RING_POW_ONE := SessionLibrary.RingTheory.«RING_POW_ONE»
@@ -250,6 +251,7 @@ def core2 : HolANT.UnitTheorem.CoreThms2 where
   UNIT_GROUP := SessionLibrary.RingGroups.«UNIT_GROUP»
   UNIT_GROUP_POW := SessionLibrary.RingGroups.«UNIT_GROUP_POW»
   complex_embeddings := SessionANT.ComplexEmbeddings.«complex_embeddings»
+  group_div := SessionLibrary.GroupTheory.«group_div»
   group_pow := SessionLibrary.GroupTheory.«group_pow»
   group_zpow := SessionLibrary.GroupTheory.«group_zpow»
   infinite_places := SessionANT.InfinitePlaces.«infinite_places»
@@ -257,6 +259,7 @@ def core2 : HolANT.UnitTheorem.CoreThms2 where
   num_INFINITE := Session.num_INFINITE
   o_DEF := Session.o_DEF
   product := Session.product
+  ring_div := SessionLibrary.RingTheory.«ring_div»
 
 /-- What unit_theorem.ml uses from Session. -/
 def deps : HolANT.UnitTheorem.UnitTheoremDeps where
@@ -342,6 +345,7 @@ def NUMBER_FIELD_FUNDAMENTAL_UNITS : thm := BUnitTheorem01.NUMBER_FIELD_FUNDAMEN
 
 -- UnitTheorem02
 def NUMBER_FIELD_UNITS_ROOTS_OF_UNITY : thm := BUnitTheorem02.NUMBER_FIELD_UNITS_ROOTS_OF_UNITY
+def UNIT_GROUP_RING_OF_INTEGERS_DIV : thm := BUnitTheorem02.UNIT_GROUP_RING_OF_INTEGERS_DIV
 
 /-- `needs "ANT/unit_theorem.ml"`: already done by importing this module. -/
 def ensureUnitTheorem : IO Unit := pure ()

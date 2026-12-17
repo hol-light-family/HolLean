@@ -81,10 +81,10 @@ structure QGroupTheoryThms where
    GROUP_INV_INV GROUP_INV_MUL GROUP_ISOMORPHISM group_kernel GROUP_MUL
    GROUP_MUL_ASSOC GROUP_MUL_LID GROUP_MUL_LINV GROUP_MUL_RID GROUP_MUL_RINV
    GROUP_SETMUL_INC GROUP_SETMUL_NORMAL_SUBGROUP GROUP_SETMUL_NORMAL_SUBGROUP_RIGHT
-   GROUP_STABILIZER_LEFT_COSET_MULTIPLICATION IN_GROUP_SETMUL IN_RIGHT_COSET_SELF
+   GROUP_STABILIZER_LEFT_COSET_MULTIPLICATION IN_GROUP_SETMUL IN_LEFT_COSET_SELF IN_RIGHT_COSET_SELF
    IN_SUBGROUP_ID IN_SUBGROUP_INV IN_SUBGROUP_MUL INTEGER_MOD_GROUP_1R
    INVERSE_LIMIT_GROUP inverse_limit_group INVERSE_LIMIT_SUBGROUP_OF_PRODUCT_GROUP
-   ISOMORPHIC_GROUP_SYM LEFT_COSET_AS_IMAGE LEFT_COSET_ID
+   ISOMORPHIC_GROUP_SYM LEFT_COSET_AS_IMAGE LEFT_COSET_ID LEFT_COSETS_EQ
    NORMAL_SUBGROUP_ACTION_KERNEL NORMAL_SUBGROUP_CONJUGATION
    NORMAL_SUBGROUP_IMP_SUBGROUP NORMAL_SUBGROUP_INTER_SUBGROUP_GENERATED
    normal_subgroup_of NORMAL_SUBGROUP_OF_EPIMORPHIC_IMAGE
@@ -95,7 +95,7 @@ structure QGroupTheoryThms where
    RIGHT_COSET_ID RIGHT_COSET_PREIMAGE RIGHT_COSETS_EQ
    SUBGROUP_COMPLEMENT_RIGHT_COSETS SUBGROUP_GENERATED SUBGROUP_GROUP_KERNEL
    subgroup_of SUBGROUP_OF_IMP_SUBSET THIRD_GROUP_ISOMORPHISM_THEOREM
-   TRIVIAL_NORMAL_SUBGROUP_OF UNIONS_RIGHT_COSETS : thm)
+   TRIVIAL_NORMAL_SUBGROUP_OF UNIONS_LEFT_COSETS UNIONS_RIGHT_COSETS : thm)
   deriving Inhabited
 
 structure QSymmetricGroupThms where
@@ -3057,4 +3057,68 @@ def setupPGM [HolBase] (D : ProfiniteGroupsDeps) (BPGH : PGH) (BPGL : PGL) : Exc
   pure { HOMEOMORPHIC_MAP_POINTWISE_RESTRICTION, PERMUTES_POINTWISE_LIMIT,
          PROFINITE_GROUP_POINTWISE_TOPOLOGY, PROFINITE_GROUP_POINTWISE_TOPOLOGY_LOCAL,
          POINTWISE_TOPOLOGY_FINITE }
+
+/- ------------------------------------------------------------------------- -/
+/- An open subgroup of a compact topological group has finitely many cosets. -/
+/- (profinite_groups.ml 2527-2568)                                           -/
+/- ------------------------------------------------------------------------- -/
+
+structure PGN where
+  COMPACT_TOPOLOGICAL_GROUP_FINITE_LEFT_COSETS : thm
+  deriving Inhabited
+
+@[nospecialize]
+def setupPGN [HolBase] (D : ProfiniteGroupsDeps) (BPGA : PGA) : ExceptT String IO PGN := do
+  -- @@SCOPE BEGIN
+  let { OPEN_IN_TOPOLOGICAL_GROUP_TRANSLATES, topological_group, .. } := BPGA
+  let { ASM_MESON_TAC, .. } := D.mt
+  let { compact_in, compact_space, .. } := D.qmetric
+  let { IN_LEFT_COSET_SELF, LEFT_COSETS_EQ, SUBGROUP_OF_IMP_SUBSET, UNIONS_LEFT_COSETS,
+        .. } := D.qgrouptheory
+  let { DISJOINT, FINITE_SUBSET, FORALL_IN_GSPEC, .. } := D.mt.core1
+  let { IN_ELIM_THM, IN_INTER, IN_UNIONS, MEMBER_NOT_EMPTY, .. } := D.mt.core2
+  let { SUBSET, SUBSET_REFL, .. } := D.mt.core4
+  -- @@SCOPE END
+
+  let COMPACT_TOPOLOGICAL_GROUP_FINITE_LEFT_COSETS ← prove
+   r"!G (top:A topology) h.
+        topological_group G top /\ compact_space top /\
+        h subgroup_of G /\ open_in top h
+        ==> FINITE {left_coset G x h |x| x IN group_carrier G}"
+   (REPEAT STRIP_TAC THEN
+    FIRST_ASSUM (ASSUME_TAC o CONJUNCT1 o GEN_REWRITE_RULE id [topological_group])
+    THEN FIRST_ASSUM (ASSUME_TAC o MATCH_MP SUBGROUP_OF_IMP_SUBSET) THEN
+    FIRST_X_ASSUM (MP_TAC o
+      SPEC (← q r"{left_coset G x h |x| (x:A) IN group_carrier G}") o CONJUNCT2 o
+      GEN_REWRITE_RULE id [compact_in] o GEN_REWRITE_RULE id [compact_space]) THEN
+    ASM_SIMP_TAC [FORALL_IN_GSPEC, UNIONS_LEFT_COSETS, SUBSET_REFL] THEN
+    ANTS_TAC THENL
+     [REPEAT STRIP_TAC THEN
+      MP_TAC (← ISPECL [← q r"G:A group", ← q r"top:A topology", ← q r"x:A", ← q r"h:A->bool"]
+                    OPEN_IN_TOPOLOGICAL_GROUP_TRANSLATES) THEN
+      ASM_SIMP_TAC [],
+      ALL_TAC] THEN
+    DISCH_THEN (X_CHOOSE_THEN (← q r"v:(A->bool)->bool") STRIP_ASSUME_TAC) THEN
+    MATCH_MP_TAC FINITE_SUBSET THEN EXISTS_TAC (← q r"v:(A->bool)->bool") THEN
+    ASM_REWRITE_TAC [SUBSET, FORALL_IN_GSPEC] THEN
+    X_GEN_TAC (← q r"x:A") THEN DISCH_TAC THEN
+    UNDISCH_TAC (← q r"group_carrier G SUBSET UNIONS (v:(A->bool)->bool)") THEN
+    REWRITE_TAC [SUBSET, IN_UNIONS] THEN
+    DISCH_THEN (MP_TAC o SPEC (← q r"x:A")) THEN ASM_REWRITE_TAC [] THEN
+    DISCH_THEN (X_CHOOSE_THEN (← q r"c:A->bool") STRIP_ASSUME_TAC) THEN
+    SUBGOAL_THEN (← q r"?y:A. y IN group_carrier G /\ c = left_coset G y h")
+    (X_CHOOSE_THEN (← q r"y:A") (CONJUNCTS_THEN2 ASSUME_TAC SUBST_ALL_TAC)) THENL
+     [UNDISCH_TAC (← q r"(v:(A->bool)->bool) SUBSET
+                 {left_coset G x h |x| (x:A) IN group_carrier G}") THEN
+      REWRITE_TAC [SUBSET, IN_ELIM_THM] THEN ASM_MESON_TAC [],
+      ALL_TAC] THEN
+    SUBGOAL_THEN (← q r"left_coset G (x:A) h = left_coset G y h")
+     (fun th => ASM_REWRITE_TAC [th]) THEN
+    MP_TAC (← ISPECL [← q r"G:A group", ← q r"h:A->bool", ← q r"x:A", ← q r"y:A"] LEFT_COSETS_EQ) THEN
+    ASM_REWRITE_TAC [] THEN DISCH_THEN SUBST1_TAC THEN
+    REWRITE_TAC [DISJOINT, ← GSYM MEMBER_NOT_EMPTY, IN_INTER] THEN
+    EXISTS_TAC (← q r"x:A") THEN ASM_SIMP_TAC [IN_LEFT_COSET_SELF])
+
+  return { COMPACT_TOPOLOGICAL_GROUP_FINITE_LEFT_COSETS }
+
 end HolMultiLib.ProfiniteGroups

@@ -199,6 +199,7 @@ def core2 : HolLibrary.Prime.CoreThms2 where
   SUB_EQ_0 := Session.SUB_EQ_0
   SWAP_EXISTS_THM := Session.SWAP_EXISTS_THM
   SWAP_FORALL_THM := Session.SWAP_FORALL_THM
+  UNIV_GSPEC := Session.UNIV_GSPEC
   UNWIND_THM2 := Session.UNWIND_THM2
   ZERO_ONE_OR_PRIME := Session.ZERO_ONE_OR_PRIME
   coprime := Session.coprime
@@ -210,6 +211,7 @@ def core2 : HolLibrary.Prime.CoreThms2 where
   nproduct := Session.nproduct
   num_CASES := Session.num_CASES
   num_FINITE := Session.num_FINITE
+  num_INFINITE := Session.num_INFINITE
   num_MAX := Session.num_MAX
   num_WF := Session.num_WF
   num_divides := Session.num_divides
@@ -246,6 +248,7 @@ def deps : HolLibrary.Prime.PrimeDeps where
   NUM_MULT_CONV := NUM_MULT_CONV
   NUM_REDUCE_CONV := NUM_REDUCE_CONV
   mk_numeral := mk_numeral
+  TAUT t := ExceptT.mk (Session.TAUT t)
   core1 := core1
   core2 := core2
 
@@ -603,6 +606,14 @@ instance : Inhabited LcmConvBox := ⟨⟨fun _ => pure (.error "LCM_CONV")⟩⟩
 initialize lcmConvBox : LcmConvBox ←
   return ⟨← ioB "LCM_CONV" (HolLibrary.Prime.LCM_CONV deps BConvs BLcm.lcm).run⟩
 def LCM_CONV : HolCore.Equal.ioconv := lcmConvBox.conv
+
+initialize BMore : HolLibrary.Prime.More ←
+  ioB "setupMore" (HolLibrary.Prime.setupMore deps BDivides BGcd BPrimes).run
+def FINITE_COMMON_DIVISORS_EQ : thm := BMore.FINITE_COMMON_DIVISORS_EQ
+def FINITE_DIVISORS_EQ : thm := BMore.FINITE_DIVISORS_EQ
+def COPRIME_ODD_CASES : thm := BMore.COPRIME_ODD_CASES
+def FACT_DIVIDES_FACT_LE : thm := BMore.FACT_DIVIDES_FACT_LE
+def DIVIDES_EQ_PRIME_COFACTORS : thm := BMore.DIVIDES_EQ_PRIME_COFACTORS
 
 /-- `needs "Library/prime.ml"`: already done by importing this module. -/
 def ensurePrime : IO Unit := pure ()

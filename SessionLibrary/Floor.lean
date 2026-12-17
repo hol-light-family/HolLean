@@ -37,6 +37,7 @@ def core1 : HolLibrary.Floor.CoreThms1 where
   HAS_SIZE_IMAGE_INJ := Session.HAS_SIZE_IMAGE_INJ
   HAS_SIZE_NUMSEG := Session.HAS_SIZE_NUMSEG
   HAS_SIZE_NUMSEG_LE := Session.HAS_SIZE_NUMSEG_LE
+  IMP_CONJ := Session.IMP_CONJ
   IMP_CONJ_ALT := Session.IMP_CONJ_ALT
   IMP_IMP := Session.IMP_IMP
   IN := Session.IN
@@ -45,6 +46,7 @@ def core1 : HolLibrary.Floor.CoreThms1 where
   INFINITE_IMAGE_INJ := Session.INFINITE_IMAGE_INJ
   INFINITE_SUPERSET := Session.INFINITE_SUPERSET
   INTEGER_REAL_OF_INT := Session.INTEGER_REAL_OF_INT
+  INT_IMAGE := Session.INT_IMAGE
   INT_OF_NUM_OF_INT := Session.INT_OF_NUM_OF_INT
   IN_ELIM_THM := Session.IN_ELIM_THM
   IN_IMAGE := Session.IN_IMAGE
@@ -78,7 +80,10 @@ def core2 : HolLibrary.Floor.CoreThms2 where
   REAL_ABS_NUM := Session.REAL_ABS_NUM
   REAL_ABS_POW := Session.REAL_ABS_POW
   REAL_ABS_ZERO := Session.REAL_ABS_ZERO
+  REAL_ADD_ASSOC := Session.REAL_ADD_ASSOC
   REAL_ADD_LID := Session.REAL_ADD_LID
+  REAL_ADD_RDISTRIB := Session.REAL_ADD_RDISTRIB
+  REAL_ADD_RID := Session.REAL_ADD_RID
   REAL_ADD_SUB := Session.REAL_ADD_SUB
   REAL_ADD_SYM := Session.REAL_ADD_SYM
   REAL_ARCH_POW := Session.REAL_ARCH_POW
@@ -87,6 +92,7 @@ def core2 : HolLibrary.Floor.CoreThms2 where
   REAL_EQ_NEG2 := Session.REAL_EQ_NEG2
   REAL_INV_0 := Session.REAL_INV_0
   REAL_INV_INV := Session.REAL_INV_INV
+  REAL_INV_NEG := Session.REAL_INV_NEG
   REAL_LE_DIV := Session.REAL_LE_DIV
   REAL_LE_LDIV_EQ := Session.REAL_LE_LDIV_EQ
   REAL_LE_LMUL := Session.REAL_LE_LMUL
@@ -110,9 +116,11 @@ def core2 : HolLibrary.Floor.CoreThms2 where
   REAL_MUL_LID := Session.REAL_MUL_LID
   REAL_MUL_LNEG := Session.REAL_MUL_LNEG
   REAL_MUL_LZERO := Session.REAL_MUL_LZERO
+  REAL_MUL_RNEG := Session.REAL_MUL_RNEG
   REAL_MUL_RZERO := Session.REAL_MUL_RZERO
   REAL_MUL_SYM := Session.REAL_MUL_SYM
   REAL_NEG_ADD := Session.REAL_NEG_ADD
+  REAL_NEG_EQ_0 := Session.REAL_NEG_EQ_0
   REAL_NEG_NEG := Session.REAL_NEG_NEG
   REAL_NEG_SUB := Session.REAL_NEG_SUB
   REAL_NOT_LE := Session.REAL_NOT_LE
@@ -146,6 +154,7 @@ def core2 : HolLibrary.Floor.CoreThms2 where
   int_eq := Session.int_eq
   int_le := Session.int_le
   int_mul_th := Session.int_mul_th
+  int_neg_th := Session.int_neg_th
   int_of_num := Session.int_of_num
   int_of_num_th := Session.int_of_num_th
   int_rep := Session.int_rep
@@ -336,6 +345,7 @@ def PADIC_RATIONAL_APPROXIMATION_STRADDLE_POS : thm := BApprox.PADIC_RATIONAL_AP
 def PADIC_RATIONAL_APPROXIMATION_STRADDLE_POS_LE : thm := BApprox.PADIC_RATIONAL_APPROXIMATION_STRADDLE_POS_LE
 def RATIONAL_APPROXIMATION       : thm := BApprox.RATIONAL_APPROXIMATION
 def RATIONAL_BETWEEN             : thm := BApprox.RATIONAL_BETWEEN
+def REAL_INT_FRACTION_BETWEEN : thm := BApprox.REAL_INT_FRACTION_BETWEEN
 def RATIONAL_BETWEEN_EQ          : thm := BApprox.RATIONAL_BETWEEN_EQ
 def REAL_NUM_FRACTION_BETWEEN : thm := BApprox.REAL_NUM_FRACTION_BETWEEN
 def REAL_NUM_FRACTIONS_EQ : thm := BApprox.REAL_NUM_FRACTIONS_EQ
@@ -350,6 +360,10 @@ def REAL_INT_CONGRUENCE          : thm := BCongruence.REAL_INT_CONGRUENCE
 
 -- IntegerTac
 def REAL_INTEGER_TAC             : HolCore.Tactics.tactic := BIntegerTac.REAL_INTEGER_TAC
+
+initialize BPeriodic : HolLibrary.Floor.Periodic ←
+  ioB "setupPeriodic" (HolLibrary.Floor.setupPeriodic deps BInteger).run
+def REAL_PERIODIC_INTEGER_MULTIPLE : thm := BPeriodic.REAL_PERIODIC_INTEGER_MULTIPLE
 
 /-- `needs "Library/floor.ml"`: already done by importing this module. -/
 def ensureFloor : IO Unit := pure ()

@@ -83,7 +83,7 @@ def core2 : HolMultiLib.Misc.CoreThms2 :=
    Session.REAL_ADD_SYM, Session.REAL_ARCH, Session.REAL_ARCH_INV,
    Session.REAL_COMPLETE, Session.REAL_DIV_LMUL, Session.REAL_DIV_POW2,
    Session.REAL_ENTIRE, Session.REAL_EQ_LCANCEL_IMP, Session.REAL_EQ_NEG2,
-   Session.REAL_INF_LE_FINITE, Session.REAL_LET_ANTISYM, Session.REAL_LET_TRANS,
+   Session.REAL_INF_LE_FINITE, Session.REAL_INV_0, Session.REAL_LET_ANTISYM, Session.REAL_LET_TRANS,
    Session.REAL_LE_ADD, Session.REAL_LE_ANTISYM, Session.REAL_LE_LT,
    Session.REAL_LE_MUL, Session.REAL_LE_NEG2, Session.REAL_LE_RDIV_EQ,
    Session.REAL_LE_REFL, Session.REAL_LE_RMUL, Session.REAL_LE_TOTAL,
@@ -111,7 +111,7 @@ def core3 : HolMultiLib.Misc.CoreThms3 :=
    Session.RIGHT_EXISTS_AND_THM, Session.RIGHT_FORALL_IMP_THM,
    Session.RIGHT_IMP_EXISTS_THM, Session.RIGHT_IMP_FORALL_THM,
    Session.RIGHT_OR_EXISTS_THM, Session.SIMPLE_IMAGE, Session.SIMPLE_IMAGE_GEN,
-   Session.SKOLEM_THM, Session.SUBSET, Session.SUBSET_ANTISYM,
+   Session.SKOLEM_THM, Session.SQRT_0, Session.SQRT_POS_LT, Session.SQRT_POW_2, Session.SUBSET, Session.SUBSET_ANTISYM,
    Session.SUBSET_ANTISYM_EQ, Session.SUBSET_DIFF, Session.SUBSET_EMPTY,
    Session.SUBSET_INTERS, Session.SUBSET_REFL, Session.SUBSET_TRANS,
    Session.SUBSET_UNION, Session.SUBSET_UNIV, Session.SUB_ADD, Session.SUM_ABS,
@@ -460,6 +460,7 @@ def SUSLIN_UNIONS                  : thm := BSuslin2.SUSLIN_UNIONS
 def SUSLIN_UNION                   : thm := BSuslin2.SUSLIN_UNION
 def CARD_SUSLIN_LE                 : thm := BSuslin2.CARD_SUSLIN_LE
 def CARD_SUSLIN_EQ                 : thm := BSuslin2.CARD_SUSLIN_EQ
+def REAL_SQRT_DIV : thm := BSuslin2.REAL_SQRT_DIV
 
 /-- `needs "Multivariate/misc.ml"`: already done by importing this module. -/
 def ensureMisc : IO Unit := pure ()

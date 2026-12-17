@@ -472,7 +472,7 @@ def setupEisenstein02 [HolBase] (D : EisensteinDeps) (BEisenstein01 : Eisenstein
           m IN ring_carrier(poly_ring integer_ring (:1)) /\
           monic integer_ring m /\
           poly_deg integer_ring m =
-          extension_degree (subfield_generated k {ring_0 k},k) I /\
+          extension_degree (subfield_generated k {},k) I /\
           poly_extend (integer_ring,k) (ring_of_int k) (\v. a) m = ring_0 k /\
           prime p /\
           (!i. i < poly_deg integer_ring m ==> &p divides coeff i m) /\
@@ -512,7 +512,7 @@ def setupEisenstein02 [HolBase] (D : EisensteinDeps) (BEisenstein01 : Eisenstein
         m IN ring_carrier(poly_ring integer_ring (:1)) /\
         monic integer_ring m /\
         poly_deg integer_ring m =
-        extension_degree (subfield_generated k {ring_0 k},k) I /\
+        extension_degree (subfield_generated k {},k) I /\
         poly_extend (integer_ring,k) (ring_of_int k) (\v. a) m = ring_0 k /\
         prime p /\
         (!i. i < poly_deg integer_ring m ==> &p divides coeff i m) /\
@@ -548,7 +548,7 @@ def setupEisenstein02 [HolBase] (D : EisensteinDeps) (BEisenstein01 : Eisenstein
         m IN ring_carrier(poly_ring integer_ring (:1)) /\
         monic integer_ring m /\
         poly_deg integer_ring m =
-        extension_degree (subfield_generated k {ring_0 k},k) I /\
+        extension_degree (subfield_generated k {},k) I /\
         poly_extend (integer_ring,k) (ring_of_int k) (\v. a) m = ring_0 k /\
         prime p /\
         (!i. i < poly_deg integer_ring m ==> &p divides coeff i m) /\

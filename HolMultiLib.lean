@@ -1,8 +1,7 @@
 /- File: HolMultiLib.lean
 Library root: the files of HOL Light's Multivariate/ directory translated so
-far (misc.ml, vectors.ml, msum.ml, determinants.ml, clifford.ml, metric.ml,
-topology.ml, homology.ml, specialtopologies.ml, convex.ml, complexes.ml,
-cross.ml, tarski.ml, wlog.ml, wlog_examples.ml, cvectors.ml and paths.ml).
+far: misc.ml to infinite_galois.ml, family_sums.ml and zeta.ml, one module
+each in the order below (the README lists them).
 Part of the Lean4 translation of HOL Light by Chris Walton 2026.
 
 Each module translates one Multivariate/*.ml file, in the style of
@@ -52,3 +51,5 @@ import HolMultiLib.Gamma
 import HolMultiLib.Flyspeck
 import HolMultiLib.ProfiniteGroups
 import HolMultiLib.InfiniteGalois
+import HolMultiLib.FamilySums
+import HolMultiLib.Zeta

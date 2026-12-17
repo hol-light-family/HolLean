@@ -24,6 +24,7 @@ def qtopology : HolMultiLib.MoreTop.QTopologyThms :=
   { BOUNDED_SUBSET_OPEN_INTERVAL, CLOPEN_IN_COMPONENTS, CLOSED_COMPACT_PROJECTION,
     CLOSED_IN_CONNECTED_COMPONENT, CLOSED_IN_INTER_CLOSURE,
     CLOSED_MAP_IFF_UPPER_HEMICONTINUOUS_PREIMAGE, COBOUNDED_IMP_UNBOUNDED,
+    CONTINUOUS_COUNTABLE_RANGE_CONSTANT,
     COMMON_FRONTIER_DOMAINS, COMPACT_ATTAINS_INF, CONNECTED_CLOSED_MONOTONE_PREIMAGE,
     CONNECTED_CLOSED_SET, CONNECTED_COMPONENT_DISJOINT, CONNECTED_COMPONENT_EQ,
     CONNECTED_COMPONENT_EQ_EQ, CONNECTED_COMPONENT_IN, CONNECTED_COMPONENT_SYM_EQ,
@@ -95,7 +96,7 @@ def qvectors : HolMultiLib.MoreTop.QVectorsThms :=
 
 open SessionMultiLib.Measure in
 def qmeasure : HolMultiLib.MoreTop.QMeasureThms :=
-  { CONTINUOUS_ON_MEASURE_IN_PORTION, MEASURABLE_MEASURABLE_INTER_LEBESGUE_MEASURABLE,
+  { CONTINUOUS_ADDITIVE_IMP_LINEAR, CONTINUOUS_ON_MEASURE_IN_PORTION, MEASURABLE_MEASURABLE_INTER_LEBESGUE_MEASURABLE,
     NEGLIGIBLE_DIFFERENTIABLE_IMAGE_NEGLIGIBLE, NEGLIGIBLE_HYPERPLANE,
     NEGLIGIBLE_LOWDIM, NOT_NEGLIGIBLE_UNIV }
 
@@ -145,7 +146,11 @@ def qsession : HolMultiLib.MoreTop.QSessionThms :=
 
 open SessionLibrary.Card in
 def qcard : HolMultiLib.MoreTop.QCardThms :=
-  { CARD_EQ_CARD_IMP, CARD_EQ_IMAGE, CARD_EQ_TRANS, CARD_LE_CARD, LE_C_IMAGE }
+  { CARD_EQ_CARD_IMP, CARD_EQ_IMAGE, CARD_EQ_TRANS, CARD_LE_CARD, COUNTABLE_SUBSET, LE_C_IMAGE }
+
+open SessionMultiLib.Misc in
+def qmisc : HolMultiLib.MoreTop.QMiscThms :=
+  { COUNTABLE_INTEGER }
 
 open SessionMultiLib.Polytope in
 def qpolytope : HolMultiLib.MoreTop.QPolytopeThms :=
@@ -258,6 +263,7 @@ def deps : HolMultiLib.MoreTop.MoreTopDeps where
   qsession := qsession
   qcard := qcard
   qpolytope := qpolytope
+  qmisc := qmisc
 
 private def ioB {α : Type} [Inhabited α] (name : String) (x : IO (Except String α)) :
     IO α := do
@@ -535,6 +541,13 @@ initialize BMOY : HolMultiLib.MoreTop.MOY ←
 -- MOY (moretop.ml 7477-7851)
 def THETA_CURVE_INSIDE_CASES : thm := BMOY.THETA_CURVE_INSIDE_CASES
 def SPLIT_INSIDE_SIMPLE_CLOSED_CURVE : thm := BMOY.SPLIT_INSIDE_SIMPLE_CLOSED_CURVE
+
+initialize BMOZ : HolMultiLib.MoreTop.MOZ ←
+  ioB "setupMOZ" (HolMultiLib.MoreTop.setupMOZ deps BMOP).run
+
+-- MOZ (moretop.ml 7846-7933)
+def CONTINUOUS_ADDITIVE_CHARACTER_EQ_CEXP_LINEAR : thm :=
+  BMOZ.CONTINUOUS_ADDITIVE_CHARACTER_EQ_CEXP_LINEAR
 
 -- @@WIRING-END
 

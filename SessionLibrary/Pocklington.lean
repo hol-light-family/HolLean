@@ -213,6 +213,10 @@ def core3 : HolLibrary.Pocklington.CoreThms3 where
   ITERATE_EQ_GENERAL_INVERSES := Session.ITERATE_EQ_GENERAL_INVERSES
   ITERATE_ITERATE_PRODUCT := Session.ITERATE_ITERATE_PRODUCT
   ITERATE_RELATED := Session.ITERATE_RELATED
+  ITER_1 := SessionLibrary.Iter.«ITER_1»
+  ITER_ADD := SessionLibrary.Iter.«ITER_ADD»
+  ITER_FIXPOINT := SessionLibrary.Iter.«ITER_FIXPOINT»
+  ITER_MUL := SessionLibrary.Iter.«ITER_MUL»
   ITLIST := Session.listDefs.ITLIST
   LCM_0 := SessionLibrary.Prime.«LCM_0»
   LCM_COPRIME_DECOMP := SessionLibrary.Prime.«LCM_COPRIME_DECOMP»
@@ -244,6 +248,7 @@ def core3 : HolLibrary.Pocklington.CoreThms3 where
   LT_TRANS := Session.LT_TRANS
   MEM := Session.listDefs.MEM
   MEMBER_NOT_EMPTY := Session.MEMBER_NOT_EMPTY
+  MINIMAL := Session.MINIMAL
   MOD_2_CASES := Session.MOD_2_CASES
   MOD_EQ_0 := Session.MOD_EQ_0
   MOD_EQ_SELF := Session.MOD_EQ_SELF
@@ -301,6 +306,7 @@ def core4 : HolLibrary.Pocklington.CoreThms4 where
   PRIME_EXP := SessionLibrary.Prime.«PRIME_EXP»
   PRIME_FACTOR := SessionLibrary.Prime.«PRIME_FACTOR»
   PRIME_FACTORIZATION := SessionLibrary.Prime.«PRIME_FACTORIZATION»
+  PRIME_FACTOR_INDUCT := SessionLibrary.Prime.«PRIME_FACTOR_INDUCT»
   PRIME_GE_2 := SessionLibrary.Prime.«PRIME_GE_2»
   PRIME_IMP_NZ := SessionLibrary.Prime.«PRIME_IMP_NZ»
   PRIME_ODD := SessionLibrary.Prime.«PRIME_ODD»
@@ -375,6 +381,7 @@ def deps : HolLibrary.Pocklington.PocklingtonDeps where
   mk_small_numeral := Session.mk_small_numeral
   mk_flist := Session.mk_flist
   ASM_INT_ARITH_TAC := Session.ASM_INT_ARITH_TAC
+  TAUT t := ExceptT.mk (Session.TAUT t)
   core1 := core1
   core2 := core2
   core3 := core3
@@ -629,6 +636,13 @@ def PRIME_TEST : term → IO (Except String thm) := fun t => (BCertify.PRIME_TES
 def PRIME_CONV : term → IO (Except String thm) := fun t => (BCertify.PRIME_CONV t).run
 def GUIDED_PROVE_PRIME := BCertify.GUIDED_PROVE_PRIME
 def PRIME_RULE := BCertify.PRIME_RULE
+
+initialize BOrderPeriod : HolLibrary.Pocklington.OrderPeriod ←
+  ioB "setupOrderPeriod" (HolLibrary.Pocklington.setupOrderPeriod deps BSolve BOrder).run
+def ORDER_EXP_DIVIDES : thm := BOrderPeriod.ORDER_EXP_DIVIDES
+def ITER_PERIOD_PRIME : thm := BOrderPeriod.ITER_PERIOD_PRIME
+def FINITE_REDUCED_RESIDUES : thm := BOrderPeriod.FINITE_REDUCED_RESIDUES
+def COPRIME_RESIDUE_LIFT : thm := BOrderPeriod.COPRIME_RESIDUE_LIFT
 
 
 

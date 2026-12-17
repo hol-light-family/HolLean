@@ -113,11 +113,12 @@ namespace HolANT.CyclotomicSubfields
 /-- Theorems used from the core library and the parent Library files. -/
 structure CoreThms1 where
   (CARD_CLAUSES CARRIER_SUBFIELD_GENERATED_SUBFIELD CONG_SOLVE COPRIME_0
-   COPRIME_1 CYCLOTOMIC_FIELD_DEGREE CYCLOTOMIC_FIELD_GALOIS_EXTENSION
+   COPRIME_1 COPRIME_SYM CYCLOTOMIC_FIELD_DEGREE CYCLOTOMIC_FIELD_GALOIS_EXTENSION
    CYCLOTOMIC_FIELD_GALOIS_GROUP_EQ CYCLOTOMIC_FIELD_GALOIS_GROUP_EXISTS
    CYCLOTOMIC_FIELD_GALOIS_GROUP_HAS_SIZE CYCLOTOMIC_FIELD_GALOIS_GROUP_MODMUL
    CYCLOTOMIC_FIELD_RING_OF_INTEGERS CYCLOTOMIC_POLY_EVAL_1
-   CYCLOTOMIC_POLY_SPLITS DE_MORGAN_THM DIVIDES_LE DIVIDES_LMUL DIVIDES_REFL
+   CYCLOTOMIC_POLY_SPLITS CYCLOTOMIC_ROOT_IN_RING_OF_INTEGERS DE_MORGAN_THM
+   DIVIDES_LE DIVIDES_LMUL DIVIDES_REFL
    DIVIDES_REXP DIVIDES_RMUL DIV_MULT EMPTY_SUBSET EQ_MULT_LCANCEL EQ_TRANS EXP
    EXTENSION EXTENSION_DEGREE_EQ_1 EXTENSION_DEGREE_TOWER_LAW FIELD_ADD_INV_EQ
    FIELD_DIV_EQ_MUL FIELD_EXTENSION_SUBFIELD_GENERATED_SUBSET
@@ -129,7 +130,8 @@ structure CoreThms1 where
    GALOIS_GROUP_PERMUTES GALOIS_GROUP_RING_AUTOMORPHISM
    GALOIS_GROUP_RING_HOMOMORPHISM GALOIS_GROUP_RING_MONOMORPHISM GCD_ZERO
    HAS_SIZE IMAGE_I INSERT_SUBSET INTEGRAL_DOMAIN_ASSOCIATES
-   INTEGRAL_DOMAIN_IMP_NONTRIVIAL_RING INTEGRAL_DOMAIN_REGULAR
+   INTEGRAL_DOMAIN_IMP_NONTRIVIAL_RING
+   INTEGRAL_DOMAIN_MUL_LCANCEL INTEGRAL_DOMAIN_REGULAR
    INTEGRAL_DOMAIN_RING_OF_INTEGERS IN_ELIM_THM IN_FIXED_FIELD
    IN_GALOIS_GROUP_SUBFIELD_GENERATED IN_INSERT IN_INTER IN_SING
    ISOMORPHIC_GROUP_CYCLICITY I_O_ID I_THM LCM_ZERO LEFT_IMP_EXISTS_THM
@@ -137,7 +139,8 @@ structure CoreThms1 where
    NOT_IN_EMPTY NUMBER_FIELD_IMP_FIELD NUMBER_FIELD_PRIME_IDEALS_ABOVE_Q
    NUMBER_FIELD_SUBFIELD_GENERATED_ALGEBRAIC PERMUTES_I PHI_EQ_0 PHI_LCM_GCD
    POLY_EVAL_CONST POLY_EVAL_RING_PRODUCT POLY_EVAL_SUB POLY_EVAL_VAR
-   PRIMEPOW_FACTOR PRIME_1 PRIME_2 PRIME_FACTOR PRIME_GE_2
+   PRIMEPOW_FACTOR PRIME_1 PRIME_2
+   PRIME_COPRIME_EQ PRIME_FACTOR PRIME_GE_2 PRIME_IMP_NZ
    PRIME_SUBFIELD_MINIMAL PRIME_SUBFIELD_SUBFIELD_GENERATED RINGS_EQ RING_0 : thm)
   deriving Inhabited
 
@@ -150,17 +153,20 @@ structure CoreThms2 where
    RING_DIVIDES_SUB_POW RING_DIV_IN_SUBFIELD_GENERATED RING_HOMOMORPHISM_0
    RING_HOMOMORPHISM_ADD RING_HOMOMORPHISM_SUBFIELD_INCLUSION RING_INV
    RING_INV_INV RING_ISOMORPHISM_IMP_HOMOMORPHISM RING_MUL
-   RING_MUL_IN_SUBRING_GENERATED RING_MUL_LID RING_MUL_LZERO
+   RING_MUL_IN_SUBRING_GENERATED RING_MUL_LID RING_MUL_LZERO RING_MUL_RINV
    RING_NEG_IN_SUBRING_GENERATED RING_OF_INTEGERS RING_OF_INTEGERS_ALGEBRAIC
-   RING_OF_INTEGERS_MONOMORPHIC_PREIMAGE_EQ RING_OF_INTEGERS_SUBSET RING_ORDER_1
+   RING_OF_INTEGERS_MONOMORPHIC_PREIMAGE_EQ RING_OF_INTEGERS_ROOT_OF_UNITY_UNIT
+   RING_OF_INTEGERS_SUBSET RING_ORDER_1
    RING_ORDER_DIVIDES RING_ORDER_EQ_1 RING_ORDER_LCM_EXISTS RING_ORDER_POW
    RING_ORDER_SUBFIELD_GENERATED RING_ORDER_SUBRING_GENERATED RING_POLYNOMIAL
    RING_POLYNOMIAL_CONST RING_POLYNOMIAL_SUB RING_POLYNOMIAL_VAR RING_POW
-   RING_POW_1 RING_POW_2 RING_POW_EQ RING_POW_IN_SUBRING_GENERATED RING_POW_ONE
+   RING_POW_1 RING_POW_2 RING_POW_ADD
+   RING_POW_EQ RING_POW_IN_SUBRING_GENERATED RING_POW_ONE
    RING_POW_POW RING_POW_RING_ORDER RING_POW_SUBFIELD_GENERATED RING_POW_ZERO
    RING_PRODUCT RING_PRODUCT_DELETE RING_PRODUCT_EQ
    RING_PRODUCT_RING_OF_INTEGERS RING_RINV_UNIQUE RING_SUB RING_SUB_EQ_0
-   RING_SUB_REFL RING_SUB_SUBFIELD_GENERATED RING_UNIT_0
+   RING_SUB_REFL RING_SUB_SUBFIELD_GENERATED
+   RING_UNIT_0 RING_UNIT_IN_CARRIER RING_UNIT_MUL RING_UNIT_NEG
    RING_UNIT_NOT_IN_PRIME_IDEAL RING_UNIT_POW ROOT_OF_UNITY_IN_RING_OF_INTEGERS
    SING_SUBSET SUBFIELD_GENERATED SUBFIELD_GENERATED_BY_SUBFIELD_GENERATED
    SUBFIELD_GENERATED_IDEMPOT SUBFIELD_GENERATED_INC SUBFIELD_GENERATED_MINIMAL
@@ -170,7 +176,8 @@ structure CoreThms2 where
    SUBRING_GENERATED SUBRING_GENERATED_INC_GEN SUBRING_GENERATED_MINIMAL
    SUBRING_SUBRING_GENERATED SUBRING_SUBSET_SUBFIELD_GENERATED SUBSET
    SUBSET_ANTISYM SUBSET_INTER coprime divides isomorphic_group number_field
-   ring_associates ring_automorphism ring_monomorphism ring_of_integers ring_pow
+   ring_associates ring_automorphism ring_div
+   ring_monomorphism ring_of_integers ring_pow
    ring_sub ring_unit subring_of : thm)
   deriving Inhabited
 
@@ -293,13 +300,12 @@ def setupCyclotomicSubfields01 [HolBase] (D : CyclotomicSubfieldsDeps) :
         RING_AUTOMORPHISM_I, RING_CARRIER_SUBFIELD_GENERATED_SUBSET,
         RING_CARRIER_SUBRING_GENERATED_SUBSET, RING_DIV_IN_SUBFIELD_GENERATED,
         RING_HOMOMORPHISM_0, RING_HOMOMORPHISM_ADD,
-        RING_HOMOMORPHISM_SUBFIELD_INCLUSION, RING_INV, RING_INV_INV,
-        RING_ISOMORPHISM_IMP_HOMOMORPHISM, RING_MUL, RING_MUL_IN_SUBRING_GENERATED,
-        RING_MUL_LID, RING_MUL_LZERO, RING_NEG_IN_SUBRING_GENERATED, RING_OF_INTEGERS,
-        RING_OF_INTEGERS_ALGEBRAIC, RING_OF_INTEGERS_MONOMORPHIC_PREIMAGE_EQ,
-        RING_ORDER_DIVIDES, RING_ORDER_LCM_EXISTS, RING_ORDER_POW,
-        RING_ORDER_SUBFIELD_GENERATED, RING_POW, RING_POW_2,
-        RING_POW_IN_SUBRING_GENERATED, RING_POW_RING_ORDER,
+        RING_HOMOMORPHISM_SUBFIELD_INCLUSION, RING_INV, RING_INV_INV, RING_MUL,
+        RING_MUL_IN_SUBRING_GENERATED, RING_MUL_LID, RING_MUL_LZERO,
+        RING_NEG_IN_SUBRING_GENERATED, RING_OF_INTEGERS, RING_OF_INTEGERS_ALGEBRAIC,
+        RING_OF_INTEGERS_MONOMORPHIC_PREIMAGE_EQ, RING_ORDER_DIVIDES,
+        RING_ORDER_LCM_EXISTS, RING_ORDER_POW, RING_ORDER_SUBFIELD_GENERATED, RING_POW,
+        RING_POW_2, RING_POW_IN_SUBRING_GENERATED, RING_POW_RING_ORDER,
         RING_POW_SUBFIELD_GENERATED, RING_POW_ZERO, RING_RINV_UNIQUE, RING_SUB,
         RING_SUB_SUBFIELD_GENERATED, ROOT_OF_UNITY_IN_RING_OF_INTEGERS, SING_SUBSET,
         SUBFIELD_GENERATED, SUBFIELD_GENERATED_BY_SUBFIELD_GENERATED,
@@ -310,7 +316,7 @@ def setupCyclotomicSubfields01 [HolBase] (D : CyclotomicSubfieldsDeps) :
         SUBRING_GENERATED, SUBRING_GENERATED_INC_GEN, SUBRING_GENERATED_MINIMAL,
         SUBRING_SUBRING_GENERATED, SUBRING_SUBSET_SUBFIELD_GENERATED, SUBSET,
         SUBSET_ANTISYM, SUBSET_INTER, divides, isomorphic_group, number_field,
-        ring_automorphism, ring_monomorphism, ring_pow, ring_sub, subring_of, .. } := D.core2
+        ring_monomorphism, ring_pow, ring_sub, subring_of, .. } := D.core2
   -- @@SCOPE END
 
   let CYCLOTOMIC_SUBFIELD_COMPOSITUM ← do
@@ -336,7 +342,7 @@ def setupCyclotomicSubfields01 [HolBase] (D : CyclotomicSubfieldsDeps) :
           ring_order l z = n /\ ~(n = 0)
           ==> number_field(subfield_generated l {z}) /\
               extension_degree
-                (subfield_generated l {ring_0 l},subfield_generated l {z}) I =
+                (subfield_generated l {},subfield_generated l {z}) I =
               phi n"
       (REPEAT GEN_TAC THEN STRIP_TAC THEN MATCH_MP_TAC (← TAUT (← q r"p /\ (p ==> q) ==> p /\ q")) THEN CONJ_TAC THENL [MATCH_MP_TAC NUMBER_FIELD_SUBFIELD_GENERATED_ALGEBRAIC THEN ASM_REWRITE_TAC [FINITE_SING, IN_SING, FORALL_UNWIND_THM2] THEN MATCH_MP_TAC RING_OF_INTEGERS_ALGEBRAIC THEN ASM_REWRITE_TAC [] THEN MATCH_MP_TAC ROOT_OF_UNITY_IN_RING_OF_INTEGERS THEN EXISTS_TAC (← q r"n:num") THEN ASM_MESON_TAC [RING_POW_RING_ORDER], DISCH_TAC] THEN MP_TAC (← ISPECL [(← q r"subfield_generated l {z:A}"), (← q r"z:A"), (← q r"n:num")] CYCLOTOMIC_FIELD_DEGREE) THEN ASM_SIMP_TAC [PRIME_SUBFIELD_SUBFIELD_GENERATED, SUBFIELD_GENERATED_IDEMPOT, RING_ORDER_SUBFIELD_GENERATED, SUBFIELD_GENERATED_INC, SING_SUBSET, IN_SING])
 
@@ -356,15 +362,15 @@ def setupCyclotomicSubfields01 [HolBase] (D : CyclotomicSubfieldsDeps) :
                       ring_carrier(subfield_generated l {u})"
       (REPEAT GEN_TAC THEN STRIP_TAC THEN MAP_EVERY ABBREV_TAC [(← q r"m = ring_order l (z:A)"), (← q r"n = ring_order l (w:A)")] THEN ABBREV_TAC (← q r"g = gcd(m:num,n)") THEN SUBGOAL_THEN (← q r"~((g:num) = 0) /\ g divides m /\ g divides n") STRIP_ASSUME_TAC THENL [EXPAND_TAC "g" THEN CONJ_TAC THENL [ASM_REWRITE_TAC [GCD_ZERO], CONV_TAC NUMBER_RULE], ALL_TAC] THEN CONJ_TAC THENL [EXISTS_TAC (← q r"ring_pow l (z:A) (m DIV g)") THEN CONJ_TAC THENL [MP_TAC (← ISPECL [(← q r"subfield_generated l {z:A}"), (← q r"z:A"), (← q r"m DIV g")] RING_POW) THEN REWRITE_TAC [RING_POW_SUBFIELD_GENERATED] THEN DISCH_THEN MATCH_MP_TAC THEN MATCH_MP_TAC SUBFIELD_GENERATED_INC THEN ASM SET_TAC [], ALL_TAC] THEN FIRST_X_ASSUM (MP_TAC o ((GEN_REWRITE_RULE id [divides]) o (checkM (fun th => (do let z107 ← (q r"(g:num) divides m"); let z106 ← (do let z105 ← (pure th); pure (concl z105)); pure (z106 == z107)))))) THEN DISCH_THEN (X_CHOOSE_THEN (← q r"q:num") SUBST_ALL_TAC) THEN RULE_ASSUM_TAC (REWRITE_RULE [MULT_EQ_0, DE_MORGAN_THM]) THEN ASM_SIMP_TAC [DIV_MULT] THEN MP_TAC (← ISPECL [(← q r"l:A ring"), (← q r"z:A"), (← q r"q:num")] RING_ORDER_POW) THEN ASM_REWRITE_TAC [] THEN ANTS_TAC THENL [CONV_TAC NUMBER_RULE, DISCH_THEN SUBST1_TAC] THEN ONCE_REWRITE_TAC [MULT_SYM] THEN ASM_SIMP_TAC [DIV_MULT], ALL_TAC] THEN X_GEN_TAC (← q r"u:A") THEN STRIP_TAC THEN ABBREV_TAC (← q r"N = lcm(m:num,n)") THEN SUBGOAL_THEN (← q r"~((N:num) = 0)") ASSUME_TAC THENL [EXPAND_TAC "N" THEN ASM_REWRITE_TAC [LCM_ZERO], ALL_TAC] THEN MP_TAC (← ISPECL [(← q r"l:A ring"), (← q r"z:A"), (← q r"w:A")] CYCLOTOMIC_SUBFIELD_COMPOSITUM) THEN ASM_REWRITE_TAC [] THEN DISCH_THEN (CONJUNCTS_THEN2 (X_CHOOSE_THEN (← q r"v:A") STRIP_ASSUME_TAC) (MP_TAC o (SPEC (← q r"v:A")))) THEN SUBGOAL_THEN (← q r"(v:A) IN ring_carrier l") ASSUME_TAC THENL [ASM_MESON_TAC [RING_CARRIER_SUBFIELD_GENERATED_SUBSET, SUBSET], ASM_REWRITE_TAC [] THEN DISCH_TAC] THEN SUBGOAL_THEN (← q r"!x:A. x IN ring_carrier l
           ==> ring_carrier(subfield_generated l {x}) subfield_of l /\
-              ring_carrier(subfield_generated l {ring_0 l}) SUBSET
+              ring_carrier(subfield_generated l {}) SUBSET
               ring_carrier(subfield_generated l {x})") ASSUME_TAC THENL [REPEAT STRIP_TAC THEN ASM_SIMP_TAC [SUBFIELD_SUBFIELD_GENERATED_EQ, FIELD_SUBFIELD_GENERATED] THEN MATCH_MP_TAC PRIME_SUBFIELD_MINIMAL THEN ASM_SIMP_TAC [SUBFIELD_SUBFIELD_GENERATED_EQ, FIELD_SUBFIELD_GENERATED], ALL_TAC] THEN ABBREV_TAC (← q r"J = ring_carrier(subfield_generated l {z:A}) INTER
-        ring_carrier(subfield_generated l {w})") THEN SUBGOAL_THEN (← q r"(J:A->bool) subfield_of l") ASSUME_TAC THENL [EXPAND_TAC "J" THEN MATCH_MP_TAC SUBFIELD_OF_INTER THEN ASM_SIMP_TAC [], ALL_TAC] THEN SUBGOAL_THEN (← q r"ring_carrier(subfield_generated l {u:A}) SUBSET J") ASSUME_TAC THENL [MATCH_MP_TAC SUBFIELD_GENERATED_MINIMAL THEN ASM_REWRITE_TAC [] THEN EXPAND_TAC "J" THEN REWRITE_TAC [SING_SUBSET, IN_INTER] THEN CONJ_TAC THEN MATCH_MP_TAC SUBFIELD_GENERATED_ROOT_OF_UNITY THENL [EXISTS_TAC (← q r"m:num"), EXISTS_TAC (← q r"n:num")] THEN ASM_REWRITE_TAC [] THEN MP_TAC (← ISPECL [(← q r"l:A ring"), (← q r"u:A")] RING_ORDER_DIVIDES) THEN ASM_REWRITE_TAC [] THEN DISCH_THEN (fun th => tactic_of do pure (REWRITE_TAC [(← GSYM th)])) THEN ASM_REWRITE_TAC [], ALL_TAC] THEN MP_TAC (← ISPECL [(← q r"l:A ring"), (← q r"z:A"), (← q r"m:num")] CYCLOTOMIC_SUBFIELD_DEGREE) THEN MP_TAC (← ISPECL [(← q r"l:A ring"), (← q r"w:A"), (← q r"n:num")] CYCLOTOMIC_SUBFIELD_DEGREE) THEN MP_TAC (← ISPECL [(← q r"l:A ring"), (← q r"u:A"), (← q r"g:num")] CYCLOTOMIC_SUBFIELD_DEGREE) THEN MP_TAC (← ISPECL [(← q r"l:A ring"), (← q r"v:A"), (← q r"N:num")] CYCLOTOMIC_SUBFIELD_DEGREE) THEN ASM_REWRITE_TAC [] THEN REPEAT STRIP_TAC THEN SUBGOAL_THEN (← q r"finite_extension(subfield_generated l {ring_0 l},
+        ring_carrier(subfield_generated l {w})") THEN SUBGOAL_THEN (← q r"(J:A->bool) subfield_of l") ASSUME_TAC THENL [EXPAND_TAC "J" THEN MATCH_MP_TAC SUBFIELD_OF_INTER THEN ASM_SIMP_TAC [], ALL_TAC] THEN SUBGOAL_THEN (← q r"ring_carrier(subfield_generated l {u:A}) SUBSET J") ASSUME_TAC THENL [MATCH_MP_TAC SUBFIELD_GENERATED_MINIMAL THEN ASM_REWRITE_TAC [] THEN EXPAND_TAC "J" THEN REWRITE_TAC [SING_SUBSET, IN_INTER] THEN CONJ_TAC THEN MATCH_MP_TAC SUBFIELD_GENERATED_ROOT_OF_UNITY THENL [EXISTS_TAC (← q r"m:num"), EXISTS_TAC (← q r"n:num")] THEN ASM_REWRITE_TAC [] THEN MP_TAC (← ISPECL [(← q r"l:A ring"), (← q r"u:A")] RING_ORDER_DIVIDES) THEN ASM_REWRITE_TAC [] THEN DISCH_THEN (fun th => tactic_of do pure (REWRITE_TAC [(← GSYM th)])) THEN ASM_REWRITE_TAC [], ALL_TAC] THEN MP_TAC (← ISPECL [(← q r"l:A ring"), (← q r"z:A"), (← q r"m:num")] CYCLOTOMIC_SUBFIELD_DEGREE) THEN MP_TAC (← ISPECL [(← q r"l:A ring"), (← q r"w:A"), (← q r"n:num")] CYCLOTOMIC_SUBFIELD_DEGREE) THEN MP_TAC (← ISPECL [(← q r"l:A ring"), (← q r"u:A"), (← q r"g:num")] CYCLOTOMIC_SUBFIELD_DEGREE) THEN MP_TAC (← ISPECL [(← q r"l:A ring"), (← q r"v:A"), (← q r"N:num")] CYCLOTOMIC_SUBFIELD_DEGREE) THEN ASM_REWRITE_TAC [] THEN REPEAT STRIP_TAC THEN SUBGOAL_THEN (← q r"finite_extension(subfield_generated l {},
                      subfield_generated l {z:A}) I /\
-    galois_extension(subfield_generated l {ring_0 l},
-                     subfield_generated l {z:A}) I") STRIP_ASSUME_TAC THENL [MP_TAC (← ISPECL [(← q r"subfield_generated l {z:A}"), (← q r"z:A"), (← q r"m:num")] CYCLOTOMIC_FIELD_GALOIS_EXTENSION) THEN UNDISCH_TAC (← q r"number_field(subfield_generated l {z:A})") THEN SIMP_TAC [number_field, PRIME_SUBFIELD_SUBFIELD_GENERATED, SUBFIELD_GENERATED_IDEMPOT] THEN ASM_SIMP_TAC [RING_ORDER_SUBFIELD_GENERATED, SUBFIELD_GENERATED_INC, SING_SUBSET, IN_SING], ALL_TAC] THEN MP_TAC (← ISPECL [(← q r"I:A->A"), (← q r"subfield_generated l {ring_0 l:A}"), (← q r"l:A ring"), (← q r"ring_carrier(subfield_generated l {z:A})"), (← q r"ring_carrier(subfield_generated l {w:A})")] GALOIS_COMPOSITUM_DEGREE) THEN ASM_SIMP_TAC [IMAGE_I, SUBFIELD_GENERATED_BY_SUBFIELD_GENERATED, SUBFIELD_GENERATED_UNION] THEN REWRITE_TAC [(← SET_RULE (← q r"{a:A} UNION {b} = {a,b}"))] THEN ASM_REWRITE_TAC [] THEN DISCH_THEN (ASSUME_TAC o CONJUNCT1) THEN SUBGOAL_THEN (← q r"ring_carrier(subfield_generated l {w:A}) SUBSET
+    galois_extension(subfield_generated l {},
+                     subfield_generated l {z:A}) I") STRIP_ASSUME_TAC THENL [MP_TAC (← ISPECL [(← q r"subfield_generated l {z:A}"), (← q r"z:A"), (← q r"m:num")] CYCLOTOMIC_FIELD_GALOIS_EXTENSION) THEN UNDISCH_TAC (← q r"number_field(subfield_generated l {z:A})") THEN SIMP_TAC [number_field, PRIME_SUBFIELD_SUBFIELD_GENERATED, SUBFIELD_GENERATED_IDEMPOT] THEN ASM_SIMP_TAC [RING_ORDER_SUBFIELD_GENERATED, SUBFIELD_GENERATED_INC, SING_SUBSET, IN_SING], ALL_TAC] THEN MP_TAC (← ISPECL [(← q r"I:A->A"), (← q r"subfield_generated (l:A ring) {}"), (← q r"l:A ring"), (← q r"ring_carrier(subfield_generated l {z:A})"), (← q r"ring_carrier(subfield_generated l {w:A})")] GALOIS_COMPOSITUM_DEGREE) THEN ASM_SIMP_TAC [IMAGE_I, SUBFIELD_GENERATED_BY_SUBFIELD_GENERATED, SUBFIELD_GENERATED_UNION] THEN REWRITE_TAC [(← SET_RULE (← q r"{a:A} UNION {b} = {a,b}"))] THEN ASM_REWRITE_TAC [] THEN DISCH_THEN (ASSUME_TAC o CONJUNCT1) THEN SUBGOAL_THEN (← q r"ring_carrier(subfield_generated l {w:A}) SUBSET
     ring_carrier(subfield_generated l {v}) /\
-    ring_carrier(subfield_generated l {ring_0 l}) SUBSET J /\
-    J SUBSET ring_carrier(subfield_generated l {z:A})") STRIP_ASSUME_TAC THENL [REPEAT CONJ_TAC THENL [FIRST_X_ASSUM (SUBST1_TAC o (SYM o (checkM (fun th => (do let z49 ← (q r"subfield_generated l {v:A}"); let z48 ← (do let z46 ← (do let z47 ← (pure th); pure (concl z47)); liftExcept (rhs z46)); pure (z48 == z49)))))) THEN MATCH_MP_TAC SUBFIELD_GENERATED_MONO THEN SET_TAC [], EXPAND_TAC "J" THEN REWRITE_TAC [SUBSET_INTER] THEN ASM_SIMP_TAC [], EXPAND_TAC "J" THEN SET_TAC []], ALL_TAC] THEN MP_TAC (← ISPECL [(← q r"I:A->A"), (← q r"I:A->A"), (← q r"subfield_generated l {ring_0 l:A}"), (← q r"subfield_generated l {w:A}"), (← q r"subfield_generated l {v:A}")] EXTENSION_DEGREE_TOWER_LAW) THEN MP_TAC (← ISPECL [(← q r"I:A->A"), (← q r"I:A->A"), (← q r"subfield_generated l {ring_0 l:A}"), (← q r"subfield_generated l (J:A->bool)"), (← q r"subfield_generated l {z:A}")] EXTENSION_DEGREE_TOWER_LAW) THEN MP_TAC (← ISPECL [(← q r"I:A->A"), (← q r"I:A->A"), (← q r"subfield_generated l {ring_0 l:A}"), (← q r"subfield_generated l {u:A}"), (← q r"subfield_generated l (J:A->bool)")] EXTENSION_DEGREE_TOWER_LAW) THEN ASM_SIMP_TAC [FIELD_EXTENSION_SUBFIELD_GENERATED_SUBSET, I_O_ID, CARRIER_SUBFIELD_GENERATED_SUBFIELD] THEN ABBREV_TAC (← q r"x = extension_degree
+    ring_carrier(subfield_generated l {}) SUBSET J /\
+    J SUBSET ring_carrier(subfield_generated l {z:A})") STRIP_ASSUME_TAC THENL [REPEAT CONJ_TAC THENL [FIRST_X_ASSUM (SUBST1_TAC o (SYM o (checkM (fun th => (do let z49 ← (q r"subfield_generated l {v:A}"); let z48 ← (do let z46 ← (do let z47 ← (pure th); pure (concl z47)); liftExcept (rhs z46)); pure (z48 == z49)))))) THEN MATCH_MP_TAC SUBFIELD_GENERATED_MONO THEN SET_TAC [], EXPAND_TAC "J" THEN REWRITE_TAC [SUBSET_INTER] THEN ASM_SIMP_TAC [], EXPAND_TAC "J" THEN SET_TAC []], ALL_TAC] THEN MP_TAC (← ISPECL [(← q r"I:A->A"), (← q r"I:A->A"), (← q r"subfield_generated (l:A ring) {}"), (← q r"subfield_generated l {w:A}"), (← q r"subfield_generated l {v:A}")] EXTENSION_DEGREE_TOWER_LAW) THEN MP_TAC (← ISPECL [(← q r"I:A->A"), (← q r"I:A->A"), (← q r"subfield_generated (l:A ring) {}"), (← q r"subfield_generated l (J:A->bool)"), (← q r"subfield_generated l {z:A}")] EXTENSION_DEGREE_TOWER_LAW) THEN MP_TAC (← ISPECL [(← q r"I:A->A"), (← q r"I:A->A"), (← q r"subfield_generated (l:A ring) {}"), (← q r"subfield_generated l {u:A}"), (← q r"subfield_generated l (J:A->bool)")] EXTENSION_DEGREE_TOWER_LAW) THEN ASM_SIMP_TAC [FIELD_EXTENSION_SUBFIELD_GENERATED_SUBSET, I_O_ID, CARRIER_SUBFIELD_GENERATED_SUBFIELD] THEN ABBREV_TAC (← q r"x = extension_degree
           (subfield_generated l {u:A},subfield_generated l J) I") THEN ABBREV_TAC (← q r"t = extension_degree
           (subfield_generated l J,subfield_generated l {z:A}) I") THEN REPEAT DISCH_TAC THEN SUBGOAL_THEN (← q r"x = 1") ASSUME_TAC THENL [MP_TAC (← SPECL [(← q r"m:num"), (← q r"n:num")] PHI_LCM_GCD) THEN ASM_REWRITE_TAC [] THEN DISCH_TAC THEN MP_TAC (← SPEC (← q r"N:num") PHI_EQ_0) THEN MP_TAC (← SPEC (← q r"g:num") PHI_EQ_0) THEN ASM_REWRITE_TAC [] THEN REPEAT DISCH_TAC THEN MATCH_MP_TAC (← MESON [EQ_MULT_LCANCEL] (← q r"!a x:num. ~(a = 0) /\ a * x = a * 1 ==> x = 1")) THEN EXISTS_TAC (← q r"phi g * t * phi n") THEN CONJ_TAC THENL [REWRITE_TAC [MULT_EQ_0] THEN ASM_MESON_TAC [MULT_EQ_0], FIRST_X_ASSUM (MP_TAC o (checkM (fun th => (do if ← (do if ← (do let z5 ← (do let z6 ← (pure th); pure (concl z6)); pure (is_eq z5)) then (do let z7 ← (do let z8 ← (do let z9 ← (pure th); pure (concl z9)); liftExcept (lhs z8)); pure (is_comb z7)) else pure false) then (do let z14 ← (q r"phi n"); let z13 ← (do let z10 ← (do let z11 ← (do let z12 ← (pure th); pure (concl z12)); liftExcept (lhs z11)); liftExcept (rand z10)); pure (z13 == z14)) else pure false)))) THEN CONV_TAC NUM_RING], ALL_TAC] THEN MP_TAC (← ISPECL [(← q r"I:A->A"), (← q r"subfield_generated l {u:A}"), (← q r"subfield_generated l (J:A->bool)")] EXTENSION_DEGREE_EQ_1) THEN ASM_SIMP_TAC [FIELD_EXTENSION_SUBFIELD_GENERATED_SUBSET, CARRIER_SUBFIELD_GENERATED_SUBFIELD, IMAGE_I] THEN MESON_TAC [])
 
@@ -374,12 +380,12 @@ def setupCyclotomicSubfields01 [HolBase] (D : CyclotomicSubfieldsDeps) :
         ~(n = 0) /\ subfield_generated k {z} = k /\
         cyclic_group(modmul_group n) /\
         s subfield_of k /\ t subfield_of k /\
-        extension_degree (subfield_generated k {ring_0 k},
+        extension_degree (subfield_generated k {},
                           subfield_generated k s) I =
-        extension_degree (subfield_generated k {ring_0 k},
+        extension_degree (subfield_generated k {},
                           subfield_generated k t) I
         ==> s = t"
-    (REPEAT STRIP_TAC THEN MATCH_MP_TAC GALOIS_CYCLIC_INTERMEDIATE_UNIQUE THEN MAP_EVERY EXISTS_TAC [(← q r"I:A->A"), (← q r"subfield_generated k {ring_0 k:A}"), (← q r"k:A ring")] THEN ASM_SIMP_TAC [IMAGE_I, PRIME_SUBFIELD_MINIMAL] THEN REPEAT CONJ_TAC THENL [ASM_MESON_TAC [number_field], MATCH_MP_TAC CYCLOTOMIC_FIELD_GALOIS_EXTENSION THEN MAP_EVERY EXISTS_TAC [(← q r"z:A"), (← q r"n:num")] THEN ASM_REWRITE_TAC [], MP_TAC (← ISPECL [(← q r"k:A ring"), (← q r"z:A"), (← q r"n:num")] CYCLOTOMIC_FIELD_GALOIS_GROUP_MODMUL) THEN ASM_REWRITE_TAC [] THEN DISCH_THEN (X_CHOOSE_THEN (← q r"e:(A->A)->num") (ASSUME_TAC o CONJUNCT1)) THEN MP_TAC (← ISPECL [(← q r"galois_group(subfield_generated k {ring_0 k},k) (I:A->A)"), (← q r"modmul_group n")] ISOMORPHIC_GROUP_CYCLICITY) THEN ASM_REWRITE_TAC [isomorphic_group] THEN ANTS_TAC THENL [ASM_MESON_TAC [], SIMP_TAC []]])
+    (REPEAT STRIP_TAC THEN MATCH_MP_TAC GALOIS_CYCLIC_INTERMEDIATE_UNIQUE THEN MAP_EVERY EXISTS_TAC [(← q r"I:A->A"), (← q r"subfield_generated (k:A ring) {}"), (← q r"k:A ring")] THEN ASM_SIMP_TAC [IMAGE_I, PRIME_SUBFIELD_MINIMAL] THEN REPEAT CONJ_TAC THENL [ASM_MESON_TAC [number_field], MATCH_MP_TAC CYCLOTOMIC_FIELD_GALOIS_EXTENSION THEN MAP_EVERY EXISTS_TAC [(← q r"z:A"), (← q r"n:num")] THEN ASM_REWRITE_TAC [], MP_TAC (← ISPECL [(← q r"k:A ring"), (← q r"z:A"), (← q r"n:num")] CYCLOTOMIC_FIELD_GALOIS_GROUP_MODMUL) THEN ASM_REWRITE_TAC [] THEN DISCH_THEN (X_CHOOSE_THEN (← q r"e:(A->A)->num") (ASSUME_TAC o CONJUNCT1)) THEN MP_TAC (← ISPECL [(← q r"galois_group(subfield_generated k {},k) (I:A->A)"), (← q r"modmul_group n")] ISOMORPHIC_GROUP_CYCLICITY) THEN ASM_REWRITE_TAC [isomorphic_group] THEN ANTS_TAC THENL [ASM_MESON_TAC [], SIMP_TAC []]])
 
   let CYCLOTOMIC_FIELD_INVERSION_EXISTS ← do
     -- the rules of the tactics, in OCaml's order (right to left)
@@ -388,7 +394,7 @@ def setupCyclotomicSubfields01 [HolBase] (D : CyclotomicSubfieldsDeps) :
           number_field k /\ z IN ring_carrier k /\ ring_order k z = n /\
           ~(n = 0) /\ subfield_generated k {z} = k
           ==> ?c. c IN group_carrier
-                    (galois_group (subfield_generated k {ring_0 k},k) I) /\
+                    (galois_group (subfield_generated k {},k) I) /\
                   c z = ring_inv k z"
       (REPEAT STRIP_TAC THEN MP_TAC (← ISPECL [(← q r"k:A ring"), (← q r"z:A"), (← q r"n:num"), (← q r"n - 1")] CYCLOTOMIC_FIELD_GALOIS_GROUP_EXISTS) THEN ANTS_TAC THENL [ASM_REWRITE_TAC [] THEN SUBGOAL_THEN (← q r"n = (n - 1) + 1") (fun th => GEN_REWRITE_TAC (RAND_CONV o RAND_CONV) [th]) THENL [ASM_ARITH_TAC, CONV_TAC NUMBER_RULE], MATCH_MP_TAC MONO_EXISTS THEN X_GEN_TAC (← q r"c:A->A") THEN STRIP_TAC THEN ASM_REWRITE_TAC [] THEN CONV_TAC SYM_CONV THEN MATCH_MP_TAC RING_RINV_UNIQUE THEN ASM_SIMP_TAC [RING_POW] THEN REWRITE_TAC [(← GSYM (← CONJUNCT2 ring_pow))] THEN ASM_SIMP_TAC [(← ARITH_RULE (← q r"~(n = 0) ==> SUC(n - 1) = n"))] THEN ASM_MESON_TAC [RING_POW_RING_ORDER]])
 
@@ -397,7 +403,7 @@ def setupCyclotomicSubfields01 [HolBase] (D : CyclotomicSubfieldsDeps) :
         number_field k /\ z IN ring_carrier k /\ ring_order k z = n /\
         2 < n /\ subfield_generated k {z} = k /\
         c IN group_carrier
-               (galois_group (subfield_generated k {ring_0 k},k) I) /\
+               (galois_group (subfield_generated k {},k) I) /\
         c z = ring_inv k z
         ==> ~(c = I) /\
             group_carrier(galois_group
@@ -408,19 +414,19 @@ def setupCyclotomicSubfields01 [HolBase] (D : CyclotomicSubfieldsDeps) :
             extension_degree
               (subfield_generated k {ring_add k z (ring_inv k z)},k) I = 2 /\
             2 * extension_degree
-                  (subfield_generated k {ring_0 k},
+                  (subfield_generated k {},
                    subfield_generated k {ring_add k z (ring_inv k z)}) I =
             phi n"
     (REPEAT GEN_TAC THEN STRIP_TAC THEN FIRST_ASSUM (ASSUME_TAC o (MATCH_MP NUMBER_FIELD_IMP_FIELD)) THEN SUBGOAL_THEN (← q r"~((n:num) = 0) /\ ~(z = ring_0 (k:A ring))") STRIP_ASSUME_TAC THENL [CONJ_TAC THENL [ASM_ARITH_TAC, DISCH_TAC] THEN MP_TAC (← ISPECL [(← q r"k:A ring"), (← q r"z:A")] RING_POW_RING_ORDER) THEN ASM_REWRITE_TAC [RING_POW_ZERO] THEN COND_CASES_TAC THENL [ASM_ARITH_TAC, ALL_TAC] THEN ASM_MESON_TAC [FIELD_NONTRIVIAL], ALL_TAC] THEN SUBGOAL_THEN (← q r"ring_inv k z IN ring_carrier k /\ ~(ring_inv k z = z:A)") STRIP_ASSUME_TAC THENL [ASM_SIMP_TAC [RING_INV] THEN DISCH_TAC THEN SUBGOAL_THEN (← q r"ring_pow k (z:A) 2 = ring_1 k") MP_TAC THENL [ASM_SIMP_TAC [RING_POW_2] THEN FIRST_X_ASSUM (fun th => tactic_of do pure (GEN_REWRITE_TAC (LAND_CONV o LAND_CONV) [(← SYM th)])) THEN ASM_SIMP_TAC [FIELD_MUL_LINV], ALL_TAC] THEN DISCH_TAC THEN MP_TAC (← ISPECL [(← q r"k:A ring"), (← q r"z:A"), (← q r"2")] RING_ORDER_DIVIDES) THEN ASM_REWRITE_TAC [] THEN DISCH_THEN (MP_TAC o (MATCH_MP DIVIDES_LE)) THEN ASM_ARITH_TAC, ALL_TAC] THEN SUBGOAL_THEN (← q r"~(c:A->A = I)") ASSUME_TAC THENL [DISCH_THEN SUBST_ALL_TAC THEN RULE_ASSUM_TAC (REWRITE_RULE [I_THM]) THEN ASM_MESON_TAC [], ASM_REWRITE_TAC []] THEN SUBGOAL_THEN (← q r"ring_add k z (ring_inv k z) IN ring_carrier(k:A ring)") ASSUME_TAC THENL [ASM_SIMP_TAC [RING_ADD], ALL_TAC] THEN SUBGOAL_THEN (← q r"!g. g IN group_carrier
-              (galois_group (subfield_generated k {ring_0 k},k) I)
+              (galois_group (subfield_generated k {},k) I)
         ==> g(ring_add k z (ring_inv k z)) =
             ring_add k (g z) (ring_inv k (g z)) /\
             g z IN ring_carrier k /\ ~(g z = ring_0 (k:A ring))") (LABEL_TAC "conj") THENL [X_GEN_TAC (← q r"g:A->A") THEN DISCH_TAC THEN FIRST_ASSUM (ASSUME_TAC o (MATCH_MP GALOIS_GROUP_RING_HOMOMORPHISM)) THEN FIRST_ASSUM (ASSUME_TAC o (MATCH_MP GALOIS_GROUP_RING_MONOMORPHISM)) THEN REPEAT CONJ_TAC THENL [FIRST_ASSUM (fun th => tactic_of do pure (ASM_SIMP_TAC [(← MATCH_MP RING_HOMOMORPHISM_ADD th), RING_INV])) THEN AP_TERM_TAC THEN MP_TAC (← ISPECL [(← q r"k:A ring"), (← q r"k:A ring"), (← q r"g:A->A")] FIELD_HOMOMORPHISM_INV) THEN ASM_SIMP_TAC [], ASM_MESON_TAC [GALOIS_GROUP_IN_CARRIER], DISCH_TAC THEN UNDISCH_TAC (← q r"~(z = ring_0 (k:A ring))") THEN REWRITE_TAC [] THEN UNDISCH_TAC (← q r"ring_monomorphism(k,k) (g:A->A)") THEN REWRITE_TAC [ring_monomorphism] THEN DISCH_THEN (MATCH_MP_TAC o CONJUNCT2) THEN ASM_SIMP_TAC [RING_0] THEN ASM_MESON_TAC [RING_HOMOMORPHISM_0]], ALL_TAC] THEN SUBGOAL_THEN (← q r"(c:A->A)(ring_add k z (ring_inv k z)) = ring_add k z (ring_inv k z)") ASSUME_TAC THENL [USE_THEN "conj" (MP_TAC o (SPEC (← q r"c:A->A"))) THEN ANTS_TAC THENL [FIRST_ASSUM ACCEPT_TAC, ALL_TAC] THEN DISCH_THEN (SUBST1_TAC o CONJUNCT1) THEN FIRST_ASSUM (SUBST1_TAC o (checkM (fun th => (do if ← (do let z1 ← (do let z2 ← (pure th); pure (concl z2)); pure (is_eq z1)) then (do let z6 ← (q r"(c:A->A) z"); let z5 ← (do let z3 ← (do let z4 ← (pure th); pure (concl z4)); liftExcept (lhand z3)); pure (z5 == z6)) else pure false)))) THEN MP_TAC (← ISPECL [(← q r"k:A ring"), (← q r"z:A")] RING_INV_INV) THEN ASM_SIMP_TAC [FIELD_UNIT] THEN DISCH_THEN (fun (_ : thm) => ALL_TAC) THEN MATCH_MP_TAC RING_ADD_SYM THEN ASM_REWRITE_TAC [], ALL_TAC] THEN SUBGOAL_THEN (← q r"!f. f IN group_carrier(galois_group
              (subfield_generated k {ring_add k z (ring_inv k z)},k) I) <=>
         f = I \/ f = (c:A->A)") ASSUME_TAC THENL [X_GEN_TAC (← q r"f:A->A") THEN REWRITE_TAC [(← MATCH_MP IN_GALOIS_GROUP_SUBFIELD_GENERATED (← ASSUME (← q r"field(k:A ring)"))), IN_SING, FORALL_UNWIND_THM2] THEN EQ_TAC THENL [STRIP_TAC THEN SUBGOAL_THEN (← q r"f IN group_carrier
-              (galois_group (subfield_generated k {ring_0 k},k) (I:A->A))") ASSUME_TAC THENL [REWRITE_TAC [(← MATCH_MP IN_GALOIS_GROUP_SUBFIELD_GENERATED (← ASSUME (← q r"field(k:A ring)"))), IN_SING, FORALL_UNWIND_THM2] THEN ASM_REWRITE_TAC [] THEN MATCH_MP_TAC RING_HOMOMORPHISM_0 THEN UNDISCH_TAC (← q r"ring_automorphism k (f:A->A)") THEN SIMP_TAC [ring_automorphism, RING_ISOMORPHISM_IMP_HOMOMORPHISM], ALL_TAC] THEN REMOVE_THEN "conj" (MP_TAC o (SPEC (← q r"f:A->A"))) THEN ANTS_TAC THENL [FIRST_ASSUM ACCEPT_TAC, STRIP_TAC] THEN MP_TAC (← ISPECL [(← q r"k:A ring"), (← q r"(f:A->A) z"), (← q r"z:A")] FIELD_ADD_INV_EQ) THEN ANTS_TAC THENL [ASM_REWRITE_TAC [] THEN TRANS_TAC EQ_TRANS (← q r"(f:A->A)(ring_add k z (ring_inv k z))") THEN CONJ_TAC THEN FIRST_ASSUM (fun th => tactic_of do pure (ACCEPT_TAC th ORELSE ACCEPT_TAC (← SYM th))), ALL_TAC] THEN STRIP_TAC THENL [DISJ1_TAC, DISJ2_TAC] THEN MATCH_MP_TAC CYCLOTOMIC_FIELD_GALOIS_GROUP_EQ THEN EXISTS_TAC (← q r"k:A ring") THEN EXISTS_TAC (← q r"z:A") THEN ASM_REWRITE_TAC [GALOIS_GROUP_I, I_THM], STRIP_TAC THEN ASM_REWRITE_TAC [] THENL [REWRITE_TAC [PERMUTES_I, RING_AUTOMORPHISM_I, I_THM], ALL_TAC] THEN CONJ_TAC THENL [MATCH_MP_TAC GALOIS_GROUP_PERMUTES THEN MAP_EVERY EXISTS_TAC [(← q r"I:A->A"), (← q r"subfield_generated k {ring_0 k:A}")] THEN ASM_REWRITE_TAC [], MATCH_MP_TAC GALOIS_GROUP_RING_AUTOMORPHISM THEN MAP_EVERY EXISTS_TAC [(← q r"I:A->A"), (← q r"subfield_generated k {ring_0 k:A}")] THEN ASM_REWRITE_TAC []]], ALL_TAC] THEN SUBGOAL_THEN (← q r"group_carrier(galois_group
+              (galois_group (subfield_generated k {},k) (I:A->A))") ASSUME_TAC THENL [REWRITE_TAC [(← MATCH_MP IN_GALOIS_GROUP_SUBFIELD_GENERATED (← ASSUME (← q r"field(k:A ring)"))), NOT_IN_EMPTY] THEN ASM_REWRITE_TAC [], ALL_TAC] THEN REMOVE_THEN "conj" (MP_TAC o (SPEC (← q r"f:A->A"))) THEN ANTS_TAC THENL [FIRST_ASSUM ACCEPT_TAC, STRIP_TAC] THEN MP_TAC (← ISPECL [(← q r"k:A ring"), (← q r"(f:A->A) z"), (← q r"z:A")] FIELD_ADD_INV_EQ) THEN ANTS_TAC THENL [ASM_REWRITE_TAC [] THEN TRANS_TAC EQ_TRANS (← q r"(f:A->A)(ring_add k z (ring_inv k z))") THEN CONJ_TAC THEN FIRST_ASSUM (fun th => tactic_of do pure (ACCEPT_TAC th ORELSE ACCEPT_TAC (← SYM th))), ALL_TAC] THEN STRIP_TAC THENL [DISJ1_TAC, DISJ2_TAC] THEN MATCH_MP_TAC CYCLOTOMIC_FIELD_GALOIS_GROUP_EQ THEN EXISTS_TAC (← q r"k:A ring") THEN EXISTS_TAC (← q r"z:A") THEN ASM_REWRITE_TAC [GALOIS_GROUP_I, I_THM], STRIP_TAC THEN ASM_REWRITE_TAC [] THENL [REWRITE_TAC [PERMUTES_I, RING_AUTOMORPHISM_I, I_THM], ALL_TAC] THEN CONJ_TAC THENL [MATCH_MP_TAC GALOIS_GROUP_PERMUTES THEN MAP_EVERY EXISTS_TAC [(← q r"I:A->A"), (← q r"subfield_generated (k:A ring) {}")] THEN ASM_REWRITE_TAC [], MATCH_MP_TAC GALOIS_GROUP_RING_AUTOMORPHISM THEN MAP_EVERY EXISTS_TAC [(← q r"I:A->A"), (← q r"subfield_generated (k:A ring) {}")] THEN ASM_REWRITE_TAC []]], ALL_TAC] THEN SUBGOAL_THEN (← q r"group_carrier(galois_group
       (subfield_generated k {ring_add k z (ring_inv k z)},k) I) =
-    {I,c:A->A}") ASSUME_TAC THENL [ASM_REWRITE_TAC [EXTENSION, IN_INSERT, NOT_IN_EMPTY], ALL_TAC] THEN ASM_REWRITE_TAC [] THEN MP_TAC (← ISPECL [(← q r"I:A->A"), (← q r"subfield_generated k {ring_0 k:A}"), (← q r"k:A ring")] FUNDAMENTAL_THEOREM_OF_GALOIS_THEORY) THEN ANTS_TAC THENL [CONJ_TAC THENL [ASM_MESON_TAC [number_field], MATCH_MP_TAC CYCLOTOMIC_FIELD_GALOIS_EXTENSION THEN MAP_EVERY EXISTS_TAC [(← q r"z:A"), (← q r"n:num")] THEN ASM_REWRITE_TAC []], ALL_TAC] THEN DISCH_THEN (fun th => tactic_of do pure ((← do let th2 ← (do pure (← CONJUNCT1 (← CONJUNCT2 th))); pure (← do let th5 ← (do pure (← CONJUNCT1 (← funpowM 4 CONJUNCT2 th))); pure (MP_TAC (← SPEC (← q r"ring_carrier(subfield_generated k                    {ring_add k z (ring_inv k (z:A))})") th2) THEN MP_TAC (← SPEC (← q r"ring_carrier(subfield_generated k                    {ring_add k z (ring_inv k (z:A))})") th5)))))) THEN REWRITE_TAC [SUBFIELD_GENERATED_BY_SUBFIELD_GENERATED, IMAGE_I] THEN ASM_SIMP_TAC [SUBFIELD_SUBFIELD_GENERATED_EQ, FIELD_SUBFIELD_GENERATED, PRIME_SUBFIELD_MINIMAL] THEN MP_TAC (← ISPECL [(← q r"k:A ring"), (← q r"z:A"), (← q r"n:num")] CYCLOTOMIC_FIELD_GALOIS_GROUP_HAS_SIZE) THEN ASM_REWRITE_TAC [HAS_SIZE] THEN STRIP_TAC THEN ASM_REWRITE_TAC [] THEN ASM_SIMP_TAC [CARD_CLAUSES, FINITE_INSERT, FINITE_EMPTY, IN_INSERT, NOT_IN_EMPTY] THEN CONV_TAC NUM_REDUCE_CONV THEN REPEAT STRIP_TAC THENL [FIRST_X_ASSUM (SUBST1_TAC o SYM) THEN REWRITE_TAC [EXTENSION, IN_FIXED_FIELD, IN_INSERT, NOT_IN_EMPTY] THEN MESON_TAC [I_THM], ASM_ARITH_TAC])
+    {I,c:A->A}") ASSUME_TAC THENL [ASM_REWRITE_TAC [EXTENSION, IN_INSERT, NOT_IN_EMPTY], ALL_TAC] THEN ASM_REWRITE_TAC [] THEN MP_TAC (← ISPECL [(← q r"I:A->A"), (← q r"subfield_generated (k:A ring) {}"), (← q r"k:A ring")] FUNDAMENTAL_THEOREM_OF_GALOIS_THEORY) THEN ANTS_TAC THENL [CONJ_TAC THENL [ASM_MESON_TAC [number_field], MATCH_MP_TAC CYCLOTOMIC_FIELD_GALOIS_EXTENSION THEN MAP_EVERY EXISTS_TAC [(← q r"z:A"), (← q r"n:num")] THEN ASM_REWRITE_TAC []], ALL_TAC] THEN DISCH_THEN (fun th => tactic_of do pure ((← do let th2 ← (do pure (← CONJUNCT1 (← CONJUNCT2 th))); pure (← do let th5 ← (do pure (← CONJUNCT1 (← funpowM 4 CONJUNCT2 th))); pure (MP_TAC (← SPEC (← q r"ring_carrier(subfield_generated k                    {ring_add k z (ring_inv k (z:A))})") th2) THEN MP_TAC (← SPEC (← q r"ring_carrier(subfield_generated k                    {ring_add k z (ring_inv k (z:A))})") th5)))))) THEN REWRITE_TAC [SUBFIELD_GENERATED_BY_SUBFIELD_GENERATED, IMAGE_I] THEN ASM_SIMP_TAC [SUBFIELD_SUBFIELD_GENERATED_EQ, FIELD_SUBFIELD_GENERATED, PRIME_SUBFIELD_MINIMAL] THEN MP_TAC (← ISPECL [(← q r"k:A ring"), (← q r"z:A"), (← q r"n:num")] CYCLOTOMIC_FIELD_GALOIS_GROUP_HAS_SIZE) THEN ASM_REWRITE_TAC [HAS_SIZE] THEN STRIP_TAC THEN ASM_REWRITE_TAC [] THEN ASM_SIMP_TAC [CARD_CLAUSES, FINITE_INSERT, FINITE_EMPTY, IN_INSERT, NOT_IN_EMPTY] THEN CONV_TAC NUM_REDUCE_CONV THEN REPEAT STRIP_TAC THENL [FIRST_X_ASSUM (SUBST1_TAC o SYM) THEN REWRITE_TAC [EXTENSION, IN_FIXED_FIELD, IN_INSERT, NOT_IN_EMPTY] THEN MESON_TAC [I_THM], ASM_ARITH_TAC])
 
   let CYCLOTOMIC_FIELD_REAL_SUBFIELD_RING_OF_INTEGERS ← do
     -- the rules of the tactics, in OCaml's order (right to left)
@@ -483,6 +489,9 @@ structure CyclotomicSubfields02 where
   -- @@FIELDS
   CYCLOTOMIC_UNIT : thm
   ROOT_OF_UNITY_ONE_SUB_UNIT : thm
+  CYCLOTOMIC_FIELD_ONE_SUB_POW_LAMBDA_UNIT : thm
+  CYCLOTOMIC_FIELD_POW_SUB_POW_LAMBDA_UNIT : thm
+  CYCLOTOMIC_FIELD_ONE_ADD_UNIT : thm
   deriving Inhabited
 
 set_option maxHeartbeats 64000000 in
@@ -491,27 +500,30 @@ set_option maxRecDepth 16384 in
 def setupCyclotomicSubfields02 [HolBase] (D : CyclotomicSubfieldsDeps) :
     ExceptT String IO CyclotomicSubfields02 := do
   -- @@SCOPE BEGIN
-  let { ARITH_RULE, ARITH_TAC, ASM_ARITH_TAC, ASM_MESON_TAC, NUMBER_RULE, SET_TAC, .. } := D
-  let { CONG_SOLVE, COPRIME_0, COPRIME_1, CYCLOTOMIC_POLY_EVAL_1,
-        CYCLOTOMIC_POLY_SPLITS, DIVIDES_LE, DIVIDES_LMUL, DIVIDES_REFL, DIVIDES_REXP,
-        DIVIDES_RMUL, EXP, FIELD_DIV_EQ_MUL, FIELD_IMP_INTEGRAL_DOMAIN,
-        FIELD_NONTRIVIAL, FINITE_NUMSEG_LT, FINITE_SUBSET, INTEGRAL_DOMAIN_ASSOCIATES,
-        INTEGRAL_DOMAIN_IMP_NONTRIVIAL_RING, INTEGRAL_DOMAIN_REGULAR,
+  let { ARITH_RULE, ARITH_TAC, ASM_ARITH_TAC, ASM_MESON_TAC, NUMBER_RULE, RING_RULE,
+        SET_TAC, .. } := D
+  let { CONG_SOLVE, COPRIME_0, COPRIME_1, COPRIME_SYM, CYCLOTOMIC_POLY_EVAL_1,
+        CYCLOTOMIC_POLY_SPLITS, CYCLOTOMIC_ROOT_IN_RING_OF_INTEGERS, DIVIDES_LE,
+        DIVIDES_LMUL, DIVIDES_REFL, DIVIDES_REXP, DIVIDES_RMUL, EXP, FIELD_DIV_EQ_MUL,
+        FIELD_IMP_INTEGRAL_DOMAIN, FIELD_NONTRIVIAL, FIELD_UNIT, FINITE_NUMSEG_LT,
+        FINITE_SUBSET, INTEGRAL_DOMAIN_ASSOCIATES, INTEGRAL_DOMAIN_IMP_NONTRIVIAL_RING,
+        INTEGRAL_DOMAIN_MUL_LCANCEL, INTEGRAL_DOMAIN_REGULAR,
         INTEGRAL_DOMAIN_RING_OF_INTEGERS, IN_ELIM_THM, LEFT_IMP_EXISTS_THM,
         MEMBER_NOT_EMPTY, MULT_CLAUSES, NOT_EXISTS_THM, NUMBER_FIELD_IMP_FIELD,
         NUMBER_FIELD_PRIME_IDEALS_ABOVE_Q, POLY_EVAL_CONST, POLY_EVAL_RING_PRODUCT,
-        POLY_EVAL_SUB, POLY_EVAL_VAR, PRIMEPOW_FACTOR, PRIME_1, PRIME_2, PRIME_FACTOR,
-        PRIME_GE_2, RING_0, .. } := D.core1
-  let { RING_1, RING_ASSOCIATES_PRIME_POWER_ORDER, RING_ASSOCIATES_UNIT,
-        RING_DIVIDES_SUB_POW, RING_OF_INTEGERS, RING_OF_INTEGERS_SUBSET, RING_ORDER_1,
+        POLY_EVAL_SUB, POLY_EVAL_VAR, PRIMEPOW_FACTOR, PRIME_1, PRIME_2,
+        PRIME_COPRIME_EQ, PRIME_FACTOR, PRIME_GE_2, PRIME_IMP_NZ, RING_0, .. } := D.core1
+  let { RING_1, RING_ADD, RING_ASSOCIATES_PRIME_POWER_ORDER, RING_ASSOCIATES_UNIT,
+        RING_DIVIDES_SUB_POW, RING_INV, RING_MUL_RINV, RING_OF_INTEGERS,
+        RING_OF_INTEGERS_ROOT_OF_UNITY_UNIT, RING_OF_INTEGERS_SUBSET, RING_ORDER_1,
         RING_ORDER_EQ_1, RING_ORDER_SUBRING_GENERATED, RING_POLYNOMIAL,
         RING_POLYNOMIAL_CONST, RING_POLYNOMIAL_SUB, RING_POLYNOMIAL_VAR, RING_POW,
-        RING_POW_1, RING_POW_EQ, RING_POW_ONE, RING_POW_POW, RING_POW_RING_ORDER,
-        RING_POW_ZERO, RING_PRODUCT, RING_PRODUCT_DELETE, RING_PRODUCT_EQ,
-        RING_PRODUCT_RING_OF_INTEGERS, RING_SUB, RING_SUB_EQ_0, RING_SUB_REFL,
-        RING_UNIT_0, RING_UNIT_NOT_IN_PRIME_IDEAL, RING_UNIT_POW,
-        ROOT_OF_UNITY_IN_RING_OF_INTEGERS, SUBSET, coprime, ring_associates,
-        ring_of_integers, ring_unit, .. } := D.core2
+        RING_POW_1, RING_POW_ADD, RING_POW_EQ, RING_POW_ONE, RING_POW_POW,
+        RING_POW_RING_ORDER, RING_POW_ZERO, RING_PRODUCT, RING_PRODUCT_DELETE,
+        RING_PRODUCT_EQ, RING_PRODUCT_RING_OF_INTEGERS, RING_SUB, RING_SUB_EQ_0,
+        RING_SUB_REFL, RING_UNIT_0, RING_UNIT_IN_CARRIER, RING_UNIT_MUL, RING_UNIT_NEG,
+        RING_UNIT_NOT_IN_PRIME_IDEAL, RING_UNIT_POW, ROOT_OF_UNITY_IN_RING_OF_INTEGERS,
+        SUBSET, coprime, ring_associates, ring_div, ring_of_integers, ring_unit, .. } := D.core2
   -- @@SCOPE END
 
   let CYCLOTOMIC_UNIT ← do
@@ -551,8 +563,45 @@ def setupCyclotomicSubfields02 [HolBase] (D : CyclotomicSubfieldsDeps) :
         (\j. ring_sub k (ring_1 k) (ring_pow k (z:A) j))") SUBST1_TAC THENL [CONV_TAC SYM_CONV THEN MATCH_MP_TAC RING_PRODUCT_RING_OF_INTEGERS THEN ASM_REWRITE_TAC [], REWRITE_TAC [RING_PRODUCT]] THEN SIMP_TAC [RING_PRODUCT_RING_OF_INTEGERS, (← ASSUME (← q r"!j. ring_sub k (ring_1 k) (ring_pow k z j) IN
           ring_carrier(ring_of_integers (k:A ring))"))] THEN REWRITE_TAC [RING_OF_INTEGERS] THEN MP_TAC (← ISPECL [(← q r"k:A ring"), (← q r"\j. ring_sub k (ring_1 k) (ring_pow k (z:A) j)"), (← q r"U:num->bool"), (← q r"1")] RING_PRODUCT_DELETE) THEN ASM_SIMP_TAC [RING_POW_1, RING_SUB, RING_1])
 
+  let CYCLOTOMIC_FIELD_ONE_SUB_POW_LAMBDA_UNIT ← prove
+    r"!(k:A ring) (z:A) p d.
+        number_field k /\ z IN ring_carrier k /\ ring_order k z = p /\
+        prime p /\ ~(p divides d)
+        ==> ?w. ring_unit (ring_of_integers k) w /\
+                ring_sub k (ring_1 k) (ring_pow k z d) =
+                ring_mul k (ring_sub k (ring_1 k) z) w"
+    (REPEAT STRIP_TAC THEN SUBGOAL_THEN (← q r"2 <= p") ASSUME_TAC THENL [ASM_MESON_TAC [PRIME_GE_2], ALL_TAC] THEN MP_TAC (← ISPECL [(← q r"k:A ring"), (← q r"z:A"), (← q r"p:num"), (← q r"d:num")] CYCLOTOMIC_UNIT) THEN ANTS_TAC THENL [ASM_REWRITE_TAC [] THEN ONCE_REWRITE_TAC [COPRIME_SYM] THEN ASM_SIMP_TAC [PRIME_COPRIME_EQ], STRIP_TAC] THEN EXISTS_TAC (← q r"ring_div k (ring_sub k (ring_1 k) (ring_pow k z d))
+               (ring_sub k (ring_1 k) (z:A))") THEN ASM_REWRITE_TAC [] THEN SUBGOAL_THEN (← q r"field(k:A ring)") ASSUME_TAC THENL [ASM_SIMP_TAC [NUMBER_FIELD_IMP_FIELD], ALL_TAC] THEN SUBGOAL_THEN (← q r"~(ring_sub k (ring_1 k) (z:A) = ring_0 k)") ASSUME_TAC THENL [ASM_SIMP_TAC [RING_SUB_EQ_0, RING_1] THEN DISCH_THEN (SUBST_ALL_TAC o SYM) THEN FIRST_X_ASSUM (MP_TAC o (checkM (fun th => (do if ← (do if ← (do let z1 ← (do let z2 ← (pure th); pure (concl z2)); pure (is_eq z1)) then (do let z3 ← (do let z4 ← (do let z5 ← (pure th); pure (concl z5)); liftExcept (lhs z4)); pure (is_comb z3)) else pure false) then (do let z10 ← (q r"ring_order:A ring->A->num"); let z9 ← (do pure (Prod.fst (← (do let z6 ← (do let z7 ← (do let z8 ← (pure th); pure (concl z8)); liftExcept (lhs z7)); pure (strip_comb z6))))); pure (z9 == z10)) else pure false)))) THEN REWRITE_TAC [RING_ORDER_1] THEN UNDISCH_TAC (← q r"2 <= p") THEN ARITH_TAC, ALL_TAC] THEN ASM_SIMP_TAC [ring_div, RING_SUB, RING_1, RING_POW] THEN MP_TAC (← ISPECL [(← q r"k:A ring"), (← q r"ring_sub k (ring_1 k) (z:A)")] RING_MUL_RINV) THEN ASM_SIMP_TAC [FIELD_UNIT, RING_SUB, RING_1] THEN MP_TAC (← ISPECL [(← q r"k:A ring"), (← q r"ring_sub k (ring_1 k) (z:A)")] RING_INV) THEN MP_TAC (← ISPECL [(← q r"k:A ring"), (← q r"z:A"), (← q r"d:num")] RING_POW) THEN ASM_SIMP_TAC [RING_SUB, RING_1] THEN SPEC_TAC ((← q r"ring_inv k (ring_sub k (ring_1 k) (z:A))"), (← q r"iv:A")) THEN SPEC_TAC ((← q r"ring_pow k (z:A) d"), (← q r"zd:A")) THEN UNDISCH_TAC (← q r"(z:A) IN ring_carrier k") THEN CONV_TAC RING_RULE)
+
+  let CYCLOTOMIC_FIELD_POW_SUB_POW_LAMBDA_UNIT ← do
+    -- the rules of the tactics, in OCaml's order (right to left)
+    prove
+      r"!(k:A ring) (z:A) p i j.
+          number_field k /\ z IN ring_carrier k /\ ring_order k z = p /\
+          prime p /\ i < p /\ j < p /\ ~(i = j)
+          ==> ?v. ring_unit (ring_of_integers k) v /\
+                  ring_sub k (ring_pow k z i) (ring_pow k z j) =
+                  ring_mul k (ring_sub k (ring_1 k) z) v"
+      (REPEAT STRIP_TAC THEN SUBGOAL_THEN (← q r"~(p = 0)") ASSUME_TAC THENL [ASM_MESON_TAC [PRIME_IMP_NZ], ALL_TAC] THEN SUBGOAL_THEN (← q r"(z:A) IN ring_carrier(ring_of_integers k)") ASSUME_TAC THENL [ASM_MESON_TAC [CYCLOTOMIC_ROOT_IN_RING_OF_INTEGERS], ALL_TAC] THEN SUBGOAL_THEN (← q r"!n. ring_unit (ring_of_integers k) (ring_pow k (z:A) n)") ASSUME_TAC THENL [GEN_TAC THEN SUBGOAL_THEN (← q r"ring_pow k (z:A) n = ring_pow (ring_of_integers k) z n") SUBST1_TAC THENL [REWRITE_TAC [RING_OF_INTEGERS], ALL_TAC] THEN MATCH_MP_TAC RING_UNIT_POW THEN MATCH_MP_TAC RING_OF_INTEGERS_ROOT_OF_UNITY_UNIT THEN EXISTS_TAC (← q r"p:num") THEN ASM_REWRITE_TAC [] THEN CONJ_TAC THENL [ASM_MESON_TAC [PRIME_GE_2, (← ARITH_RULE (← q r"2 <= p ==> 1 <= p"))], ALL_TAC] THEN FIRST_X_ASSUM (SUBST1_TAC o (SYM o (checkM (fun th => (do let z3 ← (q r"ring_order k (z:A) = p"); let z2 ← (do let z1 ← (pure th); pure (concl z1)); pure (z2 == z3)))))) THEN ASM_SIMP_TAC [RING_POW_RING_ORDER], ALL_TAC] THEN SUBGOAL_THEN (← q r"(j:num) < i \/ i < j") MP_TAC THENL [UNDISCH_TAC (← q r"~(i:num = j)") THEN ARITH_TAC, DISCH_THEN DISJ_CASES_TAC] THENL [MP_TAC (← ISPECL [(← q r"k:A ring"), (← q r"z:A"), (← q r"p:num"), (← q r"i - j:num")] CYCLOTOMIC_FIELD_ONE_SUB_POW_LAMBDA_UNIT) THEN ANTS_TAC THENL [ASM_REWRITE_TAC [] THEN DISCH_THEN (MP_TAC o (MATCH_MP DIVIDES_LE)) THEN MAP_EVERY UNDISCH_TAC [(← q r"(j:num) < i"), (← q r"(i:num) < p")] THEN ARITH_TAC, DISCH_THEN (X_CHOOSE_THEN (← q r"w:A") STRIP_ASSUME_TAC)] THEN EXISTS_TAC (← q r"ring_neg k (ring_mul k (ring_pow k z j) (w:A))") THEN CONJ_TAC THENL [SUBGOAL_THEN (← q r"ring_neg k (ring_mul k (ring_pow k z j) (w:A)) =
+          ring_neg (ring_of_integers k)
+            (ring_mul (ring_of_integers k) (ring_pow k z j) w)") SUBST1_TAC THENL [REWRITE_TAC [RING_OF_INTEGERS], ALL_TAC] THEN MATCH_MP_TAC RING_UNIT_NEG THEN MATCH_MP_TAC RING_UNIT_MUL THEN ASM_REWRITE_TAC [], SUBGOAL_THEN (← q r"ring_pow k (z:A) i =
+                      ring_mul k (ring_pow k z j) (ring_pow k z (i - j))") SUBST1_TAC THENL [ASM_SIMP_TAC [(← GSYM RING_POW_ADD)] THEN AP_TERM_TAC THEN UNDISCH_TAC (← q r"(j:num) < i") THEN ARITH_TAC, ALL_TAC] THEN UNDISCH_TAC (← q r"ring_sub k (ring_1 k) (ring_pow k z (i - j)) =
+          ring_mul k (ring_sub k (ring_1 k) z) (w:A)") THEN SUBGOAL_THEN (← q r"(w:A) IN ring_carrier k") MP_TAC THENL [ASM_MESON_TAC [RING_UNIT_IN_CARRIER, RING_OF_INTEGERS_SUBSET, SUBSET], ALL_TAC] THEN MP_TAC (← ISPECL [(← q r"k:A ring"), (← q r"z:A"), (← q r"j:num")] RING_POW) THEN MP_TAC (← ISPECL [(← q r"k:A ring"), (← q r"z:A"), (← q r"i - j:num")] RING_POW) THEN REWRITE_TAC [(← ASSUME (← q r"(z:A) IN ring_carrier k"))] THEN SPEC_TAC ((← q r"ring_pow k (z:A) j"), (← q r"zj:A")) THEN SPEC_TAC ((← q r"ring_pow k (z:A) (i - j)"), (← q r"zd:A")) THEN UNDISCH_TAC (← q r"(z:A) IN ring_carrier k") THEN CONV_TAC RING_RULE], MP_TAC (← ISPECL [(← q r"k:A ring"), (← q r"z:A"), (← q r"p:num"), (← q r"j - i:num")] CYCLOTOMIC_FIELD_ONE_SUB_POW_LAMBDA_UNIT) THEN ANTS_TAC THENL [ASM_REWRITE_TAC [] THEN DISCH_THEN (MP_TAC o (MATCH_MP DIVIDES_LE)) THEN MAP_EVERY UNDISCH_TAC [(← q r"(i:num) < j"), (← q r"(j:num) < p")] THEN ARITH_TAC, DISCH_THEN (X_CHOOSE_THEN (← q r"w:A") STRIP_ASSUME_TAC)] THEN EXISTS_TAC (← q r"ring_mul k (ring_pow k z i) (w:A)") THEN CONJ_TAC THENL [SUBGOAL_THEN (← q r"ring_mul k (ring_pow k z i) (w:A) =
+          ring_mul (ring_of_integers k) (ring_pow k z i) w") SUBST1_TAC THENL [REWRITE_TAC [RING_OF_INTEGERS], ALL_TAC] THEN MATCH_MP_TAC RING_UNIT_MUL THEN ASM_REWRITE_TAC [], SUBGOAL_THEN (← q r"ring_pow k (z:A) j =
+                      ring_mul k (ring_pow k z i) (ring_pow k z (j - i))") SUBST1_TAC THENL [ASM_SIMP_TAC [(← GSYM RING_POW_ADD)] THEN AP_TERM_TAC THEN UNDISCH_TAC (← q r"(i:num) < j") THEN ARITH_TAC, ALL_TAC] THEN UNDISCH_TAC (← q r"ring_sub k (ring_1 k) (ring_pow k z (j - i)) =
+          ring_mul k (ring_sub k (ring_1 k) z) (w:A)") THEN SUBGOAL_THEN (← q r"(w:A) IN ring_carrier k") MP_TAC THENL [ASM_MESON_TAC [RING_UNIT_IN_CARRIER, RING_OF_INTEGERS_SUBSET, SUBSET], ALL_TAC] THEN MP_TAC (← ISPECL [(← q r"k:A ring"), (← q r"z:A"), (← q r"i:num")] RING_POW) THEN MP_TAC (← ISPECL [(← q r"k:A ring"), (← q r"z:A"), (← q r"j - i:num")] RING_POW) THEN REWRITE_TAC [(← ASSUME (← q r"(z:A) IN ring_carrier k"))] THEN SPEC_TAC ((← q r"ring_pow k (z:A) i"), (← q r"zi:A")) THEN SPEC_TAC ((← q r"ring_pow k (z:A) (j - i)"), (← q r"zd:A")) THEN UNDISCH_TAC (← q r"(z:A) IN ring_carrier k") THEN CONV_TAC RING_RULE]])
+
+  let CYCLOTOMIC_FIELD_ONE_ADD_UNIT ← prove
+    r"!(k:A ring) (z:A) p.
+        number_field k /\ z IN ring_carrier k /\ ring_order k z = p /\
+        prime p /\ ~(p = 2)
+        ==> ring_unit (ring_of_integers k) (ring_add k (ring_1 k) z)"
+    (REPEAT STRIP_TAC THEN MP_TAC (← ISPECL [(← q r"k:A ring"), (← q r"z:A"), (← q r"p:num"), (← q r"2")] CYCLOTOMIC_FIELD_ONE_SUB_POW_LAMBDA_UNIT) THEN ANTS_TAC THENL [ASM_REWRITE_TAC [] THEN DISCH_THEN (MP_TAC o (MATCH_MP DIVIDES_LE)) THEN FIRST_ASSUM (MP_TAC o (MATCH_MP PRIME_GE_2)) THEN UNDISCH_TAC (← q r"~(p = 2)") THEN ARITH_TAC, DISCH_THEN (X_CHOOSE_THEN (← q r"w:A") STRIP_ASSUME_TAC)] THEN SUBGOAL_THEN (← q r"ring_add k (ring_1 k) (z:A) = w") (fun th => ASM_REWRITE_TAC [th]) THEN SUBGOAL_THEN (← q r"integral_domain(k:A ring)") ASSUME_TAC THENL [ASM_SIMP_TAC [NUMBER_FIELD_IMP_FIELD, FIELD_IMP_INTEGRAL_DOMAIN], ALL_TAC] THEN SUBGOAL_THEN (← q r"(w:A) IN ring_carrier k") ASSUME_TAC THENL [FIRST_ASSUM (MP_TAC o (MATCH_MP RING_UNIT_IN_CARRIER)) THEN MP_TAC (← ISPEC (← q r"k:A ring") RING_OF_INTEGERS_SUBSET) THEN SET_TAC [], ALL_TAC] THEN SUBGOAL_THEN (← q r"~(ring_sub k (ring_1 k) (z:A) = ring_0 k)") ASSUME_TAC THENL [ASM_SIMP_TAC [RING_SUB_EQ_0, RING_1] THEN DISCH_THEN (SUBST_ALL_TAC o SYM) THEN UNDISCH_TAC (← q r"ring_order k (ring_1 k:A) = p") THEN REWRITE_TAC [RING_ORDER_1] THEN DISCH_THEN (SUBST_ALL_TAC o SYM) THEN UNDISCH_TAC (← q r"prime 1") THEN REWRITE_TAC [PRIME_1], ALL_TAC] THEN MATCH_MP_TAC INTEGRAL_DOMAIN_MUL_LCANCEL THEN MAP_EVERY EXISTS_TAC [(← q r"k:A ring"), (← q r"ring_sub k (ring_1 k) (z:A)")] THEN ASM_SIMP_TAC [RING_ADD, RING_SUB, RING_1] THEN FIRST_X_ASSUM (SUBST1_TAC o (SYM o (checkM (fun th => (do if ← (do let z1 ← (do let z2 ← (pure th); pure (concl z2)); pure (is_eq z1)) then (do let z6 ← (q r"ring_mul k (ring_sub k (ring_1 k) z) (w:A)"); let z5 ← (do let z3 ← (do let z4 ← (pure th); pure (concl z4)); liftExcept (rhs z3)); pure (z5 == z6)) else pure false))))) THEN UNDISCH_TAC (← q r"(z:A) IN ring_carrier k") THEN CONV_TAC RING_RULE)
+
   -- @@RETURN BEGIN
-  return { CYCLOTOMIC_UNIT, ROOT_OF_UNITY_ONE_SUB_UNIT }
+  return { CYCLOTOMIC_UNIT, ROOT_OF_UNITY_ONE_SUB_UNIT,
+           CYCLOTOMIC_FIELD_ONE_SUB_POW_LAMBDA_UNIT,
+           CYCLOTOMIC_FIELD_POW_SUB_POW_LAMBDA_UNIT, CYCLOTOMIC_FIELD_ONE_ADD_UNIT }
   -- @@RETURN END
 
 end HolANT.CyclotomicSubfields

@@ -76,6 +76,7 @@ def core1 : HolANT.Integral.CoreThms1 where
   IMP_CONJ := Session.IMP_CONJ
   INSERT_SUBSET := Session.INSERT_SUBSET
   INTEGER_RING := SessionLibrary.RingTheory.«INTEGER_RING»
+  INTEGRAL_DOMAIN_IMP_NONTRIVIAL_RING := SessionLibrary.RingTheory.«INTEGRAL_DOMAIN_IMP_NONTRIVIAL_RING»
   INTEGRAL_DOMAIN_LOCALIZATION := SessionLibrary.RingTheory.«INTEGRAL_DOMAIN_LOCALIZATION»
   INTEGRAL_DOMAIN_MUL_EQ_0 := SessionLibrary.RingTheory.«INTEGRAL_DOMAIN_MUL_EQ_0»
   INTEGRAL_DOMAIN_POW_EQ_0 := SessionLibrary.RingTheory.«INTEGRAL_DOMAIN_POW_EQ_0»
@@ -97,6 +98,7 @@ def core1 : HolANT.Integral.CoreThms1 where
   IN_SUBRING_SUM := SessionLibrary.RingTheory.«IN_SUBRING_SUM»
   IN_UNIV := Session.IN_UNIV
   IRREDUCIBLE_IMP_POLY_DEG_NZ := SessionLibrary.RingTheory.«IRREDUCIBLE_IMP_POLY_DEG_NZ»
+  ISOMORPHIC_RING_INTEGRAL_DOMAINNESS := SessionLibrary.RingTheory.«ISOMORPHIC_RING_INTEGRAL_DOMAINNESS»
   I_DEF := Session.I_DEF
   I_O_ID := Session.I_O_ID
   I_THM := Session.I_THM
@@ -113,6 +115,7 @@ def core1 : HolANT.Integral.CoreThms1 where
   MINIMAL_POLYNOMIAL_MONIC := SessionLibrary.FieldTheory.«MINIMAL_POLYNOMIAL_MONIC»
   MONIC_HOMOMORPHIC_IMAGE := SessionLibrary.RingTheory.«MONIC_HOMOMORPHIC_IMAGE»
   MONIC_IMP_NONZERO := SessionLibrary.RingTheory.«MONIC_IMP_NONZERO»
+  MONIC_POLY_0 := SessionLibrary.RingTheory.«MONIC_POLY_0»
   MONIC_X_MINUS_A := SessionLibrary.RingTheory.«MONIC_X_MINUS_A»
   MONO_EXISTS := Session.MONO_EXISTS
   NOT_IN_EMPTY := Session.NOT_IN_EMPTY
@@ -120,10 +123,12 @@ def core1 : HolANT.Integral.CoreThms1 where
   NUMSEG_LT := Session.NUMSEG_LT
   PID_IMP_UFD := SessionLibrary.RingTheory.«PID_IMP_UFD»
   POLY_DEG_MONOMORPHIC_IMAGE := SessionLibrary.RingTheory.«POLY_DEG_MONOMORPHIC_IMAGE»
+  POLY_EQ_0_MONOMORPHIC_IMAGE := SessionLibrary.RingTheory.«POLY_EQ_0_MONOMORPHIC_IMAGE»
   POLY_EVAL := SessionLibrary.RingTheory.«POLY_EVAL»
   POLY_EVAL_MUL := SessionLibrary.RingTheory.«POLY_EVAL_MUL»
   POLY_EXTEND := SessionLibrary.RingTheory.«POLY_EXTEND»
   POLY_EXTEND_CONST := SessionLibrary.RingTheory.«POLY_EXTEND_CONST»
+  POLY_EXTEND_EQ := SessionLibrary.RingTheory.«POLY_EXTEND_EQ»
   POLY_EXTEND_EVALUATE := SessionLibrary.RingTheory.«POLY_EXTEND_EVALUATE»
   POLY_EXTEND_HOMOMORPHIC_IMAGE := SessionLibrary.RingTheory.«POLY_EXTEND_HOMOMORPHIC_IMAGE»
   POLY_EXTEND_INTO_SUBRING_GENERATED := SessionLibrary.RingTheory.«POLY_EXTEND_INTO_SUBRING_GENERATED»
@@ -150,6 +155,7 @@ def core1 : HolANT.Integral.CoreThms1 where
   RING_ASSOCIATES_SYM := SessionLibrary.RingTheory.«RING_ASSOCIATES_SYM»
   RING_ASSOCIATES_TRANS := SessionLibrary.RingTheory.«RING_ASSOCIATES_TRANS»
   RING_CARRIER_SUBRING_GENERATED_0 := SessionLibrary.RingTheory.«RING_CARRIER_SUBRING_GENERATED_0»
+  RING_CARRIER_SUBRING_GENERATED_EMPTY := SessionLibrary.RingTheory.«RING_CARRIER_SUBRING_GENERATED_EMPTY»
   RING_CHARPOLY := SessionLibrary.RingDet.«RING_CHARPOLY»
   RING_CHARPOLY_EXTEND := SessionLibrary.RingDet.«RING_CHARPOLY_EXTEND»
   RING_CHARPOLY_MONIC := SessionLibrary.RingDet.«RING_CHARPOLY_MONIC»
@@ -172,8 +178,10 @@ def core2 : HolANT.Integral.CoreThms2 where
   RING_HOMOMORPHISM_ADD := SessionLibrary.RingTheory.«RING_HOMOMORPHISM_ADD»
   RING_HOMOMORPHISM_COMPOSE := SessionLibrary.RingTheory.«RING_HOMOMORPHISM_COMPOSE»
   RING_HOMOMORPHISM_FRACTIONATE := SessionLibrary.RingTheory.«RING_HOMOMORPHISM_FRACTIONATE»
+  RING_HOMOMORPHISM_FROM_SUBRING_GENERATED := SessionLibrary.RingTheory.«RING_HOMOMORPHISM_FROM_SUBRING_GENERATED»
   RING_HOMOMORPHISM_INCLUSION := SessionLibrary.RingTheory.«RING_HOMOMORPHISM_INCLUSION»
   RING_HOMOMORPHISM_INTEGER_RING_OF_INT := SessionLibrary.RingTheory.«RING_HOMOMORPHISM_INTEGER_RING_OF_INT»
+  RING_HOMOMORPHISM_INTO_SUBRING := SessionLibrary.RingTheory.«RING_HOMOMORPHISM_INTO_SUBRING»
   RING_HOMOMORPHISM_INTO_SUBRING_EQ := SessionLibrary.RingTheory.«RING_HOMOMORPHISM_INTO_SUBRING_EQ»
   RING_HOMOMORPHISM_IN_CARRIER := SessionLibrary.RingTheory.«RING_HOMOMORPHISM_IN_CARRIER»
   RING_HOMOMORPHISM_MUL := SessionLibrary.RingTheory.«RING_HOMOMORPHISM_MUL»
@@ -271,6 +279,7 @@ def core2 : HolANT.Integral.CoreThms2 where
   field_extension := SessionLibrary.FieldTheory.«field_extension»
   field_of_fractions := SessionLibrary.RingTheory.«field_of_fractions»
   fraction_ring := SessionLibrary.RingTheory.«fraction_ring»
+  isomorphic_ring := SessionLibrary.RingTheory.«isomorphic_ring»
   monic := SessionLibrary.RingTheory.«monic»
   o_ASSOC := Session.o_ASSOC
   o_THM := Session.o_THM
@@ -278,6 +287,9 @@ def core2 : HolANT.Integral.CoreThms2 where
   poly_splits_over := SessionLibrary.FieldTheory.«poly_splits_over»
   ring_div := SessionLibrary.RingTheory.«ring_div»
   ring_divides := SessionLibrary.RingTheory.«ring_divides»
+  ring_homomorphism := SessionLibrary.RingTheory.«ring_homomorphism»
+  ring_isomorphism := SessionLibrary.RingTheory.«ring_isomorphism»
+  ring_isomorphisms := SessionLibrary.RingTheory.«ring_isomorphisms»
   ring_monomorphism := SessionLibrary.RingTheory.«ring_monomorphism»
   ring_multsys := SessionLibrary.RingTheory.«ring_multsys»
   ring_pow := SessionLibrary.RingTheory.«ring_pow»
@@ -365,7 +377,7 @@ initialize BIntegral02 : HolANT.Integral.Integral02 ←
 initialize BIntegral03 : HolANT.Integral.Integral03 ←
   ioB "setupIntegral03" (HolANT.Integral.setupIntegral03 deps BIntegral01 BIntegral02).run
 initialize BIntegral04 : HolANT.Integral.Integral04 ←
-  ioB "setupIntegral04" (HolANT.Integral.setupIntegral04 deps BIntegral01 BIntegral03).run
+  ioB "setupIntegral04" (HolANT.Integral.setupIntegral04 deps BIntegral01 BIntegral02 BIntegral03).run
 
 -- Integral01
 def integral_element : thm := BIntegral01.integral_element
@@ -434,6 +446,11 @@ def INTEGRALLY_CLOSED_ALGEBRA_TRACE_NORM : thm := BIntegral03.INTEGRALLY_CLOSED_
 -- Integral04
 def INTEGRALLY_CLOSED_UNIT_NORM : thm := BIntegral04.INTEGRALLY_CLOSED_UNIT_NORM
 def INTEGRAL_CLOSURE_UNIT_NORM : thm := BIntegral04.INTEGRAL_CLOSURE_UNIT_NORM
+def INTEGRAL_ELEMENT_EQ_MAP : thm := BIntegral04.INTEGRAL_ELEMENT_EQ_MAP
+def INTEGRALLY_CLOSED_ISOMORPHIC_RING : thm := BIntegral04.INTEGRALLY_CLOSED_ISOMORPHIC_RING
+def INTEGRAL_ELEMENT_ROOT_OF_IMAGE : thm := BIntegral04.INTEGRAL_ELEMENT_ROOT_OF_IMAGE
+def INTEGRAL_ELEMENT_OVER_INTEGRAL_CLOSURE : thm := BIntegral04.INTEGRAL_ELEMENT_OVER_INTEGRAL_CLOSURE
+def INTEGRAL_FRACTION_RING_ALGEBRAIC : thm := BIntegral04.INTEGRAL_FRACTION_RING_ALGEBRAIC
 
 /-- `needs "ANT/integral.ml"`: already done by importing this module. -/
 def ensureIntegral : IO Unit := pure ()

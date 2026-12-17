@@ -33,7 +33,8 @@ def cr : HolMultiLib.ComplexRing.CrThms :=
     RING_OF_INT_CASES, RING_PRODUCT_CLAUSES, RING_SUM_CLAUSES, field, ring_0, ring_1,
     ring_add, ring_automorphism, ring_carrier, ring_div, ring_homomorphism, ring_inv,
     ring_isomorphism, ring_isomorphisms, ring_mul, ring_neg, ring_of_num, ring_pow,
-    ring_sub, ring_tybij }
+    ring_sub, ring_tybij, REAL_RING_CLAUSES, RING_BINOMIAL_THEOREM,
+    ring_monomorphism }
 
 def deps : HolMultiLib.ComplexRing.ComplexRingDeps where
   ca := SessionMultiLib.ComplexAlgebra.deps
@@ -50,7 +51,7 @@ open SessionMultiLib.ComplexAlgebra in
 initialize BCR : HolMultiLib.ComplexRing.CR ←
   ioB "setupCR" (HolMultiLib.ComplexRing.setupCR deps BCXA BCXC BCXD BCXE BCXG BCXK).run
 
--- CR (complex_ring.ml 9-109)
+-- CR (complex_ring.ml 9-135)
 def complex_ring : thm := BCR.complex_ring
 def COMPLEX_RING_CLAUSES : thm := BCR.COMPLEX_RING_CLAUSES
 def FIELD_COMPLEX_RING : thm := BCR.FIELD_COMPLEX_RING
@@ -67,6 +68,9 @@ def COMPLEX_RING_PRODUCT : thm := BCR.COMPLEX_RING_PRODUCT
 def POLY_EVAL_COMPLEX_RING : thm := BCR.POLY_EVAL_COMPLEX_RING
 def RING_HOMOMORPHISM_CNJ : thm := BCR.RING_HOMOMORPHISM_CNJ
 def RING_AUTOMORPHISM_CNJ : thm := BCR.RING_AUTOMORPHISM_CNJ
+def COMPLEX_BINOMIAL_THEOREM : thm := BCR.COMPLEX_BINOMIAL_THEOREM
+def RING_HOMOMORPHISM_CX : thm := BCR.RING_HOMOMORPHISM_CX
+def RING_MONOMORPHISM_CX : thm := BCR.RING_MONOMORPHISM_CX
 
 /-- `needs "Multivariate/complex_ring.ml"`: importing this module has built
     the bundle; a no-op kept for symmetry with the other wiring files. -/

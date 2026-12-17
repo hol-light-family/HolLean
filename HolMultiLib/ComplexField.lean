@@ -30,7 +30,7 @@ namespace HolMultiLib.ComplexField
     Library/ringtheory.ml, Library/fieldtheory.ml and Multivariate/cauchy.ml. -/
 structure CfThms where
   (IN_NUMSEG IN_UNIV LE_1 LE_REFL POLY_DEG_0 POLY_TOP_EQ_0 RING_POLYNOMIAL
-   algebraically_closed_field FTA : thm)
+   algebraically_closed_field RING_ORDER_UNIQUE FTA CEXP_N COMPLEX_ROOT_UNITY_EQ_1 : thm)
   deriving Inhabited
 
 structure ComplexFieldDeps where
@@ -39,20 +39,27 @@ structure ComplexFieldDeps where
   cf : CfThms
 
 /- ------------------------------------------------------------------------- -/
-/- The complex field is algebraically closed.  (complex_field.ml 7-21)      -/
+/- The complex field is algebraically closed.  (complex_field.ml 7-43)      -/
 /- ------------------------------------------------------------------------- -/
 
 structure CF where
   ALGEBRAICALLY_CLOSED_FIELD_COMPLEX_RING : thm
+  RING_ORDER_COMPLEX_ROOT_OF_UNITY : thm
   deriving Inhabited
 
 @[nospecialize]
-def setupCF [HolBase] (D : ComplexFieldDeps) (BCR : CR) : ExceptT String IO CF := do
+def setupCF [HolBase] (D : ComplexFieldDeps) (BCXC : HolMultiLib.ComplexAlgebra.CXC)
+    (BCXE : HolMultiLib.ComplexAlgebra.CXE) (BCR : CR) : ExceptT String IO CF := do
   -- @@SCOPE BEGIN
   let { ASM_MESON_TAC, .. } := D.crd.ca.cvx
   let { algebraically_closed_field, FTA, IN_NUMSEG, IN_UNIV, LE_1, LE_REFL, POLY_DEG_0,
-        POLY_TOP_EQ_0, RING_POLYNOMIAL, .. } := D.cf
-  let { COMPLEX_RING_CLAUSES, FIELD_COMPLEX_RING, POLY_EVAL_COMPLEX_RING, .. } := BCR
+        POLY_TOP_EQ_0, RING_POLYNOMIAL, RING_ORDER_UNIQUE, CEXP_N, COMPLEX_ROOT_UNITY_EQ_1,
+        .. } := D.cf
+  let { REAL_OF_NUM_EQ, .. } := D.crd.cr
+  let { CX_DIV, CX_INJ, CX_MUL, .. } := BCXC
+  let { COMPLEX_FIELD, .. } := BCXE
+  let { COMPLEX_RING_CLAUSES, COMPLEX_RING_POW, FIELD_COMPLEX_RING, POLY_EVAL_COMPLEX_RING,
+        .. } := BCR
   -- @@SCOPE END
 
   let ALGEBRAICALLY_CLOSED_FIELD_COMPLEX_RING ← prove
@@ -67,6 +74,24 @@ def setupCF [HolBase] (D : ComplexFieldDeps) (BCR : CR) : ExceptT String IO CF :
     ASM_REWRITE_TAC [RING_POLYNOMIAL, COMPLEX_RING_CLAUSES] THEN
     DISCH_THEN SUBST1_TAC THEN ASM_MESON_TAC [POLY_DEG_0])
 
-  return { ALGEBRAICALLY_CLOSED_FIELD_COMPLEX_RING }
+  let RING_ORDER_COMPLEX_ROOT_OF_UNITY ← prove
+   r"!m:num. ~(m = 0)
+          ==> ring_order complex_ring (cexp(Cx(&2 * pi) * ii / Cx(&m))) = m"
+   (REPEAT STRIP_TAC THEN
+    SIMP_TAC [RING_ORDER_UNIQUE, COMPLEX_RING_CLAUSES, COMPLEX_RING_POW,
+      IN_UNIV] THEN
+    X_GEN_TAC (← q r"n:num") THEN
+    MP_TAC (← ISPECL [← q r"m:num", ← q r"n:num"] COMPLEX_ROOT_UNITY_EQ_1) THEN
+    ASM_REWRITE_TAC [] THEN DISCH_THEN (SUBST1_TAC o SYM) THEN
+    REWRITE_TAC [← GSYM CEXP_N] THEN
+    SUBGOAL_THEN
+     (← q r"Cx(&n) * Cx(&2 * pi) * ii / Cx(&m) =
+      Cx(&2) * Cx pi * ii * Cx(&n / &m)")
+     (fun th => REWRITE_TAC [th]) THEN
+    REWRITE_TAC [CX_MUL, CX_DIV] THEN
+    SUBGOAL_THEN (← q r"~(Cx(&m) = Cx(&0))") MP_TAC THENL
+     [ASM_REWRITE_TAC [CX_INJ, REAL_OF_NUM_EQ], CONV_TAC COMPLEX_FIELD])
+
+  return { ALGEBRAICALLY_CLOSED_FIELD_COMPLEX_RING, RING_ORDER_COMPLEX_ROOT_OF_UNITY }
 
 end HolMultiLib.ComplexField

@@ -119,6 +119,7 @@ def core1 : HolANT.DiscriminantCompositum.CoreThms1 where
   CARD_NUMSEG_LT := Session.CARD_NUMSEG_LT
   DE_MORGAN_THM := Session.DE_MORGAN_THM
   DIVISION := Session.DIVISION
+  EMPTY_SUBSET := Session.EMPTY_SUBSET
   EQ_MULT_LCANCEL := Session.EQ_MULT_LCANCEL
   EQ_MULT_RCANCEL := Session.EQ_MULT_RCANCEL
   EQ_TRANS := Session.EQ_TRANS

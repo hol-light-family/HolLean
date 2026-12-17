@@ -47,6 +47,8 @@ def core1 : HolANT.PrimeSplit.CoreThms1 where
   CARD_EXTENSION_DEGREE := SessionLibrary.FieldTheory.«CARD_EXTENSION_DEGREE»
   CARD_PRIME_SUBRING := SessionLibrary.RingTheory.«CARD_PRIME_SUBRING»
   CONTRAPOS_THM := Session.CONTRAPOS_THM
+  COPRIME_0 := SessionLibrary.Prime.«COPRIME_0»
+  COPRIME_BEZOUT_ALT := SessionLibrary.Prime.«COPRIME_BEZOUT_ALT»
   DEDEKIND_IDEAL_FACTORIZATION := SessionANT.Dedekind.«DEDEKIND_IDEAL_FACTORIZATION»
   DEDEKIND_IDEAL_PRODUCT_PRIME_POW_UNIQUE := SessionANT.Dedekind.«DEDEKIND_IDEAL_PRODUCT_PRIME_POW_UNIQUE»
   DEDEKIND_NONZERO_PRIME_IMP_MAXIMAL := SessionANT.Dedekind.«DEDEKIND_NONZERO_PRIME_IMP_MAXIMAL»
@@ -68,6 +70,7 @@ def core1 : HolANT.PrimeSplit.CoreThms1 where
   FINITE_INTEGRAL_DOMAIN_CHAR := SessionLibrary.RingTheory.«FINITE_INTEGRAL_DOMAIN_CHAR»
   FINITE_INTEGRAL_DOMAIN_IMP_FIELD := SessionLibrary.RingTheory.«FINITE_INTEGRAL_DOMAIN_IMP_FIELD»
   FORALL_IN_IMAGE := Session.FORALL_IN_IMAGE
+  IDEAL_GENERATED_INC := SessionLibrary.RingTheory.«IDEAL_GENERATED_INC»
   IDEAL_GENERATED_INC_GEN := SessionLibrary.RingTheory.«IDEAL_GENERATED_INC_GEN»
   IDEAL_GENERATED_MINIMAL := SessionLibrary.RingTheory.«IDEAL_GENERATED_MINIMAL»
   IDEAL_GENERATED_MINIMAL_EQ := SessionLibrary.RingTheory.«IDEAL_GENERATED_MINIMAL_EQ»
@@ -78,11 +81,16 @@ def core1 : HolANT.PrimeSplit.CoreThms1 where
   IDEAL_NORM_IDEAL_PRODUCT := SessionANT.IdealNorm.«IDEAL_NORM_IDEAL_PRODUCT»
   IDEAL_NORM_SUBSET_EQ := SessionANT.IdealNorm.«IDEAL_NORM_SUBSET_EQ»
   IDEAL_POW_EQ_ZERO := SessionANT.IdealArith.«IDEAL_POW_EQ_ZERO»
+  IDEAL_POW_SUBSET_PRIME_IDEAL := SessionANT.IdealArith.«IDEAL_POW_SUBSET_PRIME_IDEAL»
   IDEAL_PRODUCT_EQ := SessionANT.IdealArith.«IDEAL_PRODUCT_EQ»
   IDEAL_PRODUCT_IMAGE := SessionANT.IdealArith.«IDEAL_PRODUCT_IMAGE»
   IDEAL_PROD_SUBSET_LEFT := SessionANT.IdealArith.«IDEAL_PROD_SUBSET_LEFT»
   IDEAL_PROD_SUBSET_RIGHT := SessionANT.IdealArith.«IDEAL_PROD_SUBSET_RIGHT»
   IDEAL_VALUATION_EQ_0 := SessionANT.Dedekind.«IDEAL_VALUATION_EQ_0»
+  IDEAL_VALUATION_IDEAL_POW := SessionANT.Dedekind.«IDEAL_VALUATION_IDEAL_POW»
+  IDEAL_VALUATION_PRIME := SessionANT.Dedekind.«IDEAL_VALUATION_PRIME»
+  IMAGE_EQ := Session.IMAGE_EQ
+  IMP_CONJ := Session.IMP_CONJ
   INTEGER_RING := SessionLibrary.RingTheory.«INTEGER_RING»
   INTEGRAL_DOMAIN_CHAR := SessionLibrary.RingTheory.«INTEGRAL_DOMAIN_CHAR»
   INTEGRAL_DOMAIN_QUOTIENT_RING := SessionLibrary.RingTheory.«INTEGRAL_DOMAIN_QUOTIENT_RING»
@@ -93,15 +101,22 @@ def core1 : HolANT.PrimeSplit.CoreThms1 where
   IN_IDEAL_GENERATED_SELF := SessionLibrary.RingTheory.«IN_IDEAL_GENERATED_SELF»
   IN_IDEAL_GENERATED_SING := SessionLibrary.RingTheory.«IN_IDEAL_GENERATED_SING»
   IN_IMAGE := Session.IN_IMAGE
+  IN_RING_IDEAL_RMUL := SessionLibrary.RingTheory.«IN_RING_IDEAL_RMUL»
+  IN_RING_IDEAL_SUB := SessionLibrary.RingTheory.«IN_RING_IDEAL_SUB»
   IN_SING := Session.IN_SING
   IN_UNIV := Session.IN_UNIV
   ITERATE_EQ := Session.ITERATE_EQ
   LE_REFL := Session.LE_REFL
   LT_REFL := Session.LT_REFL
+  MAXIMAL_IMP_PRIME_IDEAL := SessionLibrary.RingTheory.«MAXIMAL_IMP_PRIME_IDEAL»
+  MAXIMAL_IMP_PROPER_IDEAL := SessionLibrary.RingTheory.«MAXIMAL_IMP_PROPER_IDEAL»
+  MEMBER_NOT_EMPTY := Session.MEMBER_NOT_EMPTY
   MONOIDAL_MUL := Session.MONOIDAL_MUL
+  MULT_CLAUSES := Session.MULT_CLAUSES
   MULT_EQ_0 := Session.MULT_EQ_0
   MULT_SYM := Session.MULT_SYM
   NOT_EXISTS_THM := Session.NOT_EXISTS_THM
+  NOT_IN_EMPTY := Session.NOT_IN_EMPTY
   NPRODUCT_CLAUSES := Session.NPRODUCT_CLAUSES
   NPRODUCT_EQ := SessionLibrary.Products.«NPRODUCT_EQ»
   NSUM_CLAUSES := Session.NSUM_CLAUSES
@@ -109,14 +124,22 @@ def core1 : HolANT.PrimeSplit.CoreThms1 where
   NSUM_POS_BOUND := Session.NSUM_POS_BOUND
   NUMBER_FIELD_DEGREE_POS := SessionANT.Numfield.«NUMBER_FIELD_DEGREE_POS»
   NUMBER_FIELD_IMP_FIELD := SessionANT.Numfield.«NUMBER_FIELD_IMP_FIELD»
+  NUMBER_FIELD_RING_OF_NUM_EQ_0 := SessionANT.Numfield.«NUMBER_FIELD_RING_OF_NUM_EQ_0»
   NUM_OF_INT_OF_NUM := Session.NUM_OF_INT_OF_NUM
   PAIR_EQ := Session.PAIR_EQ
+  PRIME_0 := SessionLibrary.Prime.«PRIME_0»
+  PRIME_1 := SessionLibrary.Prime.«PRIME_1»
   PRIME_EXP := SessionLibrary.Prime.«PRIME_EXP»
   PRIME_GE_2 := SessionLibrary.Prime.«PRIME_GE_2»
   PRIME_IDEAL_IMP_PSUBSET := SessionLibrary.RingTheory.«PRIME_IDEAL_IMP_PSUBSET»
   PRIME_IMP_NZ := SessionLibrary.Prime.«PRIME_IMP_NZ»
+  PRIME_IMP_PROPER_IDEAL := SessionLibrary.RingTheory.«PRIME_IMP_PROPER_IDEAL»
   PRIME_IMP_RING_IDEAL := SessionLibrary.RingTheory.«PRIME_IMP_RING_IDEAL»
   PRIME_SUBFIELD_EQ_SUBRING := SessionLibrary.FieldTheory.«PRIME_SUBFIELD_EQ_SUBRING»
+  PROPER_IDEAL := SessionLibrary.RingTheory.«PROPER_IDEAL»
+  PROPER_IDEAL_HOMOMORPHIC_PREIMAGE := SessionLibrary.RingTheory.«PROPER_IDEAL_HOMOMORPHIC_PREIMAGE»
+  PROPER_IMP_RING_IDEAL := SessionLibrary.RingTheory.«PROPER_IMP_RING_IDEAL»
+  PSUBSET := Session.PSUBSET
   QUOTIENT_RING_0 := SessionLibrary.RingTheory.«QUOTIENT_RING_0»
   RING_CHAR_DIVIDES_PRIME := SessionLibrary.RingTheory.«RING_CHAR_DIVIDES_PRIME»
   RING_COSET_EQ_IDEAL := SessionLibrary.RingTheory.«RING_COSET_EQ_IDEAL»
@@ -137,13 +160,17 @@ def core1 : HolANT.PrimeSplit.CoreThms1 where
   RING_OF_INT_MUL := SessionLibrary.RingTheory.«RING_OF_INT_MUL»
   RING_OF_INT_OF_NUM := SessionLibrary.RingTheory.«RING_OF_INT_OF_NUM»
   RING_OF_NUM := SessionLibrary.RingTheory.«RING_OF_NUM»
+  RING_OF_NUM_1 := SessionLibrary.RingTheory.«RING_OF_NUM_1»
+  RING_OF_NUM_ADD := SessionLibrary.RingTheory.«RING_OF_NUM_ADD»
   RING_OF_NUM_EQ_0 := SessionLibrary.RingTheory.«RING_OF_NUM_EQ_0»
+  RING_OF_NUM_MUL := SessionLibrary.RingTheory.«RING_OF_NUM_MUL»
   SELECT_UNIQUE := Session.SELECT_UNIQUE
   SIMPLE_IMAGE := Session.SIMPLE_IMAGE
   SING_SUBSET := Session.SING_SUBSET
   SUBRING_GENERATED_BY_SUBFIELD_GENERATED := SessionLibrary.FieldTheory.«SUBRING_GENERATED_BY_SUBFIELD_GENERATED»
   SUBSET := Session.SUBSET
   SUBSET_ANTISYM := Session.SUBSET_ANTISYM
+  SUBSET_REFL := Session.SUBSET_REFL
   ideal_norm := SessionANT.IdealNorm.«ideal_norm»
   int_divides := Session.int_divides
   maximal_ideal := SessionLibrary.RingTheory.«maximal_ideal»
@@ -154,6 +181,7 @@ def core1 : HolANT.PrimeSplit.CoreThms1 where
   prime_ideal := SessionLibrary.RingTheory.«prime_ideal»
   proper_ideal := SessionLibrary.RingTheory.«proper_ideal»
   ring_divides := SessionLibrary.RingTheory.«ring_divides»
+  ring_homomorphism := SessionLibrary.RingTheory.«ring_homomorphism»
 
 /-- What prime_split.ml uses from Session. -/
 def deps : HolANT.PrimeSplit.PrimeSplitDeps where
@@ -249,6 +277,11 @@ def NUMBER_FIELD_PRIME_FACTORIZATION_UNIQUE_IMAGE : thm := BPrimeSplit.NUMBER_FI
 def NUMBER_FIELD_IDEAL_NORM_PRIME_PRODUCT : thm := BPrimeSplit.NUMBER_FIELD_IDEAL_NORM_PRIME_PRODUCT
 def NUMBER_FIELD_PRIME_FACTORIZATION_SUBSET_EQ : thm := BPrimeSplit.NUMBER_FIELD_PRIME_FACTORIZATION_SUBSET_EQ
 def NUMBER_FIELD_PRIME_IDEAL_PROD_EQ : thm := BPrimeSplit.NUMBER_FIELD_PRIME_IDEAL_PROD_EQ
+def RING_OF_NUM_COPRIME_NOT_IN_PRIME : thm := BPrimeSplit.RING_OF_NUM_COPRIME_NOT_IN_PRIME
+def RAMIFICATION_INDEX_FROM_IDEAL_POW : thm := BPrimeSplit.RAMIFICATION_INDEX_FROM_IDEAL_POW
+def RESIDUE_DEGREE_EQ_ON_CARRIER : thm := BPrimeSplit.RESIDUE_DEGREE_EQ_ON_CARRIER
+def RAMIFICATION_INDEX_EQ_ON_CARRIER : thm := BPrimeSplit.RAMIFICATION_INDEX_EQ_ON_CARRIER
+def NUMBER_FIELD_PRIME_IDEAL_ABOVE_Q_EXISTS : thm := BPrimeSplit.NUMBER_FIELD_PRIME_IDEAL_ABOVE_Q_EXISTS
 
 /-- `needs "ANT/prime_split.ml"`: already done by importing this module. -/
 def ensurePrimeSplit : IO Unit := pure ()

@@ -47359,13 +47359,13 @@ def setupCRS [HolBase] (D : MetricDeps) (BPC2 : PC2) : ExceptT String IO CRS := 
            [ASM_ARITH_TAC, ALL_TAC] THEN EXISTS_TAC (← q r"SUC M1") THEN
           REWRITE_TAC [← ARITH_RULE (← q r"~(SUC n <= n)")] THEN ASM_ARITH_TAC],
         ALL_TAC] THEN /- 7: backward refinement -/
-      X_GEN_TAC (← q r"ii:num") THEN DISCH_TAC THEN ASM_CASES_TAC (← q r"ii:num <= M") THENL
+      X_GEN_TAC (← q r"i0:num") THEN DISCH_TAC THEN ASM_CASES_TAC (← q r"i0:num <= M") THENL
        [SUBGOAL_THEN (← q r"?j. j <= M1 /\
                (mtopology m closure_of (c1:num->A->bool) j) SUBSET
-               (g:num->A->bool) ii") MP_TAC THENL [ASM_SMT_TAC [],
+               (g:num->A->bool) i0") MP_TAC THENL [ASM_SMT_TAC [],
           DISCH_THEN (X_CHOOSE_THEN (← q r"j0:num") STRIP_ASSUME_TAC) THEN
           EXISTS_TAC (← q r"j0:num") THEN ASM_REWRITE_TAC [] THEN ASM_ARITH_TAC],
-        SUBGOAL_THEN (← q r"ii = SUC M") SUBST_ALL_TAC THENL
+        SUBGOAL_THEN (← q r"i0 = SUC M") SUBST_ALL_TAC THENL
          [ASM_ARITH_TAC, ALL_TAC] THEN EXISTS_TAC (← q r"M1 + 1") THEN
         SIMP_TAC [← ARITH_RULE (← q r"~(M1 + 1 <= M1)"),
                   ← ARITH_RULE (← q r"(M1 + 1) - (M1 + 1) = 0")] THEN
@@ -47778,33 +47778,33 @@ def setupMDA [HolBase] (D : MetricDeps) (BTopology : Topology) (BClosure : Closu
                REPEAT GEN_TAC THEN UNDISCH_TAC (← q r"!x y:A. x IN cr /\ y IN cr
                             ==> mdist m (x,y) < inv(&2 pow n)") THEN
                DISCH_THEN MATCH_MP_TAC THEN ASM_REWRITE_TAC [],
-               X_GEN_TAC (← q r"ii:num") THEN ASM_CASES_TAC (← q r"M1 < ii:num") THENL
-                [SUBGOAL_THEN (← q r"~(ii = 0) /\ M1 < SUC ii")
+               X_GEN_TAC (← q r"i0:num") THEN ASM_CASES_TAC (← q r"M1 < i0:num") THENL
+                [SUBGOAL_THEN (← q r"~(i0 = 0) /\ M1 < SUC i0")
                    (fun th => REWRITE_TAC [th]) THENL
-                  [UNDISCH_TAC (← q r"M1 < ii:num") THEN ARITH_TAC, ALL_TAC] THEN
+                  [UNDISCH_TAC (← q r"M1 < i0:num") THEN ARITH_TAC, ALL_TAC] THEN
                  ASM_REWRITE_TAC [] THEN EXISTS_TAC (← q r"(c1:num->A->bool) M1") THEN
                  ASM_SIMP_TAC [LE_REFL, NOT_SUC] THEN ASM_MESON_TAC [LE_REFL],
-                 ALL_TAC] THEN /- Case ~(M1 < ii), i.e., ii <= M1: use c1(ii) -/
-               SUBGOAL_THEN (← q r"ii <= M1:num") ASSUME_TAC THENL
-                [UNDISCH_TAC (← q r"~(M1 < ii:num)") THEN ARITH_TAC, ALL_TAC] THEN
-               EXISTS_TAC (← q r"(c1:num->A->bool) ii") THEN REPEAT CONJ_TAC THENL
+                 ALL_TAC] THEN /- Case ~(M1 < i0), i.e., i0 <= M1: use c1(i0) -/
+               SUBGOAL_THEN (← q r"i0 <= M1:num") ASSUME_TAC THENL
+                [UNDISCH_TAC (← q r"~(M1 < i0:num)") THEN ARITH_TAC, ALL_TAC] THEN
+               EXISTS_TAC (← q r"(c1:num->A->bool) i0") THEN REPEAT CONJ_TAC THENL
                 [/- open_in -/ ASM_MESON_TAC [], /- connected_in -/
-                 ASM_MESON_TAC [], /- h(ii) IN c1 ii -/
-                 ASM_CASES_TAC (← q r"ii = 0") THENL [ASM_REWRITE_TAC [],
+                 ASM_MESON_TAC [], /- h(i0) IN c1 i0 -/
+                 ASM_CASES_TAC (← q r"i0 = 0") THENL [ASM_REWRITE_TAC [],
                    ASM_REWRITE_TAC [] THEN
-                   SUBGOAL_THEN (← q r"ii - 1 < M1 /\ SUC(ii - 1) = ii")
-                     STRIP_ASSUME_TAC THENL [UNDISCH_TAC (← q r"~(ii = 0)") THEN
-                     UNDISCH_TAC (← q r"ii <= M1:num") THEN ARITH_TAC, ALL_TAC] THEN
-                   ASM_MESON_TAC []], /- h(SUC ii) IN c1 ii -/
-                 REWRITE_TAC [NOT_SUC] THEN ASM_CASES_TAC (← q r"M1 < SUC ii") THENL
-                  [ASM_REWRITE_TAC [] THEN SUBGOAL_THEN (← q r"ii = M1:num")
+                   SUBGOAL_THEN (← q r"i0 - 1 < M1 /\ SUC(i0 - 1) = i0")
+                     STRIP_ASSUME_TAC THENL [UNDISCH_TAC (← q r"~(i0 = 0)") THEN
+                     UNDISCH_TAC (← q r"i0 <= M1:num") THEN ARITH_TAC, ALL_TAC] THEN
+                   ASM_MESON_TAC []], /- h(SUC i0) IN c1 i0 -/
+                 REWRITE_TAC [NOT_SUC] THEN ASM_CASES_TAC (← q r"M1 < SUC i0") THENL
+                  [ASM_REWRITE_TAC [] THEN SUBGOAL_THEN (← q r"i0 = M1:num")
                      (fun th => ASM_REWRITE_TAC [th]) THEN
-                   UNDISCH_TAC (← q r"M1 < SUC ii") THEN
-                   UNDISCH_TAC (← q r"ii <= M1:num") THEN ARITH_TAC,
+                   UNDISCH_TAC (← q r"M1 < SUC i0") THEN
+                   UNDISCH_TAC (← q r"i0 <= M1:num") THEN ARITH_TAC,
                    ASM_REWRITE_TAC [] THEN
-                   SUBGOAL_THEN (← q r"ii < M1:num") ASSUME_TAC THENL
-                    [UNDISCH_TAC (← q r"~(M1 < SUC ii)") THEN ARITH_TAC, ALL_TAC] THEN
-                   SUBGOAL_THEN (← q r"SUC ii - 1 = ii")
+                   SUBGOAL_THEN (← q r"i0 < M1:num") ASSUME_TAC THENL
+                    [UNDISCH_TAC (← q r"~(M1 < SUC i0)") THEN ARITH_TAC, ALL_TAC] THEN
+                   SUBGOAL_THEN (← q r"SUC i0 - 1 = i0")
                      (fun th => REWRITE_TAC [th]) THENL [ARITH_TAC, ALL_TAC] THEN
                    ASM_MESON_TAC []], /- diameter -/ ASM_MESON_TAC []]],
              /- Second branch: use sub-chain existence to build refined chain -/
@@ -63736,5 +63736,594 @@ def setupKUR [HolBase] (D : MetricDeps) (BTopology : Topology) (BSubtopology : S
            SEPARATION_BY_CLOSED_INTERMEDIATES_EQ_COUNT,
            SEPARATION_BY_CLOSED_INTERMEDIATES_EQ_GEN,
            KURATOWSKI_COMPONENT_NUMBER_INVARIANCE }
+
+/- ------------------------------------------------------------------------- -/
+/- A continuous map that is a homeomorphism over each set of an open cover   -/
+/- of the target is a homeomorphism; joins and reparametrizations of paths;  -/
+/- sets cut out by open or closed conditions; continuous images of compact   -/
+/- sets; sequential characterizations in a first countable space.            -/
+/- (metric.ml 50355-50882)                                                   -/
+/- ------------------------------------------------------------------------- -/
+
+structure HOC where
+  HOMEOMORPHIC_MAP_OPEN_COVER : thm
+  PATH_IN_JOIN : thm
+  CONTINUOUS_MAP_LOCALLY : thm
+  CONTINUOUS_MAP_SECTION : thm
+  PATH_IN_AFFINE_REPARAMETRIZATION : thm
+  IRREDUCIBLE_IN_OPEN_INTER_NONEMPTY : thm
+  COMPACT_IN_IMP_FINITE_POINTED_SUBCOVER : thm
+  LOCALLY_COMPACT_SECOND_COUNTABLE_IMP_SIGMA_COMPACT : thm
+  CLOSED_IN_FORALL_IN : thm
+  CLOSED_IN_CONTINUOUS_MAP_REAL_LE : thm
+  OPEN_IN_CONTINUOUS_MAP_REAL_LT : thm
+  OPEN_IN_FORALL_IN : thm
+  OPEN_IN_EXISTS_IN : thm
+  CLOSED_IN_EXISTS_IN : thm
+  FINITE_IMAGE_COMPACT_IN_DISCRETE_TOPOLOGY : thm
+  CONTINUOUS_MAP_ATTAINS_SUP : thm
+  CONTINUOUS_MAP_ATTAINS_INF : thm
+  EVENTUALLY_ATPOINTOF_WITHIN_SEQUENTIALLY_FIRST_COUNTABLE : thm
+  EVENTUALLY_ATPOINTOF_SEQUENTIALLY_FIRST_COUNTABLE : thm
+  LIMIT_ATPOINTOF_SEQUENTIALLY_WITHIN_FIRST_COUNTABLE : thm
+  LIMIT_ATPOINTOF_SEQUENTIALLY_FIRST_COUNTABLE : thm
+  CONTINUOUS_MAP_SEQUENTIALLY : thm
+  deriving Inhabited
+
+@[nospecialize]
+def setupHOC [HolBase] (D : MetricDeps) (BTopology : Topology) (BSubtopology : Subtopology)
+    (BContMap1 : ContMap1) (BContMap2 : ContMap2) (BOpenClosed1 : OpenClosed1)
+    (BProd1 : Prod1) (BHomeo1 : Homeo1) (BCompact1 : Compact1) (BCompact2 : Compact2)
+    (BCompact3 : Compact3) (BCountability : Countability) (BNets : Nets)
+    (BSequential : Sequential) (BConnected2 : Connected2) (BLocCompact1 : LocCompact1)
+    (BRealTop1 : RealTop1) (BRealConn2 : RealConn2) (BAtPoint : AtPoint)
+    (BLimits1 : Limits1) (BPtCont : PtCont) (BRealCont : RealCont) (BPaths1 : Paths1) :
+    ExceptT String IO HOC := do
+  -- @@SCOPE BEGIN
+  let { ASM_MESON_TAC, MESON_TAC, REAL_ARITH_TAC, SET_RULE, SET_TAC, REAL_RAT_REDUCE_CONV,
+        .. } := D
+  let { CONJ_ACI, ETA_AX, EXISTS_FINITE_SUBSET_IMAGE, EXISTS_IN_IMAGE, EXTENSION,
+        FINITE_IMAGE, FINITE_INDUCT_STRONG, FINITE_NUMSEG_LE, FORALL_IN_GSPEC,
+        FORALL_IN_IMAGE, FORALL_IN_INSERT, FUN_EQ_THM, IMAGE_EQ_EMPTY, .. } := D.core1
+  let { IMP_CONJ, IMP_IMP, IN_DELETE, IN_ELIM_THM, IN_IMAGE, IN_INTER, IN_UNIV, INTER_UNIV,
+        INTERS_GSPEC, INTERS_IMAGE, INTERS_INSERT, LE_0, LE_REFL, MEMBER_NOT_EMPTY, NOT_IMP,
+        NOT_IN_EMPTY, NOT_INSERT_EMPTY, .. } := D.core2
+  let { o_DEF, o_THM, real_ge, real_gt, REAL_SUB_LE, REAL_SUB_LT, RIGHT_IMP_FORALL_THM,
+        SIMPLE_IMAGE, SKOLEM_THM, SUBSET, SUBSET_ANTISYM, SUBSET_REFL, SWAP_FORALL_THM,
+        UNIONS_GSPEC, UNIONS_IMAGE, UNIONS_SUBSET, .. } := D.core4
+  let { NOT_EXISTS_THM, .. } := D.core5
+  let { IN_REAL_INTERVAL, .. } := D.misc
+  let { COUNTABLE_AS_IMAGE, COUNTABLE_IMAGE, COUNTABLE_SUBSET, .. } := D.lib
+  let { CLOSED_IN_DIFF, CLOSED_IN_INTERS, CLOSED_IN_TOPSPACE, CLOSED_IN_UNIONS, OPEN_IN_INTER,
+        OPEN_IN_INTERS, OPEN_IN_SUBOPEN, OPEN_IN_SUBSET, OPEN_IN_TOPSPACE, OPEN_IN_UNIONS,
+        .. } := BTopology
+  let { OPEN_IN_OPEN_SUBTOPOLOGY, OPEN_IN_SUBTOPOLOGY, SUBTOPOLOGY_SUBTOPOLOGY,
+        TOPSPACE_SUBTOPOLOGY, .. } := BSubtopology
+  let { CLOSED_IN_CONTINUOUS_MAP_PREIMAGE, continuous_map, CONTINUOUS_MAP_CONST,
+        CONTINUOUS_MAP_ID, CONTINUOUS_MAP_IMAGE_SUBSET_TOPSPACE,
+        OPEN_IN_CONTINUOUS_MAP_PREIMAGE, .. } := BContMap1
+  let { CONTINUOUS_MAP_COMPOSE, CONTINUOUS_MAP_FROM_SUBTOPOLOGY,
+        CONTINUOUS_MAP_IN_SUBTOPOLOGY, .. } := BContMap2
+  let { open_map, .. } := BOpenClosed1
+  let { CONTINUOUS_MAP_PAIRWISE, .. } := BProd1
+  let { BIJECTIVE_OPEN_IMP_HOMEOMORPHIC_MAP, HOMEOMORPHIC_IMP_INJECTIVE_MAP,
+        HOMEOMORPHIC_IMP_OPEN_MAP, HOMEOMORPHIC_IMP_SURJECTIVE_MAP, .. } := BHomeo1
+  let { compact_in, COMPACT_IN_SUBSET_TOPSPACE, COMPACT_IN_SUBTOPOLOGY, .. } := BCompact1
+  let { COMPACT_IN_DISCRETE_TOPOLOGY, .. } := BCompact2
+  let { IMAGE_COMPACT_IN, .. } := BCompact3
+  let { first_countable, second_countable, .. } := BCountability
+  let { EVENTUALLY_MONO, EVENTUALLY_WITHIN_IMP, NET_WITHIN_UNIV, .. } := BNets
+  let { EVENTUALLY_SEQUENTIALLY, .. } := BSequential
+  let { irreducible_in, .. } := BConnected2
+  let { locally_compact_space, .. } := BLocCompact1
+  let { REAL_CLOSED_HALFSPACE_GE, REAL_CLOSED_IN, REAL_OPEN_HALFSPACE_GT, REAL_OPEN_IN,
+        TOPSPACE_EUCLIDEANREAL_SUBTOPOLOGY, .. } := BRealTop1
+  let { REAL_COMPACT_ATTAINS_INF, REAL_COMPACT_ATTAINS_SUP, real_compact_def, .. } :=
+        BRealConn2
+  let { EVENTUALLY_ATPOINTOF, .. } := BAtPoint
+  let { CONTINUOUS_MAP_LIMIT, limit, .. } := BLimits1
+  let { CONTINUOUS_MAP_ATPOINTOF, .. } := BPtCont
+  let { CONTINUOUS_MAP_CASES_LE, CONTINUOUS_MAP_REAL_ADD, CONTINUOUS_MAP_REAL_CONST,
+        CONTINUOUS_MAP_REAL_MUL, CONTINUOUS_MAP_REAL_SUB, .. } := BRealCont
+  let { path_in, .. } := BPaths1
+  -- @@SCOPE END
+
+  let HOMEOMORPHIC_MAP_OPEN_COVER ← prove
+   r"!top top' (f:A->B) c.
+        continuous_map (top,top') f /\
+        (!v. v IN c ==> open_in top' v) /\ UNIONS c = topspace top' /\
+        (!v. v IN c
+             ==> homeomorphic_map
+                  (subtopology top {x | x IN topspace top /\ f x IN v},
+                   subtopology top' v) f)
+        ==> homeomorphic_map (top,top') f"
+   (REPEAT GEN_TAC THEN
+    DISCH_THEN (CONJUNCTS_THEN2 ASSUME_TAC (CONJUNCTS_THEN2 ASSUME_TAC
+     (CONJUNCTS_THEN2 ASSUME_TAC (LABEL_TAC "hom")))) THEN
+    SUBGOAL_THEN (← q r"!x:A. x IN topspace top ==> (f:A->B) x IN topspace top'")
+    ASSUME_TAC THENL
+     [FIRST_ASSUM (MP_TAC o MATCH_MP CONTINUOUS_MAP_IMAGE_SUBSET_TOPSPACE) THEN
+      SET_TAC [],
+      ALL_TAC] THEN
+    MATCH_MP_TAC BIJECTIVE_OPEN_IMP_HOMEOMORPHIC_MAP THEN
+    ASM_REWRITE_TAC [] THEN REPEAT CONJ_TAC THENL
+     [REWRITE_TAC [open_map] THEN X_GEN_TAC (← q r"w:A->bool") THEN DISCH_TAC THEN
+      FIRST_ASSUM (ASSUME_TAC o MATCH_MP OPEN_IN_SUBSET) THEN
+      SUBGOAL_THEN
+       (← q r"IMAGE (f:A->B) w =
+      UNIONS {IMAGE f (w INTER {x | x IN topspace top /\ f x IN v}) |
+              v IN c}")
+      SUBST1_TAC THENL
+       [MATCH_MP_TAC SUBSET_ANTISYM THEN CONJ_TAC THENL
+         [REWRITE_TAC [SUBSET, FORALL_IN_IMAGE] THEN X_GEN_TAC (← q r"x:A") THEN
+          DISCH_TAC THEN
+          SUBGOAL_THEN (← q r"?v:B->bool. v IN c /\ (f:A->B) x IN v")
+          STRIP_ASSUME_TAC THENL [ASM SET_TAC [], ALL_TAC] THEN
+          REWRITE_TAC [UNIONS_GSPEC, IN_ELIM_THM] THEN
+          EXISTS_TAC (← q r"v:B->bool") THEN ASM_REWRITE_TAC [IN_IMAGE] THEN
+          EXISTS_TAC (← q r"x:A") THEN ASM_REWRITE_TAC [IN_INTER, IN_ELIM_THM] THEN
+          ASM SET_TAC [],
+          REWRITE_TAC [UNIONS_SUBSET, FORALL_IN_GSPEC] THEN SET_TAC []],
+        ALL_TAC] THEN
+      MATCH_MP_TAC OPEN_IN_UNIONS THEN REWRITE_TAC [FORALL_IN_GSPEC] THEN
+      X_GEN_TAC (← q r"v:B->bool") THEN DISCH_TAC THEN
+      USE_THEN "hom" (MP_TAC o MATCH_MP HOMEOMORPHIC_IMP_OPEN_MAP o
+        C MP (← ASSUME (← q r"(v:B->bool) IN c")) o SPEC (← q r"v:B->bool")) THEN
+      REWRITE_TAC [open_map] THEN
+      DISCH_THEN (MP_TAC o SPEC
+       (← q r"w INTER {x | x IN topspace top /\ (f:A->B) x IN v}")) THEN
+      ANTS_TAC THENL
+       [REWRITE_TAC [OPEN_IN_SUBTOPOLOGY] THEN EXISTS_TAC (← q r"w:A->bool") THEN
+        ASM_REWRITE_TAC [],
+        ALL_TAC] THEN
+      SUBGOAL_THEN (← q r"open_in (top':B topology) v") MP_TAC THENL
+       [ASM_SIMP_TAC [], ALL_TAC] THEN
+      SIMP_TAC [OPEN_IN_OPEN_SUBTOPOLOGY],
+      MATCH_MP_TAC SUBSET_ANTISYM THEN CONJ_TAC THENL
+       [ASM SET_TAC [], ALL_TAC] THEN
+      REWRITE_TAC [SUBSET] THEN X_GEN_TAC (← q r"y:B") THEN DISCH_TAC THEN
+      SUBGOAL_THEN (← q r"?v:B->bool. v IN c /\ y IN v") STRIP_ASSUME_TAC THENL
+       [ASM SET_TAC [], ALL_TAC] THEN
+      USE_THEN "hom" (MP_TAC o MATCH_MP HOMEOMORPHIC_IMP_SURJECTIVE_MAP o
+        C MP (← ASSUME (← q r"(v:B->bool) IN c")) o SPEC (← q r"v:B->bool")) THEN
+      REWRITE_TAC [TOPSPACE_SUBTOPOLOGY] THEN ASM SET_TAC [],
+      MAP_EVERY X_GEN_TAC [← q r"x:A", ← q r"y:A"] THEN STRIP_TAC THEN
+      EQ_TAC THENL [DISCH_TAC, MESON_TAC []] THEN
+      SUBGOAL_THEN (← q r"?v:B->bool. v IN c /\ (f:A->B) x IN v") STRIP_ASSUME_TAC
+      THENL [ASM SET_TAC [], ALL_TAC] THEN
+      USE_THEN "hom" (MP_TAC o MATCH_MP HOMEOMORPHIC_IMP_INJECTIVE_MAP o
+        C MP (← ASSUME (← q r"(v:B->bool) IN c")) o SPEC (← q r"v:B->bool")) THEN
+      DISCH_THEN (MP_TAC o SPECL [← q r"x:A", ← q r"y:A"]) THEN
+      REWRITE_TAC [TOPSPACE_SUBTOPOLOGY, IN_INTER, IN_ELIM_THM] THEN
+      ASM_MESON_TAC []])
+
+  let PATH_IN_JOIN ← prove
+   r"!top (g1:real->A) g2.
+        path_in top g1 /\ path_in top g2 /\ g1(&1) = g2(&0)
+        ==> path_in top
+             (\x. if x <= &1 / &2 then g1(&2 * x) else g2(&2 * x - &1))"
+   (REPEAT GEN_TAC THEN REWRITE_TAC [path_in] THEN STRIP_TAC THEN
+    MATCH_MP_TAC CONTINUOUS_MAP_CASES_LE THEN
+    REWRITE_TAC [CONTINUOUS_MAP_REAL_CONST] THEN
+    SIMP_TAC [CONTINUOUS_MAP_FROM_SUBTOPOLOGY, CONTINUOUS_MAP_ID] THEN
+    CONV_TAC REAL_RAT_REDUCE_CONV THEN ASM_REWRITE_TAC [] THEN
+    CONJ_TAC THEN GEN_REWRITE_TAC RAND_CONV [← GSYM o_DEF] THEN
+    MATCH_MP_TAC CONTINUOUS_MAP_COMPOSE THEN
+    EXISTS_TAC (← q r"subtopology euclideanreal (real_interval [&0,&1])") THEN
+    ASM_REWRITE_TAC [] THEN
+    REWRITE_TAC [CONTINUOUS_MAP_IN_SUBTOPOLOGY, SUBTOPOLOGY_SUBTOPOLOGY,
+          TOPSPACE_EUCLIDEANREAL_SUBTOPOLOGY, SUBSET, FORALL_IN_IMAGE, IN_INTER,
+          IN_REAL_INTERVAL, IN_ELIM_THM] THEN
+    (CONJ_TAC THENL [ALL_TAC, REAL_ARITH_TAC]) THEN
+    MATCH_MP_TAC CONTINUOUS_MAP_FROM_SUBTOPOLOGY THEN
+    REPEAT (MATCH_MP_TAC CONTINUOUS_MAP_REAL_SUB) THEN REPEAT CONJ_TAC THEN
+    REPEAT (MATCH_MP_TAC CONTINUOUS_MAP_REAL_MUL) THEN
+    REWRITE_TAC [CONTINUOUS_MAP_REAL_CONST, CONTINUOUS_MAP_ID])
+
+  let CONTINUOUS_MAP_LOCALLY ← prove
+   r"!(top:A topology) (top':B topology) (f:A->B).
+        (!x. x IN topspace top
+             ==> ?u. open_in top u /\ x IN u /\
+                     continuous_map (subtopology top u,top') f)
+        ==> continuous_map (top,top') f"
+   (REPEAT STRIP_TAC THEN REWRITE_TAC [continuous_map] THEN CONJ_TAC THENL
+     [X_GEN_TAC (← q r"x:A") THEN DISCH_TAC THEN
+      FIRST_X_ASSUM (MP_TAC o SPEC (← q r"x:A")) THEN
+      ASM_REWRITE_TAC [continuous_map, TOPSPACE_SUBTOPOLOGY, IN_INTER] THEN
+      ASM_MESON_TAC [],
+      X_GEN_TAC (← q r"v:B->bool") THEN DISCH_TAC THEN
+      ONCE_REWRITE_TAC [OPEN_IN_SUBOPEN] THEN
+      X_GEN_TAC (← q r"x:A") THEN REWRITE_TAC [IN_ELIM_THM] THEN STRIP_TAC THEN
+      FIRST_X_ASSUM (MP_TAC o SPEC (← q r"x:A")) THEN ASM_REWRITE_TAC [] THEN
+      DISCH_THEN (X_CHOOSE_THEN (← q r"u:A->bool") STRIP_ASSUME_TAC) THEN
+      FIRST_X_ASSUM (MP_TAC o CONJUNCT2 o REWRITE_RULE [continuous_map]) THEN
+      DISCH_THEN (MP_TAC o SPEC (← q r"v:B->bool")) THEN
+      ASM_SIMP_TAC [OPEN_IN_OPEN_SUBTOPOLOGY, TOPSPACE_SUBTOPOLOGY] THEN
+      STRIP_TAC THEN
+      EXISTS_TAC (← q r"{y | y IN topspace top INTER u /\ (f:A->B) y IN v}") THEN
+      ASM_REWRITE_TAC [IN_ELIM_THM, IN_INTER] THEN SET_TAC []])
+
+  let CONTINUOUS_MAP_SECTION ← prove
+   r"!top1 top2 top3 (f:A#B->C) c.
+       continuous_map(prod_topology top1 top2,top3) f /\ c IN topspace top1
+       ==> continuous_map(top2,top3) (\a. f(c,a))"
+   (REPEAT STRIP_TAC THEN
+    SUBGOAL_THEN (← q r"(\a. (f:A#B->C)(c,a)) = f o (\a. c,a)") SUBST1_TAC THENL
+     [REWRITE_TAC [FUN_EQ_THM, o_THM], ALL_TAC] THEN
+    MATCH_MP_TAC CONTINUOUS_MAP_COMPOSE THEN
+    EXISTS_TAC (← q r"prod_topology (top1:A topology) (top2:B topology)") THEN
+    ASM_REWRITE_TAC [CONTINUOUS_MAP_PAIRWISE, o_DEF, CONTINUOUS_MAP_CONST,
+                     CONTINUOUS_MAP_ID])
+
+  let PATH_IN_AFFINE_REPARAMETRIZATION ← prove
+   r"!top (g:real->A) a c.
+       path_in top g /\
+       (!t. t IN real_interval[&0,&1] ==> a + c * t IN real_interval[&0,&1])
+       ==> path_in top (\t. g(a + c * t))"
+   (REPEAT GEN_TAC THEN REWRITE_TAC [path_in] THEN STRIP_TAC THEN
+    GEN_REWRITE_TAC RAND_CONV [← GSYM o_DEF] THEN
+    MATCH_MP_TAC CONTINUOUS_MAP_COMPOSE THEN
+    EXISTS_TAC (← q r"subtopology euclideanreal (real_interval [&0,&1])") THEN
+    ASM_REWRITE_TAC [] THEN
+    REWRITE_TAC [CONTINUOUS_MAP_IN_SUBTOPOLOGY,
+                 TOPSPACE_EUCLIDEANREAL_SUBTOPOLOGY, SUBSET, FORALL_IN_IMAGE] THEN
+    ASM_REWRITE_TAC [] THEN MATCH_MP_TAC CONTINUOUS_MAP_FROM_SUBTOPOLOGY THEN
+    MATCH_MP_TAC CONTINUOUS_MAP_REAL_ADD THEN
+    REWRITE_TAC [CONTINUOUS_MAP_REAL_CONST] THEN
+    MATCH_MP_TAC CONTINUOUS_MAP_REAL_MUL THEN
+    REWRITE_TAC [CONTINUOUS_MAP_REAL_CONST, CONTINUOUS_MAP_ID])
+
+  let IRREDUCIBLE_IN_OPEN_INTER_NONEMPTY ← prove
+   r"!top u v:P->bool.
+        irreducible_in top (topspace top) /\ open_in top u /\ open_in top v /\
+        ~(u = {}) /\ ~(v = {})
+        ==> ~(u INTER v = {})"
+   (REWRITE_TAC [irreducible_in, SUBSET_REFL] THEN REPEAT STRIP_TAC THEN
+    FIRST_X_ASSUM (MP_TAC o SPECL
+     [← q r"topspace top DIFF u:P->bool", ← q r"topspace top DIFF v:P->bool"]) THEN
+    ASM_SIMP_TAC [CLOSED_IN_DIFF, CLOSED_IN_TOPSPACE] THEN
+    REPEAT (FIRST_X_ASSUM (MP_TAC o MATCH_MP OPEN_IN_SUBSET)) THEN
+    ASM SET_TAC [])
+
+  let COMPACT_IN_IMP_FINITE_POINTED_SUBCOVER ← prove
+   r"!(top:A topology) K (g:A->A->bool).
+       compact_in top K /\ (!x. x IN K ==> open_in top (g x) /\ x IN g x)
+       ==> ?K'. FINITE K' /\ K' SUBSET K /\
+                !x. x IN K ==> ?a. a IN K' /\ x IN g a"
+   (REWRITE_TAC [compact_in] THEN REPEAT STRIP_TAC THEN
+    FIRST_X_ASSUM (MP_TAC o SPEC (← q r"IMAGE (g:A->A->bool) K")) THEN
+    REWRITE_TAC [EXISTS_FINITE_SUBSET_IMAGE] THEN
+    REWRITE_TAC [FORALL_IN_IMAGE, UNIONS_IMAGE, SUBSET, IN_ELIM_THM] THEN
+    ANTS_TAC THENL [ASM_MESON_TAC [], MESON_TAC []])
+
+  let LOCALLY_COMPACT_SECOND_COUNTABLE_IMP_SIGMA_COMPACT ← prove
+   r"!top:A topology.
+        locally_compact_space top /\ second_countable top
+        ==> ?c. COUNTABLE c /\ (!k. k IN c ==> compact_in top k) /\
+                UNIONS c = topspace top"
+   (REPEAT STRIP_TAC THEN
+    FIRST_X_ASSUM (X_CHOOSE_THEN (← q r"b:(A->bool)->bool") STRIP_ASSUME_TAC o
+      GEN_REWRITE_RULE id [second_countable]) THEN
+    EXISTS_TAC
+     (← q r"IMAGE (\v. @k. compact_in top k /\ v SUBSET k)
+          {v:A->bool | v IN b /\ ?k. compact_in top k /\ v SUBSET k}") THEN
+    REPEAT CONJ_TAC THENL
+     [MATCH_MP_TAC COUNTABLE_IMAGE THEN MATCH_MP_TAC COUNTABLE_SUBSET THEN
+      EXISTS_TAC (← q r"b:(A->bool)->bool") THEN ASM_REWRITE_TAC [] THEN SET_TAC [],
+      REWRITE_TAC [FORALL_IN_IMAGE, IN_ELIM_THM] THEN MESON_TAC [],
+      ALL_TAC] THEN
+    MATCH_MP_TAC SUBSET_ANTISYM THEN CONJ_TAC THENL
+     [REWRITE_TAC [UNIONS_SUBSET, FORALL_IN_IMAGE, IN_ELIM_THM] THEN
+      MESON_TAC [COMPACT_IN_SUBSET_TOPSPACE],
+      ALL_TAC] THEN
+    GEN_REWRITE_TAC id [SUBSET] THEN
+    REWRITE_TAC [UNIONS_IMAGE, IN_ELIM_THM] THEN
+    X_GEN_TAC (← q r"x:A") THEN DISCH_TAC THEN
+    FIRST_X_ASSUM (MP_TAC o SPEC (← q r"x:A") o
+      GEN_REWRITE_RULE id [locally_compact_space]) THEN
+    ASM_REWRITE_TAC [] THEN
+    DISCH_THEN (X_CHOOSE_THEN (← q r"u:A->bool")
+     (X_CHOOSE_THEN (← q r"k:A->bool") STRIP_ASSUME_TAC)) THEN
+    FIRST_X_ASSUM (MP_TAC o SPECL [← q r"u:A->bool", ← q r"x:A"]) THEN
+    ASM_REWRITE_TAC [] THEN
+    DISCH_THEN (X_CHOOSE_THEN (← q r"v:A->bool") STRIP_ASSUME_TAC) THEN
+    EXISTS_TAC (← q r"v:A->bool") THEN ASM_REWRITE_TAC [] THEN
+    SUBGOAL_THEN (← q r"?k:A->bool. compact_in top k /\ v SUBSET k")
+     (fun th => tactic_of do pure (REWRITE_TAC [th] THEN MP_TAC (← SELECT_RULE th)))
+    THENL [EXISTS_TAC (← q r"k:A->bool") THEN ASM SET_TAC [], ASM SET_TAC []])
+
+  let CLOSED_IN_FORALL_IN ← prove
+   r"!(tp:B topology) (t:C->bool) (P:C->B->bool).
+       (!i. i IN t ==> closed_in tp {x | x IN topspace tp /\ P i x})
+       ==> closed_in tp {x | x IN topspace tp /\ !i. i IN t ==> P i x}"
+   (REPEAT STRIP_TAC THEN
+    SUBGOAL_THEN
+     (← q r"{x | x IN topspace tp /\ !i. i IN t ==> (P:C->B->bool) i x} =
+    INTERS(topspace tp INSERT {{x | x IN topspace tp /\ P i x} | i IN t})")
+    SUBST1_TAC THENL
+     [REWRITE_TAC [EXTENSION, INTERS_INSERT, INTERS_GSPEC, IN_INTER,
+                   IN_ELIM_THM] THEN MESON_TAC [],
+      MATCH_MP_TAC CLOSED_IN_INTERS THEN
+      REWRITE_TAC [NOT_INSERT_EMPTY, FORALL_IN_INSERT, FORALL_IN_GSPEC,
+                   CLOSED_IN_TOPSPACE] THEN
+      ASM_REWRITE_TAC []])
+
+  let CLOSED_IN_CONTINUOUS_MAP_REAL_LE ← prove
+   r"!(tp:B topology) (f:B->real) (g:B->real).
+       continuous_map (tp,euclideanreal) f /\
+       continuous_map (tp,euclideanreal) g
+       ==> closed_in tp {x | x IN topspace tp /\ f x <= g x}"
+   (REPEAT STRIP_TAC THEN
+    SUBGOAL_THEN
+     (← q r"{x | x IN topspace tp /\ (f:B->real) x <= g x} =
+    {x | x IN topspace tp /\ (\x. g x - f x) x IN {y | y >= &0}}")
+    SUBST1_TAC THENL
+     [GEN_REWRITE_TAC id [EXTENSION] THEN REWRITE_TAC [IN_ELIM_THM] THEN
+      BETA_TAC THEN REWRITE_TAC [real_ge, REAL_SUB_LE],
+      MATCH_MP_TAC CLOSED_IN_CONTINUOUS_MAP_PREIMAGE THEN
+      EXISTS_TAC (← q r"euclideanreal") THEN CONJ_TAC THENL
+       [MATCH_MP_TAC CONTINUOUS_MAP_REAL_SUB THEN ASM_REWRITE_TAC [ETA_AX],
+        REWRITE_TAC [← GSYM REAL_CLOSED_IN, REAL_CLOSED_HALFSPACE_GE]]])
+
+  let OPEN_IN_CONTINUOUS_MAP_REAL_LT ← prove
+   r"!(top:A topology) (f:A->real) (g:A->real).
+        continuous_map (top,euclideanreal) f /\
+        continuous_map (top,euclideanreal) g
+        ==> open_in top {x | x IN topspace top /\ f x < g x}"
+   (REPEAT STRIP_TAC THEN
+    SUBGOAL_THEN
+     (← q r"{x | x IN topspace top /\ (f:A->real) x < g x} =
+    {x | x IN topspace top /\ (\x. g x - f x) x IN {y | y > &0}}")
+    SUBST1_TAC THENL
+     [GEN_REWRITE_TAC id [EXTENSION] THEN REWRITE_TAC [IN_ELIM_THM] THEN
+      BETA_TAC THEN REWRITE_TAC [real_gt, REAL_SUB_LT],
+      MATCH_MP_TAC OPEN_IN_CONTINUOUS_MAP_PREIMAGE THEN
+      EXISTS_TAC (← q r"euclideanreal") THEN CONJ_TAC THENL
+       [MATCH_MP_TAC CONTINUOUS_MAP_REAL_SUB THEN ASM_REWRITE_TAC [ETA_AX],
+        REWRITE_TAC [← GSYM REAL_OPEN_IN, REAL_OPEN_HALFSPACE_GT]]])
+
+  let OPEN_IN_FORALL_IN ← prove
+   r"!(top:A topology) (t:B->bool) (P:B->A->bool).
+        FINITE t /\
+        (!i. i IN t ==> open_in top {x | x IN topspace top /\ P i x})
+        ==> open_in top {x | x IN topspace top /\ !i. i IN t ==> P i x}"
+   (GEN_TAC THEN ONCE_REWRITE_TAC [SWAP_FORALL_THM] THEN GEN_TAC THEN
+    REWRITE_TAC [IMP_CONJ] THEN MATCH_MP_TAC FINITE_INDUCT_STRONG THEN
+    REWRITE_TAC [NOT_IN_EMPTY, FORALL_IN_INSERT] THEN CONJ_TAC THENL
+     [REWRITE_TAC [← SET_RULE (← q r"{x:A | x IN s} = s"), OPEN_IN_TOPSPACE],
+      ALL_TAC] THEN
+    MAP_EVERY X_GEN_TAC [← q r"j:B", ← q r"t:B->bool"] THEN
+    DISCH_THEN (CONJUNCTS_THEN2 ASSUME_TAC (K ALL_TAC)) THEN STRIP_TAC THEN
+    SUBGOAL_THEN
+     (← q r"{x:A | x IN topspace top /\ (P:B->A->bool) j x /\
+           !i. i IN t ==> P i x} =
+    {x | x IN topspace top /\ P j x} INTER
+    {x | x IN topspace top /\ !i. i IN t ==> P i x}")
+    SUBST1_TAC THENL [SET_TAC [], ASM_SIMP_TAC [OPEN_IN_INTER]])
+
+  let OPEN_IN_EXISTS_IN ← prove
+   r"!(top:A topology) (t:B->bool) (P:B->A->bool).
+        (!i. i IN t ==> open_in top {x | x IN topspace top /\ P i x})
+        ==> open_in top {x | x IN topspace top /\ ?i. i IN t /\ P i x}"
+   (REPEAT STRIP_TAC THEN
+    SUBGOAL_THEN
+     (← q r"{x | x IN topspace top /\ ?i. i IN t /\ (P:B->A->bool) i x} =
+    UNIONS {{x | x IN topspace top /\ P i x} | i IN t}")
+    SUBST1_TAC THENL
+     [REWRITE_TAC [UNIONS_GSPEC] THEN SET_TAC [],
+      MATCH_MP_TAC OPEN_IN_UNIONS THEN ASM_REWRITE_TAC [FORALL_IN_GSPEC]])
+
+  let CLOSED_IN_EXISTS_IN ← prove
+   r"!(top:A topology) (t:B->bool) (P:B->A->bool).
+        FINITE t /\
+        (!i. i IN t ==> closed_in top {x | x IN topspace top /\ P i x})
+        ==> closed_in top {x | x IN topspace top /\ ?i. i IN t /\ P i x}"
+   (REPEAT STRIP_TAC THEN
+    SUBGOAL_THEN
+     (← q r"{x | x IN topspace top /\ ?i. i IN t /\ (P:B->A->bool) i x} =
+    UNIONS {{x | x IN topspace top /\ P i x} | i IN t}")
+    SUBST1_TAC THENL
+     [REWRITE_TAC [UNIONS_GSPEC] THEN SET_TAC [],
+      MATCH_MP_TAC CLOSED_IN_UNIONS THEN
+      ASM_SIMP_TAC [SIMPLE_IMAGE, FINITE_IMAGE, FORALL_IN_IMAGE]])
+
+  let FINITE_IMAGE_COMPACT_IN_DISCRETE_TOPOLOGY ← prove
+   r"!top u (f:A->B) s.
+        compact_in top s /\ continuous_map (top,discrete_topology u) f
+        ==> FINITE(IMAGE f s)"
+   (REPEAT STRIP_TAC THEN
+    MP_TAC (← ISPECL
+     [← q r"top:A topology", ← q r"discrete_topology (u:B->bool)", ← q r"f:A->B",
+      ← q r"s:A->bool"] IMAGE_COMPACT_IN) THEN
+    ASM_SIMP_TAC [COMPACT_IN_DISCRETE_TOPOLOGY])
+
+  let CONTINUOUS_MAP_ATTAINS_SUP ← prove
+   r"!top (f:A->real) s.
+        compact_in top s /\ ~(s = {}) /\
+        continuous_map (subtopology top s,euclideanreal) f
+        ==> ?x. x IN s /\ !y. y IN s ==> f y <= f x"
+   (REPEAT STRIP_TAC THEN
+    MP_TAC (← ISPEC (← q r"IMAGE (f:A->real) s") REAL_COMPACT_ATTAINS_SUP) THEN
+    ASM_REWRITE_TAC [IMAGE_EQ_EMPTY, EXISTS_IN_IMAGE, FORALL_IN_IMAGE] THEN
+    DISCH_THEN MATCH_MP_TAC THEN REWRITE_TAC [real_compact_def] THEN
+    MATCH_MP_TAC IMAGE_COMPACT_IN THEN
+    EXISTS_TAC (← q r"subtopology top (s:A->bool)") THEN
+    ASM_REWRITE_TAC [COMPACT_IN_SUBTOPOLOGY, SUBSET_REFL])
+
+  let CONTINUOUS_MAP_ATTAINS_INF ← prove
+   r"!top (f:A->real) s.
+        compact_in top s /\ ~(s = {}) /\
+        continuous_map (subtopology top s,euclideanreal) f
+        ==> ?x. x IN s /\ !y. y IN s ==> f x <= f y"
+   (REPEAT STRIP_TAC THEN
+    MP_TAC (← ISPEC (← q r"IMAGE (f:A->real) s") REAL_COMPACT_ATTAINS_INF) THEN
+    ASM_REWRITE_TAC [IMAGE_EQ_EMPTY, EXISTS_IN_IMAGE, FORALL_IN_IMAGE] THEN
+    DISCH_THEN MATCH_MP_TAC THEN REWRITE_TAC [real_compact_def] THEN
+    MATCH_MP_TAC IMAGE_COMPACT_IN THEN
+    EXISTS_TAC (← q r"subtopology top (s:A->bool)") THEN
+    ASM_REWRITE_TAC [COMPACT_IN_SUBTOPOLOGY, SUBSET_REFL])
+
+  let EVENTUALLY_ATPOINTOF_WITHIN_SEQUENTIALLY_FIRST_COUNTABLE ← prove
+   r"!top P s a:A.
+        first_countable top
+        ==> (eventually P (atpointof top a within s) <=>
+             !x. (!n. x(n) IN (s INTER topspace top) DELETE a) /\
+                 limit top x a sequentially
+                 ==> eventually (\n. P(x n)) sequentially)"
+   (REPEAT STRIP_TAC THEN
+    REWRITE_TAC [EVENTUALLY_WITHIN_IMP, EVENTUALLY_ATPOINTOF] THEN
+    ASM_CASES_TAC (← q r"(a:A) IN topspace top") THEN ASM_REWRITE_TAC [] THENL
+     [ALL_TAC, ASM_REWRITE_TAC [limit]] THEN
+    EQ_TAC THENL
+     [DISCH_THEN (X_CHOOSE_THEN (← q r"u:A->bool") STRIP_ASSUME_TAC) THEN
+      X_GEN_TAC (← q r"x:num->A") THEN STRIP_TAC THEN
+      FIRST_X_ASSUM (MP_TAC o SPEC (← q r"u:A->bool") o CONJUNCT2 o
+        GEN_REWRITE_RULE id [limit]) THEN
+      ASM_REWRITE_TAC [] THEN
+      MATCH_MP_TAC (← REWRITE_RULE [IMP_CONJ] EVENTUALLY_MONO) THEN
+      REWRITE_TAC [] THEN ASM SET_TAC [],
+      DISCH_TAC] THEN
+    FIRST_X_ASSUM (MP_TAC o SPEC (← q r"a:A") o GEN_REWRITE_RULE id
+      [first_countable]) THEN
+    ASM_REWRITE_TAC [] THEN
+    DISCH_THEN (X_CHOOSE_THEN (← q r"b:(A->bool)->bool") (CONJUNCTS_THEN2 ASSUME_TAC
+      (CONJUNCTS_THEN2 ASSUME_TAC (LABEL_TAC "nb")))) THEN
+    ONCE_REWRITE_TAC [← TAUT (← q r"p <=> ~ ~p")] THEN
+    PURE_REWRITE_TAC [NOT_EXISTS_THM] THEN DISCH_TAC THEN
+    SUBGOAL_THEN
+     (← q r"?c:num->A->bool. {v | v IN b /\ (a:A) IN v} = IMAGE c (:num)")
+    STRIP_ASSUME_TAC THENL
+     [MATCH_MP_TAC COUNTABLE_AS_IMAGE THEN CONJ_TAC THENL
+       [MATCH_MP_TAC COUNTABLE_SUBSET THEN EXISTS_TAC (← q r"b:(A->bool)->bool") THEN
+        ASM_REWRITE_TAC [] THEN SET_TAC [],
+        USE_THEN "nb" (MP_TAC o SPEC (← q r"topspace top:A->bool")) THEN
+        ANTS_TAC THENL [ASM_REWRITE_TAC [OPEN_IN_TOPSPACE], ALL_TAC] THEN
+        DISCH_THEN (X_CHOOSE_THEN (← q r"v0:A->bool") STRIP_ASSUME_TAC) THEN
+        REWRITE_TAC [← GSYM MEMBER_NOT_EMPTY, IN_ELIM_THM] THEN
+        EXISTS_TAC (← q r"v0:A->bool") THEN ASM_REWRITE_TAC []],
+      ALL_TAC] THEN
+    SUBGOAL_THEN
+     (← q r"!i. open_in top ((c:num->A->bool) i) /\ (a:A) IN c i /\ c i IN b")
+    ASSUME_TAC THENL
+     [GEN_TAC THEN
+      SUBGOAL_THEN (← q r"(c:num->A->bool) i IN {v | v IN b /\ (a:A) IN v}") MP_TAC
+      THENL [ASM_REWRITE_TAC [] THEN SET_TAC [], ALL_TAC] THEN
+      REWRITE_TAC [IN_ELIM_THM] THEN ASM_MESON_TAC [],
+      ALL_TAC] THEN
+    SUBGOAL_THEN
+     (← q r"!n. open_in top (INTERS (IMAGE (c:num->A->bool) {i | i <= n})) /\
+        (a:A) IN INTERS (IMAGE c {i | i <= n})")
+    ASSUME_TAC THENL
+     [GEN_TAC THEN CONJ_TAC THENL
+       [MATCH_MP_TAC OPEN_IN_INTERS THEN
+        SIMP_TAC [FINITE_IMAGE, FINITE_NUMSEG_LE, IMAGE_EQ_EMPTY,
+                  FORALL_IN_IMAGE] THEN
+        ASM_REWRITE_TAC [← GSYM MEMBER_NOT_EMPTY, IN_ELIM_THM] THEN
+        MESON_TAC [LE_0],
+        REWRITE_TAC [INTERS_IMAGE, IN_ELIM_THM] THEN ASM_REWRITE_TAC []],
+      ALL_TAC] THEN
+    SUBGOAL_THEN
+     (← q r"?y:num->A. !n. y n IN INTERS (IMAGE (c:num->A->bool) {i | i <= n}) /\
+                   ~(y n = a) /\ y n IN s /\ ~P(y n)")
+    STRIP_ASSUME_TAC THENL
+     [REWRITE_TAC [← GSYM SKOLEM_THM] THEN X_GEN_TAC (← q r"n:num") THEN
+      FIRST_X_ASSUM (MP_TAC o SPEC
+       (← q r"INTERS (IMAGE (c:num->A->bool) {i | i <= n})")) THEN
+      ASM_REWRITE_TAC [IN_DELETE] THEN MESON_TAC [],
+      ALL_TAC] THEN
+    RULE_ASSUM_TAC (REWRITE_RULE [INTERS_IMAGE, IN_ELIM_THM]) THEN
+    FIRST_X_ASSUM (MP_TAC o SPEC (← q r"y:num->A")) THEN REWRITE_TAC [NOT_IMP] THEN
+    CONJ_TAC THENL
+     [CONJ_TAC THENL
+       [REWRITE_TAC [IN_DELETE, IN_INTER] THEN
+        ASM_MESON_TAC [OPEN_IN_SUBSET, SUBSET, LE_0],
+        ASM_REWRITE_TAC [limit, EVENTUALLY_SEQUENTIALLY] THEN
+        X_GEN_TAC (← q r"w:A->bool") THEN STRIP_TAC THEN
+        USE_THEN "nb" (MP_TAC o SPEC (← q r"w:A->bool")) THEN
+        ANTS_TAC THENL [ASM_REWRITE_TAC [], ALL_TAC] THEN
+        DISCH_THEN (X_CHOOSE_THEN (← q r"v:A->bool") STRIP_ASSUME_TAC) THEN
+        SUBGOAL_THEN (← q r"(v:A->bool) IN IMAGE (c:num->A->bool) (:num)") MP_TAC
+        THENL
+         [FIRST_X_ASSUM (SUBST1_TAC o SYM) THEN ASM_REWRITE_TAC [IN_ELIM_THM],
+          ALL_TAC] THEN
+        REWRITE_TAC [IN_IMAGE, IN_UNIV] THEN
+        DISCH_THEN (X_CHOOSE_THEN (← q r"j:num") SUBST_ALL_TAC) THEN
+        EXISTS_TAC (← q r"j:num") THEN X_GEN_TAC (← q r"n:num") THEN DISCH_TAC THEN
+        ASM_MESON_TAC [SUBSET]],
+      REWRITE_TAC [EVENTUALLY_SEQUENTIALLY] THEN ASM_MESON_TAC [LE_REFL]])
+
+  let EVENTUALLY_ATPOINTOF_SEQUENTIALLY_FIRST_COUNTABLE ← prove
+   r"!top P a:A.
+        first_countable top
+        ==> (eventually P (atpointof top a) <=>
+             !x. (!n. x(n) IN topspace top DELETE a) /\
+                 limit top x a sequentially
+                 ==> eventually (\n. P(x n)) sequentially)"
+   (REPEAT STRIP_TAC THEN
+    GEN_REWRITE_TAC (LAND_CONV o RAND_CONV) [← GSYM NET_WITHIN_UNIV] THEN
+    ASM_SIMP_TAC [EVENTUALLY_ATPOINTOF_WITHIN_SEQUENTIALLY_FIRST_COUNTABLE,
+                  INTER_UNIV])
+
+  let LIMIT_ATPOINTOF_SEQUENTIALLY_WITHIN_FIRST_COUNTABLE ← prove
+   r"!top1 top2 s f:A->B a l.
+        first_countable top1
+        ==> (limit top2 f l (atpointof top1 a within s) <=>
+             l IN topspace top2 /\
+             !x. (!n. x(n) IN (s INTER topspace top1) DELETE a) /\
+                 limit top1 x a sequentially
+                 ==> limit top2 (f o x) l sequentially)"
+   (REPEAT STRIP_TAC THEN GEN_REWRITE_TAC LAND_CONV [limit] THEN
+    ASM_CASES_TAC (← q r"(l:B) IN topspace top2") THEN ASM_REWRITE_TAC [] THEN
+    GEN_REWRITE_TAC (RAND_CONV o BINDER_CONV o RAND_CONV) [limit] THEN
+    ASM_SIMP_TAC [EVENTUALLY_ATPOINTOF_WITHIN_SEQUENTIALLY_FIRST_COUNTABLE] THEN
+    ASM_REWRITE_TAC [o_DEF, RIGHT_IMP_FORALL_THM] THEN
+    GEN_REWRITE_TAC RAND_CONV [SWAP_FORALL_THM] THEN
+    REWRITE_TAC [IMP_IMP, CONJ_ACI])
+
+  let LIMIT_ATPOINTOF_SEQUENTIALLY_FIRST_COUNTABLE ← prove
+   r"!top1 top2 f:A->B a l.
+        first_countable top1
+        ==> (limit top2 f l (atpointof top1 a) <=>
+             l IN topspace top2 /\
+             !x. (!n. x(n) IN topspace top1 DELETE a) /\
+                 limit top1 x a sequentially
+                 ==> limit top2 (f o x) l sequentially)"
+   (REPEAT STRIP_TAC THEN
+    GEN_REWRITE_TAC (LAND_CONV o RAND_CONV) [← GSYM NET_WITHIN_UNIV] THEN
+    ASM_SIMP_TAC [LIMIT_ATPOINTOF_SEQUENTIALLY_WITHIN_FIRST_COUNTABLE,
+                  INTER_UNIV])
+
+  let CONTINUOUS_MAP_SEQUENTIALLY ← prove
+   r"!top top' f:A->B.
+        first_countable top
+        ==> (continuous_map (top,top') f <=>
+             IMAGE f (topspace top) SUBSET topspace top' /\
+             !x a. (!n. x(n) IN topspace top) /\ limit top x a sequentially
+                   ==> limit top' (f o x) (f a) sequentially)"
+   (REPEAT STRIP_TAC THEN EQ_TAC THENL
+     [DISCH_TAC THEN CONJ_TAC THENL
+       [ASM_MESON_TAC [CONTINUOUS_MAP_IMAGE_SUBSET_TOPSPACE],
+        REPEAT STRIP_TAC THEN MATCH_MP_TAC CONTINUOUS_MAP_LIMIT THEN
+        EXISTS_TAC (← q r"top:A topology") THEN ASM_REWRITE_TAC []],
+      STRIP_TAC THEN REWRITE_TAC [CONTINUOUS_MAP_ATPOINTOF] THEN
+      X_GEN_TAC (← q r"a:A") THEN DISCH_TAC THEN
+      ASM_SIMP_TAC [LIMIT_ATPOINTOF_SEQUENTIALLY_FIRST_COUNTABLE] THEN
+      CONJ_TAC THENL [ASM SET_TAC [], ALL_TAC] THEN
+      X_GEN_TAC (← q r"x:num->A") THEN STRIP_TAC THEN
+      FIRST_X_ASSUM MATCH_MP_TAC THEN ASM_REWRITE_TAC [] THEN
+      ASM SET_TAC []])
+
+  return { HOMEOMORPHIC_MAP_OPEN_COVER, PATH_IN_JOIN, CONTINUOUS_MAP_LOCALLY,
+           CONTINUOUS_MAP_SECTION, PATH_IN_AFFINE_REPARAMETRIZATION,
+           IRREDUCIBLE_IN_OPEN_INTER_NONEMPTY, COMPACT_IN_IMP_FINITE_POINTED_SUBCOVER,
+           LOCALLY_COMPACT_SECOND_COUNTABLE_IMP_SIGMA_COMPACT, CLOSED_IN_FORALL_IN,
+           CLOSED_IN_CONTINUOUS_MAP_REAL_LE, OPEN_IN_CONTINUOUS_MAP_REAL_LT,
+           OPEN_IN_FORALL_IN, OPEN_IN_EXISTS_IN, CLOSED_IN_EXISTS_IN,
+           FINITE_IMAGE_COMPACT_IN_DISCRETE_TOPOLOGY, CONTINUOUS_MAP_ATTAINS_SUP,
+           CONTINUOUS_MAP_ATTAINS_INF,
+           EVENTUALLY_ATPOINTOF_WITHIN_SEQUENTIALLY_FIRST_COUNTABLE,
+           EVENTUALLY_ATPOINTOF_SEQUENTIALLY_FIRST_COUNTABLE,
+           LIMIT_ATPOINTOF_SEQUENTIALLY_WITHIN_FIRST_COUNTABLE,
+           LIMIT_ATPOINTOF_SEQUENTIALLY_FIRST_COUNTABLE, CONTINUOUS_MAP_SEQUENTIALLY }
 
 end HolMultiLib.Metric

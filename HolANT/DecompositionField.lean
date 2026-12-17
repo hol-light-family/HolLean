@@ -128,7 +128,8 @@ structure CoreThms1 where
    IMAGE_INTER_INJ IMP_CONJ INERTIA_GROUP INERTIA_GROUP_CONJUGATE
    INERTIA_GROUP_INTERMEDIATE INERTIA_GROUP_SUBGROUP_OF_DECOMPOSITION_GROUP
    INERT_RESIDUE_DEGREE INTER_IDEMPOT INTER_SUBSET INT_OF_NUM_MUL IN_ELIM_THM
-   IN_FIXED_FIELD IN_GALOIS_GROUP IN_GALOIS_GROUP_SUBFIELD_GENERATED IN_IMAGE
+   IN_FIXED_FIELD IN_GALOIS_GROUP
+   IN_GALOIS_GROUP_INTERMEDIATE IN_GALOIS_GROUP_SUBFIELD_GENERATED IN_IMAGE
    IN_INTER IN_RING_IDEAL_0 IN_RING_IDEAL_SUB IN_SING IN_UNION IN_UNIONS IN_UNIV
    I_O_ID I_THM : thm)
   deriving Inhabited
@@ -368,8 +369,8 @@ def setupDecompositionField01 [HolBase] (D : DecompositionFieldDeps) :
                    ring_of_num (subfield_generated k s) p IN P} =
               {Q INTER ring_carrier(subfield_generated k s) | Q |
                prime_ideal (ring_of_integers k) Q /\ ring_of_num k p IN Q}"
-      (REPEAT GEN_TAC THEN STRIP_TAC THEN REWRITE_TAC [RING_OF_NUM_SUBFIELD_GENERATED] THEN FIRST_ASSUM (ASSUME_TAC o (MATCH_MP NUMBER_FIELD_IMP_FIELD)) THEN MP_TAC (← ISPECL [(← q r"k:A ring"), (← q r"p:num")] RING_OF_INTEGERS_PRIME_SUBFIELD_IDEAL) THEN MP_TAC (← ISPECL [(← q r"subfield_generated k (s:A->bool)"), (← q r"p:num")] RING_OF_INTEGERS_PRIME_SUBFIELD_IDEAL) THEN ASM_SIMP_TAC [NUMBER_FIELD_SUBFIELD_GENERATED, PRIME_SUBFIELD_SUBFIELD_GENERATED, RING_OF_NUM_SUBFIELD_GENERATED] THEN ABBREV_TAC (← q r"p0 = ideal_generated (ring_of_integers(subfield_generated k {ring_0 k}))
-                           {ring_of_num k p:A}") THEN REPEAT STRIP_TAC THEN MP_TAC (← ISPECL [(← q r"I:A->A"), (← q r"subfield_generated k {ring_0 k:A}"), (← q r"k:A ring"), (← q r"ring_carrier(subfield_generated k (s:A->bool))"), (← q r"p0:A->bool")] NUMBER_FIELD_PRIME_IDEALS_INTERMEDIATE) THEN ASM_SIMP_TAC [FIELD_SUBFIELD_GENERATED, RING_HOMOMORPHISM_SUBFIELD_INCLUSION, SUBFIELD_SUBFIELD_GENERATED, IMAGE_I, PRIME_SUBFIELD_MINIMAL, SUBFIELD_GENERATED_BY_SUBFIELD_GENERATED, (← CONJUNCT2 SUBFIELD_GENERATED)] THEN MATCH_MP_TAC (← SET_RULE (← q r"(!P:A->bool. A P ==> (B P <=> C P)) /\
+      (REPEAT GEN_TAC THEN STRIP_TAC THEN REWRITE_TAC [RING_OF_NUM_SUBFIELD_GENERATED] THEN FIRST_ASSUM (ASSUME_TAC o (MATCH_MP NUMBER_FIELD_IMP_FIELD)) THEN MP_TAC (← ISPECL [(← q r"k:A ring"), (← q r"p:num")] RING_OF_INTEGERS_PRIME_SUBFIELD_IDEAL) THEN MP_TAC (← ISPECL [(← q r"subfield_generated k (s:A->bool)"), (← q r"p:num")] RING_OF_INTEGERS_PRIME_SUBFIELD_IDEAL) THEN ASM_SIMP_TAC [NUMBER_FIELD_SUBFIELD_GENERATED, PRIME_SUBFIELD_SUBFIELD_GENERATED, RING_OF_NUM_SUBFIELD_GENERATED] THEN ABBREV_TAC (← q r"p0 = ideal_generated (ring_of_integers(subfield_generated k {}))
+                           {ring_of_num k p:A}") THEN REPEAT STRIP_TAC THEN MP_TAC (← ISPECL [(← q r"I:A->A"), (← q r"subfield_generated (k:A ring) {}"), (← q r"k:A ring"), (← q r"ring_carrier(subfield_generated k (s:A->bool))"), (← q r"p0:A->bool")] NUMBER_FIELD_PRIME_IDEALS_INTERMEDIATE) THEN ASM_SIMP_TAC [FIELD_SUBFIELD_GENERATED, RING_HOMOMORPHISM_SUBFIELD_INCLUSION, SUBFIELD_SUBFIELD_GENERATED, IMAGE_I, PRIME_SUBFIELD_MINIMAL, SUBFIELD_GENERATED_BY_SUBFIELD_GENERATED, (← CONJUNCT2 SUBFIELD_GENERATED)] THEN MATCH_MP_TAC (← SET_RULE (← q r"(!P:A->bool. A P ==> (B P <=> C P)) /\
     (!P:A->bool. A' P ==> (B' P <=> C' P))
     ==> {P | A P /\ B P} = {(g:(A->bool)->(A->bool)) P | P | A' P /\ B' P}
         ==> {P | A P /\ C P} = {g P | P | A' P /\ C' P}")) THEN RULE_ASSUM_TAC (REWRITE_RULE [IMAGE_I]) THEN ASM_SIMP_TAC [PRIME_IMP_RING_IDEAL])
@@ -941,6 +942,7 @@ structure DecompositionField04 where
   -- @@FIELDS
   NUMBER_FIELD_NORMAL_CLOSURE_SPLITTING_TYPES : thm
   NUMBER_FIELD_UNRAMIFIED_INERTIA_FIXED_FIELD : thm
+  NUMBER_FIELD_PRIME_IDEALS_INTERMEDIATE_CONJUGATE : thm
   deriving Inhabited
 
 set_option maxHeartbeats 64000000 in
@@ -950,19 +952,22 @@ def setupDecompositionField04 [HolBase] (D : DecompositionFieldDeps) (BDecomposi
     ExceptT String IO DecompositionField04 := do
   -- @@SCOPE BEGIN
   let { ASM_MESON_TAC, SET_TAC, .. } := D
-  let { DECOMPOSITION_GROUP_CONJUGATE, EXISTS_IN_GSPEC, EXISTS_UNIQUE_THM,
+  let { DECOMPOSITION_GROUP_CONJUGATE, EXISTS_IN_GSPEC, EXISTS_UNIQUE_THM, EXTENSION,
         FIXED_FIELD_SUBGROUP_GENERATED, FORALL_IN_GSPEC, FORALL_IN_IMAGE,
-        GALOIS_GROUP_FIXES, GALOIS_GROUP_I, GALOIS_GROUP_INVERSE,
-        GALOIS_GROUP_PERMUTES, GALOIS_GROUP_PRIME_IDEAL_IMAGE,
+        GALOIS_EXTENSION_SUBFIELD_GENERATED, GALOIS_GROUP_FIXES, GALOIS_GROUP_I,
+        GALOIS_GROUP_INVERSE, GALOIS_GROUP_PERMUTES, GALOIS_GROUP_PRIME_IDEAL_IMAGE,
         GALOIS_GROUP_RING_OF_INTEGERS, GALOIS_IMP_FIELD_EXTENSION,
         GROUP_CARRIER_SUBGROUP_GENERATED_SUBSET, IMAGE_I, INERTIA_GROUP_CONJUGATE,
-        IN_ELIM_THM, IN_FIXED_FIELD, IN_IMAGE, IN_UNIONS, .. } := D.core1
-  let { NUMBER_FIELD_PRIME_IDEAL_ABOVE, PERMUTES_IMAGE, PERMUTES_INVERSES,
-        PERMUTES_INVERSE_INVERSE, PRIME_IDEAL_IMP_SUBSET, PRIME_IMP_RING_IDEAL,
-        RING_MONOMORPHISM_IMP_HOMOMORPHISM, RING_OF_INTEGERS_PRIME_IDEAL_BELOW,
-        RING_OF_INTEGERS_SUBRING, RING_OF_INTEGERS_SUBSET, SUBSET, SUBSET_TRANS,
+        INTER_SUBSET, IN_ELIM_THM, IN_FIXED_FIELD, IN_GALOIS_GROUP_INTERMEDIATE,
+        IN_IMAGE, IN_INTER, IN_UNIONS, .. } := D.core1
+  let { NUMBER_FIELD_GALOIS_GROUP_TRANSITIVE, NUMBER_FIELD_IMP_FIELD,
+        NUMBER_FIELD_PRIME_IDEAL_ABOVE, PERMUTES_IMAGE, PERMUTES_INJECTIVE,
+        PERMUTES_INVERSES, PERMUTES_INVERSE_INVERSE, PRIME_IDEAL_IMP_SUBSET,
+        PRIME_IMP_RING_IDEAL, RING_MONOMORPHISM_IMP_HOMOMORPHISM,
+        RING_OF_INTEGERS_PRIME_IDEAL_BELOW, RING_OF_INTEGERS_SUBRING,
+        RING_OF_INTEGERS_SUBSET, SUBFIELD_GENERATED, SUBSET, SUBSET_TRANS,
         UNIONS_SUBSET, decomposition_group, field_extension, inertia_group, o_THM, .. } := D.core2
-  let { NUMBER_FIELD_GENERATED_SPLITTING_TYPES, .. } := BDecompositionField01
+  let { NUMBER_FIELD_GENERATED_SPLITTING_TYPES, NUMBER_FIELD_PRIME_IDEAL_INTERMEDIATE, .. } := BDecompositionField01
   -- @@SCOPE END
 
   let NUMBER_FIELD_NORMAL_CLOSURE_SPLITTING_TYPES ← do
@@ -1034,9 +1039,23 @@ def setupDecompositionField04 [HolBase] (D : DecompositionFieldDeps) (BDecomposi
                      x IN s
                      ==> f x = x)") (fun th => SIMP_TAC [th]) THENL [REPEAT STRIP_TAC THEN MP_TAC (← ISPECL [(← q r"h:A->B"), (← q r"k:A ring"), (← q r"l:B ring"), (← q r"s:B->bool"), (← q r"p:A->bool")] NUMBER_FIELD_GENERATED_SPLITTING_TYPES) THEN ASM_SIMP_TAC [], ALL_TAC] THEN EQ_TAC THENL [DISCH_TAC THEN REWRITE_TAC [SUBSET, IN_FIXED_FIELD, IN_UNIONS, IN_ELIM_THM] THEN X_GEN_TAC (← q r"x:B") THEN DISCH_TAC THEN CONJ_TAC THENL [ASM SET_TAC [], ALL_TAC] THEN X_GEN_TAC (← q r"f:B->B") THEN DISCH_THEN (X_CHOOSE_THEN (← q r"J:(B->B)->bool") (CONJUNCTS_THEN2 (X_CHOOSE_THEN (← q r"Q:B->bool") STRIP_ASSUME_TAC) ASSUME_TAC)) THEN MP_TAC (← ISPECL [(← q r"k:A ring"), (← q r"l:B ring"), (← q r"h:A->B"), (← q r"Q:B->bool")] RING_OF_INTEGERS_PRIME_IDEAL_BELOW) THEN ASM_REWRITE_TAC [EXISTS_UNIQUE_THM] THEN DISCH_THEN ((X_CHOOSE_THEN (← q r"p:A->bool") STRIP_ASSUME_TAC) o CONJUNCT1) THEN FIRST_X_ASSUM (MP_TAC o ((SPEC (← q r"p:A->bool")) o (checkM (fun z9 => (do let z10 ← (do let z11 ← (pure z9); pure (concl z11)); pure (is_forall z10)))))) THEN ASM_REWRITE_TAC [] THEN DISCH_THEN MATCH_MP_TAC THEN EXISTS_TAC (← q r"Q:B->bool") THEN ASM_MESON_TAC [], DISCH_TAC THEN X_GEN_TAC (← q r"p:A->bool") THEN STRIP_TAC THEN MAP_EVERY X_GEN_TAC [(← q r"Q:B->bool"), (← q r"f:B->B"), (← q r"x:B")] THEN STRIP_TAC THEN FIRST_X_ASSUM (MP_TAC o ((SPEC (← q r"x:B")) o ((REWRITE_RULE [SUBSET, IN_FIXED_FIELD]) o (checkM (fun th => (do let z1 ← (do let z2 ← (pure th); pure (concl z2)); canM (fun z3 => (do let z4 ← (pure z3); find_termM (fun t => (do if ← (do let z5 ← (pure t); pure (is_const z5)) then (do let z8 ← (pure "fixed_field"); let z7 ← (do pure (Prod.fst (← (do let z6 ← (pure t); liftExcept (dest_const z6))))); pure (z7 == z8)) else pure false)) z4)) z1)))))) THEN ASM_REWRITE_TAC [] THEN DISCH_THEN (MATCH_MP_TAC o CONJUNCT2) THEN REWRITE_TAC [IN_UNIONS, IN_ELIM_THM] THEN EXISTS_TAC (← q r"group_carrier(inertia_group(k,l) (h:A->B) (ring_of_integers l) Q)") THEN ASM_REWRITE_TAC [] THEN EXISTS_TAC (← q r"Q:B->bool") THEN ASM_REWRITE_TAC [] THEN MP_TAC (← ISPECL [(← q r"h:A->B"), (← q r"k:A ring"), (← q r"l:B ring"), (← q r"p:A->bool"), (← q r"Q:B->bool")] NUMBER_FIELD_PRIME_IDEAL_ABOVE) THEN ASM_SIMP_TAC []])
 
+  let NUMBER_FIELD_PRIME_IDEALS_INTERMEDIATE_CONJUGATE ← prove
+    r"!(h:A->B) k l s p Q Q'.
+        number_field l /\ galois_extension(k,l) h /\
+        s subfield_of l /\ IMAGE h (ring_carrier k) SUBSET s /\
+        prime_ideal (ring_of_integers k) p /\ ~(p = {ring_0 k}) /\
+        prime_ideal (ring_of_integers l) Q /\ IMAGE h p SUBSET Q /\
+        prime_ideal (ring_of_integers l) Q'
+        ==> (Q INTER s = Q' INTER s <=>
+             ?f. f IN group_carrier
+                       (galois_group(subfield_generated l s,l) I) /\
+                 IMAGE f Q = Q')"
+    (REPEAT GEN_TAC THEN STRIP_TAC THEN FIRST_ASSUM (ASSUME_TAC o (MATCH_MP NUMBER_FIELD_IMP_FIELD)) THEN FIRST_ASSUM (STRIP_ASSUME_TAC o ((GEN_REWRITE_RULE id [field_extension]) o (MATCH_MP GALOIS_IMP_FIELD_EXTENSION))) THEN FIRST_ASSUM (ASSUME_TAC o (MATCH_MP RING_MONOMORPHISM_IMP_HOMOMORPHISM)) THEN MP_TAC (← ISPECL [(← q r"h:A->B"), (← q r"k:A ring"), (← q r"l:B ring"), (← q r"s:B->bool"), (← q r"p:A->bool"), (← q r"Q:B->bool")] NUMBER_FIELD_PRIME_IDEAL_INTERMEDIATE) THEN ASM_REWRITE_TAC [] THEN STRIP_TAC THEN MP_TAC (← ISPECL [(← q r"h:A->B"), (← q r"k:A ring"), (← q r"l:B ring"), (← q r"s:B->bool")] GALOIS_EXTENSION_SUBFIELD_GENERATED) THEN ASM_REWRITE_TAC [] THEN DISCH_TAC THEN MP_TAC (← ISPECL [(← q r"I:B->B"), (← q r"subfield_generated l s:B ring"), (← q r"l:B ring"), (← q r"Q INTER s:B->bool"), (← q r"Q:B->bool"), (← q r"Q':B->bool")] NUMBER_FIELD_GALOIS_GROUP_TRANSITIVE) THEN ASM_REWRITE_TAC [IMAGE_I, (← (do let z7 ← (pure (CONJUNCTS SUBFIELD_GENERATED)); let z8 ← (pure 1); liftExcept (el z8 z7))), INTER_SUBSET] THEN DISCH_THEN (LABEL_TAC "trans") THEN EQ_TAC THENL [DISCH_TAC THEN REMOVE_THEN "trans" MATCH_MP_TAC THEN ASM SET_TAC [], DISCH_THEN (X_CHOOSE_THEN (← q r"f:B->B") STRIP_ASSUME_TAC) THEN MP_TAC (← ISPECL [(← q r"h:A->B"), (← q r"f:B->B"), (← q r"k:A ring"), (← q r"l:B ring"), (← q r"s:B->bool")] IN_GALOIS_GROUP_INTERMEDIATE) THEN ASM_REWRITE_TAC [] THEN STRIP_TAC THEN FIRST_ASSUM (ASSUME_TAC o ((MATCH_MP PERMUTES_INJECTIVE) o (MATCH_MP GALOIS_GROUP_PERMUTES))) THEN FIRST_X_ASSUM (SUBST1_TAC o (SYM o (checkM (fun th => (do if ← (do let z1 ← (do let z2 ← (pure th); pure (concl z2)); pure (is_eq z1)) then (do let z6 ← (q r"Q':B->bool"); let z5 ← (do let z3 ← (do let z4 ← (pure th); pure (concl z4)); liftExcept (rand z3)); pure (z5 == z6)) else pure false))))) THEN REWRITE_TAC [EXTENSION, IN_INTER, IN_IMAGE] THEN X_GEN_TAC (← q r"x:B") THEN ASM_CASES_TAC (← q r"(x:B) IN s") THEN ASM_REWRITE_TAC [] THEN ASM_MESON_TAC []])
+
   -- @@RETURN BEGIN
   return { NUMBER_FIELD_NORMAL_CLOSURE_SPLITTING_TYPES,
-           NUMBER_FIELD_UNRAMIFIED_INERTIA_FIXED_FIELD }
+           NUMBER_FIELD_UNRAMIFIED_INERTIA_FIXED_FIELD,
+           NUMBER_FIELD_PRIME_IDEALS_INTERMEDIATE_CONJUGATE }
   -- @@RETURN END
 
 end HolANT.DecompositionField

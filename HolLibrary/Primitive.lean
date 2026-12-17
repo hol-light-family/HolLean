@@ -41,7 +41,8 @@ namespace HolLibrary.Primitive
 -- @@COREFILL BEGIN
 /-- Theorems used from the core library and the parent Library files. -/
 structure CoreThms1 where
-  (ADD1 ADD_CLAUSES ADD_EQ_0 ADD_SUB ARITH ARITH_EQ BINOMIAL_THEOREM BINOM_1
+  (ADD1 ADD_CLAUSES ADD_EQ_0 ADD_SUB
+   ARITH ARITH_EQ ARITH_EVEN BINOMIAL_THEOREM BINOM_1
    BINOM_PENULT BINOM_REFL CARD_CLAUSES CARD_EQ_NSUM CARD_IMAGE_INJ
    CARD_NUMSEG_LT CARD_PSUBSET_IMP CARD_SUBSET_IMAGE CARD_SUBSET_LE
    CHINESE_REMAINDER_COUNT CHINESE_REMAINDER_UNIQUE CHINESE_REMAINDER_USUAL
@@ -53,7 +54,7 @@ structure CoreThms1 where
    COPRIME_RMOD COPRIME_RMUL COPRIME_SYM COUNT_CONG_SOLVE DE_MORGAN_THM
    DIVIDES_0 DIVIDES_1 DIVIDES_2 DIVIDES_ADD DIVIDES_DIVIDES_DIV
    DIVIDES_DIV_SELF DIVIDES_EXP_LE DIVIDES_EXP_LE_IMP DIVIDES_GCD_LEFT
-   DIVIDES_LE DIVIDES_LMUL DIVIDES_MOD DIVIDES_MUL2 DIVIDES_ONE
+   DIVIDES_LE DIVIDES_LMUL DIVIDES_LMUL2_EQ DIVIDES_MOD DIVIDES_MUL2 DIVIDES_ONE
    DIVIDES_PRIMEPOW DIVIDES_PRIME_BINOM : thm)
   deriving Inhabited
 
@@ -2467,22 +2468,28 @@ def setupCountRootsPrimitive [HolBase] (D : PrimitiveDeps) (BCountRoots : CountR
 structure QuadraticNonresidue where
   -- @@FIELDS
   QUADRATIC_NONRESIDUE_EXISTS : thm
+  CONG_1_PRIME_POWER_POW_STEP : thm
   deriving Inhabited
 
 @[nospecialize]
-def setupQuadraticNonresidue [HolBase] (D : PrimitiveDeps) (BEquivalences : Equivalences) (BCountRoots : CountRoots) (BQuadraticResidues : QuadraticResidues) :
+def setupQuadraticNonresidue [HolBase] (D : PrimitiveDeps) (BPrimePows1 : PrimePows1) (BEquivalences : Equivalences) (BCountRoots : CountRoots) (BQuadraticResidues : QuadraticResidues) :
     ExceptT String IO QuadraticNonresidue := do
   -- @@SCOPE BEGIN
-  let { ARITH_RULE, ASM_ARITH_TAC, ASM_MESON_TAC, COPRIME_CONV, EXPAND_CASES_CONV,
-        MESON, MESON_TAC, NUMBER_RULE, NUM_REDUCE_CONV, SET_RULE, SET_TAC, TAUT, .. } := D
-  let { ARITH, ARITH_EQ, CARD_PSUBSET_IMP, CHINESE_REMAINDER_UNIQUE, CONG,
-        CONG_COPRIME, CONJ_SYM, CONTRAPOS_THM, COPRIME_0, COPRIME_1, COPRIME_LEXP,
-        COPRIME_LMUL, COPRIME_REFL, COPRIME_SYM, .. } := D.core1
-  let { EXP_EQ_0, FORALL_AND_THM, HAS_SIZE, .. } := D.core2
+  let { ARITH_RULE, ARITH_TAC, ASM_ARITH_TAC, ASM_MESON_TAC, COPRIME_CONV,
+        EXPAND_CASES_CONV, MESON, MESON_TAC, NUMBER_RULE, NUM_REDUCE_CONV, NUM_RING,
+        SET_RULE, SET_TAC, TAUT, .. } := D
+  let { ARITH, ARITH_EQ, ARITH_EVEN, CARD_PSUBSET_IMP, CHINESE_REMAINDER_UNIQUE, CONG,
+        CONG_COPRIME, CONG_TO_1, CONJ_SYM, CONTRAPOS_THM, COPRIME_0, COPRIME_1,
+        COPRIME_LEXP, COPRIME_LMUL, COPRIME_REFL, COPRIME_SYM, DIVIDES_2,
+        DIVIDES_LMUL2_EQ, .. } := D.core1
+  let { EVEN_ADD, EVEN_EXP, EVEN_MULT, EXP_1, EXP_ADD, EXP_EQ_0, EXP_EQ_1,
+        FORALL_AND_THM, HAS_SIZE, .. } := D.core2
   let { INDUCT_COPRIME_ALT, .. } := D.core3
-  let { LT, LT_IMP_NE, LT_LE, LT_REFL, MOD_EXP_MOD, MONO_EXISTS, MULT_SYM,
+  let { LT, LT_IMP_NE, LT_LE, LT_REFL, MOD_EXP_MOD, MONO_EXISTS, MULT_EQ_0, MULT_SYM,
         NOT_EXISTS_THM, ODD_PRIME, .. } := D.core4
-  let { PHI_ALT, PHI_EQ_0, PRIME_0, PRIME_2, PRIME_ODD, UNWIND_THM2, WLOG_LT, .. } := D.core5
+  let { PHI_ALT, PHI_EQ_0, PRIME_0, PRIME_1, PRIME_2, PRIME_COPRIME_EQ, PRIME_GE_2,
+        PRIME_IMP_NZ, PRIME_ODD, UNWIND_THM2, WLOG_LT, divides, .. } := D.core5
+  let { COPRIME_1_PLUS_POWER_STEP, .. } := BPrimePows1
   let { PRIMITIVE_ROOT_EXISTS, .. } := BEquivalences
   let { COUNT_QUADRATIC_RESIDUES_MODULO_PRIMITIVE, .. } := BCountRoots
   let { QUADRATIC_RESIDUE_MODULO_POWER_2, .. } := BQuadraticResidues
@@ -2571,8 +2578,75 @@ def setupQuadraticNonresidue [HolBase] (D : PrimitiveDeps) (BEquivalences : Equi
       REWRITE_TAC [a9] THEN
       REWRITE_TAC [PHI_EQ_0, EXP_EQ_0, ARITH_EQ] THEN ASM_MESON_TAC [PRIME_0]]))
 
+  /- --------------------------------------------------------------------- -/
+  /- If a is 1 modulo p^k but not modulo p^(k + 1), with k >= 2, then a^p   -/
+  /- is 1 modulo p^(k + 1) but not modulo p^(k + 2).  (primitive.ml 1661-1723) -/
+  /- --------------------------------------------------------------------- -/
+
+  let CONG_1_PRIME_POWER_POW_STEP ← prove
+   r"!p a k.
+        prime p /\ 2 <= k /\
+        (a == 1) (mod (p EXP k)) /\ ~((a == 1) (mod (p EXP (k + 1))))
+        ==> (a EXP p == 1) (mod (p EXP (k + 1))) /\
+            ~((a EXP p == 1) (mod (p EXP (k + 2))))"
+   (← do
+    pure (REPEAT GEN_TAC THEN STRIP_TAC THEN
+      SUBGOAL_THEN (← q r"?z. a = 1 + z * p EXP k /\ ~(p divides z)")
+      STRIP_ASSUME_TAC THENL
+       [UNDISCH_TAC (← q r"(a == 1) (mod (p EXP k))") THEN REWRITE_TAC [CONG_TO_1] THEN
+        STRIP_TAC THENL
+         [UNDISCH_TAC (← q r"p EXP k = 1") THEN ASM_REWRITE_TAC [EXP_EQ_1] THEN
+          ASM_MESON_TAC [PRIME_1, (← ARITH_RULE (← q r"2 <= k ==> ~((k:num) = 0)"))],
+          ALL_TAC] THEN
+        EXISTS_TAC (← q "m:num") THEN ASM_REWRITE_TAC [] THEN
+        REWRITE_TAC [divides] THEN
+        DISCH_THEN (X_CHOOSE_THEN (← q "q:num") SUBST_ALL_TAC) THEN
+        UNDISCH_TAC (← q r"~((a == 1) (mod (p EXP (k + 1))))") THEN
+        ASM_REWRITE_TAC [EXP_ADD, EXP_1] THEN CONV_TAC NUMBER_RULE,
+        ALL_TAC] THEN
+      SUBGOAL_THEN (← q r"?w. ~(p divides w) /\ a EXP p = 1 + w * p EXP (k + 1)")
+      STRIP_ASSUME_TAC THENL
+       [ASM_CASES_TAC (← q r"p = 2") THENL
+         [FIRST_X_ASSUM SUBST_ALL_TAC THEN
+          EXISTS_TAC (← q r"z + z EXP 2 * 2 EXP (k - 1)") THEN
+          ASM_REWRITE_TAC [] THEN CONJ_TAC THENL
+           [UNDISCH_TAC (← q r"~(2 divides (z:num))") THEN
+            UNDISCH_TAC (← q r"2 <= (k:num)") THEN
+            REWRITE_TAC [DIVIDES_2, EVEN_ADD, EVEN_MULT, EVEN_EXP, ARITH_EVEN] THEN
+            ASM_CASES_TAC (← q r"EVEN z") THEN ASM_REWRITE_TAC [] THEN ARITH_TAC,
+            SUBGOAL_THEN (← q r"(k:num) = (k - 2) + 2") SUBST1_TAC THENL
+             [UNDISCH_TAC (← q r"2 <= k") THEN ARITH_TAC, ALL_TAC] THEN
+            REWRITE_TAC [(← ARITH_RULE (← q r"((j:num) + 2) - 1 = j + 1")),
+                         (← ARITH_RULE (← q r"((j:num) + 2) + 1 = j + 3"))] THEN
+            REWRITE_TAC [EXP_ADD] THEN CONV_TAC NUM_RING],
+          MP_TAC (← SPECL [← q "p:num", ← q "z:num", ← q "k:num"]
+            COPRIME_1_PLUS_POWER_STEP) THEN
+          ANTS_TAC THENL
+           [ASM_SIMP_TAC [PRIME_COPRIME_EQ, (← ONCE_REWRITE_RULE [COPRIME_SYM]
+                          PRIME_COPRIME_EQ)] THEN
+            CONJ_TAC THENL
+             [MP_TAC (← SPEC (← q "p:num") PRIME_GE_2) THEN ASM_REWRITE_TAC [] THEN
+              UNDISCH_TAC (← q r"~(p = 2)") THEN ARITH_TAC,
+              UNDISCH_TAC (← q r"2 <= k") THEN ARITH_TAC],
+            ALL_TAC] THEN
+          DISCH_THEN (X_CHOOSE_THEN (← q "w:num") STRIP_ASSUME_TAC) THEN
+          EXISTS_TAC (← q "w:num") THEN ASM_REWRITE_TAC [] THEN
+          UNDISCH_TAC (← q r"coprime(w:num,p)") THEN
+          ASM_SIMP_TAC [(← ONCE_REWRITE_RULE [COPRIME_SYM] PRIME_COPRIME_EQ)]],
+        ALL_TAC] THEN
+      UNDISCH_TAC (← q r"a EXP p = 1 + w * p EXP (k + 1)") THEN
+      DISCH_THEN SUBST1_TAC THEN CONJ_TAC THENL
+       [CONV_TAC NUMBER_RULE, ALL_TAC] THEN
+      SUBGOAL_THEN (← q r"~(p EXP k * p = 0)") ASSUME_TAC THENL
+       [ASM_MESON_TAC [EXP_EQ_0, MULT_EQ_0, PRIME_IMP_NZ], ALL_TAC] THEN
+      REWRITE_TAC [(← ARITH_RULE (← q r"(k:num) + 2 = (k + 1) + 1"))] THEN
+      REWRITE_TAC [EXP_ADD, EXP_1] THEN
+      REWRITE_TAC [(← NUMBER_RULE
+       (← q r"(1 + w * q == 1) (mod (q * p)) <=> (q * p) divides (q * w)"))] THEN
+      ASM_SIMP_TAC [DIVIDES_LMUL2_EQ]))
+
   -- @@RETURN BEGIN
-  return { QUADRATIC_NONRESIDUE_EXISTS }
+  return { QUADRATIC_NONRESIDUE_EXISTS, CONG_1_PRIME_POWER_POW_STEP }
   -- @@RETURN END
 
 end HolLibrary.Primitive

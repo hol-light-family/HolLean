@@ -92,3 +92,7 @@ import HolANT.PowerBasisExtension
 import HolANT.HilbertFormula
 import HolANT.DedekindZeta
 import HolANT.FrobeniusDensity
+import HolANT.ValuationAbsolute
+import HolANT.NumberFieldPlaces
+import HolANT.RayClassGroup
+import HolANT.FrobeniusCongruence

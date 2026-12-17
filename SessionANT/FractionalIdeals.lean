@@ -53,6 +53,7 @@ namespace SessionANT.FractionalIdeals
 def core1 : HolANT.FractionalIdeals.CoreThms1 where
   ABELIAN_CLASS_GROUP := SessionANT.ClassgroupGroup.«ABELIAN_CLASS_GROUP»
   ABELIAN_INTEGER_GROUP := SessionLibrary.GroupTheory.«ABELIAN_INTEGER_GROUP»
+  CARRIER_SUBRING_OF := SessionLibrary.RingTheory.«CARRIER_SUBRING_OF»
   CLASS_GROUP := SessionANT.ClassgroupGroup.«CLASS_GROUP»
   CLASS_GROUP_MUL := SessionANT.ClassgroupGroup.«CLASS_GROUP_MUL»
   DEDEKIND_IDEAL_INVERTIBLE := SessionANT.Dedekind.«DEDEKIND_IDEAL_INVERTIBLE»
@@ -214,6 +215,7 @@ def core2 : HolANT.FractionalIdeals.CoreThms2 where
   SELECT_UNIQUE := Session.SELECT_UNIQUE
   SING_SUBSET := Session.SING_SUBSET
   SKOLEM_THM := Session.SKOLEM_THM
+  SUBRING_OF_HOMOMORPHIC_IMAGE := SessionLibrary.RingTheory.«SUBRING_OF_HOMOMORPHIC_IMAGE»
   SUBRING_RING_IMAGE := SessionLibrary.RingTheory.«SUBRING_RING_IMAGE»
   SUBSET := Session.SUBSET
   SUBSET_ANTISYM := Session.SUBSET_ANTISYM
@@ -221,6 +223,7 @@ def core2 : HolANT.FractionalIdeals.CoreThms2 where
   SUBSET_UNIV := Session.SUBSET_UNIV
   UNIT_GROUP := SessionLibrary.RingGroups.«UNIT_GROUP»
   abelian_group := SessionLibrary.GroupTheory.«abelian_group»
+  field := SessionLibrary.RingTheory.«field»
   frag_support := SessionLibrary.Frag.«frag_support»
   frag_tybij := SessionLibrary.Frag.«frag_tybij»
   group_carrier := SessionLibrary.GroupTheory.«group_carrier»
@@ -387,6 +390,7 @@ def FRACTIONAL_IDEAL_CLASS_GROUP : thm := BFractionalIdeals03.FRACTIONAL_IDEAL_C
 def FRACTIONAL_IDEAL_CLASS_PRIME_SUM : thm := BFractionalIdeals03.FRACTIONAL_IDEAL_CLASS_PRIME_SUM
 def CLASS_GROUP_SUM_PRIME_CLASSES_EQ_ID : thm := BFractionalIdeals03.CLASS_GROUP_SUM_PRIME_CLASSES_EQ_ID
 def IDEAL_CLASS_EQ_SUM_PRIME_CLASSES : thm := BFractionalIdeals03.IDEAL_CLASS_EQ_SUM_PRIME_CLASSES
+def FRACTIONAL_IDEAL_WITH_DENOMINATOR : thm := BFractionalIdeals03.FRACTIONAL_IDEAL_WITH_DENOMINATOR
 
 /-- `needs "ANT/fractional_ideals.ml"`: already done by importing this module. -/
 def ensureFractionalIdeals : IO Unit := pure ()

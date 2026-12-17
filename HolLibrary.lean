@@ -65,3 +65,6 @@ import HolLibrary.Bertrand
 import HolLibrary.NormalBasis
 import HolLibrary.Szemeredi
 import HolLibrary.Llist
+import HolLibrary.Pythagorean
+import HolLibrary.DedekindSums
+import HolLibrary.SymmetricSums

@@ -34,6 +34,7 @@ def core1 : HolLibrary.Primitive.CoreThms1 where
   ADD_SUB := Session.ADD_SUB
   ARITH := Session.ARITH
   ARITH_EQ := Session.ARITH_EQ
+  ARITH_EVEN := Session.ARITH_EVEN
   BINOMIAL_THEOREM := SessionLibrary.Binomial.«BINOMIAL_THEOREM»
   BINOM_1 := SessionLibrary.Binomial.«BINOM_1»
   BINOM_PENULT := SessionLibrary.Binomial.«BINOM_PENULT»
@@ -93,6 +94,7 @@ def core1 : HolLibrary.Primitive.CoreThms1 where
   DIVIDES_GCD_LEFT := SessionLibrary.Prime.«DIVIDES_GCD_LEFT»
   DIVIDES_LE := Session.DIVIDES_LE
   DIVIDES_LMUL := SessionLibrary.Prime.«DIVIDES_LMUL»
+  DIVIDES_LMUL2_EQ := SessionLibrary.Prime.«DIVIDES_LMUL2_EQ»
   DIVIDES_MOD := Session.DIVIDES_MOD
   DIVIDES_MUL2 := SessionLibrary.Prime.«DIVIDES_MUL2»
   DIVIDES_ONE := Session.DIVIDES_ONE
@@ -458,8 +460,7 @@ initialize BDegenerate : HolLibrary.Primitive.Degenerate ←
 initialize BNegative : HolLibrary.Primitive.Negative ←
   ioB "setupNegative" (HolLibrary.Primitive.setupNegative deps).run
 initialize BEquivalences : HolLibrary.Primitive.Equivalences ←
-  ioB "setupEquivalences" (HolLibrary.Primitive.setupEquivalences deps BPrimePows2 BDouble
-    BDegenerate BNegative).run
+  ioB "setupEquivalences" (HolLibrary.Primitive.setupEquivalences deps BPrimePows2 BDouble BDegenerate BNegative).run
 initialize BCountPrimitiveRoots : HolLibrary.Primitive.CountPrimitiveRoots ←
   ioB "setupCountPrimitiveRoots"
     (HolLibrary.Primitive.setupCountPrimitiveRoots deps BEquivalences).run
@@ -477,8 +478,7 @@ initialize BCountRootsPrimitive : HolLibrary.Primitive.CountRootsPrimitive ←
   ioB "setupCountRootsPrimitive"
     (HolLibrary.Primitive.setupCountRootsPrimitive deps BCountRoots BCountRootsOdd).run
 initialize BQuadraticNonresidue : HolLibrary.Primitive.QuadraticNonresidue ←
-  ioB "setupQuadraticNonresidue" (HolLibrary.Primitive.setupQuadraticNonresidue deps
-    BEquivalences BCountRoots BQuadraticResidues).run
+  ioB "setupQuadraticNonresidue" (HolLibrary.Primitive.setupQuadraticNonresidue deps BPrimePows1 BEquivalences BCountRoots BQuadraticResidues).run
 
 -- Lemma
 def INT_PRIME : thm := BLemma.INT_PRIME
@@ -575,6 +575,7 @@ def POWER_RESIDUE_EXISTS : thm := BCountRootsPrimitive.POWER_RESIDUE_EXISTS
 
 -- QuadraticNonresidue
 def QUADRATIC_NONRESIDUE_EXISTS : thm := BQuadraticNonresidue.QUADRATIC_NONRESIDUE_EXISTS
+def CONG_1_PRIME_POWER_POW_STEP : thm := BQuadraticNonresidue.CONG_1_PRIME_POWER_POW_STEP
 /-- `needs "Library/primitive.ml"`: already done by importing this module. -/
 def ensurePrimitive : IO Unit := pure ()
 

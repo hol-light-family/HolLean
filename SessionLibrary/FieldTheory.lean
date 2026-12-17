@@ -34,10 +34,12 @@ def core1 : HolLibrary.FieldTheory.CoreThms1 where
   ARITH_EQ := Session.ARITH_EQ
   CANTOR_THM_UNIV := SessionLibrary.Card.«CANTOR_THM_UNIV»
   CARD_ADD_CONG := SessionLibrary.Card.«CARD_ADD_CONG»
+  CARD_COUNTABLE_CONG := SessionLibrary.Card.«CARD_COUNTABLE_CONG»
   CARD_DIFF_ABSORB := SessionLibrary.Card.«CARD_DIFF_ABSORB»
   CARD_DISJOINT_UNION := SessionLibrary.Card.«CARD_DISJOINT_UNION»
   CARD_EQ_IMAGE := SessionLibrary.Card.«CARD_EQ_IMAGE»
   CARD_EQ_IMP_LE := SessionLibrary.Card.«CARD_EQ_IMP_LE»
+  CARD_EQ_POLY_RING_COUNTABLE := SessionLibrary.RingTheory.«CARD_EQ_POLY_RING_COUNTABLE»
   CARD_EQ_POLY_RING_FINITE := SessionLibrary.RingTheory.«CARD_EQ_POLY_RING_FINITE»
   CARD_EQ_REFL := SessionLibrary.Card.«CARD_EQ_REFL»
   CARD_EQ_REFL_IMP := SessionLibrary.Card.«CARD_EQ_REFL_IMP»
@@ -70,11 +72,13 @@ def core1 : HolLibrary.FieldTheory.CoreThms1 where
   CARD_PRIME_SUBRING := SessionLibrary.RingTheory.«CARD_PRIME_SUBRING»
   CARD_PSUBSET := Session.CARD_PSUBSET
   CARD_SING_LE := SessionLibrary.Card.«CARD_SING_LE»
+  CARD_SQUARE_INFINITE := SessionLibrary.Card.«CARD_SQUARE_INFINITE»
   CARRIER_SUBRING_GENERATED_SUBRING := SessionLibrary.RingTheory.«CARRIER_SUBRING_GENERATED_SUBRING»
   CARRIER_SUBRING_OF := SessionLibrary.RingTheory.«CARRIER_SUBRING_OF»
   COEFF_POLY_0 := SessionLibrary.RingTheory.«COEFF_POLY_0»
   COEFF_POLY_ADD := SessionLibrary.RingTheory.«COEFF_POLY_ADD»
   COEFF_POLY_VAR_MUL := SessionLibrary.RingTheory.«COEFF_POLY_VAR_MUL»
+  COEFF_RING_SUM_MONOMIALS := SessionLibrary.RingTheory.«COEFF_RING_SUM_MONOMIALS»
   COND_ID := Session.COND_ID
   COND_RAND := Session.COND_RAND
   COND_RATOR := Session.COND_RATOR
@@ -82,6 +86,10 @@ def core1 : HolLibrary.FieldTheory.CoreThms1 where
   CONJ_ASSOC := Session.CONJ_ASSOC
   CONJ_SYM := Session.CONJ_SYM
   CONTRAPOS_THM := Session.CONTRAPOS_THM
+  COUNTABLE_CROSS := SessionLibrary.Card.«COUNTABLE_CROSS»
+  COUNTABLE_IMAGE := SessionLibrary.Card.«COUNTABLE_IMAGE»
+  COUNTABLE_SUBSET := SessionLibrary.Card.«COUNTABLE_SUBSET»
+  COUNTABLE_UNIONS := SessionLibrary.Card.«COUNTABLE_UNIONS»
   CROSS := Session.CROSS
   DELETE := Session.DELETE
   DE_MORGAN_THM := Session.DE_MORGAN_THM
@@ -429,6 +437,7 @@ def core15 : HolLibrary.FieldTheory.CoreThms15 where
 def core16 : HolLibrary.FieldTheory.CoreThms16 where
 /-- The core theorems fieldtheory.ml uses. -/
 def core2 : HolLibrary.FieldTheory.CoreThms2 where
+  FIELD_HOMOMORPHISM_IMP_MONOMORPHISM := SessionLibrary.RingTheory.«FIELD_HOMOMORPHISM_IMP_MONOMORPHISM»
   FIELD_HOMOMORPHISM_INV := SessionLibrary.RingTheory.«FIELD_HOMOMORPHISM_INV»
   FIELD_IMP_INTEGRAL_DOMAIN := SessionLibrary.RingTheory.«FIELD_IMP_INTEGRAL_DOMAIN»
   FIELD_IMP_NONTRIVIAL_RING := SessionLibrary.RingTheory.«FIELD_IMP_NONTRIVIAL_RING»
@@ -436,6 +445,7 @@ def core2 : HolLibrary.FieldTheory.CoreThms2 where
   FIELD_MUL_LINV := SessionLibrary.RingTheory.«FIELD_MUL_LINV»
   FIELD_MUL_RINV := SessionLibrary.RingTheory.«FIELD_MUL_RINV»
   FIELD_NONTRIVIAL := SessionLibrary.RingTheory.«FIELD_NONTRIVIAL»
+  FIELD_OF_FRACTIONS_FRACTION_RING := SessionLibrary.RingTheory.«FIELD_OF_FRACTIONS_FRACTION_RING»
   FIELD_POLY_RING := SessionLibrary.RingTheory.«FIELD_POLY_RING»
   FIELD_PRIME_SUBRING := SessionLibrary.RingTheory.«FIELD_PRIME_SUBRING»
   FIELD_QUOTIENT_RING := SessionLibrary.RingTheory.«FIELD_QUOTIENT_RING»
@@ -451,6 +461,7 @@ def core2 : HolLibrary.FieldTheory.CoreThms2 where
   FINITE_HAS_SIZE := Session.FINITE_HAS_SIZE
   FINITE_IMAGE := Session.FINITE_IMAGE
   FINITE_IMAGE_INJ_EQ := Session.FINITE_IMAGE_INJ_EQ
+  FINITE_IMP_COUNTABLE := SessionLibrary.Card.«FINITE_IMP_COUNTABLE»
   FINITE_INDUCT_STRONG := Session.FINITE_INDUCT_STRONG
   FINITE_INSERT := Session.FINITE_INSERT
   FINITE_INTEGRAL_DOMAIN_EQ_FIELD := SessionLibrary.RingTheory.«FINITE_INTEGRAL_DOMAIN_EQ_FIELD»
@@ -531,6 +542,7 @@ def core3 : HolLibrary.FieldTheory.CoreThms3 where
   IN_CROSS := Session.IN_CROSS
   IN_DELETE := Session.IN_DELETE
   IN_DIFF := Session.IN_DIFF
+  IN_ELIM_PAIR_THM := Session.IN_ELIM_PAIR_THM
   IN_ELIM_THM := Session.IN_ELIM_THM
   IN_FLD := SessionLibrary.Wo.«IN_FLD»
   IN_IDEAL_GENERATED_SING := SessionLibrary.RingTheory.«IN_IDEAL_GENERATED_SING»
@@ -592,10 +604,12 @@ def core4 : HolLibrary.FieldTheory.CoreThms4 where
   MATROID_SPANNING_ALT := SessionLibrary.Matroids.«MATROID_SPANNING_ALT»
   MATROID_SPANNING_CONTAINS_BASIS := SessionLibrary.Matroids.«MATROID_SPANNING_CONTAINS_BASIS»
   MATROID_SPAN_UNION_LEFT := SessionLibrary.Matroids.«MATROID_SPAN_UNION_LEFT»
+  MAX := Session.MAX
   MAXIMAL_IDEAL_SING := SessionLibrary.RingTheory.«MAXIMAL_IDEAL_SING»
   MAXIMAL_IMP_PRIME_IDEAL := SessionLibrary.RingTheory.«MAXIMAL_IMP_PRIME_IDEAL»
   MAXIMAL_IMP_RING_IDEAL := SessionLibrary.RingTheory.«MAXIMAL_IMP_RING_IDEAL»
   MEMBER_NOT_EMPTY := Session.MEMBER_NOT_EMPTY
+  MONIC_POLY_SPLIT := SessionLibrary.RingTheory.«MONIC_POLY_SPLIT»
   MONOMIAL_DEG_LE_POLY_DEG := SessionLibrary.RingTheory.«MONOMIAL_DEG_LE_POLY_DEG»
   MONOMIAL_DEG_UNIVARIATE := SessionLibrary.RingTheory.«MONOMIAL_DEG_UNIVARIATE»
   MONOMIAL_VARS_UNIVARIATE := SessionLibrary.RingTheory.«MONOMIAL_VARS_UNIVARIATE»
@@ -615,6 +629,7 @@ def core4 : HolLibrary.FieldTheory.CoreThms4 where
   NOT_LT := Session.NOT_LT
   NUMSEG_CLAUSES_LT := Session.NUMSEG_CLAUSES_LT
   NUMSEG_SING := Session.NUMSEG_SING
+  NUM_COUNTABLE := SessionLibrary.Card.«NUM_COUNTABLE»
   PAIR_EQ := Session.PAIR_EQ
   PID := SessionLibrary.RingTheory.«PID»
   PID_ANNIHILATOR_ATTAINED := SessionLibrary.RingTheory.«PID_ANNIHILATOR_ATTAINED»
@@ -645,11 +660,14 @@ def core4 : HolLibrary.FieldTheory.CoreThms4 where
   POLY_DEG_EQ_0 := SessionLibrary.RingTheory.«POLY_DEG_EQ_0»
   POLY_DEG_EQ_COEFF := SessionLibrary.RingTheory.«POLY_DEG_EQ_COEFF»
   POLY_DEG_GE_EQ := SessionLibrary.RingTheory.«POLY_DEG_GE_EQ»
+  POLY_DEG_HOMOMORPHIC_IMAGE := SessionLibrary.RingTheory.«POLY_DEG_HOMOMORPHIC_IMAGE»
   POLY_DEG_LE_COEFF := SessionLibrary.RingTheory.«POLY_DEG_LE_COEFF»
   POLY_DEG_LE_EQ := SessionLibrary.RingTheory.«POLY_DEG_LE_EQ»
+  POLY_DEG_LT_FROM_LE := SessionLibrary.RingTheory.«POLY_DEG_LT_FROM_LE»
   POLY_DEG_MONOMORPHIC_IMAGE := SessionLibrary.RingTheory.«POLY_DEG_MONOMORPHIC_IMAGE»
   POLY_DEG_MUL_LE := SessionLibrary.RingTheory.«POLY_DEG_MUL_LE»
   POLY_DEG_MUL_X_MINUS_A := SessionLibrary.RingTheory.«POLY_DEG_MUL_X_MINUS_A»
+  POLY_DEG_SUB_LE := SessionLibrary.RingTheory.«POLY_DEG_SUB_LE»
   POLY_DEG_UNIT := SessionLibrary.RingTheory.«POLY_DEG_UNIT»
   POLY_DEG_X_MINUS_A := SessionLibrary.RingTheory.«POLY_DEG_X_MINUS_A»
   POLY_DIVIDES_X_MINUS_ROOT := SessionLibrary.RingTheory.«POLY_DIVIDES_X_MINUS_ROOT»
@@ -686,6 +704,7 @@ def core5 : HolLibrary.FieldTheory.CoreThms5 where
   POLY_MONOMIAL_IN_CARRIER := SessionLibrary.RingTheory.«POLY_MONOMIAL_IN_CARRIER»
   POLY_MUL_0 := SessionLibrary.RingTheory.«POLY_MUL_0»
   POLY_MUL_CONST := SessionLibrary.RingTheory.«POLY_MUL_CONST»
+  POLY_MUL_LEADING_COEFF := SessionLibrary.RingTheory.«POLY_MUL_LEADING_COEFF»
   POLY_MUL_RID := SessionLibrary.RingTheory.«POLY_MUL_RID»
   POLY_RING := SessionLibrary.RingTheory.«POLY_RING»
   POLY_RING_CLAUSES := SessionLibrary.RingTheory.«POLY_RING_CLAUSES»
@@ -694,6 +713,8 @@ def core5 : HolLibrary.FieldTheory.CoreThms5 where
   POLY_RING_MONO := SessionLibrary.RingTheory.«POLY_RING_MONO»
   POLY_ROOT_BOUND := SessionLibrary.RingTheory.«POLY_ROOT_BOUND»
   POLY_ROOT_COUNT_IMP_SQUAREFREE := SessionLibrary.RingTheory.«POLY_ROOT_COUNT_IMP_SQUAREFREE»
+  POLY_SPLITS_MUL := SessionLibrary.RingTheory.«POLY_SPLITS_MUL»
+  POLY_SPLITS_X_MINUS_A := SessionLibrary.RingTheory.«POLY_SPLITS_X_MINUS_A»
   POLY_SUBRING_GENERATED_1 := SessionLibrary.RingTheory.«POLY_SUBRING_GENERATED_1»
   POLY_SUBRING_GENERATED_CLAUSES := SessionLibrary.RingTheory.«POLY_SUBRING_GENERATED_CLAUSES»
   POLY_VAR_EQ_CONST := SessionLibrary.RingTheory.«POLY_VAR_EQ_CONST»
@@ -735,7 +756,9 @@ def core5 : HolLibrary.FieldTheory.CoreThms5 where
   RING_CARRIER_NONEMPTY := SessionLibrary.RingTheory.«RING_CARRIER_NONEMPTY»
   RING_CARRIER_POLY_SUBRING_GENERATED := SessionLibrary.RingTheory.«RING_CARRIER_POLY_SUBRING_GENERATED»
   RING_CARRIER_POLY_SUBRING_GENERATED_MONO := SessionLibrary.RingTheory.«RING_CARRIER_POLY_SUBRING_GENERATED_MONO»
+  RING_CARRIER_POLY_SUBRING_GENERATED_SUBSET := SessionLibrary.RingTheory.«RING_CARRIER_POLY_SUBRING_GENERATED_SUBSET»
   RING_CARRIER_SUBRING_GENERATED_0 := SessionLibrary.RingTheory.«RING_CARRIER_SUBRING_GENERATED_0»
+  RING_CARRIER_SUBRING_GENERATED_EMPTY := SessionLibrary.RingTheory.«RING_CARRIER_SUBRING_GENERATED_EMPTY»
   RING_CARRIER_SUBRING_GENERATED_SUBSET := SessionLibrary.RingTheory.«RING_CARRIER_SUBRING_GENERATED_SUBSET»
   RING_CHAR_FINITE := SessionLibrary.RingTheory.«RING_CHAR_FINITE»
   RING_CHAR_UNIQUE := SessionLibrary.RingTheory.«RING_CHAR_UNIQUE»
@@ -800,6 +823,7 @@ def core6 : HolLibrary.FieldTheory.CoreThms6 where
   RING_KERNEL_0 := SessionLibrary.RingTheory.«RING_KERNEL_0»
   RING_KERNEL_TO_SUBRING_GENERATED := SessionLibrary.RingTheory.«RING_KERNEL_TO_SUBRING_GENERATED»
   RING_LINV_UNIQUE := SessionLibrary.RingTheory.«RING_LINV_UNIQUE»
+  RING_LOCALIZATION_CARRIER := SessionLibrary.RingTheory.«RING_LOCALIZATION_CARRIER»
   RING_MONOMORPHISM := SessionLibrary.RingTheory.«RING_MONOMORPHISM»
   RING_MONOMORPHISM_ALT := SessionLibrary.RingTheory.«RING_MONOMORPHISM_ALT»
   RING_MONOMORPHISM_ALT_EQ := SessionLibrary.RingTheory.«RING_MONOMORPHISM_ALT_EQ»
@@ -817,6 +841,8 @@ def core6 : HolLibrary.FieldTheory.CoreThms6 where
   RING_MUL := SessionLibrary.RingTheory.«RING_MUL»
 /-- The core theorems fieldtheory.ml uses. -/
 def core7 : HolLibrary.FieldTheory.CoreThms7 where
+  RING_MULTSYS_REGULAR := SessionLibrary.RingTheory.«RING_MULTSYS_REGULAR»
+  RING_MUL_AC := SessionLibrary.RingTheory.«RING_MUL_AC»
   RING_MUL_ASSOC := SessionLibrary.RingTheory.«RING_MUL_ASSOC»
   RING_MUL_IN_SUBRING_GENERATED := SessionLibrary.RingTheory.«RING_MUL_IN_SUBRING_GENERATED»
   RING_MUL_LID := SessionLibrary.RingTheory.«RING_MUL_LID»
@@ -852,6 +878,7 @@ def core7 : HolLibrary.FieldTheory.CoreThms7 where
   RING_PRODUCT_CLAUSES_NUMSEG := SessionLibrary.RingTheory.«RING_PRODUCT_CLAUSES_NUMSEG»
   RING_PRODUCT_CLAUSES_NUMSEG_ALT := SessionLibrary.RingTheory.«RING_PRODUCT_CLAUSES_NUMSEG_ALT»
   RING_PRODUCT_EQ := SessionLibrary.RingTheory.«RING_PRODUCT_EQ»
+  RING_REGULAR_IN_CARRIER := SessionLibrary.RingTheory.«RING_REGULAR_IN_CARRIER»
   RING_RINV_UNIQUE := SessionLibrary.RingTheory.«RING_RINV_UNIQUE»
   RING_SETMUL := SessionLibrary.RingTheory.«RING_SETMUL»
   RING_SETMUL_ASSOC := SessionLibrary.RingTheory.«RING_SETMUL_ASSOC»
@@ -953,7 +980,9 @@ def core8 : HolLibrary.FieldTheory.CoreThms8 where
   chain := SessionLibrary.Wo.«chain»
   coeff := SessionLibrary.RingTheory.«coeff»
   field := SessionLibrary.RingTheory.«field»
+  field_of_fractions := SessionLibrary.RingTheory.«field_of_fractions»
   finitely_generated_ideal := SessionLibrary.RingTheory.«finitely_generated_ideal»
+  fraction_ring := SessionLibrary.RingTheory.«fraction_ring»
   integral_domain := SessionLibrary.RingTheory.«integral_domain»
   isomorphic_ring := SessionLibrary.RingTheory.«isomorphic_ring»
   le_c := Session.le_c
@@ -1361,6 +1390,10 @@ initialize BFiniteFieldUniqueness : HolLibrary.FieldTheory.FiniteFieldUniqueness
   ioB "setupFiniteFieldUniqueness" <|
     (HolLibrary.FieldTheory.setupFiniteFieldUniqueness deps BSubfieldGenerated BSubfieldGenerated1 BSubfieldQuotients BFieldExtension BFiniteExt BFiniteFieldSubfields BSplittingExtension BSplittingUnique BSeparableRoots BVarPowSub).run
 
+initialize BAlgClosurePred : HolLibrary.FieldTheory.AlgClosurePred ←
+  ioB "setupAlgClosurePred" <|
+    (HolLibrary.FieldTheory.setupAlgClosurePred deps BSubfields BSubfieldGenerated BSubfieldGenerated1 BSubfieldQuotients BFieldExtension BRingSpan BLinearAlgebra BFiniteExtension BAlgebraicExtension BAlgebraicOverBasics BAlgebraicExtensionProps BMinimalPolynomial BAlgebraicField BAlgebraicTrans BAcfBasic BAcfSplit BAlgebraicClosure BSplitsOver BNormalExtension BPerfectField BFreeBasesField).run
+
 
 -- Subfields
 def subfield_of : thm := BSubfields.subfield_of
@@ -1398,6 +1431,8 @@ def CARRIER_SUBFIELD_GENERATED_FIELD : thm := BSubfieldGenerated.CARRIER_SUBFIEL
 def CARRIER_SUBFIELD_GENERATED_SUBFIELD : thm := BSubfieldGenerated.CARRIER_SUBFIELD_GENERATED_SUBFIELD
 def RING_CARRIER_SUBFIELD_GENERATED_SUBSET : thm := BSubfieldGenerated.RING_CARRIER_SUBFIELD_GENERATED_SUBSET
 def SUBFIELD_GENERATED_RESTRICT : thm := BSubfieldGenerated.SUBFIELD_GENERATED_RESTRICT
+def SUBFIELD_GENERATED_INSERT_ZERO : thm := BSubfieldGenerated.SUBFIELD_GENERATED_INSERT_ZERO
+def SUBFIELD_GENERATED_INSERT_ONE : thm := BSubfieldGenerated.SUBFIELD_GENERATED_INSERT_ONE
 def SUBFIELD_GENERATED_MONO : thm := BSubfieldGenerated.SUBFIELD_GENERATED_MONO
 def SUBFIELD_GENERATED_MINIMAL : thm := BSubfieldGenerated.SUBFIELD_GENERATED_MINIMAL
 def SUBRING_SUBSET_SUBFIELD_GENERATED : thm := BSubfieldGenerated.SUBRING_SUBSET_SUBFIELD_GENERATED
@@ -2168,6 +2203,31 @@ def POLY_SEPARABLE_VAR_POW_SUB_CONST : thm := BVarPowSub.POLY_SEPARABLE_VAR_POW_
 def KUMMER_ROOTS_SEPARABLY_CLOSED : thm := BFiniteFieldUniqueness.KUMMER_ROOTS_SEPARABLY_CLOSED
 def FINITE_FIELD_SPLITTING_EXTENSION : thm := BFiniteFieldUniqueness.FINITE_FIELD_SPLITTING_EXTENSION
 def ISOMORPHIC_FINITE_FIELDS : thm := BFiniteFieldUniqueness.ISOMORPHIC_FINITE_FIELDS
+
+-- AlgClosurePred
+def algebraic_closure : thm := BAlgClosurePred.algebraic_closure
+def EXISTS_ALGEBRAIC_CLOSURE : thm := BAlgClosurePred.EXISTS_ALGEBRAIC_CLOSURE
+def EXTENSION_DEGREE_SUBFIELD_IMAGE : thm := BAlgClosurePred.EXTENSION_DEGREE_SUBFIELD_IMAGE
+def RING_SPAN_MUL_CLOSED_GENERATORS : thm := BAlgClosurePred.RING_SPAN_MUL_CLOSED_GENERATORS
+def FIELD_HOMOMORPHISM_IMP_EXTENSION : thm := BAlgClosurePred.FIELD_HOMOMORPHISM_IMP_EXTENSION
+def RING_BASIS_LARGE_INDEPENDENT : thm := BAlgClosurePred.RING_BASIS_LARGE_INDEPENDENT
+def ALGEBRAICALLY_CLOSED_FIELD_ALGEBRAIC_OVER : thm := BAlgClosurePred.ALGEBRAICALLY_CLOSED_FIELD_ALGEBRAIC_OVER
+def INTEGRAL_DOMAIN_ALGEBRAICALLY_CLOSED_EMBEDDING_BIGENOUGH : thm := BAlgClosurePred.INTEGRAL_DOMAIN_ALGEBRAICALLY_CLOSED_EMBEDDING_BIGENOUGH
+def FIELD_OF_FRACTIONS_SUBFIELD_GENERATED : thm := BAlgClosurePred.FIELD_OF_FRACTIONS_SUBFIELD_GENERATED
+def SUBFIELD_GENERATED_EQ_SUBRING_GENERATED : thm := BAlgClosurePred.SUBFIELD_GENERATED_EQ_SUBRING_GENERATED
+def RING_SPAN_FINITE_IMAGE : thm := BAlgClosurePred.RING_SPAN_FINITE_IMAGE
+def PERFECT_FIELD_ROOT_PRIME_POW : thm := BAlgClosurePred.PERFECT_FIELD_ROOT_PRIME_POW
+def PERFECT_FIELD_PTH_ROOT_UNIQUE : thm := BAlgClosurePred.PERFECT_FIELD_PTH_ROOT_UNIQUE
+def INTEGRAL_DOMAIN_ALGEBRAICALLY_CLOSED_EMBEDDING : thm := BAlgClosurePred.INTEGRAL_DOMAIN_ALGEBRAICALLY_CLOSED_EMBEDDING
+def TRANSCENDENTAL_OVER_RANGE : thm := BAlgClosurePred.TRANSCENDENTAL_OVER_RANGE
+def RING_HOMOMORPHISM_INTO_SUBFIELD_GENERATED_EQ : thm := BAlgClosurePred.RING_HOMOMORPHISM_INTO_SUBFIELD_GENERATED_EQ
+def SUBFIELD_GENERATED_IN_SUBFIELD : thm := BAlgClosurePred.SUBFIELD_GENERATED_IN_SUBFIELD
+def MINIMAL_POLYNOMIAL_UNIQUE_DEG : thm := BAlgClosurePred.MINIMAL_POLYNOMIAL_UNIQUE_DEG
+def ALGEBRAICALLY_CLOSED_FIELD_MONIC_SPLITS : thm := BAlgClosurePred.ALGEBRAICALLY_CLOSED_FIELD_MONIC_SPLITS
+def TRANSCENDENTAL_OVER_FIELD_EXTENSION_IMAGE : thm := BAlgClosurePred.TRANSCENDENTAL_OVER_FIELD_EXTENSION_IMAGE
+def TRANSCENDENTAL_POWERS_INDEPENDENT : thm := BAlgClosurePred.TRANSCENDENTAL_POWERS_INDEPENDENT
+def COUNTABLE_ALGEBRAIC_OVER : thm := BAlgClosurePred.COUNTABLE_ALGEBRAIC_OVER
+def QUADRATIC_IMP_NORMAL_EXTENSION : thm := BAlgClosurePred.QUADRATIC_IMP_NORMAL_EXTENSION
 
 /-- `needs "Library/fieldtheory.ml"`: already done by importing this module. -/
 def ensureFieldTheory : IO Unit := pure ()

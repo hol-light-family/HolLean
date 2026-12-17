@@ -380,7 +380,7 @@ def setupValuationRankOne [HolBase] (D : ValuationRankOneDeps) :
     prove
       r"!(k:A ring) v m p.
           ring_char k = 0 /\
-          algebraic_extension(subfield_generated k {ring_0 k},k) I /\
+          algebraic_extension(subfield_generated k {},k) I /\
           valuation_subring k v /\ maximal_ideal (subring_generated k v) m /\
           prime p /\ (!n. ring_of_int k n IN m <=> &p divides n)
           ==> ?w:A->real.
@@ -414,7 +414,7 @@ def setupValuationRankOne [HolBase] (D : ValuationRankOneDeps) :
       (REPEAT GEN_TAC THEN STRIP_TAC THEN FIRST_ASSUM (STRIP_ASSUME_TAC o (GEN_REWRITE_RULE id [valuation_subring])) THEN SUBGOAL_THEN (← q r"!s. FINITE s /\ s SUBSET ring_carrier k
           ==> ring_carrier(subfield_generated k s) subfield_of k /\
               number_field(subfield_generated k
-                            (ring_carrier(subfield_generated k (s:A->bool))))") (LABEL_TAC "nf") THENL [GEN_TAC THEN STRIP_TAC THEN ASM_SIMP_TAC [SUBFIELD_SUBFIELD_GENERATED, SUBFIELD_GENERATED_BY_SUBFIELD_GENERATED] THEN MATCH_MP_TAC NUMBER_FIELD_SUBFIELD_GENERATED_ALGEBRAIC THEN ASM_REWRITE_TAC [] THEN UNDISCH_TAC (← q r"algebraic_extension(subfield_generated k {ring_0 k},k) (I:A->A)") THEN REWRITE_TAC [algebraic_extension] THEN ASM SET_TAC [], ALL_TAC] THEN SUBGOAL_THEN (← q r"!l. l subfield_of k /\ number_field(subfield_generated k l)
+                            (ring_carrier(subfield_generated k (s:A->bool))))") (LABEL_TAC "nf") THENL [GEN_TAC THEN STRIP_TAC THEN ASM_SIMP_TAC [SUBFIELD_SUBFIELD_GENERATED, SUBFIELD_GENERATED_BY_SUBFIELD_GENERATED] THEN MATCH_MP_TAC NUMBER_FIELD_SUBFIELD_GENERATED_ALGEBRAIC THEN ASM_REWRITE_TAC [] THEN UNDISCH_TAC (← q r"algebraic_extension(subfield_generated k {},k) (I:A->A)") THEN REWRITE_TAC [algebraic_extension] THEN ASM SET_TAC [], ALL_TAC] THEN SUBGOAL_THEN (← q r"!l. l subfield_of k /\ number_field(subfield_generated k l)
           ==> ~(m INTER ring_carrier(ring_of_integers(subfield_generated k l)) =
                 {ring_0 k}) /\
               &0 < real_of_int
@@ -458,7 +458,7 @@ def setupValuationRankOne [HolBase] (D : ValuationRankOneDeps) :
   let ALGEBRAIC_VALUATION_SUBRING_ABSOLUTE_VALUE ← prove
     r"!(k:A ring) v m p.
         ring_char k = 0 /\
-        algebraic_extension(subfield_generated k {ring_0 k},k) I /\
+        algebraic_extension(subfield_generated k {},k) I /\
         valuation_subring k v /\ maximal_ideal (subring_generated k v) m /\
         prime p /\ (!n. ring_of_int k n IN m <=> &p divides n)
         ==> ?f:A->real.

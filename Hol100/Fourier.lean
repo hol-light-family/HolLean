@@ -2282,25 +2282,6 @@ def FOURIER_COEFFICIENT_CONST : thm := keep "FOURIER_COEFFICIENT_CONST" fun _ =>
 /- ------------------------------------------------------------------------- -/
 
 #eval phrase 105
-def REAL_PERIODIC_INTEGER_MULTIPLE : thm := keep "REAL_PERIODIC_INTEGER_MULTIPLE" fun _ => (do
-  let h1 ← rr (← ExceptT.mk [[(x + -- &n * a) + &n * a = x]])
-  prove ([[!f:real->real a.
-        (!x. f(x + a) = f x) <=> (!x n. integer n ==> f(x + n * a) = f x)]])
-   (REPEAT STRIP_TAC THEN EQ_TAC THENL
-     [ALL_TAC, MESON_TAC [INTEGER_CLOSED, REAL_MUL_LID]] THEN
-    DISCH_TAC THEN
-    SUBGOAL_THEN ([[!x n. f(x + &n * a) = (f:real->real) x]]) ASSUME_TAC THENL
-     [GEN_TAC THEN INDUCT_TAC THEN
-      ASM_REWRITE_TAC [REAL_MUL_LZERO, REAL_ADD_RID] THEN
-      ASM_REWRITE_TAC [(← HolLight.GSYM REAL_OF_NUM_SUC), REAL_ADD_RDISTRIB,
-                      REAL_ADD_ASSOC, REAL_MUL_LID],
-      REWRITE_TAC [INTEGER_CASES] THEN REPEAT STRIP_TAC THEN
-      ASM_REWRITE_TAC [] THEN
-      ASM_MESON_TAC [h1]])
-  : ExceptT String IO thm).run
-#eval REAL_PERIODIC_INTEGER_MULTIPLE
-
-#eval phrase 106
 def HAS_REAL_INTEGRAL_OFFSET : thm := keep "HAS_REAL_INTEGRAL_OFFSET" fun _ => (do
   let h1 ← rr (← ExceptT.mk [[x - c:real = y <=> x = y + c]])
   prove ([[!f i a b c. (f has_real_integral i) (real_interval[a,b])
@@ -2319,7 +2300,7 @@ def HAS_REAL_INTEGRAL_OFFSET : thm := keep "HAS_REAL_INTEGRAL_OFFSET" fun _ => (
   : ExceptT String IO thm).run
 #eval HAS_REAL_INTEGRAL_OFFSET
 
-#eval phrase 107
+#eval phrase 106
 def HAS_REAL_INTEGRAL_PERIODIC_OFFSET_LEMMA : thm := keep "HAS_REAL_INTEGRAL_PERIODIC_OFFSET_LEMMA" fun _ => (do
   let h1 ← rr (← ExceptT.mk [[a - (a - b):real = b /\ (a + c) - (a - b) = b + c]])
   prove ([[!f i a b c.
@@ -2336,7 +2317,7 @@ def HAS_REAL_INTEGRAL_PERIODIC_OFFSET_LEMMA : thm := keep "HAS_REAL_INTEGRAL_PER
   : ExceptT String IO thm).run
 #eval HAS_REAL_INTEGRAL_PERIODIC_OFFSET_LEMMA
 
-#eval phrase 108
+#eval phrase 107
 def HAS_REAL_INTEGRAL_PERIODIC_OFFSET_POS : thm := keep "HAS_REAL_INTEGRAL_PERIODIC_OFFSET_POS" fun _ => (do
   let tac := REWRITE_TAC [(← HolLight.GSYM HAS_REAL_INTEGRAL_INTEGRAL)] THEN
       MATCH_MP_TAC REAL_INTEGRABLE_ON_SUBINTERVAL THEN
@@ -2371,7 +2352,7 @@ def HAS_REAL_INTEGRAL_PERIODIC_OFFSET_POS : thm := keep "HAS_REAL_INTEGRAL_PERIO
   : ExceptT String IO thm).run
 #eval HAS_REAL_INTEGRAL_PERIODIC_OFFSET_POS
 
-#eval phrase 109
+#eval phrase 108
 def HAS_REAL_INTEGRAL_PERIODIC_OFFSET_WEAK : thm := keep "HAS_REAL_INTEGRAL_PERIODIC_OFFSET_WEAK" fun _ => (do
   let h1 ← rr (← ExceptT.mk [[--(--a - --b):real = a - b]])
   prove ([[!f i a b c.
@@ -2394,7 +2375,7 @@ def HAS_REAL_INTEGRAL_PERIODIC_OFFSET_WEAK : thm := keep "HAS_REAL_INTEGRAL_PERI
   : ExceptT String IO thm).run
 #eval HAS_REAL_INTEGRAL_PERIODIC_OFFSET_WEAK
 
-#eval phrase 110
+#eval phrase 109
 def HAS_REAL_INTEGRAL_PERIODIC_OFFSET : thm := keep "HAS_REAL_INTEGRAL_PERIODIC_OFFSET" fun _ => (do
   let h3 ← rf (← ExceptT.mk [[a < b ==> x + (b - a) * (c / (b - a) - f) =
                 (x + c) + --f * (b - a)]])
@@ -2424,7 +2405,7 @@ def HAS_REAL_INTEGRAL_PERIODIC_OFFSET : thm := keep "HAS_REAL_INTEGRAL_PERIODIC_
   : ExceptT String IO thm).run
 #eval HAS_REAL_INTEGRAL_PERIODIC_OFFSET
 
-#eval phrase 111
+#eval phrase 110
 def REAL_INTEGRABLE_PERIODIC_OFFSET : thm := keep "REAL_INTEGRABLE_PERIODIC_OFFSET" fun _ => (do
   prove ([[!f a b c.
         (!x. f(x + (b - a)) = f x) /\
@@ -2435,7 +2416,7 @@ def REAL_INTEGRABLE_PERIODIC_OFFSET : thm := keep "REAL_INTEGRABLE_PERIODIC_OFFS
   : ExceptT String IO thm).run
 #eval REAL_INTEGRABLE_PERIODIC_OFFSET
 
-#eval phrase 112
+#eval phrase 111
 def ABSOLUTELY_REAL_INTEGRABLE_PERIODIC_OFFSET : thm := keep "ABSOLUTELY_REAL_INTEGRABLE_PERIODIC_OFFSET" fun _ => (do
   prove ([[!f a b c.
         (!x. f(x + (b - a)) = f x) /\
@@ -2449,7 +2430,7 @@ def ABSOLUTELY_REAL_INTEGRABLE_PERIODIC_OFFSET : thm := keep "ABSOLUTELY_REAL_IN
   : ExceptT String IO thm).run
 #eval ABSOLUTELY_REAL_INTEGRABLE_PERIODIC_OFFSET
 
-#eval phrase 113
+#eval phrase 112
 def REAL_INTEGRAL_PERIODIC_OFFSET : thm := keep "REAL_INTEGRAL_PERIODIC_OFFSET" fun _ => (do
   prove ([[!f a b c.
         (!x. f(x + (b - a)) = f x) /\
@@ -2462,7 +2443,7 @@ def REAL_INTEGRAL_PERIODIC_OFFSET : thm := keep "REAL_INTEGRAL_PERIODIC_OFFSET" 
   : ExceptT String IO thm).run
 #eval REAL_INTEGRAL_PERIODIC_OFFSET
 
-#eval phrase 114
+#eval phrase 113
 def FOURIER_OFFSET_TERM : thm := keep "FOURIER_OFFSET_TERM" fun _ => (do
   let h8 ← rr (← ExceptT.mk [[(a * b) * c:real = a * c * b]])
   let h7 ← rr (← ExceptT.mk [[(x + t) - t:real = x]])
@@ -2554,7 +2535,7 @@ def FOURIER_OFFSET_TERM : thm := keep "FOURIER_OFFSET_TERM" fun _ => (do
   : ExceptT String IO thm).run
 #eval FOURIER_OFFSET_TERM
 
-#eval phrase 115
+#eval phrase 114
 def FOURIER_SUM_OFFSET : thm := keep "FOURIER_SUM_OFFSET" fun _ => (do
   let h2 ← ar (← ExceptT.mk [[(k + 1) + 1 = k + 2]])
   let h1 ← rr (← ExceptT.mk [[pi - --pi = &2 * pi]])
@@ -2588,7 +2569,7 @@ def FOURIER_SUM_OFFSET : thm := keep "FOURIER_SUM_OFFSET" fun _ => (do
   : ExceptT String IO thm).run
 #eval FOURIER_SUM_OFFSET
 
-#eval phrase 116
+#eval phrase 115
 def FOURIER_SUM_OFFSET_UNPAIRED : thm := keep "FOURIER_SUM_OFFSET_UNPAIRED" fun _ => (do
   prove ([[!f n t.
         f absolutely_real_integrable_on real_interval [--pi,pi] /\
@@ -2617,14 +2598,14 @@ def FOURIER_SUM_OFFSET_UNPAIRED : thm := keep "FOURIER_SUM_OFFSET_UNPAIRED" fun 
 /- Express partial sums using Dirichlet kernel.                              -/
 /- ------------------------------------------------------------------------- -/
 
-#eval phrase 117
+#eval phrase 116
 def dirichlet_kernel : thm := keep "dirichlet_kernel" fun _ => new_definition
  [[dirichlet_kernel n x =
         if x = &0 then &n + &1 / &2
         else sin((&n + &1 / &2) * x) / (&2 * sin(x / &2))]]
 #eval dirichlet_kernel
 
-#eval phrase 118
+#eval phrase 117
 def DIRICHLET_KERNEL_0 : thm := keep "DIRICHLET_KERNEL_0" fun _ => (do
   let h1 ← rf (← ExceptT.mk [[~(x = &0) ==> inv(&2 * x) * x = inv(&2)]])
   prove ([[!x. abs(x) < &2 * pi ==> dirichlet_kernel 0 x = &1 / &2]])
@@ -2638,7 +2619,7 @@ def DIRICHLET_KERNEL_0 : thm := keep "DIRICHLET_KERNEL_0" fun _ => (do
   : ExceptT String IO thm).run
 #eval DIRICHLET_KERNEL_0
 
-#eval phrase 119
+#eval phrase 118
 def DIRICHLET_KERNEL_NEG : thm := keep "DIRICHLET_KERNEL_NEG" fun _ => (do
   prove ([[!n x. dirichlet_kernel n (--x) = dirichlet_kernel n x]])
    (REPEAT GEN_TAC THEN REWRITE_TAC [dirichlet_kernel, REAL_NEG_EQ_0] THEN
@@ -2648,7 +2629,7 @@ def DIRICHLET_KERNEL_NEG : thm := keep "DIRICHLET_KERNEL_NEG" fun _ => (do
   : ExceptT String IO thm).run
 #eval DIRICHLET_KERNEL_NEG
 
-#eval phrase 120
+#eval phrase 119
 def DIRICHLET_KERNEL_CONTINUOUS_STRONG : thm := keep "DIRICHLET_KERNEL_CONTINUOUS_STRONG" fun _ => (do
   let lemma ← prove ([[f real_differentiable (atreal a) /\ f(a) = b
      ==> (f ---> b) (atreal a)]])
@@ -2709,7 +2690,7 @@ def DIRICHLET_KERNEL_CONTINUOUS_STRONG : thm := keep "DIRICHLET_KERNEL_CONTINUOU
   : ExceptT String IO thm).run
 #eval DIRICHLET_KERNEL_CONTINUOUS_STRONG
 
-#eval phrase 121
+#eval phrase 120
 def DIRICHLET_KERNEL_CONTINUOUS : thm := keep "DIRICHLET_KERNEL_CONTINUOUS" fun _ => (do
   prove ([[!n. (dirichlet_kernel n) real_continuous_on real_interval[--pi,pi] ]])
    (GEN_TAC THEN MATCH_MP_TAC REAL_CONTINUOUS_ON_SUBSET THEN
@@ -2719,7 +2700,7 @@ def DIRICHLET_KERNEL_CONTINUOUS : thm := keep "DIRICHLET_KERNEL_CONTINUOUS" fun 
   : ExceptT String IO thm).run
 #eval DIRICHLET_KERNEL_CONTINUOUS
 
-#eval phrase 122
+#eval phrase 121
 def ABSOLUTELY_REAL_INTEGRABLE_MUL_DIRICHLET_KERNEL : thm := keep "ABSOLUTELY_REAL_INTEGRABLE_MUL_DIRICHLET_KERNEL" fun _ => (do
   prove ([[!f n. f absolutely_real_integrable_on real_interval[--pi,pi]
          ==> (\x. dirichlet_kernel n x * f x)
@@ -2737,7 +2718,7 @@ def ABSOLUTELY_REAL_INTEGRABLE_MUL_DIRICHLET_KERNEL : thm := keep "ABSOLUTELY_RE
   : ExceptT String IO thm).run
 #eval ABSOLUTELY_REAL_INTEGRABLE_MUL_DIRICHLET_KERNEL
 
-#eval phrase 123
+#eval phrase 122
 def COSINE_SUM_LEMMA : thm := keep "COSINE_SUM_LEMMA" fun _ => (do
   let h3 ← rr (← ExceptT.mk [[(&n + &1) * x - x / &2 = (&n + &1 / &2) * x]])
   let h2 ← rr (← ExceptT.mk [[&1 * x - x / &2 = x / &2]])
@@ -2757,7 +2738,7 @@ def COSINE_SUM_LEMMA : thm := keep "COSINE_SUM_LEMMA" fun _ => (do
   : ExceptT String IO thm).run
 #eval COSINE_SUM_LEMMA
 
-#eval phrase 124
+#eval phrase 123
 def DIRICHLET_KERNEL_COSINE_SUM : thm := keep "DIRICHLET_KERNEL_COSINE_SUM" fun _ => (do
   let h1 ← rf (← ExceptT.mk [[~(y = &0) /\ z * y = x / &2 ==> x / (&2 * y) = z]])
   prove ([[!n x. ~(x = &0) /\ abs(x) < &2 * pi
@@ -2769,7 +2750,7 @@ def DIRICHLET_KERNEL_COSINE_SUM : thm := keep "DIRICHLET_KERNEL_COSINE_SUM" fun 
   : ExceptT String IO thm).run
 #eval DIRICHLET_KERNEL_COSINE_SUM
 
-#eval phrase 125
+#eval phrase 124
 def HAS_REAL_INTEGRAL_DIRICHLET_KERNEL : thm := keep "HAS_REAL_INTEGRAL_DIRICHLET_KERNEL" fun _ => (do
   let h2 ← rr (← ExceptT.mk [[pi = (&1 / &2) * (pi - --pi)]])
   let h1 ← rr (← ExceptT.mk [[&0 < pi /\ --pi <= x /\ x <= pi ==> abs(x) < &2 * pi]])
@@ -2794,7 +2775,7 @@ def HAS_REAL_INTEGRAL_DIRICHLET_KERNEL : thm := keep "HAS_REAL_INTEGRAL_DIRICHLE
   : ExceptT String IO thm).run
 #eval HAS_REAL_INTEGRAL_DIRICHLET_KERNEL
 
-#eval phrase 126
+#eval phrase 125
 def HAS_REAL_INTEGRAL_DIRICHLET_KERNEL_HALF : thm := keep "HAS_REAL_INTEGRAL_DIRICHLET_KERNEL_HALF" fun _ => (do
   let h1 ← rr (← ExceptT.mk [[x = pi ==> x = &2 * y ==> y = pi / &2]])
   prove ([[!n. (dirichlet_kernel n has_real_integral (pi / &2))
@@ -2824,7 +2805,7 @@ def HAS_REAL_INTEGRAL_DIRICHLET_KERNEL_HALF : thm := keep "HAS_REAL_INTEGRAL_DIR
   : ExceptT String IO thm).run
 #eval HAS_REAL_INTEGRAL_DIRICHLET_KERNEL_HALF
 
-#eval phrase 127
+#eval phrase 126
 def FOURIER_SUM_OFFSET_DIRICHLET_KERNEL : thm := keep "FOURIER_SUM_OFFSET_DIRICHLET_KERNEL" fun _ => (do
   let h7 ← rg (← ExceptT.mk [[s * s:real = p ==> p * f * c = (c * s) * f * s]])
   let h6 ← rf (← ExceptT.mk [[~(y = &0) ==> (x / (&2 * y) = z <=> z * y = x / &2)]])
@@ -2893,7 +2874,7 @@ def FOURIER_SUM_OFFSET_DIRICHLET_KERNEL : thm := keep "FOURIER_SUM_OFFSET_DIRICH
   : ExceptT String IO thm).run
 #eval FOURIER_SUM_OFFSET_DIRICHLET_KERNEL
 
-#eval phrase 128
+#eval phrase 127
 def FOURIER_SUM_LIMIT_DIRICHLET_KERNEL : thm := keep "FOURIER_SUM_LIMIT_DIRICHLET_KERNEL" fun _ => (do
   prove ([[!f t l.
         f absolutely_real_integrable_on real_interval[--pi,pi] /\
@@ -2916,7 +2897,7 @@ def FOURIER_SUM_LIMIT_DIRICHLET_KERNEL : thm := keep "FOURIER_SUM_LIMIT_DIRICHLE
 /- A directly deduced sufficient condition for convergence at a point.       -/
 /- ------------------------------------------------------------------------- -/
 
-#eval phrase 129
+#eval phrase 128
 def SIMPLE_FOURIER_CONVERGENCE_PERIODIC : thm := keep "SIMPLE_FOURIER_CONVERGENCE_PERIODIC" fun _ => (do
   let h5 ← rr (← ExceptT.mk [[pi - --pi = &2 * pi]])
   let h4 ← rf (← ExceptT.mk [[&0 < s ==> (f * s) * &1 / s = f]])
@@ -2975,7 +2956,7 @@ def SIMPLE_FOURIER_CONVERGENCE_PERIODIC : thm := keep "SIMPLE_FOURIER_CONVERGENC
 /- A more natural sufficient Hoelder condition at a point.                   -/
 /- ------------------------------------------------------------------------- -/
 
-#eval phrase 130
+#eval phrase 129
 def REAL_SIN_X2_ZEROS : thm := keep "REAL_SIN_X2_ZEROS" fun _ => (do
   let h2 ← rg (← ExceptT.mk [[&2 * pi * m = &2 * pi * n <=> pi = &0 \/ m = n]])
   let h1 ← rr (← ExceptT.mk [[y / &2 = n * pi <=> &2 * pi * n = y]])
@@ -2987,7 +2968,7 @@ def REAL_SIN_X2_ZEROS : thm := keep "REAL_SIN_X2_ZEROS" fun _ => (do
   : ExceptT String IO thm).run
 #eval REAL_SIN_X2_ZEROS
 
-#eval phrase 131
+#eval phrase 130
 def HOELDER_FOURIER_CONVERGENCE_PERIODIC : thm := keep "HOELDER_FOURIER_CONVERGENCE_PERIODIC" fun _ => (do
   let h7 ← rr (← ExceptT.mk [[x <= a ==> x <= max a b]])
   let h6 ← rr (← ExceptT.mk [[x <= b ==> x <= max a b]])
@@ -3131,7 +3112,7 @@ def HOELDER_FOURIER_CONVERGENCE_PERIODIC : thm := keep "HOELDER_FOURIER_CONVERGE
 /- In particular, a Lipschitz condition at the point.                        -/
 /- ------------------------------------------------------------------------- -/
 
-#eval phrase 132
+#eval phrase 131
 def LIPSCHITZ_FOURIER_CONVERGENCE_PERIODIC : thm := keep "LIPSCHITZ_FOURIER_CONVERGENCE_PERIODIC" fun _ => (do
   prove ([[!f d M t.
         f absolutely_real_integrable_on real_interval[--pi,pi] /\
@@ -3151,7 +3132,7 @@ def LIPSCHITZ_FOURIER_CONVERGENCE_PERIODIC : thm := keep "LIPSCHITZ_FOURIER_CONV
 /- In particular, if left and right derivatives both exist.                  -/
 /- ------------------------------------------------------------------------- -/
 
-#eval phrase 133
+#eval phrase 132
 def BIDIFFERENTIABLE_FOURIER_CONVERGENCE_PERIODIC : thm := keep "BIDIFFERENTIABLE_FOURIER_CONVERGENCE_PERIODIC" fun _ => (do
   let h3 ← rr (← ExceptT.mk [[x < t ==> &0 < abs(x - t)]])
   let h2 ← rr (← ExceptT.mk [[t < x ==> &0 < abs(x - t)]])
@@ -3192,7 +3173,7 @@ def BIDIFFERENTIABLE_FOURIER_CONVERGENCE_PERIODIC : thm := keep "BIDIFFERENTIABL
 /- And in particular at points where the function is differentiable.         -/
 /- ------------------------------------------------------------------------- -/
 
-#eval phrase 134
+#eval phrase 133
 def DIFFERENTIABLE_FOURIER_CONVERGENCE_PERIODIC : thm := keep "DIFFERENTIABLE_FOURIER_CONVERGENCE_PERIODIC" fun _ => (do
   prove ([[!f t. f absolutely_real_integrable_on real_interval[--pi,pi] /\
          (!x. f(x + &2 * pi) = f(x)) /\
@@ -3213,7 +3194,7 @@ def DIFFERENTIABLE_FOURIER_CONVERGENCE_PERIODIC : thm := keep "DIFFERENTIABLE_FO
 /- Use reflection to halve the region of integration.                        -/
 /- ------------------------------------------------------------------------- -/
 
-#eval phrase 135
+#eval phrase 134
 def ABSOLUTELY_REAL_INTEGRABLE_MUL_DIRICHLET_KERNEL_REFLECTED : thm := keep "ABSOLUTELY_REAL_INTEGRABLE_MUL_DIRICHLET_KERNEL_REFLECTED" fun _ => (do
   let h2 ← rr (← ExceptT.mk [[pi - --pi = &2 * pi]])
   let h1 ← rr (← ExceptT.mk [[pi - --pi = &2 * pi]])
@@ -3242,7 +3223,7 @@ def ABSOLUTELY_REAL_INTEGRABLE_MUL_DIRICHLET_KERNEL_REFLECTED : thm := keep "ABS
   : ExceptT String IO thm).run
 #eval ABSOLUTELY_REAL_INTEGRABLE_MUL_DIRICHLET_KERNEL_REFLECTED
 
-#eval phrase 136
+#eval phrase 135
 def ABSOLUTELY_REAL_INTEGRABLE_MUL_DIRICHLET_KERNEL_REFLECTED_PART : thm := keep "ABSOLUTELY_REAL_INTEGRABLE_MUL_DIRICHLET_KERNEL_REFLECTED_PART" fun _ => (do
   let h1 ← tt (← ExceptT.mk [[(a /\ b /\ c) /\ (a /\ b /\ c ==> d /\ e)
     ==> a /\ b /\ c /\ d /\ e]])
@@ -3275,7 +3256,7 @@ def ABSOLUTELY_REAL_INTEGRABLE_MUL_DIRICHLET_KERNEL_REFLECTED_PART : thm := keep
   : ExceptT String IO thm).run
 #eval ABSOLUTELY_REAL_INTEGRABLE_MUL_DIRICHLET_KERNEL_REFLECTED_PART
 
-#eval phrase 137
+#eval phrase 136
 def FOURIER_SUM_OFFSET_DIRICHLET_KERNEL_HALF : thm := keep "FOURIER_SUM_OFFSET_DIRICHLET_KERNEL_HALF" fun _ => (do
   let h4 ← rr (← ExceptT.mk [[pi / &2 * &2 * l = pi * l]])
   let h3 ← ms [REAL_ADD_SYM] (← ExceptT.mk [[dirichlet_kernel n x * f(x + t) = dirichlet_kernel n x * f(t + x)]])
@@ -3312,7 +3293,7 @@ def FOURIER_SUM_OFFSET_DIRICHLET_KERNEL_HALF : thm := keep "FOURIER_SUM_OFFSET_D
   : ExceptT String IO thm).run
 #eval FOURIER_SUM_OFFSET_DIRICHLET_KERNEL_HALF
 
-#eval phrase 138
+#eval phrase 137
 def FOURIER_SUM_LIMIT_DIRICHLET_KERNEL_HALF : thm := keep "FOURIER_SUM_LIMIT_DIRICHLET_KERNEL_HALF" fun _ => (do
   prove ([[!f t l.
         f absolutely_real_integrable_on real_interval[--pi,pi] /\
@@ -3336,7 +3317,7 @@ def FOURIER_SUM_LIMIT_DIRICHLET_KERNEL_HALF : thm := keep "FOURIER_SUM_LIMIT_DIR
 /- Localization principle: convergence only depends on values "nearby".      -/
 /- ------------------------------------------------------------------------- -/
 
-#eval phrase 139
+#eval phrase 138
 def RIEMANN_LOCALIZATION_INTEGRAL : thm := keep "RIEMANN_LOCALIZATION_INTEGRAL" fun _ => (do
   let h3 ← rg (← ExceptT.mk [[&2 * pi * m = &2 * pi * n <=> pi = &0 \/ m = n]])
   let h2 ← rr (← ExceptT.mk [[y / &2 = n * pi <=> &2 * pi * n = y]])
@@ -3445,7 +3426,7 @@ def RIEMANN_LOCALIZATION_INTEGRAL : thm := keep "RIEMANN_LOCALIZATION_INTEGRAL" 
   : ExceptT String IO thm).run
 #eval RIEMANN_LOCALIZATION_INTEGRAL
 
-#eval phrase 140
+#eval phrase 139
 def RIEMANN_LOCALIZATION_INTEGRAL_RANGE : thm := keep "RIEMANN_LOCALIZATION_INTEGRAL_RANGE" fun _ => (do
   let h3 ← ms [REAL_MUL_RZERO] (← ExceptT.mk [[a * (if p then b else &0) = if p then a * b else &0]])
   let h2 ← rr (← ExceptT.mk [[&0 < d /\ d <= pi
@@ -3482,7 +3463,7 @@ def RIEMANN_LOCALIZATION_INTEGRAL_RANGE : thm := keep "RIEMANN_LOCALIZATION_INTE
   : ExceptT String IO thm).run
 #eval RIEMANN_LOCALIZATION_INTEGRAL_RANGE
 
-#eval phrase 141
+#eval phrase 140
 def RIEMANN_LOCALIZATION : thm := keep "RIEMANN_LOCALIZATION" fun _ => (do
   let h2 ← rr (← ExceptT.mk [[pi - --pi = &2 * pi]])
   let h1 ← rr (← ExceptT.mk [[pi - --pi = &2 * pi]])
@@ -3518,7 +3499,7 @@ def RIEMANN_LOCALIZATION : thm := keep "RIEMANN_LOCALIZATION" fun _ => (do
 /- Localize the earlier integral.                                            -/
 /- ------------------------------------------------------------------------- -/
 
-#eval phrase 142
+#eval phrase 141
 def RIEMANN_LOCALIZATION_INTEGRAL_RANGE_HALF : thm := keep "RIEMANN_LOCALIZATION_INTEGRAL_RANGE_HALF" fun _ => (do
   prove ([[!d f.
         f absolutely_real_integrable_on real_interval[--pi,pi] /\
@@ -3542,7 +3523,7 @@ def RIEMANN_LOCALIZATION_INTEGRAL_RANGE_HALF : thm := keep "RIEMANN_LOCALIZATION
   : ExceptT String IO thm).run
 #eval RIEMANN_LOCALIZATION_INTEGRAL_RANGE_HALF
 
-#eval phrase 143
+#eval phrase 142
 def FOURIER_SUM_LIMIT_DIRICHLET_KERNEL_PART : thm := keep "FOURIER_SUM_LIMIT_DIRICHLET_KERNEL_PART" fun _ => (do
   let h3 ← rr (← ExceptT.mk [[pi - --pi = &2 * pi]])
   let h2 ← ms [real_sub] (← ExceptT.mk [[!x. (f:real->real)(t - x) = f(t + --x)]])
@@ -3577,7 +3558,7 @@ def FOURIER_SUM_LIMIT_DIRICHLET_KERNEL_PART : thm := keep "FOURIER_SUM_LIMIT_DIR
 /- Make a harmless simplifying tweak to the Dirichlet kernel.                -/
 /- ------------------------------------------------------------------------- -/
 
-#eval phrase 144
+#eval phrase 143
 def REAL_INTEGRAL_DIRICHLET_KERNEL_MUL_EXPAND : thm := keep "REAL_INTEGRAL_DIRICHLET_KERNEL_MUL_EXPAND" fun _ => (do
   prove ([[!f n s. real_integral s (\x. dirichlet_kernel n x * f x) =
            real_integral s (\x. sin((&n + &1 / &2) * x) / (&2 * sin(x / &2)) *
@@ -3588,7 +3569,7 @@ def REAL_INTEGRAL_DIRICHLET_KERNEL_MUL_EXPAND : thm := keep "REAL_INTEGRAL_DIRIC
   : ExceptT String IO thm).run
 #eval REAL_INTEGRAL_DIRICHLET_KERNEL_MUL_EXPAND
 
-#eval phrase 145
+#eval phrase 144
 def REAL_INTEGRABLE_DIRICHLET_KERNEL_MUL_EXPAND : thm := keep "REAL_INTEGRABLE_DIRICHLET_KERNEL_MUL_EXPAND" fun _ => (do
   prove ([[!f n s. (\x. dirichlet_kernel n x * f x) real_integrable_on s <=>
            (\x. sin((&n + &1 / &2) * x) / (&2 * sin(x / &2)) * f x)
@@ -3600,7 +3581,7 @@ def REAL_INTEGRABLE_DIRICHLET_KERNEL_MUL_EXPAND : thm := keep "REAL_INTEGRABLE_D
   : ExceptT String IO thm).run
 #eval REAL_INTEGRABLE_DIRICHLET_KERNEL_MUL_EXPAND
 
-#eval phrase 146
+#eval phrase 145
 def SIN_SUB_X_BOUND : thm := keep "SIN_SUB_X_BOUND" fun _ => (do
   prove ([[!x. abs(sin(x) - x) <= abs(x) pow 3]])
    (GEN_TAC THEN MP_TAC (← HolLight.ISPECL [([[0]]), ([[Cx x]])] TAYLOR_CSIN) THEN
@@ -3612,7 +3593,7 @@ def SIN_SUB_X_BOUND : thm := keep "SIN_SUB_X_BOUND" fun _ => (do
   : ExceptT String IO thm).run
 #eval SIN_SUB_X_BOUND
 
-#eval phrase 147
+#eval phrase 146
 def SIN_OVER_X_SUB1_BOUND : thm := keep "SIN_OVER_X_SUB1_BOUND" fun _ => (do
   prove ([[!x. ~(x = &0) ==> abs(sin(x) / x - &1) <= x pow 2]])
    (REPEAT STRIP_TAC THEN ONCE_REWRITE_TAC [(← HolLight.GSYM REAL_POW2_ABS)] THEN
@@ -3624,7 +3605,7 @@ def SIN_OVER_X_SUB1_BOUND : thm := keep "SIN_OVER_X_SUB1_BOUND" fun _ => (do
   : ExceptT String IO thm).run
 #eval SIN_OVER_X_SUB1_BOUND
 
-#eval phrase 148
+#eval phrase 147
 def SIN_LOWER_BOUND_HALF : thm := keep "SIN_LOWER_BOUND_HALF" fun _ => (do
   let h2 ← rr (← ExceptT.mk [[&4 * x pow 3 <= x <=> x * x pow 2 <= x * (&1 / &2) pow 2]])
   let h1 ← rr (← ExceptT.mk [[&4 * x3 <= abs x ==> abs(s - x) <= x3 ==> abs(x) / &2 <= abs s]])
@@ -3637,7 +3618,7 @@ def SIN_LOWER_BOUND_HALF : thm := keep "SIN_LOWER_BOUND_HALF" fun _ => (do
   : ExceptT String IO thm).run
 #eval SIN_LOWER_BOUND_HALF
 
-#eval phrase 149
+#eval phrase 148
 def INV_SIN_SUB_INV_BOUND : thm := keep "INV_SIN_SUB_INV_BOUND" fun _ => (do
   let h1 ← rr (← ExceptT.mk [[abs(&1 - s * inv x) = abs(s / x - &1)]])
   prove ([[!x. ~(x = &0) /\ abs x <= &1 / &2
@@ -3658,7 +3639,7 @@ def INV_SIN_SUB_INV_BOUND : thm := keep "INV_SIN_SUB_INV_BOUND" fun _ => (do
   : ExceptT String IO thm).run
 #eval INV_SIN_SUB_INV_BOUND
 
-#eval phrase 150
+#eval phrase 149
 def FOURIER_SUM_LIMIT_SINE_PART : thm := keep "FOURIER_SUM_LIMIT_SINE_PART" fun _ => (do
   let h12 ← rr (← ExceptT.mk [[abs(is - &2 * ix) <= &1 ==> abs(inv(&2) * is - ix) <= max B (&2)]])
   let h11 ← rr (← ExceptT.mk [[x <= B ==> x <= max B C]])
@@ -3843,7 +3824,7 @@ def FOURIER_SUM_LIMIT_SINE_PART : thm := keep "FOURIER_SUM_LIMIT_SINE_PART" fun 
 /- Dini's test.                                                              -/
 /- ------------------------------------------------------------------------- -/
 
-#eval phrase 151
+#eval phrase 150
 def FOURIER_DINI_TEST : thm := keep "FOURIER_DINI_TEST" fun _ => (do
   let h17 ← rr (← ExceptT.mk [[x * y <= y <=> x * y <= &1 * y]])
   let h16 ← rr (← ExceptT.mk [[&0 <= x ==> abs x = x]])
@@ -4052,7 +4033,7 @@ def FOURIER_DINI_TEST : thm := keep "FOURIER_DINI_TEST" fun _ => (do
 /- Convergence for functions of bounded variation.                           -/
 /- ------------------------------------------------------------------------- -/
 
-#eval phrase 152
+#eval phrase 151
 def REAL_INTEGRAL_SIN_OVER_X_BOUND : thm := keep "REAL_INTEGRAL_SIN_OVER_X_BOUND" fun _ => (do
   let lemma0 ← prove ([[!a b. (\x. sin x) real_integrable_on (real_interval[a,b]) /\
            abs(real_integral (real_interval[a,b]) (\x. sin x)) <= &2]])
@@ -4203,7 +4184,7 @@ def REAL_INTEGRAL_SIN_OVER_X_BOUND : thm := keep "REAL_INTEGRAL_SIN_OVER_X_BOUND
   : ExceptT String IO thm).run
 #eval REAL_INTEGRAL_SIN_OVER_X_BOUND
 
-#eval phrase 153
+#eval phrase 152
 def FOURIER_JORDAN_BOUNDED_VARIATION : thm := keep "FOURIER_JORDAN_BOUNDED_VARIATION" fun _ => (do
   let lemma ← prove ([[!f l d. &0 < d
              ==> ((f ---> l) (atreal (&0) within real_interval[&0,d]) <=>
@@ -4527,7 +4508,7 @@ def FOURIER_JORDAN_BOUNDED_VARIATION : thm := keep "FOURIER_JORDAN_BOUNDED_VARIA
   : ExceptT String IO thm).run
 #eval FOURIER_JORDAN_BOUNDED_VARIATION
 
-#eval phrase 154
+#eval phrase 153
 def FOURIER_JORDAN_BOUNDED_VARIATION_SIMPLE : thm := keep "FOURIER_JORDAN_BOUNDED_VARIATION_SIMPLE" fun _ => (do
   let h7 ← rr (← ExceptT.mk [[--((&2 + &2 * m) + &1) = &2 * --(m + &1) - &1]])
   let h6 ← rr (← ExceptT.mk [[--(&2 * m + &1) = &2 * --(m + &1) + &1]])
@@ -4614,13 +4595,13 @@ def FOURIER_JORDAN_BOUNDED_VARIATION_SIMPLE : thm := keep "FOURIER_JORDAN_BOUNDE
 /- Cesaro summability of Fourier series using Fejer kernel.                  -/
 /- ------------------------------------------------------------------------- -/
 
-#eval phrase 155
+#eval phrase 154
 def fejer_kernel : thm := keep "fejer_kernel" fun _ => new_definition
  [[fejer_kernel n x = if n = 0 then &0
                       else sum(0..n-1) (\r. dirichlet_kernel r x) / &n]]
 #eval fejer_kernel
 
-#eval phrase 156
+#eval phrase 155
 def FEJER_KERNEL : thm := keep "FEJER_KERNEL" fun _ => (do
   let h4 ← rr (← ExceptT.mk [[x / &2 + (&n + &1 / &2) * x = (&n + &1) * x]])
   let h3 ← rr (← ExceptT.mk [[x / &2 - (&n + &1 / &2) * x = --(&n * x)]])
@@ -4658,7 +4639,7 @@ def FEJER_KERNEL : thm := keep "FEJER_KERNEL" fun _ => (do
   : ExceptT String IO thm).run
 #eval FEJER_KERNEL
 
-#eval phrase 157
+#eval phrase 156
 def FEJER_KERNEL_CONTINUOUS_STRONG : thm := keep "FEJER_KERNEL_CONTINUOUS_STRONG" fun _ => (do
   prove ([[!n. (fejer_kernel n) real_continuous_on
        real_interval(--(&2 * pi),&2 * pi)]])
@@ -4671,7 +4652,7 @@ def FEJER_KERNEL_CONTINUOUS_STRONG : thm := keep "FEJER_KERNEL_CONTINUOUS_STRONG
   : ExceptT String IO thm).run
 #eval FEJER_KERNEL_CONTINUOUS_STRONG
 
-#eval phrase 158
+#eval phrase 157
 def FEJER_KERNEL_CONTINUOUS : thm := keep "FEJER_KERNEL_CONTINUOUS" fun _ => (do
   prove ([[!n. (fejer_kernel n) real_continuous_on real_interval[--pi,pi] ]])
    (GEN_TAC THEN MATCH_MP_TAC REAL_CONTINUOUS_ON_SUBSET THEN
@@ -4681,7 +4662,7 @@ def FEJER_KERNEL_CONTINUOUS : thm := keep "FEJER_KERNEL_CONTINUOUS" fun _ => (do
   : ExceptT String IO thm).run
 #eval FEJER_KERNEL_CONTINUOUS
 
-#eval phrase 159
+#eval phrase 158
 def ABSOLUTELY_REAL_INTEGRABLE_MUL_FEJER_KERNEL : thm := keep "ABSOLUTELY_REAL_INTEGRABLE_MUL_FEJER_KERNEL" fun _ => (do
   prove ([[!f n. f absolutely_real_integrable_on real_interval[--pi,pi]
          ==> (\x. fejer_kernel n x * f x)
@@ -4699,7 +4680,7 @@ def ABSOLUTELY_REAL_INTEGRABLE_MUL_FEJER_KERNEL : thm := keep "ABSOLUTELY_REAL_I
   : ExceptT String IO thm).run
 #eval ABSOLUTELY_REAL_INTEGRABLE_MUL_FEJER_KERNEL
 
-#eval phrase 160
+#eval phrase 159
 def ABSOLUTELY_REAL_INTEGRABLE_MUL_FEJER_KERNEL_REFLECTED : thm := keep "ABSOLUTELY_REAL_INTEGRABLE_MUL_FEJER_KERNEL_REFLECTED" fun _ => (do
   let h2 ← rr (← ExceptT.mk [[pi - --pi = &2 * pi]])
   let h1 ← rr (← ExceptT.mk [[pi - --pi = &2 * pi]])
@@ -4728,7 +4709,7 @@ def ABSOLUTELY_REAL_INTEGRABLE_MUL_FEJER_KERNEL_REFLECTED : thm := keep "ABSOLUT
   : ExceptT String IO thm).run
 #eval ABSOLUTELY_REAL_INTEGRABLE_MUL_FEJER_KERNEL_REFLECTED
 
-#eval phrase 161
+#eval phrase 160
 def ABSOLUTELY_REAL_INTEGRABLE_MUL_FEJER_KERNEL_REFLECTED_PART : thm := keep "ABSOLUTELY_REAL_INTEGRABLE_MUL_FEJER_KERNEL_REFLECTED_PART" fun _ => (do
   let h1 ← tt (← ExceptT.mk [[(a /\ b /\ c) /\ (a /\ b /\ c ==> d /\ e)
     ==> a /\ b /\ c /\ d /\ e]])
@@ -4761,7 +4742,7 @@ def ABSOLUTELY_REAL_INTEGRABLE_MUL_FEJER_KERNEL_REFLECTED_PART : thm := keep "AB
   : ExceptT String IO thm).run
 #eval ABSOLUTELY_REAL_INTEGRABLE_MUL_FEJER_KERNEL_REFLECTED_PART
 
-#eval phrase 162
+#eval phrase 161
 def FOURIER_SUM_OFFSET_FEJER_KERNEL_HALF : thm := keep "FOURIER_SUM_OFFSET_FEJER_KERNEL_HALF" fun _ => (do
   let h2 ← rf (← ExceptT.mk [[~(n = &0) ==> s * f = n * s / n * f]])
   let h1 ← rf (← ExceptT.mk [[~(n = &0) ==> (x / n - l = y <=> x - n * l = n * y)]])
@@ -4799,7 +4780,7 @@ def FOURIER_SUM_OFFSET_FEJER_KERNEL_HALF : thm := keep "FOURIER_SUM_OFFSET_FEJER
   : ExceptT String IO thm).run
 #eval FOURIER_SUM_OFFSET_FEJER_KERNEL_HALF
 
-#eval phrase 163
+#eval phrase 162
 def FOURIER_SUM_LIMIT_FEJER_KERNEL_HALF : thm := keep "FOURIER_SUM_LIMIT_FEJER_KERNEL_HALF" fun _ => (do
   prove ([[!f t l.
         f absolutely_real_integrable_on real_interval[--pi,pi] /\
@@ -4822,7 +4803,7 @@ def FOURIER_SUM_LIMIT_FEJER_KERNEL_HALF : thm := keep "FOURIER_SUM_LIMIT_FEJER_K
   : ExceptT String IO thm).run
 #eval FOURIER_SUM_LIMIT_FEJER_KERNEL_HALF
 
-#eval phrase 164
+#eval phrase 163
 def HAS_REAL_INTEGRAL_FEJER_KERNEL : thm := keep "HAS_REAL_INTEGRAL_FEJER_KERNEL" fun _ => (do
   prove ([[!n. (fejer_kernel n has_real_integral (if n = 0 then &0 else pi))
        (real_interval[--pi,pi])]])
@@ -4839,7 +4820,7 @@ def HAS_REAL_INTEGRAL_FEJER_KERNEL : thm := keep "HAS_REAL_INTEGRAL_FEJER_KERNEL
   : ExceptT String IO thm).run
 #eval HAS_REAL_INTEGRAL_FEJER_KERNEL
 
-#eval phrase 165
+#eval phrase 164
 def HAS_REAL_INTEGRAL_FEJER_KERNEL_HALF : thm := keep "HAS_REAL_INTEGRAL_FEJER_KERNEL_HALF" fun _ => (do
   prove ([[!n. (fejer_kernel n has_real_integral (if n = 0 then &0 else pi / &2))
        (real_interval[&0,pi])]])
@@ -4856,7 +4837,7 @@ def HAS_REAL_INTEGRAL_FEJER_KERNEL_HALF : thm := keep "HAS_REAL_INTEGRAL_FEJER_K
   : ExceptT String IO thm).run
 #eval HAS_REAL_INTEGRAL_FEJER_KERNEL_HALF
 
-#eval phrase 166
+#eval phrase 165
 def FEJER_KERNEL_POS_LE : thm := keep "FEJER_KERNEL_POS_LE" fun _ => (do
   prove ([[!n x. &0 <= fejer_kernel n x]])
    (REPEAT GEN_TAC THEN REWRITE_TAC [FEJER_KERNEL] THEN
@@ -4867,7 +4848,7 @@ def FEJER_KERNEL_POS_LE : thm := keep "FEJER_KERNEL_POS_LE" fun _ => (do
   : ExceptT String IO thm).run
 #eval FEJER_KERNEL_POS_LE
 
-#eval phrase 167
+#eval phrase 166
 def FOURIER_FEJER_CESARO_SUMMABLE : thm := keep "FOURIER_FEJER_CESARO_SUMMABLE" fun _ => (do
   let h13 ← rf (← ExceptT.mk [[&0 < pi ==> pi / &2 * e / &2 / pi = e / &4]])
   let h12 ← rr (← ExceptT.mk [[abs x <= x <=> &0 <= x]])
@@ -5110,7 +5091,7 @@ def FOURIER_FEJER_CESARO_SUMMABLE : thm := keep "FOURIER_FEJER_CESARO_SUMMABLE" 
   : ExceptT String IO thm).run
 #eval FOURIER_FEJER_CESARO_SUMMABLE
 
-#eval phrase 168
+#eval phrase 167
 def FOURIER_FEJER_CESARO_SUMMABLE_SIMPLE : thm := keep "FOURIER_FEJER_CESARO_SUMMABLE_SIMPLE" fun _ => (do
   let h1 ← rr (← ExceptT.mk [[x = (x + x) / &2]])
   prove ([[!f x l r.

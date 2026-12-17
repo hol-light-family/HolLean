@@ -444,14 +444,14 @@ def setupDedekindKummer01 [HolBase] (D : DedekindKummerDeps) :
           ==> ?q. q IN ring_carrier(poly_ring integer_ring (:1)) /\
                   monic integer_ring q /\
                   poly_deg integer_ring q =
-                  poly_deg (subfield_generated k {ring_0 k})
+                  poly_deg (subfield_generated k {})
                     (minimal_polynomial
-                       (subfield_generated k {ring_0 k},k) I a) /\
+                       (subfield_generated k {},k) I a) /\
                   poly_extend (integer_ring,k) (ring_of_int k) (\v. a) q =
                   ring_0 k"
-      (REPEAT STRIP_TAC THEN FIRST_ASSUM (ASSUME_TAC o (MATCH_MP NUMBER_FIELD_IMP_FIELD)) THEN FIRST_ASSUM (ASSUME_TAC o (CONJUNCT1 o (GEN_REWRITE_RULE id [number_field]))) THEN SUBGOAL_THEN (← q r"(a:A) IN ring_carrier k") ASSUME_TAC THENL [ASM_MESON_TAC [RING_OF_INTEGERS_SUBSET, SUBSET], ALL_TAC] THEN MP_TAC (← ISPECL [(← q r"k:A ring"), (← q r"a:A")] RING_OF_INTEGERS_MINIMAL_POLYNOMIAL_Q) THEN ASM_REWRITE_TAC [SKOLEM_THM] THEN DISCH_THEN (X_CHOOSE_TAC (← q r"c0:num->int")) THEN MP_TAC (← ISPECL [(← q r"I:A->A"), (← q r"subfield_generated k {ring_0 k:A}"), (← q r"k:A ring"), (← q r"a:A")] MINIMAL_POLYNOMIAL) THEN ASM_SIMP_TAC [FIELD_EXTENSION_SUBFIELD_GENERATED, NUMBER_FIELD_ALGEBRAIC] THEN ABBREV_TAC (← q r"mu = minimal_polynomial (subfield_generated k {ring_0 k},k)
+      (REPEAT STRIP_TAC THEN FIRST_ASSUM (ASSUME_TAC o (MATCH_MP NUMBER_FIELD_IMP_FIELD)) THEN FIRST_ASSUM (ASSUME_TAC o (CONJUNCT1 o (GEN_REWRITE_RULE id [number_field]))) THEN SUBGOAL_THEN (← q r"(a:A) IN ring_carrier k") ASSUME_TAC THENL [ASM_MESON_TAC [RING_OF_INTEGERS_SUBSET, SUBSET], ALL_TAC] THEN MP_TAC (← ISPECL [(← q r"k:A ring"), (← q r"a:A")] RING_OF_INTEGERS_MINIMAL_POLYNOMIAL_Q) THEN ASM_REWRITE_TAC [SKOLEM_THM] THEN DISCH_THEN (X_CHOOSE_TAC (← q r"c0:num->int")) THEN MP_TAC (← ISPECL [(← q r"I:A->A"), (← q r"subfield_generated (k:A ring) {}"), (← q r"k:A ring"), (← q r"a:A")] MINIMAL_POLYNOMIAL) THEN ASM_SIMP_TAC [FIELD_EXTENSION_SUBFIELD_GENERATED, NUMBER_FIELD_ALGEBRAIC] THEN ABBREV_TAC (← q r"mu = minimal_polynomial (subfield_generated k {},k)
                        (I:A->A) a") THEN STRIP_TAC THEN EXISTS_TAC (← q r"\u:1->num. (c0:num->int)(u one)") THEN ABBREV_TAC (← q r"q = \u:1->num. (c0:num->int)(u one)") THEN SUBGOAL_THEN (← q r"!i. coeff i q = (c0:num->int) i") ASSUME_TAC THENL [EXPAND_TAC "q" THEN REWRITE_TAC [coeff], ALL_TAC] THEN SUBGOAL_THEN (← q r"ring_of_int (k:A ring) o (q:(1->num)->int) = mu") ASSUME_TAC THENL [ASM_REWRITE_TAC [(← GSYM FUN_EQ_COEFF), COEFF_COMPOSE], ALL_TAC] THEN SUBGOAL_THEN (← q r"(q:(1->num)->int) IN ring_carrier(poly_ring integer_ring (:1))") ASSUME_TAC THENL [REWRITE_TAC [(← GSYM RING_POLYNOMIAL), RING_POLYNOMIAL_COEFF] THEN REWRITE_TAC [INTEGER_RING, IN_UNIV] THEN MATCH_MP_TAC FINITE_SUBSET THEN EXISTS_TAC (← q r"{d | ~(coeff d (mu:(1->num)->A) = ring_0 k)}") THEN CONJ_TAC THENL [UNDISCH_TAC (← q r"(mu:(1->num)->A) IN
-          ring_carrier (poly_ring (subfield_generated k {ring_0 k}) (:1))") THEN REWRITE_TAC [(← GSYM RING_POLYNOMIAL), RING_POLYNOMIAL_COEFF] THEN SIMP_TAC [SUBFIELD_GENERATED], ASM_SIMP_TAC [SUBSET, IN_ELIM_THM, RING_OF_INT_EQ_0_CHAR_0]], ALL_TAC] THEN MATCH_MP_TAC (← TAUT (← q r"p /\ q /\ (q ==> r) /\ s ==> p /\ r /\ q /\ s")) THEN ASM_REWRITE_TAC [] THEN REPEAT CONJ_TAC THENL [FIRST_ASSUM (fun th => tactic_of do pure (GEN_REWRITE_TAC (RAND_CONV o RAND_CONV) [(← SYM th)])) THEN CONV_TAC SYM_CONV THEN MATCH_MP_TAC POLY_DEG_MONOMORPHIC_IMAGE THEN REWRITE_TAC [RING_POLYNOMIAL] THEN ASM_REWRITE_TAC [] THEN MP_TAC (← ISPEC (← q r"subfield_generated k {ring_0 k:A}") RING_MONOMORPHISM_INTEGER_RING_OF_INT) THEN ASM_REWRITE_TAC [RING_OF_INT_SUBFIELD_GENERATED, RING_CHAR_SUBFIELD_GENERATED], DISCH_TAC THEN UNDISCH_TAC (← q r"monic (subfield_generated k {ring_0 k}) (mu:(1->num)->A)") THEN ASM_REWRITE_TAC [monic, INTEGER_RING, SUBFIELD_GENERATED] THEN REWRITE_TAC [(← GSYM RING_OF_INT_1)] THEN ASM_SIMP_TAC [RING_OF_INT_EQ_CHAR_0], UNDISCH_TAC (← q r"poly_extend (subfield_generated k {ring_0 k},k) I (\v:1. a:A) mu =
+          ring_carrier (poly_ring (subfield_generated k {}) (:1))") THEN REWRITE_TAC [(← GSYM RING_POLYNOMIAL), RING_POLYNOMIAL_COEFF] THEN SIMP_TAC [SUBFIELD_GENERATED], ASM_SIMP_TAC [SUBSET, IN_ELIM_THM, RING_OF_INT_EQ_0_CHAR_0]], ALL_TAC] THEN MATCH_MP_TAC (← TAUT (← q r"p /\ q /\ (q ==> r) /\ s ==> p /\ r /\ q /\ s")) THEN ASM_REWRITE_TAC [] THEN REPEAT CONJ_TAC THENL [FIRST_ASSUM (fun th => tactic_of do pure (GEN_REWRITE_TAC (RAND_CONV o RAND_CONV) [(← SYM th)])) THEN CONV_TAC SYM_CONV THEN MATCH_MP_TAC POLY_DEG_MONOMORPHIC_IMAGE THEN REWRITE_TAC [RING_POLYNOMIAL] THEN ASM_REWRITE_TAC [] THEN MP_TAC (← ISPEC (← q r"subfield_generated (k:A ring) {}") RING_MONOMORPHISM_INTEGER_RING_OF_INT) THEN ASM_REWRITE_TAC [RING_OF_INT_SUBFIELD_GENERATED, RING_CHAR_SUBFIELD_GENERATED], DISCH_TAC THEN UNDISCH_TAC (← q r"monic (subfield_generated k {}) (mu:(1->num)->A)") THEN ASM_REWRITE_TAC [monic, INTEGER_RING, SUBFIELD_GENERATED] THEN REWRITE_TAC [(← GSYM RING_OF_INT_1)] THEN ASM_SIMP_TAC [RING_OF_INT_EQ_CHAR_0], UNDISCH_TAC (← q r"poly_extend (subfield_generated k {},k) I (\v:1. a:A) mu =
         ring_0 k") THEN SIMP_TAC [POLY_EXTEND_EVALUATE, RING_HOMOMORPHISM_SUBFIELD_INCLUSION, RING_HOMOMORPHISM_INTEGER_RING_OF_INT, I_O_ID] THEN ASM_REWRITE_TAC []])
 
   let NUMBER_FIELD_FINITE_INDEX_MULTIPLE ← do
@@ -485,7 +485,7 @@ def setupDedekindKummer01 [HolBase] (D : DedekindKummerDeps) :
                (ideal_generated (ring_of_integers k) {ring_of_num k p}) =
              ring_carrier(ring_of_integers k) <=>
              ~(p divides N))"
-    (REPEAT STRIP_TAC THEN FIRST_ASSUM (ASSUME_TAC o (MATCH_MP NUMBER_FIELD_IMP_FIELD)) THEN FIRST_ASSUM (ASSUME_TAC o (CONJUNCT1 o (GEN_REWRITE_RULE id [number_field]))) THEN SUBGOAL_THEN (← q r"(a:A) IN ring_carrier k") ASSUME_TAC THENL [ASM_MESON_TAC [RING_OF_INTEGERS_SUBSET, SUBSET], ALL_TAC] THEN MP_TAC (← ISPECL [(← q r"k:A ring"), (← q r"a:A")] RING_OF_INTEGERS_INTEGER_MINIMAL_POLYNOMIAL) THEN ASM_REWRITE_TAC [] THEN DISCH_THEN (X_CHOOSE_THEN (← q r"q:(1->num)->int") STRIP_ASSUME_TAC) THEN MP_TAC (← ISPECL [(← q r"k:A ring"), (← q r"a:A"), (← q r"q:(1->num)->int")] SUBRING_GENERATED_INT_LINCOMB) THEN ASM_REWRITE_TAC [] THEN DISCH_TAC THEN SUBGOAL_THEN (← q r"ring_carrier(subring_generated k {a:A}) subring_of ring_of_integers k") ASSUME_TAC THENL [MP_TAC (← ISPECL [(← q r"k:A ring"), (← q r"{a:A}")] SUBRING_SUBRING_GENERATED) THEN REWRITE_TAC [subring_of, RING_OF_INTEGERS] THEN SIMP_TAC [] THEN DISCH_TAC THEN MATCH_MP_TAC SUBRING_GENERATED_MINIMAL THEN ASM_REWRITE_TAC [SING_SUBSET, RING_OF_INTEGERS_SUBRING], ALL_TAC] THEN MP_TAC (← BETA_RULE (← ISPECL [(← q r"k:A ring"), (← q r"poly_deg integer_ring (q:(1->num)->int)"), (← q r"\i. ring_pow k (a:A) i"), (← q r"ring_carrier(subring_generated k {a:A})"), (← q r"p:num"), (← q r"N:num")] NUMBER_FIELD_INDEX_COPRIME)) THEN DISCH_THEN MATCH_MP_TAC THEN ASM_REWRITE_TAC [] THEN CONJ_TAC THENL [ALL_TAC, MP_TAC (← ISPECL [(← q r"ring_of_integers k:A ring"), (← q r"a:A")] RING_POW) THEN ASM_REWRITE_TAC [RING_OF_INTEGERS] THEN SIMP_TAC []] THEN MATCH_MP_TAC FREE_BASIS_PRIME_SUBFIELD_INT_LINCOMB THEN ASM_SIMP_TAC [RING_POW] THEN CONJ_TAC THENL [X_GEN_TAC (← q r"c:num->int") THEN DISCH_TAC THEN MP_TAC (← ISPECL [(← q r"I:A->A"), (← q r"subfield_generated k {ring_0 k:A}"), (← q r"k:A ring"), (← q r"a:A"), (← q r"\i. ring_of_int k ((c:num->int) i):A")] MINIMAL_POLYNOMIAL_POWERS_INDEPENDENT) THEN ASM_SIMP_TAC [FIELD_EXTENSION_SUBFIELD_GENERATED, NUMBER_FIELD_ALGEBRAIC, RING_OF_INT_IN_SUBFIELD_GENERATED, I_THM, (← CONJUNCT2 SUBFIELD_GENERATED), RING_OF_INT_EQ_0_CHAR_0], MP_TAC (← ISPECL [(← q r"k:A ring"), (← q r"ring_carrier(subring_generated k {a:A})")] NUMBER_FIELD_FINITE_INDEX_MULTIPLE) THEN ANTS_TAC THENL [ASM_MESON_TAC [HAS_SIZE], ALL_TAC] THEN ASM_REWRITE_TAC [IN_ELIM_THM, IN_UNIV] THEN MESON_TAC []])
+    (REPEAT STRIP_TAC THEN FIRST_ASSUM (ASSUME_TAC o (MATCH_MP NUMBER_FIELD_IMP_FIELD)) THEN FIRST_ASSUM (ASSUME_TAC o (CONJUNCT1 o (GEN_REWRITE_RULE id [number_field]))) THEN SUBGOAL_THEN (← q r"(a:A) IN ring_carrier k") ASSUME_TAC THENL [ASM_MESON_TAC [RING_OF_INTEGERS_SUBSET, SUBSET], ALL_TAC] THEN MP_TAC (← ISPECL [(← q r"k:A ring"), (← q r"a:A")] RING_OF_INTEGERS_INTEGER_MINIMAL_POLYNOMIAL) THEN ASM_REWRITE_TAC [] THEN DISCH_THEN (X_CHOOSE_THEN (← q r"q:(1->num)->int") STRIP_ASSUME_TAC) THEN MP_TAC (← ISPECL [(← q r"k:A ring"), (← q r"a:A"), (← q r"q:(1->num)->int")] SUBRING_GENERATED_INT_LINCOMB) THEN ASM_REWRITE_TAC [] THEN DISCH_TAC THEN SUBGOAL_THEN (← q r"ring_carrier(subring_generated k {a:A}) subring_of ring_of_integers k") ASSUME_TAC THENL [MP_TAC (← ISPECL [(← q r"k:A ring"), (← q r"{a:A}")] SUBRING_SUBRING_GENERATED) THEN REWRITE_TAC [subring_of, RING_OF_INTEGERS] THEN SIMP_TAC [] THEN DISCH_TAC THEN MATCH_MP_TAC SUBRING_GENERATED_MINIMAL THEN ASM_REWRITE_TAC [SING_SUBSET, RING_OF_INTEGERS_SUBRING], ALL_TAC] THEN MP_TAC (← BETA_RULE (← ISPECL [(← q r"k:A ring"), (← q r"poly_deg integer_ring (q:(1->num)->int)"), (← q r"\i. ring_pow k (a:A) i"), (← q r"ring_carrier(subring_generated k {a:A})"), (← q r"p:num"), (← q r"N:num")] NUMBER_FIELD_INDEX_COPRIME)) THEN DISCH_THEN MATCH_MP_TAC THEN ASM_REWRITE_TAC [] THEN CONJ_TAC THENL [ALL_TAC, MP_TAC (← ISPECL [(← q r"ring_of_integers k:A ring"), (← q r"a:A")] RING_POW) THEN ASM_REWRITE_TAC [RING_OF_INTEGERS] THEN SIMP_TAC []] THEN MATCH_MP_TAC FREE_BASIS_PRIME_SUBFIELD_INT_LINCOMB THEN ASM_SIMP_TAC [RING_POW] THEN CONJ_TAC THENL [X_GEN_TAC (← q r"c:num->int") THEN DISCH_TAC THEN MP_TAC (← ISPECL [(← q r"I:A->A"), (← q r"subfield_generated (k:A ring) {}"), (← q r"k:A ring"), (← q r"a:A"), (← q r"\i. ring_of_int k ((c:num->int) i):A")] MINIMAL_POLYNOMIAL_POWERS_INDEPENDENT) THEN ASM_SIMP_TAC [FIELD_EXTENSION_SUBFIELD_GENERATED, NUMBER_FIELD_ALGEBRAIC, RING_OF_INT_IN_SUBFIELD_GENERATED, I_THM, (← CONJUNCT2 SUBFIELD_GENERATED), RING_OF_INT_EQ_0_CHAR_0], MP_TAC (← ISPECL [(← q r"k:A ring"), (← q r"ring_carrier(subring_generated k {a:A})")] NUMBER_FIELD_FINITE_INDEX_MULTIPLE) THEN ANTS_TAC THENL [ASM_MESON_TAC [HAS_SIZE], ALL_TAC] THEN ASM_REWRITE_TAC [IN_ELIM_THM, IN_UNIV] THEN MESON_TAC []])
 
   let DEDEKIND_KUMMER_EPIMORPHISM ← do
     -- the rules of the tactics, in OCaml's order (right to left)
@@ -1005,7 +1005,7 @@ def setupDedekindKummer03 [HolBase] (D : DedekindKummerDeps) (BDedekindKummer01 
           m IN ring_carrier(poly_ring integer_ring (:1)) /\
           monic integer_ring m /\
           poly_deg integer_ring m =
-          extension_degree (subfield_generated k {ring_0 k},k) I /\
+          extension_degree (subfield_generated k {},k) I /\
           poly_extend (integer_ring,k) (ring_of_int k) (\v. a) m = ring_0 k /\
           ring_setadd (ring_of_integers k) (ring_carrier(subring_generated k {a}))
             (ideal_generated (ring_of_integers k) {ring_of_num k p}) =
@@ -1062,7 +1062,7 @@ def setupDedekindKummer03 [HolBase] (D : DedekindKummerDeps) (BDedekindKummer01 
         m IN ring_carrier(poly_ring integer_ring (:1)) /\
         monic integer_ring m /\
         poly_deg integer_ring m =
-        extension_degree (subfield_generated k {ring_0 k},k) I /\
+        extension_degree (subfield_generated k {},k) I /\
         poly_extend (integer_ring,k) (ring_of_int k) (\v. a) m = ring_0 k /\
         ring_setadd (ring_of_integers k) (ring_carrier(subring_generated k {a}))
           (ideal_generated (ring_of_integers k) {ring_of_num k p}) =
@@ -1081,7 +1081,7 @@ def setupDedekindKummer03 [HolBase] (D : DedekindKummerDeps) (BDedekindKummer01 
         m IN ring_carrier(poly_ring integer_ring (:1)) /\
         monic integer_ring m /\
         poly_deg integer_ring m =
-        extension_degree (subfield_generated k {ring_0 k},k) I /\
+        extension_degree (subfield_generated k {},k) I /\
         poly_extend (integer_ring,k) (ring_of_int k) (\v. a) m = ring_0 k /\
         ring_setadd (ring_of_integers k) (ring_carrier(subring_generated k {a}))
           (ideal_generated (ring_of_integers k) {ring_of_num k p}) =
@@ -1125,7 +1125,7 @@ def setupDedekindKummer03 [HolBase] (D : DedekindKummerDeps) (BDedekindKummer01 
         m IN ring_carrier(poly_ring integer_ring (:1)) /\
         monic integer_ring m /\
         poly_deg integer_ring m =
-        extension_degree (subfield_generated k {ring_0 k},k) I /\
+        extension_degree (subfield_generated k {},k) I /\
         poly_extend (integer_ring,k) (ring_of_int k) (\v. a) m = ring_0 k /\
         ring_setadd (ring_of_integers k) (ring_carrier(subring_generated k {a}))
           (ideal_generated (ring_of_integers k) {ring_of_num k p}) =

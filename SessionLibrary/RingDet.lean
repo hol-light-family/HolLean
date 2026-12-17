@@ -67,6 +67,7 @@ def core1 : HolLibrary.RingDet.CoreThms1 where
   CONTRAPOS_THM := Session.CONTRAPOS_THM
   CROSS := Session.CROSS
   CROSS_EMPTY := Session.CROSS_EMPTY
+  DE_MORGAN_THM := Session.DE_MORGAN_THM
   DISJOINT := Session.DISJOINT
   DISJOINT_INSERT := Session.DISJOINT_INSERT
   DISJOINT_SYM := Session.DISJOINT_SYM
@@ -104,6 +105,7 @@ def core2 : HolLibrary.RingDet.CoreThms2 where
   FINITE_CARTESIAN_PRODUCT := SessionLibrary.Card.«FINITE_CARTESIAN_PRODUCT»
   FINITE_CROSS := Session.FINITE_CROSS
   FINITE_DELETE := Session.FINITE_DELETE
+  FINITE_EMPTY := Session.FINITE_EMPTY
   FINITE_HAS_SIZE := Session.FINITE_HAS_SIZE
   FINITE_IMAGE := Session.FINITE_IMAGE
   FINITE_INDUCT_STRONG := Session.FINITE_INDUCT_STRONG
@@ -210,6 +212,8 @@ def core3 : HolLibrary.RingDet.CoreThms3 where
 
 /-- The core theorems ring_det.ml uses. -/
 def core4 : HolLibrary.RingDet.CoreThms4 where
+  RING_MONOMORPHISM_EQ := SessionLibrary.RingTheory.«RING_MONOMORPHISM_EQ»
+  RING_SUM_LT_2 := SessionLibrary.RingTheory.«RING_SUM_LT_2»
   IN_RING_IDEAL_0 := SessionLibrary.RingTheory.«IN_RING_IDEAL_0»
   IN_UNIV := Session.IN_UNIV
   OUTR := Session.raw3Ctx.D2.OUTR
@@ -537,6 +541,7 @@ def deps : HolLibrary.RingDet.RingDetDeps where
   distinctness s := ExceptT.mk (Session.distinctness s)
   injectivity s := ExceptT.mk (Session.injectivity s)
   REAL_ARITH_TAC := Session.REAL_ARITH_TAC
+  RING_TAC := SessionLibrary.RingTheory.RING_TAC
   core1 := core1
   core2 := core2
   core3 := core3
@@ -682,7 +687,7 @@ initialize BDiscriminantRoots : HolLibrary.RingDet.DiscriminantRoots ←
 
 initialize BDiscriminantField : HolLibrary.RingDet.DiscriminantField ←
   ioB "setupDiscriminantField" <|
-    (HolLibrary.RingDet.setupDiscriminantField deps BDet BSylvester BDiscriminantBasics).run
+    (HolLibrary.RingDet.setupDiscriminantField deps BDet BDetRows BCofactors BFieldDet BTrace BCharpoly BFreeBases BMulMatrix BTraceNormAlgebra BTraceNormMisc BBaseChange BSylvester BDiscriminantBasics).run
 
 /- The exports, under their HOL Light names. -/
 
@@ -1035,6 +1040,22 @@ def POLY_DISCRIMINANT_VANDERMONDE : thm := BDiscriminantRoots.POLY_DISCRIMINANT_
 
 -- DiscriminantField
 def POLY_DISCRIMINANT_EQ_0 : thm := BDiscriminantField.POLY_DISCRIMINANT_EQ_0
+def RING_DET_CONGRUENCE : thm := BDiscriminantField.RING_DET_CONGRUENCE
+def RING_DET_UNIT_INVERSE : thm := BDiscriminantField.RING_DET_UNIT_INVERSE
+def RING_DET_INVERSE_UNIT : thm := BDiscriminantField.RING_DET_INVERSE_UNIT
+def RING_DET_PAIR : thm := BDiscriminantField.RING_DET_PAIR
+def RING_DET_ZERO_COLUMN : thm := BDiscriminantField.RING_DET_ZERO_COLUMN
+def RING_DET_ZERO_ROW : thm := BDiscriminantField.RING_DET_ZERO_ROW
+def RING_DET_ROW_OPERATIONS_FIXED : thm := BDiscriminantField.RING_DET_ROW_OPERATIONS_FIXED
+def ALGEBRA_NORM_EQ_ON_CARRIER : thm := BDiscriminantField.ALGEBRA_NORM_EQ_ON_CARRIER
+def RING_DET_NUMSEG_LT_2 : thm := BDiscriminantField.RING_DET_NUMSEG_LT_2
+def FREE_BASIS_SIZE_1 : thm := BDiscriminantField.FREE_BASIS_SIZE_1
+def FREE_BASIS_SIZE_2 : thm := BDiscriminantField.FREE_BASIS_SIZE_2
+def ALGEBRA_NORM_UNIT_IMP : thm := BDiscriminantField.ALGEBRA_NORM_UNIT_IMP
+def ALGEBRA_NORM_SCALAR_FREE_BASIS : thm := BDiscriminantField.ALGEBRA_NORM_SCALAR_FREE_BASIS
+def ALGEBRA_TRACE_NORM_FREE_BASIS_2 : thm := BDiscriminantField.ALGEBRA_TRACE_NORM_FREE_BASIS_2
+def ALGEBRA_CAYLEY_HAMILTON_FREE_BASIS_2 : thm := BDiscriminantField.ALGEBRA_CAYLEY_HAMILTON_FREE_BASIS_2
+def ALGEBRA_NORM_ADD_FREE_BASIS_2 : thm := BDiscriminantField.ALGEBRA_NORM_ADD_FREE_BASIS_2
 
 /-- `needs "Library/ring_det.ml"`: already done by importing this module. -/
 def ensureRingDet : IO Unit := pure ()

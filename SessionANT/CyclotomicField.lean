@@ -66,6 +66,7 @@ namespace SessionANT.CyclotomicField
 
 /-- The core theorems cyclotomic_field.ml uses. -/
 def core1 : HolANT.CyclotomicField.CoreThms1 where
+  ARITH_EQ := Session.ARITH_EQ
   CARD_IMAGE_INJ := Session.CARD_IMAGE_INJ
   CARD_SUBSET := Session.CARD_SUBSET
   COEFF_IN_CARRIER := SessionLibrary.RingTheory.«COEFF_IN_CARRIER»
@@ -80,8 +81,10 @@ def core1 : HolANT.CyclotomicField.CoreThms1 where
   CYCLOTOMIC_POLY_ROOT := SessionANT.CyclotomicPoly.«CYCLOTOMIC_POLY_ROOT»
   CYCLOTOMIC_POLY_ROOT_EQ := SessionANT.CyclotomicPoly.«CYCLOTOMIC_POLY_ROOT_EQ»
   DIVIDES_ZERO := SessionLibrary.Prime.«DIVIDES_ZERO»
+  DIV_MULT := Session.DIV_MULT
   EQ_IMP_LE := Session.EQ_IMP_LE
   EXTENSION_DEGREE_SIMPLE := SessionLibrary.FieldTheory.«EXTENSION_DEGREE_SIMPLE»
+  FIELD_EXTENSION_IMP_HOMOMORPHISM := SessionLibrary.FieldTheory.«FIELD_EXTENSION_IMP_HOMOMORPHISM»
   FIELD_EXTENSION_SUBFIELD_GENERATED := SessionLibrary.FieldTheory.«FIELD_EXTENSION_SUBFIELD_GENERATED»
   FIELD_IMP_INTEGRAL_DOMAIN := SessionLibrary.RingTheory.«FIELD_IMP_INTEGRAL_DOMAIN»
   FIELD_IMP_NONTRIVIAL_RING := SessionLibrary.RingTheory.«FIELD_IMP_NONTRIVIAL_RING»
@@ -100,6 +103,8 @@ def core1 : HolANT.CyclotomicField.CoreThms1 where
   INTEGRAL_DOMAIN_MUL_EQ_0 := SessionLibrary.RingTheory.«INTEGRAL_DOMAIN_MUL_EQ_0»
   IN_ELIM_THM := Session.IN_ELIM_THM
   IN_RING_POLYNOMIAL_CARRIER_COMPOSE := SessionLibrary.RingTheory.«IN_RING_POLYNOMIAL_CARRIER_COMPOSE»
+  IN_SING := Session.IN_SING
+  IRREDUCIBLE_ROOT_IMP_DEG_EQ_1 := SessionLibrary.RingTheory.«IRREDUCIBLE_ROOT_IMP_DEG_EQ_1»
   I_O_ID := Session.I_O_ID
   KRONECKER_SIMPLE_FIELD_EXTENSION := SessionLibrary.FieldTheory.«KRONECKER_SIMPLE_FIELD_EXTENSION»
   LEFT_IMP_EXISTS_THM := Session.LEFT_IMP_EXISTS_THM
@@ -120,9 +125,11 @@ def core1 : HolANT.CyclotomicField.CoreThms1 where
   NUMBER_FIELD_IMP_FIELD := SessionANT.Numfield.«NUMBER_FIELD_IMP_FIELD»
   NUMBER_FIELD_PRIME_IDEALS_ABOVE_Q := SessionANT.PrimeSplit.«NUMBER_FIELD_PRIME_IDEALS_ABOVE_Q»
   NUMBER_FIELD_PRIME_SUBFIELD := SessionANT.Numfield.«NUMBER_FIELD_PRIME_SUBFIELD»
+  NUMBER_FIELD_SUBFIELD_GENERATED := SessionANT.RelativeSplit.«NUMBER_FIELD_SUBFIELD_GENERATED»
   PHI_0 := SessionLibrary.Pocklington.«PHI_0»
   PHI_ALT := SessionLibrary.Pocklington.«PHI_ALT»
   PHI_EQ_0 := SessionLibrary.Pocklington.«PHI_EQ_0»
+  PHI_LOWERBOUND_2 := SessionLibrary.Pocklington.«PHI_LOWERBOUND_2»
   POLY_COMPOSE_HOMOMORPHISM_MUL := SessionLibrary.RingTheory.«POLY_COMPOSE_HOMOMORPHISM_MUL»
   POLY_CONST_1 := SessionLibrary.RingTheory.«POLY_CONST_1»
   POLY_DEG_0 := SessionLibrary.RingTheory.«POLY_DEG_0»
@@ -172,6 +179,7 @@ def core2 : HolANT.CyclotomicField.CoreThms2 where
   RING_1 := SessionLibrary.RingTheory.«RING_1»
   RING_ADD_LZERO := SessionLibrary.RingTheory.«RING_ADD_LZERO»
   RING_ADD_RZERO := SessionLibrary.RingTheory.«RING_ADD_RZERO»
+  RING_CHAR_MONOMORPHIC_IMAGE := SessionLibrary.RingTheory.«RING_CHAR_MONOMORPHIC_IMAGE»
   RING_CHAR_SUBFIELD_GENERATED := SessionLibrary.FieldTheory.«RING_CHAR_SUBFIELD_GENERATED»
   RING_DIVIDES_IN_CARRIER := SessionLibrary.RingTheory.«RING_DIVIDES_IN_CARRIER»
   RING_DIVIDES_MUL2 := SessionLibrary.RingTheory.«RING_DIVIDES_MUL2»
@@ -205,6 +213,8 @@ def core2 : HolANT.CyclotomicField.CoreThms2 where
   RING_OF_NUM_EQ_0 := SessionLibrary.RingTheory.«RING_OF_NUM_EQ_0»
   RING_OF_NUM_IN_PRIME_IDEAL := SessionANT.PrimeSplit.«RING_OF_NUM_IN_PRIME_IDEAL»
   RING_ORDER_EQ_1 := SessionLibrary.RingTheory.«RING_ORDER_EQ_1»
+  RING_ORDER_POW := SessionLibrary.RingTheory.«RING_ORDER_POW»
+  RING_ORDER_SUBFIELD_GENERATED := SessionLibrary.FieldTheory.«RING_ORDER_SUBFIELD_GENERATED»
   RING_POLYNOMIAL := SessionLibrary.RingTheory.«RING_POLYNOMIAL»
   RING_POLYNOMIAL_0 := SessionLibrary.RingTheory.«RING_POLYNOMIAL_0»
   RING_POLYNOMIAL_1 := SessionLibrary.RingTheory.«RING_POLYNOMIAL_1»
@@ -231,7 +241,10 @@ def core2 : HolANT.CyclotomicField.CoreThms2 where
   RING_UNIT_1 := SessionLibrary.RingTheory.«RING_UNIT_1»
   RING_UNIT_HOMOMORPHIC_IMAGE := SessionLibrary.RingTheory.«RING_UNIT_HOMOMORPHIC_IMAGE»
   RING_UNIT_POLY_CONST := SessionLibrary.RingTheory.«RING_UNIT_POLY_CONST»
+  SING_SUBSET := Session.SING_SUBSET
   SUBFIELD_GENERATED := SessionLibrary.FieldTheory.«SUBFIELD_GENERATED»
+  SUBFIELD_GENERATED_IDEMPOT := SessionLibrary.FieldTheory.«SUBFIELD_GENERATED_IDEMPOT»
+  SUBFIELD_GENERATED_INC := SessionLibrary.FieldTheory.«SUBFIELD_GENERATED_INC»
   SUBFIELD_GENERATED_SING_ALGEBRAIC := SessionLibrary.FieldTheory.«SUBFIELD_GENERATED_SING_ALGEBRAIC»
   SUBRING_GENERATED_BY_SUBFIELD_GENERATED := SessionLibrary.FieldTheory.«SUBRING_GENERATED_BY_SUBFIELD_GENERATED»
   SUBSET := Session.SUBSET
@@ -350,6 +363,7 @@ def CYCLOTOMIC_POLY_IRREDUCIBLE_PRIME_SUBFIELD : thm := BCyclotomicField01.CYCLO
 def CYCLOTOMIC_POLY_IRREDUCIBLE : thm := BCyclotomicField02.CYCLOTOMIC_POLY_IRREDUCIBLE
 def CYCLOTOMIC_FIELD_DEGREE : thm := BCyclotomicField02.CYCLOTOMIC_FIELD_DEGREE
 def CYCLOTOMIC_FIELD_FREE_BASIS : thm := BCyclotomicField02.CYCLOTOMIC_FIELD_FREE_BASIS
+def CYCLOTOMIC_FIELD_EXISTS : thm := BCyclotomicField02.CYCLOTOMIC_FIELD_EXISTS
 
 /-- `needs "ANT/cyclotomic_field.ml"`: already done by importing this module. -/
 def ensureCyclotomicField : IO Unit := pure ()
