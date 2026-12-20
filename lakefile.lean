@@ -221,6 +221,18 @@ lean_lib HolANT where
 lean_lib SessionANT where
   globs := #[.submodules `SessionANT]
 
+/- HOL Light's Probability/ files (probability theory), in the same two
+   layers: `HolProbability` is pure (native, -O0), and `SessionProbability`
+   is its wiring to Session, SessionLibrary and SessionMultiLib; importing
+   one of its modules is `needs "Probability/<file>.ml"`. -/
+lean_lib HolProbability where
+  roots := #[`HolProbability]
+  precompileModules := true
+  moreLeancArgs := if optLevel?.isNone then #["-O0"] else #[]
+
+lean_lib SessionProbability where
+  globs := #[.submodules `SessionProbability]
+
 /- Translations of HOL Light's Tutorial/ files, each built on its own (each
    imports the library files its HOL Light session `needs`).  Each is a
    toplevel session in Prove.lean style; building it runs it.  Built by
