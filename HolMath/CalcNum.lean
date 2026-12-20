@@ -438,12 +438,26 @@ partial def bitcounts (tm : term) : Except String (Nat × Nat) :=
     | _ => failwith "malformed numeral"
   bctr 0 0 tm
 
+/-- The numeral constant a name denotes: 0 for `BIT0`, 1 for `BIT1`, 2 for
+    `_0`, 3 for any other name.  Decided by the name's bytes: a match on a
+    string literal compiles to a `memcmp` call for each pattern tried. -/
+@[inline] def numName (c : @& String) : UInt8 :=
+  let b (i : Nat) : UInt8 :=
+    if h : (⟨i⟩ : String.Pos.Raw) < c.rawEndPos then c.getUTF8Byte ⟨i⟩ h else 0
+  let n := c.utf8ByteSize
+  if n == 4 then
+    if b 0 == 66 && b 1 == 73 && b 2 == 84 then  -- "BIT"
+      let d := b 3
+      if d == 48 then 0 else if d == 49 then 1 else 3
+    else 3
+  else if n == 2 && b 0 == 95 && b 1 == 48 then 2  -- "_0"
+  else 3
+
 /-- `wellformed` (calc_num.ml lines 272-276): is `tm` a well-formed raw
     numeral? -/
 partial def wellformed : term → Bool
-  | .Const "_0" _ => true
-  | .Comb (.Const "BIT0" _) t => wellformed t
-  | .Comb (.Const "BIT1" _) t => wellformed t
+  | .Const c _ => numName c == 2
+  | .Comb (.Const c _) t => numName c < 2 && wellformed t
   | _ => false
 
 /-- `orderrelation` (calc_num.ml lines 277-292): three-way comparison of two raw
@@ -508,56 +522,44 @@ end
 /-- `topsplit` (calc_num.ml lines 321-347): peel the low 4 bits off a raw
     numeral, returning `(low, rest)` where `low` is a small integer 0-15 and
     `rest` is either `_0` (the numeral fit in <= 4 bits) or the remaining raw
-    numeral above the 4 (or fewer) low bits. -/
-def topsplit (K : CalcNumConsts) (tm : term) : Except String (Int × term) :=
+    numeral above the 4 (or fewer) low bits.  OCaml's 24 patterns, decided
+    one level at a time with `numName` (the same results: `_0`; one to three
+    bit levels ending in `BIT1 _0`; or four bit levels above any `n`).
+    `topsplitK` gives the result to a continuation (`zero l` when the rest is
+    `_0`), so the add rules allocate no pair or `Except` per step. -/
+@[inline] def topsplitK {β : Type} (tm : term) (ok : Nat → term → β) (zero : Nat → β)
+    (bad : β) : β :=
   match tm with
-  | .Const "_0" _ => .ok (0, K.zero_tm)
-  | .Comb (.Const "BIT1" _) (.Const "_0" _) => .ok (1, K.zero_tm)
-  | .Comb (.Const "BIT0" _) (.Comb (.Const "BIT1" _) (.Const "_0" _)) =>
-      .ok (2, K.zero_tm)
-  | .Comb (.Const "BIT1" _) (.Comb (.Const "BIT1" _) (.Const "_0" _)) =>
-      .ok (3, K.zero_tm)
-  | .Comb (.Const "BIT0" _) (.Comb (.Const "BIT0" _)
-      (.Comb (.Const "BIT1" _) (.Const "_0" _))) => .ok (4, K.zero_tm)
-  | .Comb (.Const "BIT1" _) (.Comb (.Const "BIT0" _)
-      (.Comb (.Const "BIT1" _) (.Const "_0" _))) => .ok (5, K.zero_tm)
-  | .Comb (.Const "BIT0" _) (.Comb (.Const "BIT1" _)
-      (.Comb (.Const "BIT1" _) (.Const "_0" _))) => .ok (6, K.zero_tm)
-  | .Comb (.Const "BIT1" _) (.Comb (.Const "BIT1" _)
-      (.Comb (.Const "BIT1" _) (.Const "_0" _))) => .ok (7, K.zero_tm)
-  | .Comb (.Const "BIT0" _) (.Comb (.Const "BIT0" _)
-      (.Comb (.Const "BIT0" _) (.Comb (.Const "BIT0" _) n))) => .ok (0, n)
-  | .Comb (.Const "BIT1" _) (.Comb (.Const "BIT0" _)
-      (.Comb (.Const "BIT0" _) (.Comb (.Const "BIT0" _) n))) => .ok (1, n)
-  | .Comb (.Const "BIT0" _) (.Comb (.Const "BIT1" _)
-      (.Comb (.Const "BIT0" _) (.Comb (.Const "BIT0" _) n))) => .ok (2, n)
-  | .Comb (.Const "BIT1" _) (.Comb (.Const "BIT1" _)
-      (.Comb (.Const "BIT0" _) (.Comb (.Const "BIT0" _) n))) => .ok (3, n)
-  | .Comb (.Const "BIT0" _) (.Comb (.Const "BIT0" _)
-      (.Comb (.Const "BIT1" _) (.Comb (.Const "BIT0" _) n))) => .ok (4, n)
-  | .Comb (.Const "BIT1" _) (.Comb (.Const "BIT0" _)
-      (.Comb (.Const "BIT1" _) (.Comb (.Const "BIT0" _) n))) => .ok (5, n)
-  | .Comb (.Const "BIT0" _) (.Comb (.Const "BIT1" _)
-      (.Comb (.Const "BIT1" _) (.Comb (.Const "BIT0" _) n))) => .ok (6, n)
-  | .Comb (.Const "BIT1" _) (.Comb (.Const "BIT1" _)
-      (.Comb (.Const "BIT1" _) (.Comb (.Const "BIT0" _) n))) => .ok (7, n)
-  | .Comb (.Const "BIT0" _) (.Comb (.Const "BIT0" _)
-      (.Comb (.Const "BIT0" _) (.Comb (.Const "BIT1" _) n))) => .ok (8, n)
-  | .Comb (.Const "BIT1" _) (.Comb (.Const "BIT0" _)
-      (.Comb (.Const "BIT0" _) (.Comb (.Const "BIT1" _) n))) => .ok (9, n)
-  | .Comb (.Const "BIT0" _) (.Comb (.Const "BIT1" _)
-      (.Comb (.Const "BIT0" _) (.Comb (.Const "BIT1" _) n))) => .ok (10, n)
-  | .Comb (.Const "BIT1" _) (.Comb (.Const "BIT1" _)
-      (.Comb (.Const "BIT0" _) (.Comb (.Const "BIT1" _) n))) => .ok (11, n)
-  | .Comb (.Const "BIT0" _) (.Comb (.Const "BIT0" _)
-      (.Comb (.Const "BIT1" _) (.Comb (.Const "BIT1" _) n))) => .ok (12, n)
-  | .Comb (.Const "BIT1" _) (.Comb (.Const "BIT0" _)
-      (.Comb (.Const "BIT1" _) (.Comb (.Const "BIT1" _) n))) => .ok (13, n)
-  | .Comb (.Const "BIT0" _) (.Comb (.Const "BIT1" _)
-      (.Comb (.Const "BIT1" _) (.Comb (.Const "BIT1" _) n))) => .ok (14, n)
-  | .Comb (.Const "BIT1" _) (.Comb (.Const "BIT1" _)
-      (.Comb (.Const "BIT1" _) (.Comb (.Const "BIT1" _) n))) => .ok (15, n)
-  | _ => failwith "malformed numeral"
+  | .Const c _ => if numName c == 2 then zero 0 else bad
+  | .Comb (.Const c0 _) t1 =>
+    let b0 := numName c0
+    if b0 > 1 then bad else
+    match t1 with
+    | .Const c _ => if b0 == 1 && numName c == 2 then zero 1 else bad
+    | .Comb (.Const c1 _) t2 =>
+      let b1 := numName c1
+      if b1 > 1 then bad else
+      match t2 with
+      | .Const c _ =>
+        if b1 == 1 && numName c == 2 then zero (b0.toNat + 2) else bad
+      | .Comb (.Const c2 _) t3 =>
+        let b2 := numName c2
+        if b2 > 1 then bad else
+        match t3 with
+        | .Const c _ =>
+          if b2 == 1 && numName c == 2 then zero (b0.toNat + 2 * b1.toNat + 4) else bad
+        | .Comb (.Const c3 _) n =>
+          let b3 := numName c3
+          if b3 > 1 then bad
+          else ok (b0.toNat + 2 * b1.toNat + 4 * b2.toNat + 8 * b3.toNat) n
+        | _ => bad
+      | _ => bad
+    | _ => bad
+  | _ => bad
+
+def topsplit (K : CalcNumConsts) (tm : term) : Except String (Int × term) :=
+  topsplitK tm (fun l n => .ok (l, n)) (fun l => .ok (l, K.zero_tm))
+    (failwith "malformed numeral")
 
 /- ---------------------------------------------------------------------- -/
 /- Proformas for the delicate numeral conversions (calc_num.ml 348-603).  -/
@@ -1389,7 +1391,7 @@ open HolCore HolCore.Kernel HolCore.Basics HolCore.Lib HolCore.Bool HolCore.Equa
 
 /-- Shared dispatch of `NUM_ADD_RULE`/`NUM_ADC_RULE` at a leaf clause with flag
     `fl`.  `recAdd`/`recAdc` are the two mutually-recursive rules threaded in. -/
-private def numAddDispatch (K : CalcNumConsts)
+@[inline] private def numAddDispatch (K : CalcNumConsts)
     (recAdd recAdc : term → term → IO (Except String thm))
     (m_hi n_hi : term) (th1 : thm) (fl : Int) : IO (Except String thm) := do
   match fl with
@@ -1416,38 +1418,33 @@ private def numAddDispatch (K : CalcNumConsts)
         | .ok th3 => (pure (EQ_MP th3 th2) : IO (Except String thm))
       | _ => return .error "NUM_ADC_RULE: unexpected conclusion"
 
+/-- The index computation shared by `NUM_ADD_RULE` and `NUM_ADC_RULE`:
+    `topsplit` both numerals, `m_ind` is `m_lo` if `m_hi = zero_tm` and
+    `m_lo + 16` otherwise (`n_ind` likewise), and `ind = 32 * m_ind + n_ind`;
+    then `k m_hi n_hi ind`, or `bad` if either numeral is malformed. -/
+@[inline] private def numAddStep {β : Type} (K : CalcNumConsts) (mtm ntm : term)
+    (bad : β) (k : term → term → Nat → β) : β :=
+  let go (m_lo : Nat) (m_hi : term) : β :=
+    let m_ind := if m_hi == K.zero_tm then m_lo else m_lo + 16
+    topsplitK ntm
+      (fun n_lo n_hi => k m_hi n_hi (32 * m_ind + (if n_hi == K.zero_tm then n_lo else n_lo + 16)))
+      (fun n_lo => k m_hi K.zero_tm (32 * m_ind + n_lo)) bad
+  topsplitK mtm go (fun m_lo => go m_lo K.zero_tm) bad
+
 mutual
 /-- `NUM_ADD_RULE`/`NUM_ADC_RULE` (calc_num.ml 375-424): add two raw numerals,
     with (`adc`) or without (`add`) a carry-in, dispatching through the 32*32
     clause/flag arrays.  Rendered as one mutually-recursive pair. -/
 partial def NUM_ADD_RULE (K : CalcNumConsts) (P : CalcNumProformas)
-    (mtm ntm : term) : IO (Except String thm) := do
-  match (do
-      let (m_lo, m_hi) ← topsplit K mtm
-      let (n_lo, n_hi) ← topsplit K ntm
-      let m_ind := if m_hi == K.zero_tm then m_lo else m_lo + 16
-      let n_ind := if n_hi == K.zero_tm then n_lo else n_lo + 16
-      let ind := 32 * m_ind + n_ind
-      pure (m_hi, n_hi, ind) : Except String (term × term × Int)) with
-  | .error e => return .error e
-  | .ok (m_hi, n_hi, ind) =>
-    let th1 := P.add_clauses[ind.toNat]!
-    let fl := P.add_flags[ind.toNat]!
-    numAddDispatch K (NUM_ADD_RULE K P) (NUM_ADC_RULE K P) m_hi n_hi th1 fl
+    (mtm ntm : term) : IO (Except String thm) :=
+  numAddStep K mtm ntm (return .error "malformed numeral") fun m_hi n_hi ind =>
+    numAddDispatch K (NUM_ADD_RULE K P) (NUM_ADC_RULE K P) m_hi n_hi
+      P.add_clauses[ind]! P.add_flags[ind]!
 partial def NUM_ADC_RULE (K : CalcNumConsts) (P : CalcNumProformas)
-    (mtm ntm : term) : IO (Except String thm) := do
-  match (do
-      let (m_lo, m_hi) ← topsplit K mtm
-      let (n_lo, n_hi) ← topsplit K ntm
-      let m_ind := if m_hi == K.zero_tm then m_lo else m_lo + 16
-      let n_ind := if n_hi == K.zero_tm then n_lo else n_lo + 16
-      let ind := 32 * m_ind + n_ind
-      pure (m_hi, n_hi, ind) : Except String (term × term × Int)) with
-  | .error e => return .error e
-  | .ok (m_hi, n_hi, ind) =>
-    let th1 := P.adc_clauses[ind.toNat]!
-    let fl := P.adc_flags[ind.toNat]!
-    numAddDispatch K (NUM_ADD_RULE K P) (NUM_ADC_RULE K P) m_hi n_hi th1 fl
+    (mtm ntm : term) : IO (Except String thm) :=
+  numAddStep K mtm ntm (return .error "malformed numeral") fun m_hi n_hi ind =>
+    numAddDispatch K (NUM_ADD_RULE K P) (NUM_ADC_RULE K P) m_hi n_hi
+      P.adc_clauses[ind]! P.adc_flags[ind]!
 end
 
 /- ---------------------------------------------------------------------- -/

@@ -335,6 +335,18 @@ def get_const_type (s : String) : IO (Except String hol_type) := do
   | some r => return assoc s (← r.get)
   | none => return assoc s (← theTermConstants.get)
 
+/-- The table's own (name, type) entry for a constant name.  `mk_const`
+    builds its term with the table's name string, so constant terms made by
+    `mk_const` share one name object, and comparing two of them (`==`,
+    `ordaS`, a string-literal match) stops at the pointer test instead of
+    calling `memcmp`.  The name is equal to the argument, so terms are the
+    same as before. -/
+private def get_const_entry (s : String) : IO (Option (String × hol_type)) := do
+  let l ← match theConstIndex[(hash s).toNat % constIndexSize]? with
+    | some r => r.get
+    | none => theTermConstants.get
+  return l.find? (·.1 == s)
+
 /-- Declare a new constant. -/
 def new_constant (name : String) (ty : hol_type) : IO (Except String Unit) := do
   match ← get_const_type name with
@@ -404,9 +416,9 @@ def mk_var v t := term.Var v t
 /-- Construct a constant, instantiating its generic type. -/
 def mk_const (name : String) (theta : List (hol_type × hol_type)) :
       IO (Except String term) := do
-  match ← get_const_type name with
-  | .error _ => return failwith "mk_const: not a constant name"
-  | .ok uty  => return .ok (.Const name (type_subst theta uty))
+  match ← get_const_entry name with
+  | none => return failwith "mk_const: not a constant name"
+  | some (n, uty) => return .ok (.Const n (type_subst theta uty))
 
 /-- Construct an abstraction `\bvar. bod`. -/
 def mk_abs (bvar : term) (bod : term) : Except String term :=
@@ -494,38 +506,52 @@ partial def variant (avoid : List term) (v : term) : Except String term :=
     | .Var s ty => variant avoid (.Var (s ++ "'") ty)
     | _ => failwith "variant: not a variable"
 
+/-- Result of `vsubst'` on a subterm: unchanged (`same`, not a heap object),
+    or the new term.  `new` has two fields, like `term.Comb`, so that Lean's
+    reset/reuse turns a child's result cell into the parent's new `Comb` (and
+    the other child's cell into the parent's result): a changed node then
+    costs no allocation beyond OCaml's.  The `Unit` field is only padding. -/
+inductive VsRes where
+  | same
+  | new (tm : term) (pad : Unit)
+  deriving Inhabited
+
 /-- Substitution primitive (substitution for variables only!). -/
 partial def vsubst (theta : List (term × term)) : Except String (term → term) :=
-  -- The result, or `none` when unchanged: OCaml's `s' == s` (physical) tests
-  -- whether the recursive call returned its argument; `none` says so in O(1),
+  -- The result, or `same` when unchanged: OCaml's `s' == s` (physical) tests
+  -- whether the recursive call returned its argument; `same` says so in O(1),
   -- and an unchanged subterm allocates nothing.
-  let rec vsubst' (ilist : @& List (term × term)) (tm : @& term) : Option term :=
+  let rec vsubst' (ilist : @& List (term × term)) (tm : @& term) : VsRes :=
     match tm with
-    | .Var _ _ => let tm' := rev_assocd tm ilist tm; if tm' == tm then none else some tm'
-    | .Const _ _ => none
+    | .Var _ _ => let tm' := rev_assocd tm ilist tm; if tm' == tm then .same else .new tm' ()
+    | .Const _ _ => .same
     | .Comb s t =>
         match vsubst' ilist s, vsubst' ilist t with
-        | none, none => none
-        | some s', none => some (.Comb s' t)
-        | none, some t' => some (.Comb s t')
-        | some s', some t' => some (.Comb s' t')
+        | .same, .same => .same
+        | .new s' _, .same => .new (.Comb s' t) ()
+        | .same, .new t' _ => .new (.Comb s t') ()
+        | .new s' _, .new t' _ => .new (.Comb s' t') ()
     | .Abs v s =>
         let ilist' := filter (fun (_, x) => x != v) ilist
-        if ilist' == [] then none
+        if ilist' == [] then .same
         else
           match vsubst' ilist' s with
-          | none => none
-          | some s' =>
+          | .same => .same
+          | .new s' _ =>
             let captures := exists' (fun (t, x) => vfree_in v t && vfree_in x s) ilist'
-            if !captures then some (.Abs v s')
+            if !captures then .new (.Abs v s') ()
             else match variant [s'] v with
-                  | .ok v' => some (.Abs v' ((vsubst' ((v', v) :: ilist') s).getD s))
-                  | .error _ => some (.Abs v s') -- unreachable
+                  | .ok v' =>
+                    match vsubst' ((v', v) :: ilist') s with
+                    | .same => .new (.Abs v' s) ()
+                    | .new s'' _ => .new (.Abs v' s'') ()
+                  | .error _ => .new (.Abs v s') () -- unreachable
   let wellTyped : term × term → Bool
     | (t, .Var _ y) => type_of t == y
     | _             => false
   if theta == [] then .ok id
-  else if forall' wellTyped theta then .ok (fun tm => (vsubst' theta tm).getD tm)
+  else if forall' wellTyped theta then
+    .ok (fun tm => match vsubst' theta tm with | .same => tm | .new tm' _ => tm')
   else failwith "vsubst: Bad substitution list"
 
 /-- Result of `inst'` on a subterm: unchanged (`same`, which is not a heap
