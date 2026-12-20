@@ -45,6 +45,7 @@ import HolMultiLib.Transcendentals
 import HolMultiLib.RealAnalysis
 import HolMultiLib.Geom
 import HolMultiLib.LpSpaces
+import HolMultiLib.Fourier
 import HolMultiLib.MoreTop
 import HolMultiLib.Cauchy
 import HolMultiLib.Gamma
@@ -53,3 +54,8 @@ import HolMultiLib.ProfiniteGroups
 import HolMultiLib.InfiniteGalois
 import HolMultiLib.FamilySums
 import HolMultiLib.Zeta
+import HolMultiLib.PeriodicHolomorphic
+import HolMultiLib.QSeries
+import HolMultiLib.Mellin
+import HolMultiLib.PoissonSummation
+import HolMultiLib.ZetaFunctionalEquation
