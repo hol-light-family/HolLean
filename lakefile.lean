@@ -233,6 +233,20 @@ lean_lib HolProbability where
 lean_lib SessionProbability where
   globs := #[.submodules `SessionProbability]
 
+/- HOL Light's Complex/ files (complex numbers over the reals of
+   Library/transc.ml, polynomials, the fundamental theorem of algebra,
+   quantifier elimination and Groebner bases), in the same two layers:
+   `HolComplex` is pure, `SessionComplex` its wiring.  Complex/ defines its
+   own type `complex`, unlike Multivariate/complexes.ml (real^2): as in HOL
+   Light the two cannot be loaded together, so no module imports both. -/
+lean_lib HolComplex where
+  roots := #[`HolComplex]
+  precompileModules := true
+  moreLeancArgs := if optLevel?.isNone then #["-O0"] else #[]
+
+lean_lib SessionComplex where
+  globs := #[.submodules `SessionComplex]
+
 /- Translations of HOL Light's Tutorial/ files, each built on its own (each
    imports the library files its HOL Light session `needs`).  Each is a
    toplevel session in Prove.lean style; building it runs it.  Built by
