@@ -12,6 +12,7 @@ import HolEC.FormularyProjective
 import HolEC.FormularyJacobian
 import HolEC.FormularyXZProjective
 import HolEC.Edmont
+import HolEC.Edmont4
 import HolEC.Montwe
 import HolEC.ExcludeRoots
 import HolEC.ComputeGroup
@@ -28,5 +29,10 @@ import HolEC.Edwards25519
 import HolEC.Curve25519
 import HolEC.Wei25519
 import HolEC.Family25519
+import HolEC.QuadExt
+import HolEC.XLadder
 import HolEC.X25519
 import HolEC.Edwards448
+import HolEC.Curve448
+import HolEC.X448
+import HolEC.Family448

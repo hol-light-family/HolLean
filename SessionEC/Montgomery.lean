@@ -87,6 +87,19 @@ def core1 : HolEC.Montgomery.CoreThms1 where
   group_tybij := SessionLibrary.GroupTheory.«group_tybij»
   option_DISTINCT := Session.indTypesBoot.option_DISTINCT
   option_INJ := Session.indTypesBoot.option_INJ
+  ARITH_EQ := Session.ARITH_EQ
+  DIVIDES_REFL := SessionLibrary.Prime.«DIVIDES_REFL»
+  EXISTS_OR_THM := Session.EXISTS_OR_THM
+  FIELD_NONTRIVIAL := SessionLibrary.RingTheory.«FIELD_NONTRIVIAL»
+  GROUP_ELEMENT_ORDER_EQ_2_ALT := SessionLibrary.GroupTheory.«GROUP_ELEMENT_ORDER_EQ_2_ALT»
+  GROUP_ELEMENT_ORDER_EQ_MUL := SessionLibrary.GroupTheory.«GROUP_ELEMENT_ORDER_EQ_MUL»
+  GROUP_POW := SessionLibrary.GroupTheory.«GROUP_POW»
+  GROUP_POW_2 := SessionLibrary.GroupTheory.«GROUP_POW_2»
+  PRIME_2 := SessionLibrary.Prime.«PRIME_2»
+  RIGHT_EXISTS_AND_THM := Session.RIGHT_EXISTS_AND_THM
+  RING_1 := SessionLibrary.RingTheory.«RING_1»
+  RING_CHAR_DIVIDES_PRIME := SessionLibrary.RingTheory.«RING_CHAR_DIVIDES_PRIME»
+  RING_NEG_EQ_0 := SessionLibrary.RingTheory.«RING_NEG_EQ_0»
 
 /-- What montgomery.ml uses from Session. -/
 def deps : HolEC.Montgomery.MontgomeryDeps where
@@ -128,6 +141,7 @@ def deps : HolEC.Montgomery.MontgomeryDeps where
   LET_TAC := Session.LET_TAC
   INTEGER_MOD_RING_RED_CONV := SessionLibrary.RingTheory.INTEGER_MOD_RING_RED_CONV
   NOT_RING_CHAR_DIVIDES_TAC := SessionEC.Misc.NOT_RING_CHAR_DIVIDES_TAC
+  DIVIDES_CONV := SessionLibrary.Prime.DIVIDES_CONV
   core1 := core1
 
 /-- Run one bundle's setup at load, failing the load if it fails. -/
@@ -170,6 +184,9 @@ def MONTGOMERY_ADD_ASSOC : thm := BMontgomeryGroup.MONTGOMERY_ADD_ASSOC
 def MONTGOMERY_GROUP : thm := BMontgomeryGroup.MONTGOMERY_GROUP
 def ABELIAN_MONTGOMERY_GROUP : thm := BMontgomeryGroup.ABELIAN_MONTGOMERY_GROUP
 def GROUP_POW_MONTGOMERY_TORSION : thm := BMontgomeryGroup.GROUP_POW_MONTGOMERY_TORSION
+def MONTGOMERY_GROUP_ELEMENT_ORDER_EQ_2 : thm := BMontgomeryGroup.MONTGOMERY_GROUP_ELEMENT_ORDER_EQ_2
+def MONTGOMERY_GROUP_ELEMENT_ORDER_EQ_4 : thm := BMontgomeryGroup.MONTGOMERY_GROUP_ELEMENT_ORDER_EQ_4
+def MONTGOMERY_GROUP_ELEMENT_ORDER_EQ_8 : thm := BMontgomeryGroup.MONTGOMERY_GROUP_ELEMENT_ORDER_EQ_8
 
 /-- `needs "EC/montgomery.ml"`: already done by importing this module. -/
 def ensureMontgomery : IO Unit := pure ()

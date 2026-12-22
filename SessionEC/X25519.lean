@@ -32,6 +32,8 @@ import SessionEC.ExcludeRoots
 import SessionEC.ComputeGroup
 import SessionEC.Curve25519
 import SessionEC.XZProjective
+import SessionEC.QuadExt
+import SessionEC.XLadder
 
 open HolCore HolCore.Kernel
 open HolCore.Equal (ioconv)
@@ -181,6 +183,20 @@ def core1 : HolEC.X25519.CoreThms1 where
   ring_neg := SessionLibrary.RingTheory.«ring_neg»
   ring_of_num := SessionLibrary.RingTheory.«ring_of_num»
   ring_tybij := SessionLibrary.RingTheory.«ring_tybij»
+  quadratic_extension := SessionEC.QuadExt.«quadratic_extension»
+  QUADRATIC_EXTENSION := SessionEC.QuadExt.«QUADRATIC_EXTENSION»
+  RING_HOMOMORPHISM_INTO_QUADRATIC_EXTENSION := SessionEC.QuadExt.«RING_HOMOMORPHISM_INTO_QUADRATIC_EXTENSION»
+  RING_MONOMORPHISM_INTO_QUADRATIC_EXTENSION := SessionEC.QuadExt.«RING_MONOMORPHISM_INTO_QUADRATIC_EXTENSION»
+  RING_OF_NUM_QUADRATIC_EXTENSION := SessionEC.QuadExt.«RING_OF_NUM_QUADRATIC_EXTENSION»
+  RING_OF_INT_QUADRATIC_EXTENSION := SessionEC.QuadExt.«RING_OF_INT_QUADRATIC_EXTENSION»
+  RING_CHAR_QUADRATIC_EXTENSION := SessionEC.QuadExt.«RING_CHAR_QUADRATIC_EXTENSION»
+  FIELD_QUADRATIC_EXTENSION := SessionEC.QuadExt.«FIELD_QUADRATIC_EXTENSION»
+  montgomery_xladderstep := SessionEC.XLadder.«montgomery_xladderstep»
+  montgomery_xladder := SessionEC.XLadder.«montgomery_xladder»
+  montgomery_purex := SessionEC.XLadder.«montgomery_purex»
+  MONTGOMERY_XLADDER := SessionEC.XLadder.«MONTGOMERY_XLADDER»
+  MONTGOMERY_PUREX_BOUND := SessionEC.XLadder.«MONTGOMERY_PUREX_BOUND»
+  MONTGOMERY_PUREX := SessionEC.XLadder.«MONTGOMERY_PUREX»
 
 /-- What x25519.ml uses from Session. -/
 def deps : HolEC.X25519.X25519Deps where
@@ -276,14 +292,6 @@ def CURVE25519X_GROUP : thm := BX25519Curve.CURVE25519X_GROUP
 def GROUP_POW_CURVE25519X_TORSION : thm := BX25519Curve.GROUP_POW_CURVE25519X_TORSION
 
 -- X25519Quadratic
-def quadratic_extension : thm := BX25519Quadratic.quadratic_extension
-def QUADRATIC_EXTENSION : thm := BX25519Quadratic.QUADRATIC_EXTENSION
-def RING_HOMOMORPHISM_INTO_QUADRATIC_EXTENSION : thm := BX25519Quadratic.RING_HOMOMORPHISM_INTO_QUADRATIC_EXTENSION
-def RING_MONOMORPHISM_INTO_QUADRATIC_EXTENSION : thm := BX25519Quadratic.RING_MONOMORPHISM_INTO_QUADRATIC_EXTENSION
-def RING_OF_NUM_QUADRATIC_EXTENSION : thm := BX25519Quadratic.RING_OF_NUM_QUADRATIC_EXTENSION
-def RING_OF_INT_QUADRATIC_EXTENSION : thm := BX25519Quadratic.RING_OF_INT_QUADRATIC_EXTENSION
-def RING_CHAR_QUADRATIC_EXTENSION : thm := BX25519Quadratic.RING_CHAR_QUADRATIC_EXTENSION
-def FIELD_QUADRATIC_EXTENSION : thm := BX25519Quadratic.FIELD_QUADRATIC_EXTENSION
 def sqintmod_field : thm := BX25519Quadratic.sqintmod_field
 def FIELD_SQINTMOD_FIELD : thm := BX25519Quadratic.FIELD_SQINTMOD_FIELD
 def RING_CHAR_SQINTMOD_FIELD : thm := BX25519Quadratic.RING_CHAR_SQINTMOD_FIELD
@@ -293,6 +301,9 @@ def SQUARE_ROOTS_SQINTMOD_FIELD : thm := BX25519Quadratic.SQUARE_ROOTS_SQINTMOD_
 def x25519_ladderstep : thm := BX25519Pure.x25519_ladderstep
 def x25519_ladder : thm := BX25519Pure.x25519_ladder
 def purex25519_def : thm := BX25519Pure.purex25519_def
+def X25519_LADDERSTEP_MONTGOMERY : thm := BX25519Pure.X25519_LADDERSTEP_MONTGOMERY
+def X25519_LADDER_MONTGOMERY : thm := BX25519Pure.X25519_LADDER_MONTGOMERY
+def PUREX25519_MONTGOMERY : thm := BX25519Pure.PUREX25519_MONTGOMERY
 def PUREX25519_LADDER : thm := BX25519Pure.PUREX25519_LADDER
 def PUREX25519_BOUND : thm := BX25519Pure.PUREX25519_BOUND
 def PUREX25519 : thm := BX25519Pure.PUREX25519

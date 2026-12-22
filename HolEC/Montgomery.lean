@@ -54,7 +54,10 @@ structure CoreThms1 where
    LE_TRANS NOT_EXISTS_THM NOT_IMP PAIR_EQ RIGHT_FORALL_IMP_THM
    RIGHT_IMP_FORALL_THM RING_0 RING_ADD RING_NEG SUBSET UNWIND_THM1
    abelian_group group_carrier group_id group_inv group_mul group_pow
-   group_tybij option_DISTINCT option_INJ : thm)
+   group_tybij option_DISTINCT option_INJ
+   ARITH_EQ DIVIDES_REFL EXISTS_OR_THM FIELD_NONTRIVIAL
+   GROUP_ELEMENT_ORDER_EQ_2_ALT GROUP_ELEMENT_ORDER_EQ_MUL GROUP_POW GROUP_POW_2
+   PRIME_2 RIGHT_EXISTS_AND_THM RING_1 RING_CHAR_DIVIDES_PRIME RING_NEG_EQ_0 : thm)
   deriving Inhabited
 
 /-- What montgomery.ml uses from Session besides theorems. -/
@@ -97,6 +100,7 @@ structure MontgomeryDeps where
   LET_TAC : tactic
   INTEGER_MOD_RING_RED_CONV : ioconv
   NOT_RING_CHAR_DIVIDES_TAC : tactic  -- misc.ml's NOT_RING_CHAR_DIVIDES_TAC
+  DIVIDES_CONV : ioconv  -- prime.ml's DIVIDES_CONV
   core1 : CoreThms1
 
 /-- RingTheory's `wPart` (copied verbatim).  `W(MP_TAC o PART_MATCH f th o g
@@ -329,22 +333,31 @@ structure MontgomeryGroup where
   MONTGOMERY_GROUP : thm
   ABELIAN_MONTGOMERY_GROUP : thm
   GROUP_POW_MONTGOMERY_TORSION : thm
+  MONTGOMERY_GROUP_ELEMENT_ORDER_EQ_2 : thm
+  MONTGOMERY_GROUP_ELEMENT_ORDER_EQ_4 : thm
+  MONTGOMERY_GROUP_ELEMENT_ORDER_EQ_8 : thm
   deriving Inhabited
 
 @[nospecialize]
 def setupMontgomeryGroup [HolBase] (D : MontgomeryDeps) (BMontgomeryDefs : MontgomeryDefs) :
     ExceptT String IO MontgomeryGroup := do
   -- @@SCOPE BEGIN
-  let { ASM_MESON_TAC, FIELD_TAC, INDUCT_TAC, INTEGRAL_DOMAIN_RULE, LET_TAC, MESON,
-        NOT_RING_CHAR_DIVIDES_TAC, RING_CARRIER_TAC, .. } := D
-  let { ASSOCIATIVITY_LEMMA, COND_SWAP, CONJ_ASSOC, DE_MORGAN_THM, EVEN,
-        FIELD_CHAR_NOT2, FIELD_IMP_INTEGRAL_DOMAIN, FORALL_OPTION_THM, FORALL_PAIR_THM,
-        IMP_CONJ, IMP_IMP, IN, LET_DEF, LET_END_DEF, PAIR_EQ, RIGHT_FORALL_IMP_THM,
-        RIGHT_IMP_FORALL_THM, RING_ADD, RING_NEG, abelian_group, group_carrier,
-        group_id, group_inv, group_mul, group_pow, group_tybij, option_DISTINCT,
-        option_INJ, .. } := D.core1
-  let { montgomery_add, montgomery_curve, montgomery_group, montgomery_neg,
-        montgomery_nonsingular, montgomery_point, .. } := BMontgomeryDefs
+  let { ARITH_RULE, ASM_MESON_TAC, DIVIDES_CONV, FIELD_TAC, INDUCT_TAC,
+        INTEGRAL_DOMAIN_RULE, LET_TAC, MESON, NOT_RING_CHAR_DIVIDES_TAC,
+        RING_CARRIER_TAC, SET_RULE, .. } := D
+  let { ARITH_EQ, ASSOCIATIVITY_LEMMA, COND_SWAP, CONJ_ASSOC, DE_MORGAN_THM,
+        DIVIDES_REFL, EVEN, EXISTS_OR_THM, FIELD_CHAR_NOT2, FIELD_IMP_INTEGRAL_DOMAIN,
+        FIELD_NONTRIVIAL, FORALL_OPTION_THM, FORALL_PAIR_THM,
+        GROUP_ELEMENT_ORDER_EQ_2_ALT, GROUP_ELEMENT_ORDER_EQ_MUL, GROUP_POW,
+        GROUP_POW_2, IMP_CONJ, IMP_IMP, IN, LET_DEF, LET_END_DEF, PAIR_EQ, PRIME_2,
+        RIGHT_EXISTS_AND_THM, RIGHT_FORALL_IMP_THM, RIGHT_IMP_FORALL_THM, RING_1,
+        RING_ADD, RING_CHAR_DIVIDES_PRIME, RING_NEG, RING_NEG_EQ_0, UNWIND_THM1,
+        abelian_group, group_carrier, group_id, group_inv, group_mul, group_pow,
+        group_tybij, option_DISTINCT, option_INJ, .. } := D.core1
+  let { MONTGOMERY_STRONGLY_NONSINGULAR,
+        MONTGOMERY_STRONGLY_NONSINGULAR_IMP_NONSINGULAR, montgomery_add,
+        montgomery_curve, montgomery_group, montgomery_neg, montgomery_nonsingular,
+        montgomery_point, montgomery_strongly_nonsingular, .. } := BMontgomeryDefs
   -- @@SCOPE END
 
   let MONTGOMERY_CURVE_IMP_POINT ← prove
@@ -572,11 +585,163 @@ def setupMontgomeryGroup [HolBase] (D : MontgomeryDeps) (BMontgomeryDefs : Montg
     ASM_SIMP_TAC [group_pow, EVEN, MONTGOMERY_GROUP, COND_SWAP] THEN
     COND_CASES_TAC THEN ASM_REWRITE_TAC [montgomery_add]))
 
+  /- Points of low order on a Montgomery curve. The points of order 2 are
+     exactly those with y = 0. On a strongly nonsingular curve, where (0,0) is
+     therefore the only one, the points of order 4 are exactly those with
+     x = 1 or x = -1. For order 8 there is only a necessary condition: if a
+     strongly nonsingular curve has a point of order 8, then one of A + 2 and
+     2 - A is a square. -/
+
+  let MONTGOMERY_GROUP_ELEMENT_ORDER_EQ_2 ← prove
+   r"!f (a:A) b p.
+        field f /\ ~(ring_char f = 2) /\
+        a IN ring_carrier f /\ b IN ring_carrier f /\
+        montgomery_nonsingular(f,a,b) /\
+        p IN group_carrier(montgomery_group(f,a,b))
+        ==> (group_element_order (montgomery_group(f,a,b)) p = 2 <=>
+             ?x. p = SOME(x,ring_0 f))"
+   (← do
+    pure (REPLICATE_TAC 3 GEN_TAC THEN
+    REWRITE_TAC [IMP_CONJ, RIGHT_FORALL_IMP_THM] THEN REPEAT DISCH_TAC THEN
+    ASM_SIMP_TAC [GROUP_ELEMENT_ORDER_EQ_2_ALT] THEN
+    ASM_SIMP_TAC [MONTGOMERY_GROUP, FORALL_OPTION_THM, FORALL_PAIR_THM] THEN
+    REWRITE_TAC [montgomery_neg, option_DISTINCT, option_INJ, PAIR_EQ, IN] THEN
+    REWRITE_TAC [montgomery_curve, UNWIND_THM1] THEN
+    UNDISCH_TAC (← q r"~(ring_char(f:A ring) = 2)") THEN
+    ASM_SIMP_TAC [← GSYM RING_CHAR_DIVIDES_PRIME, PRIME_2] THEN FIELD_TAC))
+
+  let MONTGOMERY_GROUP_ELEMENT_ORDER_EQ_4 ← prove
+   r"!f (a:A) b p.
+        field f /\ ~(ring_char f = 2) /\
+        a IN ring_carrier f /\ b IN ring_carrier f /\
+        montgomery_strongly_nonsingular(f,a,b) /\
+        p IN group_carrier(montgomery_group(f,a,b))
+        ==> (group_element_order (montgomery_group(f,a,b)) p = 4 <=>
+             ?y. p = SOME(ring_1 f,y) \/ p = SOME(ring_neg f (ring_1 f),y))"
+   (← do
+    -- right to left: the MESON, then the ARITH_RULE
+    let m1 ← MESON [] (← q r"!a:A. ?x. a = x")
+    let a1 ← ARITH_RULE (← q r"4 = 2 * 2")
+    pure (REPLICATE_TAC 3 GEN_TAC THEN
+    REWRITE_TAC [IMP_CONJ, RIGHT_FORALL_IMP_THM] THEN REPEAT DISCH_TAC THEN
+    SUBGOAL_THEN (← q r"montgomery_nonsingular(f,a:A,b)") ASSUME_TAC THENL
+     [ASM_MESON_TAC [MONTGOMERY_STRONGLY_NONSINGULAR_IMP_NONSINGULAR],
+      ALL_TAC] THEN
+    MP_TAC (← ISPECL [← q r"f:A ring", ← q r"a:A", ← q r"b:A"]
+      MONTGOMERY_STRONGLY_NONSINGULAR) THEN
+    ASM_REWRITE_TAC [] THEN DISCH_TAC THEN
+    REWRITE_TAC [a1] THEN
+    ASM_SIMP_TAC [GROUP_ELEMENT_ORDER_EQ_MUL, DIVIDES_REFL, ARITH_EQ] THEN
+    X_GEN_TAC (← q r"p:(A#A)option") THEN DISCH_TAC THEN
+    ASM_SIMP_TAC [MONTGOMERY_GROUP_ELEMENT_ORDER_EQ_2, GROUP_POW] THEN
+    SUBGOAL_THEN
+     (← q r"!q. q IN group_carrier(montgomery_group(f,a:A,b))
+          ==> ((?x. q = SOME(x,ring_0 f)) <=> q = SOME(ring_0 f,ring_0 f))")
+     (fun th => ASM_SIMP_TAC [th, GROUP_POW]) THENL
+     [ASM_SIMP_TAC [MONTGOMERY_GROUP] THEN
+      REWRITE_TAC [FORALL_OPTION_THM, FORALL_PAIR_THM, IN] THEN
+      REWRITE_TAC [option_DISTINCT, option_INJ, PAIR_EQ, UNWIND_THM1] THEN
+      ASM_MESON_TAC [],
+      ASM_SIMP_TAC [GROUP_POW_2]] THEN
+    UNDISCH_TAC (← q r"p IN group_carrier(montgomery_group(f,a:A,b))") THEN
+    ASM_SIMP_TAC [MONTGOMERY_GROUP] THEN
+    SPEC_TAC (← q r"p:(A#A)option", ← q r"p:(A#A)option") THEN
+    REWRITE_TAC [FORALL_OPTION_THM, FORALL_PAIR_THM] THEN
+    REWRITE_TAC [montgomery_add, option_DISTINCT, option_INJ, PAIR_EQ, IN] THEN
+    MAP_EVERY X_GEN_TAC [← q r"x:A", ← q r"y:A"] THEN DISCH_TAC THEN
+    FIRST_X_ASSUM (MP_TAC o SPECL [← q r"x:A", ← q r"y:A"]) THEN ASM_REWRITE_TAC [] THEN
+    POP_ASSUM MP_TAC THEN REWRITE_TAC [montgomery_curve] THEN
+    REWRITE_TAC [LET_DEF, LET_END_DEF] THEN
+    REWRITE_TAC [EXISTS_OR_THM, RIGHT_EXISTS_AND_THM,
+                 m1] THEN
+    UNDISCH_TAC (← q r"~(ring_char(f:A ring) = 2)") THEN
+    ASM_SIMP_TAC [← GSYM RING_CHAR_DIVIDES_PRIME, PRIME_2] THEN
+    REPEAT STRIP_TAC THEN
+    COND_CASES_TAC THEN ASM_REWRITE_TAC [option_DISTINCT, option_INJ, PAIR_EQ]
+    THENL
+     [SUBGOAL_THEN (← q r"~(y:A = ring_0 f)") ASSUME_TAC THENL
+       [ASM_REWRITE_TAC [], ALL_TAC] THEN
+      FIRST_X_ASSUM (fun th => tactic_of do
+        let _ ← liftExcept (check (fun th => HolCore.Bool.is_iff (concl th)) th)
+        pure ALL_TAC) THEN
+      FIRST_ASSUM (ASSUME_TAC o CONJUNCT1 o
+        REWRITE_RULE [montgomery_strongly_nonsingular]) THEN
+      FIELD_TAC,
+      REWRITE_TAC [DE_MORGAN_THM] THEN
+      ASM_MESON_TAC [FIELD_NONTRIVIAL, RING_NEG_EQ_0, RING_1]]))
+
+  let MONTGOMERY_GROUP_ELEMENT_ORDER_EQ_8 ← prove
+   r"!f (a:A) b p.
+        field f /\ ~(ring_char f = 2) /\
+        a IN ring_carrier f /\ b IN ring_carrier f /\
+        montgomery_strongly_nonsingular(f,a,b) /\
+        p IN group_carrier(montgomery_group(f,a,b)) /\
+        group_element_order (montgomery_group(f,a,b)) p = 8
+        ==> (?z. z IN ring_carrier f /\
+                 ring_pow f z 2 = ring_add f a (ring_of_num f 2)) \/
+            (?z. z IN ring_carrier f /\
+                 ring_pow f z 2 = ring_sub f (ring_of_num f 2) a)"
+   (← do
+    -- right to left: the SET_RULE, `DIVIDES_CONV `2 divides 4``, then the
+    -- ARITH_RULE
+    let s1 ← SET_RULE
+     (← q r"(x:(A#A)option) IN montgomery_curve(C:A ring#A#A) <=>
+      montgomery_curve C x")
+    let d1 ← ExceptT.mk (DIVIDES_CONV (← q r"2 divides 4"))
+    let a1 ← ARITH_RULE (← q r"8 = 2 * 4")
+    pure (REPLICATE_TAC 3 GEN_TAC THEN
+    REWRITE_TAC [IMP_CONJ, RIGHT_FORALL_IMP_THM] THEN REPEAT DISCH_TAC THEN
+    SUBGOAL_THEN (← q r"montgomery_nonsingular(f,a:A,b)") ASSUME_TAC THENL
+     [ASM_MESON_TAC [MONTGOMERY_STRONGLY_NONSINGULAR_IMP_NONSINGULAR],
+      ALL_TAC] THEN
+    MP_TAC (← ISPECL [← q r"f:A ring", ← q r"a:A", ← q r"b:A"]
+      MONTGOMERY_STRONGLY_NONSINGULAR) THEN
+    ASM_REWRITE_TAC [] THEN DISCH_TAC THEN
+    X_GEN_TAC (← q r"p:(A#A)option") THEN DISCH_TAC THEN
+    REWRITE_TAC [a1] THEN
+    ASM_SIMP_TAC [GROUP_ELEMENT_ORDER_EQ_MUL, ARITH_EQ,
+                  d1] THEN
+    ASM_SIMP_TAC [MONTGOMERY_GROUP_ELEMENT_ORDER_EQ_4, GROUP_POW] THEN
+    ASM_SIMP_TAC [GROUP_POW_2] THEN
+    UNDISCH_TAC (← q r"p IN group_carrier(montgomery_group(f,a:A,b))") THEN
+    ASM_SIMP_TAC [MONTGOMERY_GROUP] THEN
+    SPEC_TAC (← q r"p:(A#A)option", ← q r"p:(A#A)option") THEN
+    REWRITE_TAC [FORALL_OPTION_THM, FORALL_PAIR_THM] THEN
+    REWRITE_TAC [montgomery_add, option_DISTINCT, option_INJ, PAIR_EQ] THEN
+    REWRITE_TAC [s1] THEN
+    MAP_EVERY X_GEN_TAC [← q r"x:A", ← q r"y:A"] THEN DISCH_TAC THEN
+    FIRST_X_ASSUM (MP_TAC o SPECL [← q r"x:A", ← q r"y:A"]) THEN ASM_REWRITE_TAC [] THEN
+    DISCH_TAC THEN ASM_CASES_TAC (← q r"x:A = ring_0 f") THEN
+    ASM_REWRITE_TAC [option_DISTINCT, option_INJ, PAIR_EQ] THEN
+    UNDISCH_TAC (← q r"montgomery_curve(f,a:A,b) (SOME(x,y))") THEN
+    REWRITE_TAC [montgomery_curve, LET_DEF, LET_END_DEF] THEN STRIP_TAC THEN
+    UNDISCH_TAC (← q r"~(ring_char(f:A ring) = 2)") THEN
+    ASM_SIMP_TAC [← GSYM RING_CHAR_DIVIDES_PRIME, PRIME_2] THEN DISCH_TAC THEN
+    SUBGOAL_THEN (← q r"~(y:A = ring_0 f)") ASSUME_TAC THENL
+     [ASM_REWRITE_TAC [], ALL_TAC] THEN
+    FIRST_X_ASSUM (fun th => tactic_of do
+      let _ ← liftExcept (check (fun th => HolCore.Bool.is_iff (concl th)) th)
+      pure ALL_TAC) THEN
+    FIRST_ASSUM (ASSUME_TAC o CONJUNCT1 o
+      REWRITE_RULE [montgomery_strongly_nonsingular]) THEN
+    REWRITE_TAC [option_INJ, PAIR_EQ] THEN
+    DISCH_THEN (X_CHOOSE_THEN (← q r"w:A") (DISJ_CASES_THEN
+     (MP_TAC o CONJUNCT1))) THEN
+    DISCH_TAC THENL [DISJ1_TAC, DISJ2_TAC] THENL
+     [EXISTS_TAC (← q r"ring_div f (ring_pow f (ring_sub f x (ring_1 f)) 2)
+                             (ring_mul f (ring_of_num f 2) x):A"),
+      EXISTS_TAC (← q r"ring_div f (ring_pow f (ring_add f x (ring_1 f)) 2)
+                             (ring_mul f (ring_of_num f 2) x):A")] THEN
+    CONJ_TAC THEN TRY RING_CARRIER_TAC THEN
+    FIELD_TAC THEN NOT_RING_CHAR_DIVIDES_TAC))
+
   -- @@RETURN BEGIN
   return { MONTGOMERY_CURVE_IMP_POINT, MONTGOMERY_POINT_NEG, MONTGOMERY_POINT_ADD,
            MONTGOMERY_CURVE_0, MONTGOMERY_CURVE_NEG, MONTGOMERY_CURVE_ADD,
            MONTGOMERY_ADD_LNEG, MONTGOMERY_ADD_SYM, MONTGOMERY_ADD_ASSOC,
-           MONTGOMERY_GROUP, ABELIAN_MONTGOMERY_GROUP, GROUP_POW_MONTGOMERY_TORSION }
+           MONTGOMERY_GROUP, ABELIAN_MONTGOMERY_GROUP, GROUP_POW_MONTGOMERY_TORSION,
+           MONTGOMERY_GROUP_ELEMENT_ORDER_EQ_2, MONTGOMERY_GROUP_ELEMENT_ORDER_EQ_4,
+           MONTGOMERY_GROUP_ELEMENT_ORDER_EQ_8 }
   -- @@RETURN END
 
 end HolEC.Montgomery

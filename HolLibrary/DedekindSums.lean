@@ -1863,7 +1863,7 @@ def setupRademacherCong [HolBase] (D : DedekindSumsDeps) (BResidueTac : ResidueT
       MP_TAC (← SPECL [← q "a:int", ← q "b:int", ← q "&c:int", ← q "q:int", ← q "&r:int"] lemma) THEN
       ANTS_TAC THENL
        [MATCH_MP_TAC (← INTEGER_RULE
-         (← q r"!x:int. x = &1 ==> (x == &1) (mod &3)")) THEN
+         (← q r"!x n:int. x = &1 ==> (x == &1) (mod n)")) THEN
         POP_ASSUM MP_TAC THEN CONV_TAC INT_RING,
         ALL_TAC] THEN
       REWRITE_TAC [INT_CONG_0_DIVIDES, int_divides] THEN

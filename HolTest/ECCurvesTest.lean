@@ -1,5 +1,5 @@
 /- File: HolTest/ECCurvesTest.lean
-Runtime test suite: EC/excluderoots.ml, EC/computegroup.ml, EC/nistp192.ml, EC/nistp224.ml, EC/nistp256.ml, EC/nistp384.ml, EC/nistp521.ml, EC/secp192k1.ml, EC/secp224k1.ml, EC/secp256k1.ml, EC/ccsm2.ml, EC/edwards25519.ml, EC/curve25519.ml, EC/wei25519.ml, EC/family25519.ml, EC/x25519.ml, EC/edwards448.ml
+Runtime test suite: EC/excluderoots.ml, EC/computegroup.ml, EC/nistp192.ml, EC/nistp224.ml, EC/nistp256.ml, EC/nistp384.ml, EC/nistp521.ml, EC/secp192k1.ml, EC/secp224k1.ml, EC/secp256k1.ml, EC/ccsm2.ml, EC/edwards25519.ml, EC/curve25519.ml, EC/wei25519.ml, EC/family25519.ml, EC/quadext.ml, EC/xladder.ml, EC/x25519.ml, EC/edwards448.ml, EC/curve448.ml, EC/x448.ml, EC/family448.ml
 (HolEC/, wired by SessionEC/).
 Part of the Lean4 translation of HOL Light by Chris Walton 2026.
 
@@ -26,8 +26,13 @@ import SessionEC.Edwards25519
 import SessionEC.Curve25519
 import SessionEC.Wei25519
 import SessionEC.Family25519
+import SessionEC.QuadExt
+import SessionEC.XLadder
 import SessionEC.X25519
 import SessionEC.Edwards448
+import SessionEC.Curve448
+import SessionEC.X448
+import SessionEC.Family448
 
 open HolCore.Kernel HolTest.CommonTest
 
@@ -46,8 +51,13 @@ open HolCore.Kernel HolTest.CommonTest
 #eval SessionEC.Curve25519.ensureCurve25519
 #eval SessionEC.Wei25519.ensureWei25519
 #eval SessionEC.Family25519.ensureFamily25519
+#eval SessionEC.QuadExt.ensureQuadExt
+#eval SessionEC.XLadder.ensureXLadder
 #eval SessionEC.X25519.ensureX25519
 #eval SessionEC.Edwards448.ensureEdwards448
+#eval SessionEC.Curve448.ensureCurve448
+#eval SessionEC.X448.ensureX448
+#eval SessionEC.Family448.ensureFamily448
 
 /-- Strip spaces and newlines, so line breaking does not matter. -/
 private def squash (s : String) : String := (s.replace "\n" "").replace " " ""
@@ -251,15 +261,37 @@ namespace T
 #eval thm' "Family25519.WEI25519_OF_CURVE25519_C25519" SessionEC.Family25519.«WEI25519_OF_CURVE25519_C25519»
   "|- wei25519_of_curve25519 C_25519 = G_25519"
 
+-- QuadExt
+#eval thm' "QuadExt.QUADRATIC_EXTENSION" SessionEC.QuadExt.«QUADRATIC_EXTENSION»
+  "|- (forall r a.         ring_carrier (quadratic_extension r a) =         ring_carrier r CROSS ring_carrier r) /\\    (forall r a. ring_0 (quadratic_extension r a) = ring_0 r,ring_0 r) /\\    (forall r a. ring_1 (quadratic_extension r a) = ring_1 r,ring_0 r) /\\    (forall r a.         ring_neg (quadratic_extension r a) =         (\\(x,y). ring_neg r x,ring_neg r y)) /\\    (forall r a.         ring_add (quadratic_extension r a) =         (\\(x1,y1) (x2,y2). ring_add r x1 x2,ring_add r y1 y2)) /\\    (forall r a.         ring_mul (quadratic_extension r a) =         (\\(x1,y1) (x2,y2).              ring_add r (ring_mul r x1 x2)              (ring_mul r (ring_of_num r a) (ring_mul r y1 y2)),              ring_add r (ring_mul r x1 y2) (ring_mul r x2 y1)))"
+#eval thm' "QuadExt.FIELD_QUADRATIC_EXTENSION" SessionEC.QuadExt.«FIELD_QUADRATIC_EXTENSION»
+  "|- forall r a.        field r /\\        (forall d.             d IN ring_carrier r ==> ~(ring_pow r d 2 = ring_of_num r a))        ==> field (quadratic_extension r a)"
+#eval thm' "QuadExt.quadratic_extension" SessionEC.QuadExt.«quadratic_extension»
+  "|- forall a r.        quadratic_extension r a =        ring        (ring_carrier r CROSS ring_carrier r,         (ring_0 r,ring_0 r),         (ring_1 r,ring_0 r),         (\\(x,y). ring_neg r x,ring_neg r y),         (\\(x1,y1) (x2,y2). ring_add r x1 x2,ring_add r y1 y2),         (\\(x1,y1) (x2,y2).              ring_add r (ring_mul r x1 x2)              (ring_mul r (ring_of_num r a) (ring_mul r y1 y2)),              ring_add r (ring_mul r x1 y2) (ring_mul r x2 y1)))"
+#eval thm' "QuadExt.RING_HOMOMORPHISM_INTO_QUADRATIC_EXTENSION" SessionEC.QuadExt.«RING_HOMOMORPHISM_INTO_QUADRATIC_EXTENSION»
+  "|- forall r a. ring_homomorphism (r,quadratic_extension r a) (\\x. x,ring_0 r)"
+#eval thm' "QuadExt.RING_OF_NUM_QUADRATIC_EXTENSION" SessionEC.QuadExt.«RING_OF_NUM_QUADRATIC_EXTENSION»
+  "|- forall r a n.        ring_of_num (quadratic_extension r a) n = ring_of_num r n,ring_0 r"
+#eval thm' "QuadExt.RING_OF_INT_QUADRATIC_EXTENSION" SessionEC.QuadExt.«RING_OF_INT_QUADRATIC_EXTENSION»
+  "|- forall r a n.        ring_of_int (quadratic_extension r a) n = ring_of_int r n,ring_0 r"
+
+-- XLadder
+#eval thm' "XLadder.montgomery_xladder" SessionEC.XLadder.«montgomery_xladder»
+  "|- montgomery_xladder C n P =    (if n = 0     then (&1,&0),P     else montgomery_xladderstep C (n MOD 2 = 1) P          (montgomery_xladder C (n DIV 2) P))"
+#eval thm' "XLadder.montgomery_purex" SessionEC.XLadder.«montgomery_purex»
+  "|- montgomery_purex (p,a) (n,q) =    (if q MOD p = 0     then 0     else let X,Z =              FST (montgomery_xladder (integer_mod_ring p,&a,&1) n (&q,&1)) in          let x = num_of_int (X rem &p)          and z = num_of_int (Z rem &p) in          if z = 0 then 0 else (x * inverse_mod p z) MOD p)"
+#eval thm' "XLadder.MONTGOMERY_XLADDER" SessionEC.XLadder.«MONTGOMERY_XLADDER»
+  "|- forall p a f x y n.        field f /\\        ring_char f = p /\\        ~(p = 2) /\\        ~(p = 3) /\\        montgomery_nonsingular (f,ring_of_num f a,ring_of_num f 1) /\\        SOME (ring_of_num f x,y) IN        group_carrier (montgomery_group (f,ring_of_num f a,ring_of_num f 1)) /\\        ~(ring_of_num f x = ring_0 f)        ==> (let (X,Z),X',Z' =                 montgomery_xladder (integer_mod_ring p,&a,&1) n (&x,&1) in             montgomery_xz f             (group_pow (montgomery_group (f,ring_of_num f a,ring_of_num f 1))              (SOME (ring_of_num f x,y))             n)             (ring_of_int f X,ring_of_int f Z) /\\             montgomery_xz f             (group_pow (montgomery_group (f,ring_of_num f a,ring_of_num f 1))              (SOME (ring_of_num f x,y))             (n + 1))             (ring_of_int f X',ring_of_int f Z'))"
+#eval thm' "XLadder.MONTGOMERY_PUREX_BOUND" SessionEC.XLadder.«MONTGOMERY_PUREX_BOUND»
+  "|- forall p a n q. ~(p = 0) ==> montgomery_purex (p,a) (n,q) < p"
+#eval thm' "XLadder.MONTGOMERY_PUREX" SessionEC.XLadder.«MONTGOMERY_PUREX»
+  "|- forall p a f n q Q.        prime p /\\        ~(p = 2) /\\        ~(p = 3) /\\        field f /\\        ring_char f = p /\\        montgomery_nonsingular (f,ring_of_num f a,ring_of_num f 1) /\\        Q IN        group_carrier (montgomery_group (f,ring_of_num f a,ring_of_num f 1)) /\\        montgomery_xmap f Q = ring_of_num f q        ==> montgomery_xmap f            (group_pow (montgomery_group (f,ring_of_num f a,ring_of_num f 1))             Q            n) =            ring_of_num f (montgomery_purex (p,a) (n,q))"
+
 -- X25519
 #eval thm' "X25519.curve25519x" SessionEC.X25519.«curve25519x»
   "|- curve25519x f = f,ring_of_num f A_25519,ring_of_num f 1"
 #eval thm' "X25519.curve25519x_group" SessionEC.X25519.«curve25519x_group»
   "|- curve25519x_group f = montgomery_group (curve25519x f)"
-#eval thm' "X25519.QUADRATIC_EXTENSION" SessionEC.X25519.«QUADRATIC_EXTENSION»
-  "|- (forall r a.         ring_carrier (quadratic_extension r a) =         ring_carrier r CROSS ring_carrier r) /\\    (forall r a. ring_0 (quadratic_extension r a) = ring_0 r,ring_0 r) /\\    (forall r a. ring_1 (quadratic_extension r a) = ring_1 r,ring_0 r) /\\    (forall r a.         ring_neg (quadratic_extension r a) =         (\\(x,y). ring_neg r x,ring_neg r y)) /\\    (forall r a.         ring_add (quadratic_extension r a) =         (\\(x1,y1) (x2,y2). ring_add r x1 x2,ring_add r y1 y2)) /\\    (forall r a.         ring_mul (quadratic_extension r a) =         (\\(x1,y1) (x2,y2).              ring_add r (ring_mul r x1 x2)              (ring_mul r (ring_of_num r a) (ring_mul r y1 y2)),              ring_add r (ring_mul r x1 y2) (ring_mul r x2 y1)))"
-#eval thm' "X25519.FIELD_QUADRATIC_EXTENSION" SessionEC.X25519.«FIELD_QUADRATIC_EXTENSION»
-  "|- forall r a.        field r /\\        (forall d.             d IN ring_carrier r ==> ~(ring_pow r d 2 = ring_of_num r a))        ==> field (quadratic_extension r a)"
 #eval thm' "X25519.x25519_ladder" SessionEC.X25519.«x25519_ladder»
   "|- x25519_ladder n P =    (if n = 0     then (&1,&0),P     else x25519_ladderstep (n MOD 2 = 1) P (x25519_ladder (n DIV 2) P))"
 #eval thm' "X25519.purex25519" SessionEC.X25519.«purex25519»
@@ -278,5 +310,47 @@ namespace T
   "|- group_element_order edwards448_group H_448 = n_448"
 #eval thm' "Edwards448.FULLGENERATOR_IN_GROUP_CARRIER_EDWARDS448" SessionEC.Edwards448.«FULLGENERATOR_IN_GROUP_CARRIER_EDWARDS448»
   "|- EE_448 IN group_carrier edwards448_group"
+
+-- Curve448
+#eval thm' "Curve448.p_448" SessionEC.Curve448.«p_448»
+  "|- p_448 =    726838724295606890549323807888004534353641360687318060281490199180612328166730772686396383698676545930088884461843637361053498018365439"
+#eval thm' "Curve448.CC_448" SessionEC.Curve448.«CC_448»
+  "|- CC_448 =    SOME    (&684191908085971894818195669496986912204076068717931502327893378622798752089953291359083089762919263043343103906699085954152451622643488,     &198179391851900589919736161647526446420255408337590325478341264544753359635375894273755702825949266481284738529541330044148597099042269)"
+#eval thm' "Curve448.PRIME_N448" SessionEC.Curve448.«PRIME_N448»
+  "|- prime n_448"
+#eval thm' "Curve448.curve448_group" SessionEC.Curve448.«curve448_group»
+  "|- curve448_group = montgomery_group (integer_mod_ring p_448,&A_448,&1)"
+#eval thm' "Curve448.FULLGENERATOR_IN_GROUP_CARRIER_CURVE448" SessionEC.Curve448.«FULLGENERATOR_IN_GROUP_CARRIER_CURVE448»
+  "|- CC_448 IN group_carrier curve448_group"
+#eval thm' "Curve448.CURVE448_ORDER_8" SessionEC.Curve448.«CURVE448_ORDER_8»
+  "|- {p | p IN group_carrier curve448_group /\\         group_element_order curve448_group p = 8} =    {}"
+
+-- X448
+#eval thm' "X448.curve448x" SessionEC.X448.«curve448x»
+  "|- curve448x f = f,ring_of_num f A_448,ring_of_num f 1"
+#eval thm' "X448.curve448x_group" SessionEC.X448.«curve448x_group»
+  "|- curve448x_group f = montgomery_group (curve448x f)"
+#eval thm' "X448.FIELD_SQINTMOD448_FIELD" SessionEC.X448.«FIELD_SQINTMOD448_FIELD»
+  "|- field sqintmod448_field"
+#eval thm' "X448.purex448_def" SessionEC.X448.«purex448_def»
+  "|- purex448 (n,q) =    (if q MOD p_448 = 0     then 0     else let X,Z = FST (x448_ladder n (&q,&1)) in          let x = num_of_int (X rem &p_448)          and z = num_of_int (Z rem &p_448) in          if z = 0 then 0 else (x * inverse_mod p_448 z) MOD p_448)"
+#eval thm' "X448.PUREX448" SessionEC.X448.«PUREX448»
+  "|- forall f n q Q.        field f /\\        ring_char f = p_448 /\\        Q IN group_carrier (curve448x_group f) /\\        montgomery_xmap f Q = ring_of_num f q        ==> montgomery_xmap f (group_pow (curve448x_group f) Q n) =            ring_of_num f (purex448 (n,q))"
+#eval thm' "X448.rfcx448" SessionEC.X448.«rfcx448»
+  "|- rfcx448 (n,q) =    purex448 (2 EXP 447 + n MOD 2 EXP 447 - n MOD 4,q MOD 2 EXP 448)"
+
+-- Family448
+#eval thm' "Family448.curve448_of_edwards448" SessionEC.Family448.«curve448_of_edwards448»
+  "|- curve448_of_edwards448 =    edwards_montgomery_isogeny (integer_mod_ring p_448)"
+#eval thm' "Family448.CURVE448_GROUP_ALT" SessionEC.Family448.«CURVE448_GROUP_ALT»
+  "|- curve448_group =    montgomery_group    (integer_mod_ring p_448,     ring_sub (integer_mod_ring p_448)     (ring_of_num (integer_mod_ring p_448) 2)     (ring_mul (integer_mod_ring p_448)      (ring_of_num (integer_mod_ring p_448) 4)     (&d_448)),     ring_1 (integer_mod_ring p_448))"
+#eval thm' "Family448.CURVE448_OF_EDWARDS448_ADD" SessionEC.Family448.«CURVE448_OF_EDWARDS448_ADD»
+  "|- forall p q.        p IN group_carrier edwards448_group /\\        q IN group_carrier edwards448_group        ==> curve448_of_edwards448 (group_mul edwards448_group p q) =            group_mul curve448_group (curve448_of_edwards448 p)            (curve448_of_edwards448 q)"
+#eval thm' "Family448.CURVE448_OF_EDWARDS448_E448" SessionEC.Family448.«CURVE448_OF_EDWARDS448_E448»
+  "|- curve448_of_edwards448 E_448 = group_pow curve448_group C_448 2"
+#eval thm' "Family448.CURVE448_OF_EDWARDS448_F448_POW" SessionEC.Family448.«CURVE448_OF_EDWARDS448_F448_POW»
+  "|- forall n.        curve448_of_edwards448 (group_pow edwards448_group F_448 n) =        group_pow curve448_group C_448 n"
+#eval thm' "Family448.MONTGOMERY_XMAP_CURVE448_OF_EDWARDS448" SessionEC.Family448.«MONTGOMERY_XMAP_CURVE448_OF_EDWARDS448»
+  "|- forall x y.        x,y IN group_carrier edwards448_group        ==> montgomery_xmap (integer_mod_ring p_448)            (curve448_of_edwards448 (x,y)) =            ring_div (integer_mod_ring p_448)            (ring_pow (integer_mod_ring p_448) y 2)            (ring_pow (integer_mod_ring p_448) x 2)"
 
 end T

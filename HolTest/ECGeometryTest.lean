@@ -1,5 +1,5 @@
 /- File: HolTest/ECGeometryTest.lean
-Runtime test suite: EC/misc.ml, EC/weierstrass.ml, EC/montgomery.ml, EC/edwards.ml, EC/projective.ml, EC/jacobian.ml, EC/xzprojective.ml, EC/exprojective.ml, EC/formulary_projective.ml, EC/formulary_jacobian.ml, EC/edmont.ml, EC/montwe.ml
+Runtime test suite: EC/misc.ml, EC/weierstrass.ml, EC/montgomery.ml, EC/edwards.ml, EC/projective.ml, EC/jacobian.ml, EC/xzprojective.ml, EC/exprojective.ml, EC/formulary_projective.ml, EC/formulary_jacobian.ml, EC/edmont.ml, EC/edmont4.ml, EC/montwe.ml
 (HolEC/, wired by SessionEC/).
 Part of the Lean4 translation of HOL Light by Chris Walton 2026.
 
@@ -22,6 +22,7 @@ import SessionEC.EXProjective
 import SessionEC.FormularyProjective
 import SessionEC.FormularyJacobian
 import SessionEC.Edmont
+import SessionEC.Edmont4
 import SessionEC.Montwe
 
 open HolCore.Kernel HolTest.CommonTest
@@ -37,6 +38,7 @@ open HolCore.Kernel HolTest.CommonTest
 #eval SessionEC.FormularyProjective.ensureFormularyProjective
 #eval SessionEC.FormularyJacobian.ensureFormularyJacobian
 #eval SessionEC.Edmont.ensureEdmont
+#eval SessionEC.Edmont4.ensureEdmont4
 #eval SessionEC.Montwe.ensureMontwe
 
 /-- Strip spaces and newlines, so line breaking does not matter. -/
@@ -127,6 +129,12 @@ namespace T
 #eval thm' "Montgomery.MONTGOMERY_GROUP" SessionEC.Montgomery.«MONTGOMERY_GROUP»
   "|- forall f a b.        field f /\\        ~(ring_char f = 2) /\\        a IN ring_carrier f /\\        b IN ring_carrier f /\\        montgomery_nonsingular (f,a,b)        ==> group_carrier (montgomery_group (f,a,b)) =            montgomery_curve (f,a,b) /\\            group_id (montgomery_group (f,a,b)) = NONE /\\            group_inv (montgomery_group (f,a,b)) = montgomery_neg (f,a,b) /\\            group_mul (montgomery_group (f,a,b)) = montgomery_add (f,a,b)"
 
+#eval thm' "Montgomery.MONTGOMERY_GROUP_ELEMENT_ORDER_EQ_2" SessionEC.Montgomery.«MONTGOMERY_GROUP_ELEMENT_ORDER_EQ_2»
+  "|- forall f a b p.        field f /\\        ~(ring_char f = 2) /\\        a IN ring_carrier f /\\        b IN ring_carrier f /\\        montgomery_nonsingular (f,a,b) /\\        p IN group_carrier (montgomery_group (f,a,b))        ==> (group_element_order (montgomery_group (f,a,b)) p = 2 <=>             (exists x. p = SOME (x,ring_0 f)))"
+#eval thm' "Montgomery.MONTGOMERY_GROUP_ELEMENT_ORDER_EQ_4" SessionEC.Montgomery.«MONTGOMERY_GROUP_ELEMENT_ORDER_EQ_4»
+  "|- forall f a b p.        field f /\\        ~(ring_char f = 2) /\\        a IN ring_carrier f /\\        b IN ring_carrier f /\\        montgomery_strongly_nonsingular (f,a,b) /\\        p IN group_carrier (montgomery_group (f,a,b))        ==> (group_element_order (montgomery_group (f,a,b)) p = 4 <=>             (exists y.                  p = SOME (ring_1 f,y) \\/ p = SOME (ring_neg f (ring_1 f),y)))"
+#eval thm' "Montgomery.MONTGOMERY_GROUP_ELEMENT_ORDER_EQ_8" SessionEC.Montgomery.«MONTGOMERY_GROUP_ELEMENT_ORDER_EQ_8»
+  "|- forall f a b p.        field f /\\        ~(ring_char f = 2) /\\        a IN ring_carrier f /\\        b IN ring_carrier f /\\        montgomery_strongly_nonsingular (f,a,b) /\\        p IN group_carrier (montgomery_group (f,a,b)) /\\        group_element_order (montgomery_group (f,a,b)) p = 8        ==> (exists z.                 z IN ring_carrier f /\\                 ring_pow f z 2 = ring_add f a (ring_of_num f 2)) \\/            (exists z.                 z IN ring_carrier f /\\                 ring_pow f z 2 = ring_sub f (ring_of_num f 2) a)"
 -- Edwards
 #eval thm' "Edwards.edwards_point" SessionEC.Edwards.«edwards_point»
   "|- edwards_point f (x,y) <=> x IN ring_carrier f /\\ y IN ring_carrier f"
@@ -328,6 +336,20 @@ namespace T
   "|- forall f a d c p q.        field f /\\        ~(ring_char f = 2) /\\        a IN ring_carrier f /\\        d IN ring_carrier f /\\        c IN ring_carrier f /\\        ~(a = d) /\\        ~(a = ring_0 f) /\\        ~(d = ring_0 f) /\\        ~(c = ring_0 f) /\\        edwards_nonsingular (f,a,d) /\\        edwards_curve (f,a,d) p /\\        edwards_curve (f,a,d) q        ==> montgomery_of_edwards f c (edwards_add (f,a,d) p q) =            montgomery_add (mcurve_of_ecurve (f,a,d) c)            (montgomery_of_edwards f c p)            (montgomery_of_edwards f c q)"
 #eval thm' "Edmont.ISOMORPHIC_EDWARDS_MONTGOMERY_GROUP" SessionEC.Edmont.«ISOMORPHIC_EDWARDS_MONTGOMERY_GROUP»
   "|- forall f a d c.        field f /\\        ~(ring_char f = 2) /\\        a IN ring_carrier f /\\        d IN ring_carrier f /\\        c IN ring_carrier f /\\        ~(a = d) /\\        ~(a = ring_0 f) /\\        ~(d = ring_0 f) /\\        ~(c = ring_0 f) /\\        edwards_nonsingular (f,a,d)        ==> edwards_group (f,a,d) isomorphic_group            montgomery_group (mcurve_of_ecurve (f,a,d) c)"
+
+-- Edmont4
+#eval thm' "Edmont4.edwards_montgomery_isogeny" SessionEC.Edmont4.«edwards_montgomery_isogeny»
+  "|- edwards_montgomery_isogeny f (x,y) =    (if x = ring_0 f     then NONE     else SOME          (ring_div f (ring_pow f y 2) (ring_pow f x 2),           ring_div f           (ring_mul f            (ring_sub f (ring_of_num f 2)            (ring_add f (ring_pow f x 2) (ring_pow f y 2)))           y)           (ring_pow f x 3)))"
+#eval thm' "Edmont4.EDWARDS_MONTGOMERY_ISOGENY_POINT" SessionEC.Edmont4.«EDWARDS_MONTGOMERY_ISOGENY_POINT»
+  "|- forall f x y.        field f /\\ x IN ring_carrier f /\\ y IN ring_carrier f        ==> montgomery_point f (edwards_montgomery_isogeny f (x,y))"
+#eval thm' "Edmont4.EDWARDS_MONTGOMERY_ISOGENY_XMAP" SessionEC.Edmont4.«EDWARDS_MONTGOMERY_ISOGENY_XMAP»
+  "|- forall f x y.        field f /\\ x IN ring_carrier f /\\ y IN ring_carrier f        ==> montgomery_xmap f (edwards_montgomery_isogeny f (x,y)) =            ring_div f (ring_pow f y 2) (ring_pow f x 2)"
+#eval thm' "Edmont4.EDWARDS_MONTGOMERY_ISOGENY_NEG" SessionEC.Edmont4.«EDWARDS_MONTGOMERY_ISOGENY_NEG»
+  "|- forall f a b d p.        field f /\\ d IN ring_carrier f /\\ edwards_curve (f,ring_1 f,d) p        ==> edwards_montgomery_isogeny f (edwards_neg (f,ring_1 f,d) p) =            montgomery_neg (f,a,b) (edwards_montgomery_isogeny f p)"
+#eval thm' "Edmont4.EDWARDS_MONTGOMERY_ISOGENY_ADD" SessionEC.Edmont4.«EDWARDS_MONTGOMERY_ISOGENY_ADD»
+  "|- forall f d p q.        field f /\\        ~(ring_char f = 2) /\\        d IN ring_carrier f /\\        edwards_nonsingular (f,ring_1 f,d) /\\        ~(d = ring_0 f) /\\        edwards_curve (f,ring_1 f,d) p /\\        edwards_curve (f,ring_1 f,d) q        ==> edwards_montgomery_isogeny f (edwards_add (f,ring_1 f,d) p q) =            montgomery_add            (f,             ring_sub f (ring_of_num f 2) (ring_mul f (ring_of_num f 4) d),             ring_1 f)            (edwards_montgomery_isogeny f p)            (edwards_montgomery_isogeny f q)"
+#eval thm' "Edmont4.EDWARDS_MONTGOMERY_ISOGENY_POW" SessionEC.Edmont4.«EDWARDS_MONTGOMERY_ISOGENY_POW»
+  "|- forall f d p n.        field f /\\        ~(ring_char f = 2) /\\        d IN ring_carrier f /\\        edwards_nonsingular (f,ring_1 f,d) /\\        ~(d = ring_0 f) /\\        p IN group_carrier (edwards_group (f,ring_1 f,d))        ==> edwards_montgomery_isogeny f            (group_pow (edwards_group (f,ring_1 f,d)) p n) =            group_pow            (montgomery_group            (f,             ring_sub f (ring_of_num f 2) (ring_mul f (ring_of_num f 4) d),             ring_1 f))            (edwards_montgomery_isogeny f p)            n"
 
 -- Montwe
 #eval thm' "Montwe.wcurve_of_mcurve" SessionEC.Montwe.«wcurve_of_mcurve»
