@@ -47853,6 +47853,8 @@ def setupRingPullDiv [HolBase] (D : RingTheoryDeps) (BNumbers : Numbers) (BDivid
     ==> (!x y n. x IN ring_carrier f /\ y IN ring_carrier f
                  ==> ring_pow f (ring_div f x y) n =
                      ring_div f (ring_pow f x n) (ring_pow f y n)) /\
+        (!x y. x IN ring_carrier f /\ y IN ring_carrier f /\ ~(y = ring_0 f)
+               ==> ring_div f (ring_mul f x y) y = x) /\
         (!x1 y1 x2 y2.
                 x1 IN ring_carrier f /\ x2 IN ring_carrier f /\
                 y1 IN ring_carrier f /\ y2 IN ring_carrier f
@@ -47894,7 +47896,7 @@ def setupRingPullDiv [HolBase] (D : RingTheoryDeps) (BNumbers : Numbers) (BDivid
     let tt ← TAUT (← q r"a ==> b /\ c <=> (a ==> b) /\ (a ==> c)")
     let rw ← REWRITE_RULE [FORALL_AND_THM, IMP_IMP, gConjAssoc,
                            RIGHT_IMP_FORALL_THM, tt] RING_PULL_DIV
-    let (divthms, sidethms) ← liftExcept (chop_list 13 (CONJUNCTS rw))
+    let (divthms, sidethms) ← liftExcept (chop_list 14 (CONJUNCTS rw))
     -- `let simpers = ... and siders = ...`: left to right
     let simpers := divthms.map (fun th t => PART_MATCH (fun x => do lhand (← rand x)) th t)
     let siders := sidethms.map (fun th t => PART_MATCH rand th t)
